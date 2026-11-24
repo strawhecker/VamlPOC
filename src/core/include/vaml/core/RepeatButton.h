@@ -8,6 +8,7 @@
 #include "vaml/core/TextLayout.h" // S400 — text_layout_plan / default_text_metric (Measure basis)
 #include "vaml/core/UIElement.h"  // StackPanel/Grid's base (S129/S131 re-base — RESOLVED seeds)
 #include "vaml/core/FrameworkElement.h" // S824 — the REAL FrameworkElement base (Control : FrameworkElement in WPF, so every element class derives it)
+#include "vaml/core/ButtonBase.h"
 #include "vaml/core/ICommand.h"      // S246 — the ONE command interface (Button : ICommandSource)
 #include "vaml/core/ICommandSource.h"// 11n-2 — the command-invoking touchpoint anchor
 #include "vaml/core/Value.h"         // Value — the command-parameter domain
@@ -26,7 +27,7 @@ namespace vaml {
 // The auto-repeat TIMER loop (fires Click repeatedly while pressed) is the
 // S649/11k-11 continuation (recorded NO-GAP not silent); the Click raise +
 // Delay/Interval/IsPressed surface is the real 11k-2 core.
-class VAML_CORE_EXPORT RepeatButton final : public FrameworkElement, public ICommandSource
+class VAML_CORE_EXPORT RepeatButton final : public ButtonBase
 {
 public:
     RepeatButton();

@@ -8,6 +8,7 @@
 #include "vaml/core/TextLayout.h" // S400 — text_layout_plan / default_text_metric (Measure basis)
 #include "vaml/core/UIElement.h"  // StackPanel/Grid's base (S129/S131 re-base — RESOLVED seeds)
 #include "vaml/core/FrameworkElement.h" // S824 — the REAL FrameworkElement base (Control : FrameworkElement in WPF, so every element class derives it)
+#include "vaml/core/ButtonBase.h"
 #include "vaml/core/ICommand.h"      // S246 — the ONE command interface (Button : ICommandSource)
 #include "vaml/core/ICommandSource.h"// 11n-2 — the command-invoking touchpoint anchor
 #include "vaml/core/Value.h"         // Value — the command-parameter domain
@@ -58,7 +59,7 @@ namespace vaml {
 // classify_merge_element (a Button classifies to MaterialKind::Solid, the
 // default Button material); the live per-state brush re-render is the
 // [s401-live]/S409_1 path — recorded NO-GAP, not silent.
-class VAML_CORE_EXPORT Button final : public FrameworkElement, public ICommandSource
+class VAML_CORE_EXPORT Button final : public ButtonBase
 {
 public:
     Button();

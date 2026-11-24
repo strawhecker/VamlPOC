@@ -107,13 +107,13 @@ DependencyObject* Button::source_command_target() const noexcept
 VAML_CORE_EXPORT
 SetResult Button::set_command(vaml::ICommand* cmd)
 {
-    return Set(PropertyId::of("Command","Button"), Value::UntypedPtr(cmd));
+    return Set(PropertyId::of("Command","ButtonBase"), Value::UntypedPtr(cmd));
 }
 
 VAML_CORE_EXPORT
 vaml::ICommand* Button::command() const noexcept
 {
-    const Value v = Get(PropertyId::of("Command","Button"));
+    const Value v = Get(PropertyId::of("Command","ButtonBase"));
     return v.isNull() ? nullptr : static_cast<vaml::ICommand*>(v.get<void*>());
 }
 
@@ -124,27 +124,27 @@ SetResult Button::set_command_parameter(vaml::Value value)
     // String). A Value::String is passed straight through; any other Value is
     // stored as the generic literal.
     if (value.type() == vaml::ValueType::String)
-        return Set(PropertyId::of("CommandParameter","Button"), value);
-    return Set(PropertyId::of("CommandParameter","Button"),
+        return Set(PropertyId::of("CommandParameter","ButtonBase"), value);
+    return Set(PropertyId::of("CommandParameter","ButtonBase"),
                vaml::Value::String(std::string{}));
 }
 
 VAML_CORE_EXPORT
 vaml::Value Button::command_parameter() const
 {
-    return Get(PropertyId::of("CommandParameter","Button"));
+    return Get(PropertyId::of("CommandParameter","ButtonBase"));
 }
 
 VAML_CORE_EXPORT
 SetResult Button::set_command_target(DependencyObject* target)
 {
-    return Set(PropertyId::of("CommandTarget","Button"), Value::UntypedPtr(target));
+    return Set(PropertyId::of("CommandTarget","ButtonBase"), Value::UntypedPtr(target));
 }
 
 VAML_CORE_EXPORT
 DependencyObject* Button::command_target() const noexcept
 {
-    const Value v = Get(PropertyId::of("CommandTarget","Button"));
+    const Value v = Get(PropertyId::of("CommandTarget","ButtonBase"));
     return v.isNull() ? nullptr : static_cast<DependencyObject*>(v.get<void*>());
 }
 

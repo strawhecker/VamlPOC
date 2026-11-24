@@ -82,20 +82,20 @@ vaml::Value RepeatButton::source_command_parameter() const
 VAML_CORE_EXPORT
 DependencyObject* RepeatButton::source_command_target() const noexcept
 {
-    const Value v = Get(PropertyId::of("CommandTarget","RepeatButton"));
+    const Value v = Get(PropertyId::of("CommandTarget","ButtonBase"));
     return v.isNull() ? nullptr : static_cast<DependencyObject*>(v.get<void*>());
 }
 
 VAML_CORE_EXPORT
 SetResult RepeatButton::set_command(vaml::ICommand* cmd)
 {
-    return Set(PropertyId::of("Command","RepeatButton"), Value::UntypedPtr(cmd));
+    return Set(PropertyId::of("Command","ButtonBase"), Value::UntypedPtr(cmd));
 }
 
 VAML_CORE_EXPORT
 vaml::ICommand* RepeatButton::command() const noexcept
 {
-    const Value v = Get(PropertyId::of("Command","RepeatButton"));
+    const Value v = Get(PropertyId::of("Command","ButtonBase"));
     return v.isNull() ? nullptr : static_cast<vaml::ICommand*>(v.get<void*>());
 }
 
@@ -103,15 +103,15 @@ VAML_CORE_EXPORT
 SetResult RepeatButton::set_command_parameter(vaml::Value value)
 {
     if (value.type() == vaml::ValueType::String)
-        return Set(PropertyId::of("CommandParameter","RepeatButton"), value);
-    return Set(PropertyId::of("CommandParameter","RepeatButton"),
+        return Set(PropertyId::of("CommandParameter","ButtonBase"), value);
+    return Set(PropertyId::of("CommandParameter","ButtonBase"),
                vaml::Value::String(std::string{}));
 }
 
 VAML_CORE_EXPORT
 vaml::Value RepeatButton::command_parameter() const
 {
-    return Get(PropertyId::of("CommandParameter","RepeatButton"));
+    return Get(PropertyId::of("CommandParameter","ButtonBase"));
 }
 
 VAML_CORE_EXPORT
@@ -141,13 +141,13 @@ std::int32_t RepeatButton::interval() const
 VAML_CORE_EXPORT
 SetResult RepeatButton::set_is_pressed(bool value)
 {
-    return Set(PropertyId::of("IsPressed", "RepeatButton"), Value::Int32(value ? 1 : 0));
+    return Set(PropertyId::of("IsPressed", "ButtonBase"), Value::Int32(value ? 1 : 0));
 }
 
 VAML_CORE_EXPORT
 bool RepeatButton::is_pressed() const
 {
-    return Get(PropertyId::of("IsPressed", "RepeatButton")).get<int>() != 0;
+    return Get(PropertyId::of("IsPressed", "ButtonBase")).get<int>() != 0;
 }
 
 VAML_CORE_EXPORT

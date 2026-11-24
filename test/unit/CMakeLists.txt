@@ -103,6 +103,17 @@ add_executable(vaml-core-tests
     # Guarded/idempotent (TryGet-skipped — NO duplicate-Register throw). ZERO
     # rows deferred; ZERO MINIMAL REAL.
     DpFidelity_s11k9_test.cpp
+    ButtonFamilyHierarchy_s1502_test.cpp   # S1502 - proves Button/CheckBox/RadioButton derive the REAL Control/ContentControl/ButtonBase/ToggleButton chain
+    # S1502 (Rule 3/4) — HONEST OWNER-CHAIN DP IDENTITY for the button family:
+    # Command/CommandParameter/CommandTarget/ClickMode registered ONCE under
+    # ButtonBase; IsChecked/IsThreeState ONCE under ToggleButton; Content/HasContent/
+    # ContentTemplate/... ONCE under ContentControl. The pre-Rule-4 concrete-owner
+    # duplicates + wrong-typed String phantoms are DEMOLISHED. Asserts the shared
+    # pairs + correct types, no concrete duplicate survives, bare + dotted
+    # (WPF FromName base-walk) resolution hit the true base pair, accessors
+    # round-trip through it, and authored CheckBox.IsChecked / RadioButton.IsChecked
+    # / RepeatButton.CommandParameter load + read back through the base DP.
+    ButtonFamilyOwnerChain_s1502_test.cpp
     # 11k-11 (dep:S085/11k-1/S440) — GENERIC CONTENT-OWNER ROUTING + the S649
     # control-material RE-BIND: 11k-1's TextBlock-scoped content→DP proof is
     # GENERALIZED (TextBlock→Text, Label→Content; object containers → the S440

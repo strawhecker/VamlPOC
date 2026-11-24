@@ -251,15 +251,12 @@ void ensure_startup_registrations()
 [[nodiscard]] const vaml::DependencyProperty* lookup_dp_for_attr(
     std::string_view key, std::string_view elementTypeName)
 {
-    const std::size_t dot = key.rfind('.');
-    if (dot != std::string_view::npos)
-    {
-        // Dotted (attached) key: owner = prefix before the last dot; name = tail.
-        const std::string_view owner = key.substr(0, dot);
-        const std::string_view name  = key.substr(dot + 1);
-        return DependencyProperty::TryGet(name, owner);
-    }
-    // Bare key: delegate to the shared owner-chain resolver.
+    // The single authority resolves BOTH forms (DependencyProperty.cpp):
+    //   * DOTTED key -> exact (name, owner) pair first, then the owner type's
+    //     base-type walk (WPF FromName(name, ownerType)) — so a dotted authored
+    //     `RadioButton.IsChecked` resolves the ToggleButton-declared shared DP
+    //     through the honest single-authority base-owner registration.
+    //   * BARE key -> the element type's declared owner-chain.
     return vaml::DependencyProperty::ResolveForElement(key, elementTypeName);
 }
 

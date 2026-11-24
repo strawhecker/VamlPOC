@@ -305,9 +305,32 @@ void collect_owner_chain(std::string_view typeName, std::vector<std::string_view
 {
     out.reserve(12);
     push_concrete_owner(typeName, out);
-    if (typeName == "Button" || typeName == "RepeatButton" || typeName == "MenuItem")
+    // S1502 — the REAL type-inheritance (honor-system owner-string) step for the
+    // Button family, source-exact to WPF. The chain MUST list the most-derived
+    // base first so a bare `Name=` resolves to the true WPF base owner, never a
+    // lazy concrete-owner duplicate:
+    //   Button     : Button.cs:17        -> ButtonBase -> ContentControl -> Control
+    //   RepeatButton: RepeatButton.cs:17 -> ButtonBase -> ContentControl -> Control
+    //   ToggleButton: ToggleButton.cs:18 -> ButtonBase -> ContentControl -> Control
+    //   CheckBox   : CheckBox.cs:24      -> ToggleButton -> ButtonBase -> ContentControl -> Control
+    //   RadioButton: RadioButton.cs:20   -> ToggleButton -> ButtonBase -> ContentControl -> Control
+    //   MenuItem   : MenuItem.cs         -> ButtonBase (HeaderedItemsControl, NOT ContentControl)
+    // (WPF source: ButtonBase : ContentControl : Control : FrameworkElement;
+    //  ToggleButton : ButtonBase; CheckBox/RadioButton : ToggleButton.)
+    if (typeName == "CheckBox" || typeName == "RadioButton" || typeName == "ToggleButton")
     {
-        out.push_back("ButtonBase"); // ICommandSource shared Command surface
+        out.push_back("ToggleButton"); // IsChecked / IsThreeState / Checked / Unchecked / Indeterminate
+    }
+    if (typeName == "Button" || typeName == "RepeatButton" ||
+        typeName == "CheckBox" || typeName == "RadioButton" ||
+        typeName == "ToggleButton" || typeName == "MenuItem")
+    {
+        out.push_back("ButtonBase"); // Command / CommandParameter / CommandTarget / IsPressed / ClickMode / Click
+    }
+    if (typeName == "Button" || typeName == "RepeatButton" ||
+        typeName == "CheckBox" || typeName == "RadioButton" || typeName == "ToggleButton")
+    {
+        out.push_back("ContentControl"); // Content / HasContent / ContentTemplate / ContentStringFormat
     }
     if (typeName == "ListBox" || typeName == "ListView" || typeName == "ComboBox" ||
         typeName == "TabControl" || typeName == "DataGrid")
@@ -368,7 +391,33 @@ const DependencyProperty* DependencyProperty::ResolveForElement(
     {
         const std::string_view owner = name.substr(0, dot);
         const std::string_view tail  = name.substr(dot + 1);
-        return TryGet(tail, owner);
+        // Exact (name, owner) pair FIRST — a DP registered under exactly this
+        // owner (an attached property, or a fixture owner like `S095_Owner`)
+        // resolves here with NO chain walk.
+        if (const DependencyProperty* dp = TryGet(tail, owner))
+        {
+            return dp;
+        }
+        // WPF `DependencyProperty.FromName(name, ownerType)` searches the NAMED
+        // owner type THEN its base types. A dotted authored key
+        // `RadioButton.IsChecked` therefore resolves the ToggleButton-declared
+        // IsChecked (the true base owner) via the owner type's inheritance chain
+        // — the honest single-authority base-owner registration, never a lazy
+        // concrete-owner duplicate. The chain lists owner-derived first.
+        std::vector<std::string_view> ownerChain;
+        collect_owner_chain(owner, ownerChain);
+        for (const std::string_view chainOwner : ownerChain)
+        {
+            if (chainOwner == owner)
+            {
+                continue; // exact pair already tried above
+            }
+            if (const DependencyProperty* dp = TryGet(tail, chainOwner))
+            {
+                return dp;
+            }
+        }
+        return nullptr;
     }
     // Bare key: walk the element type's DECLARED OWNER-CHAIN (most-derived
     // first) calling TryGet(name, owner) at each level.

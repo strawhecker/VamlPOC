@@ -104,6 +104,10 @@ vaml_add_library(core
     src/ElementResolver.cpp
     src/UIElement.cpp
     src/FrameworkElement.cpp   # S824 — the REAL FrameworkElement base (layout-slot + FE-surface owner)
+    src/Control.cpp            # S1502 - the REAL Control base (WPF Control : FrameworkElement)
+    src/ContentControl.cpp     # S1502 - the REAL ContentControl base (WPF ContentControl : Control)
+    src/ButtonBase.cpp         # S1502 - the REAL ButtonBase base (WPF ButtonBase : ContentControl, ICommandSource)
+    src/ToggleButton.cpp       # S1502 - the REAL ToggleButton base (WPF ToggleButton : ButtonBase)
     src/VamlReader.cpp
     src/ValueConverter.cpp
     src/EnumDomainRegistry.cpp    # S600 — per-DP enum-domain table (replaces the S440 cross-cut enum_name_to_int32)

@@ -180,18 +180,26 @@ void run_dp_fidelity_closure()
     dp_register_guard("IsTabStop",           ValueType::Int32,  "Control",
         std::move(PropertyMetadata::WithDefault(Value::Int32(1), PropertyFlags::None))
             .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
-    dp_register_guard("Template",            ValueType::String, "Control",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    // Template (Control.TemplateProperty) is a ControlTemplate OBJECT (WPF
+    // `ControlTemplate`), not a String — the honest object type is UntypedPtr
+    // (the pre-Rule-4 String phantom is demolished).
+    dp_register_guard("Template",            ValueType::UntypedPtr, "Control",
+        PropertyMetadata::WithDefault(Value::UntypedPtr(nullptr), PropertyFlags::None));
 
-    // ContentControl (the Content DP is object-typed; already registered per
-    // owner — register the remaining content surface once under Control).
+    // ContentControl surface. Content is object-typed (UntypedPtr — the WPF
+    // `object Content`); HasContent a read-only bool. ContentTemplate /
+    // ContentTemplateSelector / ContentStringFormat are TEMPLATE/object DPs
+    // (WPF DataTemplate / DataTemplateSelector / string) — the template ones are
+    // the honest OBJECT type (UntypedPtr), NOT the pre-Rule-4 String phantom.
+    dp_register_guard("Content",             ValueType::UntypedPtr, "ContentControl",
+        PropertyMetadata::WithDefault(Value::UntypedPtr(nullptr), PropertyFlags::None));
     dp_register_guard("HasContent",          ValueType::Int32,  "ContentControl",
         std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
             .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
-    dp_register_guard("ContentTemplate",     ValueType::String, "ContentControl",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
-    dp_register_guard("ContentTemplateSelector", ValueType::String, "ContentControl",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    dp_register_guard("ContentTemplate",     ValueType::UntypedPtr, "ContentControl",
+        PropertyMetadata::WithDefault(Value::UntypedPtr(nullptr), PropertyFlags::None));
+    dp_register_guard("ContentTemplateSelector", ValueType::UntypedPtr, "ContentControl",
+        PropertyMetadata::WithDefault(Value::UntypedPtr(nullptr), PropertyFlags::None));
     dp_register_guard("ContentStringFormat", ValueType::String, "ContentControl",
         PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
 
@@ -202,15 +210,22 @@ void run_dp_fidelity_closure()
     dp_register_guard("SmallChange",         ValueType::Double, "RangeBase",
         PropertyMetadata::WithDefault(Value::Double(0.1), PropertyFlags::None));
 
-    // ButtonBase (the Command surface — ClickEvent already shared).
-    dp_register_guard("Command",             ValueType::String, "ButtonBase",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    // ButtonBase (the shared ICommandSource surface — ClickEvent already shared).
+    // CORRECT value types (the pre-Rule-4 phantoms typed Command/CommandTarget
+    // as String; they hold the REAL vaml::ICommand* / DependencyObject* via
+    // UntypedPtr — CommandParameter stays the authored String literal domain).
+    dp_register_guard("Command",             ValueType::UntypedPtr, "ButtonBase",
+        PropertyMetadata::WithDefault(Value::UntypedPtr(nullptr), PropertyFlags::None));
     dp_register_guard("CommandParameter",    ValueType::String, "ButtonBase",
         PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
-    dp_register_guard("CommandTarget",       ValueType::String, "ButtonBase",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    dp_register_guard("CommandTarget",       ValueType::UntypedPtr, "ButtonBase",
+        PropertyMetadata::WithDefault(Value::UntypedPtr(nullptr), PropertyFlags::None));
     dp_register_guard("ClickMode",           ValueType::Int32,  "ButtonBase",
         PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    // IsPressed (ButtonBase.cs:225) — shared, ONCE under ButtonBase.
+    dp_register_guard("IsPressed",           ValueType::Int32,  "ButtonBase",
+        std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
+            .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
 
     // Selector (per-control SelectedIndex/Item exist; the shared surface).
     dp_register_guard("IsSelectionActive",   ValueType::Int32,  "Selector",
@@ -224,8 +239,18 @@ void run_dp_fidelity_closure()
     dp_register_guard("SelectedValuePath",   ValueType::String, "Selector",
         PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
 
-    // ToggleButton (IsChecked/IsThreeState are per-control dotted; the shared
-    // surface is the local set). Register the shared event names.
+    // ToggleButton (the shared IsChecked/IsThreeState surface, DECLARED ON
+    // ToggleButton.cs and registered ONCE under the true base owner; CheckBox /
+    // RadioButton resolve via the owner-chain). Correct value type: IsChecked is
+    // the nullable three-state Int32 {0/1/2}; IsThreeState a bool-via-Int32.
+    // Guarded (dp_register_guard) so the CheckBox/RadioButton ctors coexist.
+    dp_register_guard("IsChecked",           ValueType::Int32,  "ToggleButton",
+        std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
+            .with_validate([](const Value& v) { const int x = v.get<int>(); return x >= 0 && x <= 2; }));
+    dp_register_guard("IsThreeState",        ValueType::Int32,  "ToggleButton",
+        std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
+            .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
+    // Register the shared event names.
     event_register("Checked",    RouteEventDirection::Bubble);
     event_register("Unchecked",  RouteEventDirection::Bubble);
     event_register("Indeterminate", RouteEventDirection::Bubble);

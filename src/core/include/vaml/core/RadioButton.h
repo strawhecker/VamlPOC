@@ -7,6 +7,7 @@
 #include "vaml/core/GridLength.h" // GridLength, RowDefinition, ColumnDefinition (S131)
 #include "vaml/core/TextLayout.h" // S400 — text_layout_plan / default_text_metric (Measure basis)
 #include "vaml/core/UIElement.h"  // StackPanel/Grid's base (S129/S131 re-base — RESOLVED seeds)
+#include "vaml/core/ToggleButton.h"
 #include "vaml/core/FrameworkElement.h" // S824 — the REAL FrameworkElement base (Control : FrameworkElement in WPF, so every element class derives it)
 #include "vaml/core/ICommand.h"      // S246 — the ONE command interface (Button : ICommandSource)
 #include "vaml/core/ICommandSource.h"// 11n-2 — the command-invoking touchpoint anchor
@@ -41,7 +42,7 @@ namespace vaml {
 //     mirroring the S401 Button default template via the S364 visual-state
 //     engine) is the vulkan classifier; the IsChecked + exclusive-group +
 //     checked-changed are the S471 real algorithm (core, headless-tested).
-class VAML_CORE_EXPORT RadioButton final : public FrameworkElement
+class VAML_CORE_EXPORT RadioButton final : public ToggleButton
 {
 public:
     RadioButton();

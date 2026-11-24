@@ -5786,4 +5786,23 @@ Why: the WPF StickyNote is NOT an authored control — it is an ANNOTATION-ANCHO
 - Reserved tokens for post-1.0 discoveries and next-plan increments. Append new steps here in
   dependency order as work is scoped; never hand-edit the checkpoint in progress.md.
 
+## Sprint 11dg - REAL-CLASS PHANTOM RESOLUTION (anti-phantom follow-through for owners whose string exists but whose class is not yet authored)  [token S1550+]
+> WHY: the S1502 honest owner-chain doctrine (a shared DP is registered ONCE under the
+> TRUE WPF base owner) is only honest when that owner-STRING names a REAL C++ class.
+> S1502 authored the button-family bases (Control / ContentControl / ButtonBase /
+> ToggleButton) and re-based Button/RepeatButton/CheckBox/RadioButton onto them, so the
+> "ButtonBase"/"ToggleButton"/"Control"/"ContentControl" owner-strings now name real
+> classes (no phantoms; proven by ButtonFamilyHierarchy_s1502_test on both CI lanes).
+> The remaining phantom owners below are STILL registered by ElementDpFidelity.cpp guards
+> under an owner-string that has NO class. Each MUST be resolved by authoring the real
+> class and re-basing its concrete controls onto it - NEVER kept as a silent string.
+> Sentinel (searchable): `// [PHANTOM OWNER] <Owner> - RESOLVED BY <token>. Do NOT keep silently.`
+> These are NOT deferred to a silent backfill: each token is a NAMED, binding resolution.
+
+- S1550 dep:S1502  RANGE BASE - author the REAL `class RangeBase : Control` (WPF RangeBase.cs:29 `public abstract class RangeBase : Control`), carrying `Value`/`Minimum`/`Maximum`/`SmallChange`/`LargeChange` + the `ConstrainToRange`/`CoerceMaximum`/`CoerceMinimum` coercion chain + the `ValueChanged` event under owner `"RangeBase"`. RE-BASE `Slider` / `ProgressBar` / `ScrollBar` `: public RangeBase` (delete their owner-`"<concrete>"`/`"Slider"` value dups). Delete the `("Minimum"/"Maximum"/"Value"/"SmallChange"/"LargeChange","RangeBase")` guards once the class owns them. Prove with a `dynamic_cast<RangeBase*>` chain test. Sentinel: `// [PHANTOM OWNER] RangeBase - RESOLVED BY S1550`.
+- S1551 dep:S1502  SELECTOR - author the REAL `class Selector : ItemsControl` (WPF Selector.cs:26 `public abstract class Selector : ItemsControl`) carrying `SelectedIndex`/`SelectedItem`(object)/`SelectedValue`/`SelectedValuePath`/`IsSynchronizedWithCurrentItem`/`SelectedItems` + the `SelectionChangedEventArgs` delta under owner `"Selector"`. RE-BASE `ListBox` / `ComboBox` / `TabControl` (and `ListView` via `ListBox`) `: public Selector`. Delete the `("SelectedIndex"/"SelectedItem"/"SelectedValue"/"SelectedValuePath"/"IsSynchronizedWithCurrentItem","Selector")` guards once the class owns them. Prove with a `dynamic_cast<Selector*>` chain test. Sentinel: `// [PHANTOM OWNER] Selector - RESOLVED BY S1551`.
+- S1552 dep:S1502  THUMB - author the REAL `class Thumb : Control` (WPF Thumb.cs:26 `public class Thumb : Control`) carrying the read-only `IsDragging` Key-DP + `DragStarted`/`DragDelta`/`DragCompleted` (typed args) under owner `"Thumb"`, and the input->drag engine. RE-BASE `GridSplitter : Thumb` (and the Track/ScrollBar/Slider thumb parts). Delete the `("IsDragging","Thumb")`/drag-event guards once the class owns them. Prove with a `dynamic_cast<Thumb*>` chain test. Sentinel: `// [PHANTOM OWNER] Thumb - RESOLVED BY S1552`.
+- S1553 dep:S1552  HEADERED CONTENT CONTROL - author the REAL `class HeaderedContentControl : ContentControl` (WPF HeaderedContentControl.cs) carrying the `object` `Header`/`HasHeader`/`HeaderTemplate`/`HeaderTemplateSelector`/`HeaderStringFormat` under owner `"HeaderedContentControl"`. RE-BASE `GroupBox` / `Expander` (and any `HeaderedItemsControl` sibling via its own token) `: public HeaderedContentControl`. Delete the `("Header"/"HasHeader"/"HeaderTemplate"/"HeaderTemplateSelector"/"HeaderStringFormat","HeaderedContentControl")` guards once the class owns them. Prove with a `dynamic_cast<HeaderedContentControl*>` chain test. Sentinel: `// [PHANTOM OWNER] HeaderedContentControl - RESOLVED BY S1553`.
+- S1554 dep:S1553  VERIFY-ZERO-PHANTOM GATE: a test iterating ElementDpFidelity.cpp's guard owners asserts EVERY guard owner-string resolves to a REAL `class` (via the S1502 `dynamic_cast` chain / a declared-type probe); any owner with no class FAILS the build. After S1550-S1553 land, the set of phantom owners is EMPTY. BOTH CI lanes green. Sentinel `// [PHANTOM OWNER]` may then no longer exist in the tree.
+
 ## End of ROADMAP

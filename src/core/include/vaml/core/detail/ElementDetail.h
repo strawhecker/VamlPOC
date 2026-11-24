@@ -228,32 +228,58 @@ inline GridTrackResolution resolve_grid_with_spans(
     return out;
 }
 
+// S1502 — the SHARED ButtonBase surface (WPF ButtonBase.cs). Command /
+// CommandParameter / CommandTarget / ClickMode are DECLARED ON ButtonBase
+// (ButtonBase.cs:53,180,257,118). The honest translation registers them ONCE
+// under the TRUE base owner "ButtonBase" with the CORRECT value types:
+//   * Command         -> UntypedPtr (the REAL vaml::ICommand*, null default),
+//   * CommandParameter-> String     (the authored literal — WPF `object`;
+//                                    VAML's honest literal value), default "",
+//   * CommandTarget   -> UntypedPtr (the DependencyObject* target, null),
+//   * ClickMode       -> Int32       (ClickMode enum, default Release=0).
+// Button / RepeatButton / ToggleButton / MenuItem then resolve these via the
+// owner-chain (never a lazy concrete-owner duplicate). Guarded (TryGet) so the
+// ctors + the 11k-9 fidelity closure coexist regardless of construction order —
+// a single honest authority per (name, "ButtonBase") pair.
+inline void register_buttonbase_properties()
+{
+    if (DependencyProperty::TryGet("Command", "ButtonBase") == nullptr)
+        (void)DependencyProperty::Register(
+            "Command", ValueType::UntypedPtr, "ButtonBase",
+            PropertyMetadata::WithDefault(Value::UntypedPtr(nullptr), PropertyFlags::None));
+    if (DependencyProperty::TryGet("CommandParameter", "ButtonBase") == nullptr)
+        (void)DependencyProperty::Register(
+            "CommandParameter", ValueType::String, "ButtonBase",
+            PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    if (DependencyProperty::TryGet("CommandTarget", "ButtonBase") == nullptr)
+        (void)DependencyProperty::Register(
+            "CommandTarget", ValueType::UntypedPtr, "ButtonBase",
+            PropertyMetadata::WithDefault(Value::UntypedPtr(nullptr), PropertyFlags::None));
+    if (DependencyProperty::TryGet("ClickMode", "ButtonBase") == nullptr)
+        (void)DependencyProperty::Register(
+            "ClickMode", ValueType::Int32, "ButtonBase",
+            PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    // IsPressed (ButtonBase.cs:225 — `public bool IsPressed`, a read-only DP set
+    // by the input state machine). Registered ONCE under ButtonBase; RepeatButton
+    // (and Button) resolve it via the owner-chain (no concrete-owner duplicate).
+    if (DependencyProperty::TryGet("IsPressed", "ButtonBase") == nullptr)
+        (void)DependencyProperty::Register(
+            "IsPressed", ValueType::Int32, "ButtonBase",
+            std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
+                .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
+}
+
 inline void register_button_properties()
 {
-    // IsEnabled: Bool via Int32, default true. Gates the Click routing.
+    // IsEnabled: Bool via Int32, default true. Gates the Click routing. (WPF:
+    // UIElement.IsEnabled — a concrete Button registers its own; not re-homed.)
     (void)DependencyProperty::Register(
         "IsEnabled", ValueType::Int32, "Button",
         std::move(PropertyMetadata::WithDefault(Value::Int32(1), PropertyFlags::None))
             .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
 
-    // --- ICommandSource (11n-2): Command / CommandParameter / CommandTarget.
-    // DECISION-1: Command holds the REAL `vaml::ICommand*` (ONE S246
-    // interface) via the UntypedPtr DP (null default). CommandParameter is a
-    // String DP (the authored parameter domain — WPF `object`; VAML's honest
-    // literal value), default empty. CommandTarget is a DependencyObject*
-    // (UntypedPtr, null default => the source routes to itself).
-    // NOTE: the WithDefault value MUST carry the DP's bound tag (UntypedPtr
-    // for the pointers, String for the parameter) so metadata.boundType == the
-    // key type — never Value::Null() (tag Null would mismatch the UntypedPtr key).
-    (void)DependencyProperty::Register(
-        "Command", ValueType::UntypedPtr, "Button",
-        PropertyMetadata::WithDefault(Value::UntypedPtr(nullptr), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "CommandParameter", ValueType::String, "Button",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "CommandTarget", ValueType::UntypedPtr, "Button",
-        PropertyMetadata::WithDefault(Value::UntypedPtr(nullptr), PropertyFlags::None));
+    // The shared ICommandSource surface is registered ONCE under ButtonBase.
+    register_buttonbase_properties();
 }
 
 inline VisualState make_state(std::string name, std::uint8_t r, std::uint8_t g, std::uint8_t b)
@@ -294,12 +320,40 @@ inline void ensure_dockpanel_properties_registered()
     }
 }
 
+inline void register_togglebutton_properties()
+{
+    // S1502 — the SHARED ToggleButton surface (WPF ToggleButton.cs). IsChecked
+    // (bool?) and IsThreeState are DECLARED ON ToggleButton (ToggleButton.cs).
+    // The honest translation registers them ONCE under the TRUE base owner
+    // "ToggleButton"; CheckBox / RadioButton resolve them via the owner-chain
+    // (never a lazy concrete-owner duplicate). IsChecked is the nullable
+    // three-state {0=unchecked, 1=checked, 2=indeterminate}; the validator
+    // admits all three (RadioButton only ever WRITES 0/1, a subset). Guarded
+    // (TryGet) so the ctors + the 11k-9 fidelity closure coexist regardless of
+    // construction order — one honest authority per (name, "ToggleButton").
+    if (DependencyProperty::TryGet("IsChecked", "ToggleButton") == nullptr)
+        (void)DependencyProperty::Register(
+            "IsChecked", ValueType::Int32, "ToggleButton",
+            std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
+                .with_validate([](const Value& v) { const int x = v.get<int>(); return x >= 0 && x <= 2; }));
+    if (DependencyProperty::TryGet("IsThreeState", "ToggleButton") == nullptr)
+        (void)DependencyProperty::Register(
+            "IsThreeState", ValueType::Int32, "ToggleButton",
+            std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
+                .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
+    (void)RoutedEvent::registered("Checked", RouteEventDirection::Bubble);
+    (void)RoutedEvent::registered("Unchecked", RouteEventDirection::Bubble);
+    (void)RoutedEvent::registered("Indeterminate", RouteEventDirection::Bubble);
+}
+
 inline void register_radiobutton_properties()
 {
-    (void)DependencyProperty::Register(
-        "IsChecked", ValueType::Int32, "RadioButton",
-        std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
-            .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
+    // IsChecked / IsThreeState are DECLARED ON ToggleButton and registered ONCE
+    // there (register_togglebutton_properties); RadioButton resolves them
+    // through the owner-chain (no lazy concrete-owner duplicate). RadioButton
+    // only ever WRITES 0/1 (a click never leaves the two-state domain), but the
+    // shared DP admits the full three-state domain.
+    register_togglebutton_properties();
     (void)RoutedEvent::registered("Checked", RouteEventDirection::Bubble);
     (void)RoutedEvent::registered("Unchecked", RouteEventDirection::Bubble);
 }
@@ -594,16 +648,10 @@ inline void ensure_slider_properties_registered()
 
 inline void register_checkbox_properties()
 {
-    // IsChecked: Int32 (0=unchecked, 1=checked, 2=indeterminate), default 0.
-    (void)DependencyProperty::Register(
-        "IsChecked", ValueType::Int32, "CheckBox",
-        std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
-            .with_validate([](const Value& v) { const int x = v.get<int>(); return x >= 0 && x <= 2; }));
-    // IsThreeState: Bool via Int32, default false.
-    (void)DependencyProperty::Register(
-        "IsThreeState", ValueType::Int32, "CheckBox",
-        std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
-            .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
+    // IsChecked / IsThreeState are DECLARED ON ToggleButton and registered ONCE
+    // there (register_togglebutton_properties); CheckBox resolves them through
+    // the owner-chain (no lazy concrete-owner duplicate).
+    register_togglebutton_properties();
     (void)RoutedEvent::registered("CheckedChanged", RouteEventDirection::Bubble);
 }
 
@@ -1561,26 +1609,15 @@ inline void register_repeatbutton_properties()
         (void)DependencyProperty::Register(
             "Interval", ValueType::Int32, "RepeatButton",
             PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
-    // IsPressed: Bool via Int32, default false.
-    (void)DependencyProperty::Register(
-        "IsPressed", ValueType::Int32, "RepeatButton",
-        std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
-            .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
     // The Click routed event (shared with the S401 Button via the S320 registry).
     (void)vaml::ClickEvent();
 
     // --- ICommandSource (11n-2): a RepeatButton is a command-holding button.
-    // Same Command (UntypedPtr -> ICommand*) / CommandParameter (String)/
-    // CommandTarget (UntypedPtr) shape as Button, owner "RepeatButton".
-    (void)DependencyProperty::Register(
-        "Command", ValueType::UntypedPtr, "RepeatButton",
-        PropertyMetadata::WithDefault(Value::UntypedPtr(nullptr), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "CommandParameter", ValueType::String, "RepeatButton",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "CommandTarget", ValueType::UntypedPtr, "RepeatButton",
-        PropertyMetadata::WithDefault(Value::UntypedPtr(nullptr), PropertyFlags::None));
+    // Command / CommandParameter / CommandTarget / IsPressed are DECLARED ON
+    // ButtonBase and registered ONCE there (register_buttonbase_properties);
+    // RepeatButton resolves them through the owner-chain (no lazy concrete-owner
+    // duplicate).
+    register_buttonbase_properties();
 }
 
 inline void ensure_repeatbutton_properties_registered()

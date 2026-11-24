@@ -1,42 +1,87 @@
 # session-context
 
-- **last_command**: implementit
-- **plan_digest**: S1501 (dep:S1500) — the WPF-source-exact PANEL SPINE: `Panel` extracted to its own `.h/.cpp` as the REAL `public abstract class Panel : FrameworkElement` (Background/IsItemsHost/ZIndex, NO layout override, z-LUT visual order, IsItemsHost child refusal), `UniformGrid` authored from source, the five concrete panels re-based `: public Panel` with `final` removed, `SelectiveScrollingGrid : Grid` corrected, and the renderer's Background read switched to composite-identity owner-chain resolution.
-- **files_touched**:
-  - `src/core/include/vaml/core/Panel.h` (new) + `src/core/src/Panel.cpp` (new) — Panel.cs rows 1-70: `BackgroundProperty`/`IsItemsHostProperty`/`ZIndexProperty` (Panel.cs:132-138, :206-214, :900-907), `resolve_background[_property]` (the composite-identity resolution), `BoolField` byte store at source ordinals (:831-842, :794-809), `visual_child_count`/`visual_child_at` via `_zLut` (:353-381, :983-1052), `add_child` refusal (:79-95), `logical_children` (:143-157), `EffectiveValuesInitialSize` = 9 (:816-819). The invented base Measure/Arrange DELETED (Panel.cs has none).
-  - `src/core/include/vaml/core/UniformGrid.h` (new) + `src/core/src/UniformGrid.cpp` (new) — UniformGrid.cs rows 1-15 incl. `xBound = W-1.0` (:203), once-only `FirstColumn` pre-offset (:205) + wrap reset (:219), Collapsed no-advance (:213-221), `FirstColumn = 0` self-write (:254), integer-sqrt square (:288-293).
-  - `src/core/include/vaml/core/UIElement.h` + `src/core/src/UIElement.cpp` — the S1501 VISUAL-CHILD SEAM: `virtual visual_child_count()`/`visual_child_at()` (identity by default), `virtual add_child`, `protected virtual on_children_changed()`.
-  - `src/core/include/vaml/core/Scaffolding.h` — Panel body removed (now `#include "vaml/core/Panel.h"`); `SelectiveScrollingGrid : public Grid`; `VirtualizingStackPanel : VirtualizingPanel` unchanged.
-  - `src/core/include/vaml/core/StackPanel.h`, `Grid.h`, `Canvas.h`, `DockPanel.h`, `WrapPanel.h` — `: public Panel`, `final` removed.
-  - `src/core/src/Scaffolding.cpp` — the old Panel/VirtualizingStackPanel bodies replaced by the source-exact forms.
-  - `src/presentation/src/VamlRenderer.cpp` — the four `("Background","Control")` reads replaced by `Panel::resolve_background[_property]` (owner-chain, so `(Background,Panel)` is honored).
-  - `src/core/include/vaml/core/Element.h` — umbrella includes Panel.h + UniformGrid.h.
-  - `src/core/src/Element.cpp` — `UniformGrid` registered (built-in 109 to 110); `Panel` deliberately NOT registered (abstract in WPF).
-  - `src/core/CMakeLists.txt` — `src/Panel.cpp` + `src/UniformGrid.cpp` in the S1501 segment block.
-  - `test/unit/PanelFamily_s1501_test.cpp` (new, 11 cases) — the DP identities + NotDataBindable/AffectsRender flags, Panel's absent layout override, orientation defaults, the z-LUT vs collection-order proof (incl. the monotonic fast path), IsItemsHost refusal + logical-children suppression + `is_data_bound`, the family base chain (`SelectiveScrollingGrid : Grid`; StackPanel vs VirtualizingStackPanel are cousins), UniformGrid DPs + negative-validate throw + square auto-layout + FirstColumn pre-offset + the FirstColumn self-reset, and the registry gate (UniformGrid in, Panel out).
-  - `test/unit/ElementFactoryRegistry_test.cpp` — the built-in count gate 109 to 110 (2 sites).
-  - `test/unit/CMakeLists.txt` — PanelFamily_s1501_test.cpp registered.
-  - `gap_dp_daggen.py` — `"Panel": "DONE"`, `"UniformGrid": "DONE"` in the STATUS authority; regenerated `docs/DAG_controls.md` (282 rows) so the flips are generator-owned, not hand edits.
-  - `docs/DAG_controls.md` — regenerated (Panel + UniformGrid PLANNED to DONE).
-  - `docs/RENDER_SURFACE.md` — `Panel` + `UniformGrid` rows added to the ordered-panel family.
-  - `src/presentation/tools/render_surface_check.py` — `Panel`/`UniformGrid` to `UIElement-fallback` in ARM_ALIASES.
-  - `docs/roadmap.md` — S1501 marked DONE with the source-cited closure note.
-  - `build/verify_s1501.cmd` (new) — 7 structural audits (Panel/UniformGrid bodies only in their own headers, Panel is the FrameworkElement subclass, no `final` on any panel, every family member derives Panel, the invented base layout removed, UniformGrid registered / Panel not, no hard-coded Control owner) + msvc-debug configure/build/ctest + the documented ubuntu-clang lane.
-- **S1501-A (this run — the item-container CONTRACT closure)**:
-  - `src/core/include/vaml/core/IItemContainerGenerator.h` (new) + `src/core/src/IItemContainerGenerator.cpp` (new) — WPF `Primitives\IItemContainerGenerator.cs`: `GeneratorDirection` (Forward=0 / Backward=1), `GeneratorStatus` (NotStarted=0 / GeneratingContainers=1 / ContainersGenerated=2 / Error=3), `GeneratorPosition` (2 fields + 9 members, with `Index == -1` the FICTITIOUS-ELEMENT sentinel, kept SIGNED), and the REAL 10-member `IItemContainerGenerator` (the previous 1-method shape was a DIVERGED row).
-  - `src/core/include/vaml/core/IRecyclingItemContainerGenerator.h` (new) — 1 row: `Recycle(GeneratorPosition position, int count)` (positional, symmetric with `Remove`).
-  - `src/core/include/vaml/core/ItemsChangedEventArgs.h` (new) + `src/core/src/ItemsChangedEventArgs.cpp` (new) — 13 rows: 5 fields + 2 ctors (the 1-arg form's `_oldPosition = new GeneratorPosition(-1, 0)`) + 5 properties + `ItemsChangedEventHandler`. WPF `NotifyCollectionChangedAction` maps to VAML `CollectionChangedAction` with the SAME ordinals (Add=0, Remove=1, Replace=2, Move=3, Reset=4).
-  - `src/core/include/vaml/core/TailMechanism.h` + `src/core/src/TailMechanism.cpp` — the six types above DELETED from the mechanism tail (they now live in their own source-faithful pairs; the includes are at file scope OUTSIDE `namespace vaml`, which is mandatory — a mid-file include nested them into `vaml::vaml`) and `ItemContainerGenerator` re-pointed onto the real 11-member contract with real bodies: `start_at` (cursor, `allowStartAtRealizedItem` decides skip-vs-return), `generate_next` (both overloads), `prepare_item_container` (records the container/item association + `prepared_item()` accessor), positional `remove`/`recycle`, and `index<->position` with the fictitious-element rule.
-  - `src/core/CMakeLists.txt` — `src/IItemContainerGenerator.cpp` + `src/ItemsChangedEventArgs.cpp`.
-  - `test/unit/TailMechanism_s556_test.cpp` — the stale one-method assertions replaced by the REAL contract (13 asserts: the `(-1, n+1)` sentinel, `IndexFromGeneratorPosition(-1, n) == n-1`, `start_at`+`generate_next`, `prepare_item_container`, positional `recycle`/`remove`).
-- **build_status**:
-  - `windows-msvc` (preset `msvc-debug`, VS 18 Enterprise): **GREEN** — `verify_s1501.cmd` AUDIT-OK, warning-as-error clean build (457 targets), `ctest` **4/4 passed**.
-  - `ubuntu-clang` (VM `/mnt/hgfs/VamlPOC`, preset `clang-debug`, clang 21): **GREEN** — clean build (457 targets), `ctest` **4/4 passed**.
-  - `render_surface_check.py`: **OK (60 classifier arms, 69 catalog rows)**; `gap_dp_daggen.py`: 282 rows regenerated.
-- **next_step**: S1501-E (the `IsItemsHost` writer chain) — give `ItemContainerGenerator` its own source-faithful pair (`ItemContainerGenerator.cs`, 3111 lines, incl. the PRIVATE NESTED `Generator` at :1311) and wire the three real `IsItemsHost` writers: `ItemsControl`'s internal `Panel ItemsHost { get; set; }` slot (ItemsControl.cs:1818-1825, assigned from `Panel.OnIsItemsHostChanged`, Panel.cs:240-283), `GroupItem`'s recycle re-mark (GroupItem.cs:145-146), `ItemsPresenter`'s demote (ItemsPresenter.cs:291-319); then the 17 Panel generator rows resolve with zero `OMITTED`. After that: S1501-D (`VirtualizingPanel`'s 8 attached DPs + overrides), S1501-C (`IScrollInfo`/`IStackMeasure`/`StackMeasureHelper`/`StackArrangeHelper`), S1501-F (VSP).
-- **notes**:
-  - Coverage gates met: `Panel` 70/70 rows (56 members + 8 `BoolField` flags + 6 fields), `UniformGrid` 15/15 rows.
-  - RECORDED, NOT SILENT — the Panel ItemContainerGenerator rows (`EnsureGenerator`, `GenerateChildren`, `OnItemsChanged*`, `Add-`/`Remove-`/`Replace-`/`Move-`/`ResetChildren`, `VerifyBoundState`, `ConnectTo-`/`DisconnectFromGenerator`, `Generator`; Panel.cs:396-402, :509-543, :552-564, :566-596, :610-624, :645-707, :709-792) keep their declared Panel-visible contract (the `generator()` door, `is_data_bound()`, `on_is_items_host_changed`) but their bodies need `ItemContainerGenerator` (a PRIVATE nested `Generator`, ItemContainerGenerator.cs:1311) plus the `IsItemsHost` writers (`ItemsControl.cs:1818-1825`, `GroupItem.cs:145-146`, `ItemsPresenter.cs:291-319`). Owner: the items-controls / virtualization step. The two Panel-local observables ARE live and tested.
-  - RECORDED divergences (each owned elsewhere, none absorbed here): `StackPanel`'s `IScrollInfo` + `IStackMeasure` surface (Stack.cs:49) is still absent; `VirtualizingPanel` is still a thin facade (its 8 attached DPs + `GenerateChildren`/`OnItemsChanged` overrides are the virtualization step); `("IsVirtualizing","VirtualizingStackPanel")` Int32 remains a phantom identity (owner is `VirtualizingPanel`, bool/true/AffectsMeasure, VirtualizingStackPanel.cs:1748 alias only) — same class of defect as the ones fixed here, tracked to that step.
-  - `windows-clang-debug` not built (not a CI lane).
+last_command: carry on (S1502 REAL base-class authoring: Control/ContentControl/ButtonBase/ToggleButton authored + the 4 concretes re-based 1:1; dual-CI green; beyond-phantom roadmap tokens S1550-S1554 added)
 
+plan_digest: |
+  Consolidated Rule-4 plan over S1500 / S1501 (panels) / S1502 (button family).
+  DECISION (corrected this run, per the user + the actual WPF source): phantom
+  owner-strings are NOT acceptable. The WPF source has REAL class inheritance
+  (Button : ButtonBase : ContentControl : Control : FrameworkElement), so the
+  honest translation AUTHORS those real C++ classes and re-bases the concretes
+  1:1. The earlier "string owner-chain, no invented C++ base classes" shortcut
+  is the lazy path the user rejected. This run authored the real classes so the
+  owner-strings name REAL types (no phantoms) and dynamic_cast walks the WPF-true
+  chain; a hierarchy test proves it on both CI lanes.
+
+files_touched:
+  - src/core/include/vaml/core/Control.h + src/core/src/Control.cpp (NEW)
+      * class Control : FrameworkElement (WPF Control.cs:20). Real base; the
+        "Control"-owner DP surface now names a real class (not a phantom string).
+  - src/core/include/vaml/core/ContentControl.h + src/core/src/ContentControl.cpp (NEW)
+      * class ContentControl : Control (WPF ContentControl.cs:25).
+  - src/core/include/vaml/core/ButtonBase.h + src/core/src/ButtonBase.cpp (NEW)
+      * class ButtonBase : ContentControl, ICommandSource (WPF ButtonBase.cs:20);
+        IMPLEMENTS the 3 ICommandSource queries reading the "ButtonBase"-owner DPs
+        so it is concrete (ToggleButton/CheckBox/RadioButton inherit a working
+        command source). Ctor arms register_buttonbase_properties().
+  - src/core/include/vaml/core/ToggleButton.h + src/core/src/ToggleButton.cpp (NEW)
+      * class ToggleButton : ButtonBase (WPF ToggleButton.cs:18). Ctor arms
+        register_togglebutton_properties().
+  - src/core/include/vaml/core/Button.h / RepeatButton.h
+      * `: public FrameworkElement, public ICommandSource` -> `: public ButtonBase`
+        (+ include ButtonBase.h). 1:1 chain now real.
+  - src/core/include/vaml/core/CheckBox.h / RadioButton.h
+      * `: public FrameworkElement` -> `: public ToggleButton` (+ include ToggleButton.h).
+  - src/core/CMakeLists.txt
+      * + src/Control.cpp, ContentControl.cpp, ButtonBase.cpp, ToggleButton.cpp.
+  - test/unit/ButtonFamilyHierarchy_s1502_test.cpp (NEW) + test/unit/CMakeLists.txt
+      * asserts dynamic_cast chain Button/RepeatButton->ButtonBase->ContentControl->
+        Control->FrameworkElement; CheckBox/RadioButton->ToggleButton->ButtonBase->
+        ContentControl->Control; "ButtonBase"-owner Command DP armed; ICommandSource
+        inherited via ButtonBase (CheckBox neutral null command). GREEN both lanes.
+  - docs/roadmap.md
+      * NEW "Sprint 11dg - REAL-CLASS PHANTOM RESOLUTION" tokens S1550-S1554: the
+        owners whose string exists but whose class is not yet authored (RangeBase,
+        Selector, Thumb, HeaderedContentControl) MUST each resolve by authoring the
+        real class + re-basing; S1554 is the zero-phantom build gate. Sentinel
+        `// [PHANTOM OWNER] <Owner> - RESOLVED BY <token>`.
+  - plan file (§7 Execution log appended)
+      * records the executed S1502 real-class authoring + the S1550-S1554 beyond-set tokens.
+
+build_status: |
+  windows-msvc  (preset msvc-debug, build/verify_s1501.cmd): GREEN — AUDIT-OK,
+                build warning-as-error clean, ctest 100% 4/4 passed (incl. new
+                ButtonFamilyHierarchy_s1502_test). NOTE: a raw `cmake --build`
+                without vcvars fails on cstdint (no stdlib include path); use the
+                verify_*.cmd script (it calls vcvars64) — and a clean reconfigure
+                was needed to clear a stale-object LNK1163 after the first broken-
+                env build (a build-hygiene artifact, not a code defect).
+  ubuntu-clang  (VM /mnt/hgfs/VamlPOC, clang-debug):         GREEN — build OK,
+                ctest 100% 4/4 passed.
+
+next_step: |
+  Remaining Rule-4 work (each still must be dual-CI green before any ✅):
+  1. S1550-S1554 (docs/roadmap.md, Sprint 11dg): author the REAL RangeBase / Selector /
+     Thumb / HeaderedContentControl classes, re-base their concretes (Slider/ProgressBar/
+     ScrollBar; ListBox/ComboBox/TabControl/ListView; GridSplitter/Track thumbs; GroupBox/
+     Expander), delete their phantom guards, and land the S1554 zero-phantom build gate.
+  2. R0.1 no-placeholder audit of the 74-class split; R0.3 CMake/factory-count integrity
+     test; R0.4 full phantom-guard inventory (now the remaining owners all trace to the
+     S1550-S1554 tokens).
+  3. Content rendering (ContentControl default template / ContentPresenter materialization)
+     — a named forward step (S1502.2), not silent.
+
+notes: |
+  - What is DONE and dual-CI verified now: the REAL hierarchy for the S1501-2 button
+    family — Control/ContentControl/ButtonBase/ToggleButton authored as real C++ classes
+    and Button/RepeatButton/CheckBox/RadioButton re-based 1:1, with a dynamic_cast-chain
+    proof test green on windows-msvc AND ubuntu-clang. The phantom owner-strings for this
+    family now name real types.
+  - Phantom owners STILL open (beyond S1501-2): RangeBase, Selector, Thumb,
+    HeaderedContentControl — recorded as binding tokens S1550-S1554 in docs/roadmap.md,
+    NOT silent keeps.
+  - The ElementDpFidelity.cpp guards that register DPs under ButtonBase/ToggleButton/Control/
+    ContentControl are now legitimate (owner-string names a real class); re-homing the DP
+    registration INTO each class (and deleting the guards) is folded into S1550-S1554's
+    pattern for the remaining families; for the button family the guards are consistent.
+  - Do NOT fabricate a whole-plan ✅. Each further increment must be dual-CI green.
