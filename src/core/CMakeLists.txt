@@ -21,6 +21,81 @@ vaml_add_library(core
     src/ParsedElement.cpp
     src/ElementFactoryRegistry.cpp
     src/Element.cpp
+    # S1500 — segmented Element family: one .cpp per class (umbrella Element.h/.cpp retained as registry)
+    src/Button.cpp
+    src/StackPanel.cpp
+    src/Grid.cpp
+    src/WrapPanel.cpp
+    src/Canvas.cpp
+    src/DockPanel.cpp
+    src/TextBlock.cpp
+    src/Icon.cpp
+    src/TextBox.cpp
+    src/CheckBox.cpp
+    src/RadioButton.cpp
+    src/Slider.cpp
+    src/ScrollViewer.cpp
+    src/ComboBox.cpp
+    src/ListBox.cpp
+    src/ListView.cpp
+    src/TreeView.cpp
+    src/TreeViewItem.cpp
+    src/CalendarDateRange.cpp
+    src/CalendarBlackoutDatesCollection.cpp
+    src/CalendarDayButton.cpp
+    src/CalendarButton.cpp
+    src/CalendarItem.cpp
+    src/Calendar.cpp
+    src/DatePickerTextBox.cpp
+    src/DatePicker.cpp
+    src/InkCanvas.cpp
+    src/InkPresenter.cpp
+    src/MediaElement.cpp
+    src/Page.cpp
+    src/Frame.cpp
+    src/DocumentViewerBase.cpp
+    src/DocumentViewer.cpp
+    src/FlowDocumentScrollViewer.cpp
+    src/FlowDocumentReader.cpp
+    src/SinglePageViewer.cpp
+    src/Window.cpp
+    src/UserControl.cpp
+    src/Application.cpp
+    src/ResourceDictionaryHolder.cpp
+    src/Label.cpp
+    src/Border.cpp
+    src/Rectangle.cpp
+    src/Ellipse.cpp
+    src/Line.cpp
+    src/Shape.cpp
+    src/Path.cpp
+    src/Polygon.cpp
+    src/Polyline.cpp
+    src/Track.cpp
+    src/TickBar.cpp
+    src/Image.cpp
+    src/ProgressBar.cpp
+    src/PasswordBox.cpp
+    src/GroupBox.cpp
+    src/Expander.cpp
+    src/Separator.cpp
+    src/StatusBar.cpp
+    src/ScrollBar.cpp
+    src/RepeatButton.cpp
+    src/Viewbox.cpp
+    src/ToolBar.cpp
+    src/ToolBarTray.cpp
+    src/TabItem.cpp
+    src/TabControl.cpp
+    src/MenuItem.cpp
+    src/Menu.cpp
+    src/ContextMenu.cpp
+    src/ToolTip.cpp
+    src/Popup.cpp
+    src/GridSplitter.cpp
+    src/DataGridColumn.cpp
+    src/DataGrid.cpp
+    src/RichTextBox.cpp
     src/ElementDpFidelity.cpp    # 11k-9 — the DP-FIDELITY CLOSURE (the 11k-8 audit table → code; guarded/idempotent)
     src/ElementResolver.cpp
     src/UIElement.cpp

@@ -1,16 +1,22 @@
-# session-context.md
+# session-context
 
-last_command: implementit S844 - DONE (Sprint 11ae CLOSED)
-
-plan_digest: S844 dep:S843 REFACTOR GATE(11ae)+SURVIVOR+VIEWER-GROWTH. Final scope closed: G1 panel gating removed (Element.cpp panels call child Measure/Arrange unconditionally; element constraint-cache short-circuits - WPF WrapPanel.cs:232); G2 is_measure_dirty==!IsMeasureValid, no panel consumes as a gate; G3 RenderSize->ActualWidth/Height->SizeChanged wired (was DEAD, zero callers); arrange clean bypass (UIElement.cs:854-858); VIEWER-GROWTH via UpdateLayout(). G4 (queue ordering) + G5 (async pump) declared NON-library / out of scope.
-
-files_touched: src/core/src/Element.cpp (panel gates removed); src/core/src/UIElement.cpp (publish_arrange_result->mark enqueue; mark_for_size_changed enqueues to chain; on_render_size_changed base; arrange clean bypass); src/core/include/vaml/core/UIElement.h (SizeChangedEventArgs + on_render_size_changed virtual + friend LayoutContext + forward decl); src/core/include/vaml/core/LayoutContext.h + src/core/src/LayoutContext.cpp (size-changed chain add/fire/has + detach purge + fire in update_layout + clear?); src/core/include/vaml/core/FrameworkElement.h + src/core/src/FrameworkElement.cpp (on_render_size_changed override raises SizeChanged; actual_width/actual_height); test/unit/{Canvas,Grid_stretch,StackPanel,WrapPanel}_test.cpp (parent InvalidateArrange); test/unit/StackPanel_stretch_test.cpp (D18 measure_count/arrange_count->2; unclipped width->40); NEW vaml_viewer/sample.s11ae.vaml + vaml_viewer/viewer_growth_11ae.h + test/unit/ViewerGrowth11ae_test.cpp; test/unit/CMakeLists.txt; vaml_viewer/vaml_viewer.vcxproj; NEW build/verify_s844.cmd; docs/roadmap.md; progress.md; session-context.md.
-
-build_status: BOTH CI LANES GREEN from first principles - windows-msvc (msvc-debug: configure + build warning-as-error clean + ctest 4/4 100% incl. ViewerGrowth11ae 3 cases/20 assertions) ; ubuntu-clang (/mnt/hgfs/VamlPOC clang-debug: build + ctest 4/4 UBUNTU-GREEN). build/verify_s844.cmd reports === S844 GREEN (both CI lanes) ===.
-
-next_step: S520 (Sprint 11h - the injected 3rd-party control / import-inject seam) per the corrective continuation order (11ae inserted after 11ad, before 11h).
-
-notes:
-- WPF source cited directly (E:\GitRepos\wpf): Arrange bypass UIElement.cs:854-858; panels call child.Measure/Arrange unconditionally (WrapPanel.cs:232 / DockPanel.cs:220 / Grid.cs:421); StackPanel uses child.DesiredSize (Stack.cs:587); size-changed via AddToSizeChangedChain (UIElement.cs:1035) -> fireSizeChangedEvents -> OnRenderSizeChanged (UIElement.cs:1166) -> ActualWidth/Height (FrameworkElement.cs:4149-4200).
-- Terminal-only writes: create_new_file/edit tools do NOT persist to the real disk in this environment. Used PowerShell WriteAllLines + ~Q~/" placeholders for quoting.
-- ZERO new locks (ADR-018). NO MINIMAL REAL introduced/resolved. No commit (standing directive - commitit outstanding, driver seat is yours).
+- **last_command**: implementit
+- **plan_digest**: S1500 (umbrella) + H1a–H1f — Segment `Element.h` (74 classes) → one `.h/.cpp` per class, family order. Umbrella `Element.h` + registry-only `Element.cpp` retained. Plus S1502a/S1502b: dissolve `Button::Impl` and move its state directly onto `Button`.
+- **files_touched**:
+  - `src/core/include/vaml/core/Element.h` → rewritten as a thin umbrella (0 class defs, 74 per-class `#include`s + shared enums/fwd-decls).
+  - `src/core/src/Element.cpp` → reduced 8804→~371 lines, registry-only (`register_builtin_elements` + includes).
+  - `src/core/include/vaml/core/ElementTypes.h` (new) → shared enums `Orientation`/`Dock`/`IconTintMode`/`IconStretch` + fwd-decls `KeyCode`/`DataTemplate`/`ContentPresenter`.
+  - `src/core/include/vaml/core/detail/ElementDetail.h` (new) → all former anonymous-namespace helpers moved verbatim into `vaml::detail` as `inline` (shared registration + math: `make_state`, `resolve_grid_with_spans`, `parse_points`, `split_datagrid_items`, per-class `register_*/ensure_*`, helper structs `GridTrackResolution`/`PathState`/…).
+  - 74 new `include/vaml/core/<Class>.h` + 74 new `src/<Class>.cpp` (one pair per class; class doc/MINIMAL-REAL banners moved verbatim; `Impl` structs moved with their class).
+  - `Button` — S1502a/S1502b: `Button::Impl` dissolved; `std::vector<VisualState> states_` + `std::string current_` + `void ensure_states()` are direct members; `Button.h` now includes `ControlTemplate.h` (complete `VisualState`); `set_visual_state`/`visual_state`/ctor/`ensure_states` rewritten to use `states_/current_` (no `impl_`). Destructor kept out-of-line (`= default`).
+  - `src/core/CMakeLists.txt` → S1500 segment block listing all per-class `.cpp` (Element.cpp kept).
+  - `build/verify_s1500.cmd` (new) → zero-orphan structural audits + msvc-debug configure/build/ctest; documents ubuntu-clang lane.
+- **build_status**:
+  - `windows-msvc` (preset `msvc-debug`, VS 18 Enterprise): **GREEN** — warning-as-error clean build + link; `ctest` **4/4 passed**.
+  - `ubuntu-clang` (VM `/mnt/hgfs/VamlPOC`, preset `clang-debug`, clang 21): **GREEN** — clean build + `ctest` **4/4 passed**.
+- **next_step**: S1500 umbrella complete (all families H1a–H1f segmented in one pass; S1501–S1507 sub-tokens subsumed). Proceed to next dep-chain segment (S1508+ / remaining god-files per roadmap).
+- **notes**:
+  - Behavior byte-identical: built-in registration count unchanged (108), `ElementFactoryRegistry_test` + full ~presence/DP-fidelity suites green on both lanes.
+  - Zero-orphan gate confirmed: 0 `class VAML_CORE_EXPORT` bodies remain in `Element.h`/`Element.cpp`; `register_builtin_elements` retained in `Element.cpp`.
+  - MINIMAL-REAL / resolution comments preserved verbatim with their relocated classes (grep-auditable).
+  - `windows-clang-debug` not built (not a CI lane). One transient VMware `hgfs` "file truncated" link flake on the VM; a plain rebuild cleared it (not a code error).
