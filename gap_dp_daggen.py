@@ -45,7 +45,14 @@ VAML_STATUS = {
     "ItemsPanelTemplate": "DONE", "ItemContainerTemplate": "DONE",
     "DataTemplate": "DONE", "GridView": "DONE", "GridViewColumnHeader": "DONE",
     "VirtualizingPanel": "PLANNED", "VirtualizingStackPanel": "DONE",
-    "SelectiveScrollingGrid": "DONE", "Panel": "PLANNED", "Decorator": "PLANNED",
+    # S1501 (dep:S1500) — the PANEL SPINE translated source-exact from
+    # Panel.cs / UniformGrid.cs: the REAL abstract Panel base (Background /
+    # IsItemsHost / ZIndex, no layout override, z-LUT visual order) and
+    # UniformGrid (FirstColumn / Columns / Rows + the literal uniform cell
+    # measure/arrange). Panel stays UNREGISTERED as a factory because WPF
+    # declares `public abstract class Panel` (Panel.cs:22).
+    "Panel": "DONE", "UniformGrid": "DONE",
+    "SelectiveScrollingGrid": "DONE", "Decorator": "PLANNED",
     # Shape + channel tail (S551).
     "Path": "DONE", "Polygon": "DONE", "Polyline": "DONE", "Shape": "PLANNED",
     "Track": "DONE", "TickBar": "DONE",

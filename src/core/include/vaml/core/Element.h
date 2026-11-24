@@ -39,6 +39,8 @@
 #include "vaml/core/Button.h"
 #include "vaml/core/StackPanel.h"
 #include "vaml/core/Grid.h"
+#include "vaml/core/Panel.h"       // S1501 — the real abstract Panel base (Background/IsItemsHost/ZIndex)
+#include "vaml/core/UniformGrid.h" // S1501 — UniformGrid (FirstColumn/Columns/Rows + uniform cell layout)
 #include "vaml/core/WrapPanel.h"
 #include "vaml/core/Canvas.h"
 #include "vaml/core/DockPanel.h"

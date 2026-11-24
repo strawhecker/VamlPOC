@@ -25,6 +25,10 @@ vaml_add_library(core
     src/Button.cpp
     src/StackPanel.cpp
     src/Grid.cpp
+    # S1501 — the panel spine: the REAL abstract Panel base + UniformGrid (own
+    # .h/.cpp pair each, one WPF *.cs file = one C++ pair).
+    src/Panel.cpp
+    src/UniformGrid.cpp
     src/WrapPanel.cpp
     src/Canvas.cpp
     src/DockPanel.cpp
@@ -122,7 +126,9 @@ vaml_add_library(core
     src/DataTemplate.cpp          # S500 (11f) — DataTemplate + clone_element + load_content
     src/ContentPresenter.cpp      # S500 (11f) — the minimal per-item ContentPresenter host
     src/Scaffolding.cpp           # S550 (11m) — the derived-base + scaffolding surface
-    src/TailMechanism.cpp         # S556 (11m) — the service/mechanism + U+ support types (converters + validation + item-container contracts)
+    src/TailMechanism.cpp         # S556 (11m) - the service/mechanism + U+ support types (converters + validation + item-container contracts)
+    src/IItemContainerGenerator.cpp   # S1501-A - GeneratorPosition bodies (WPF Primitives IItemContainerGenerator.cs)
+    src/ItemsChangedEventArgs.cpp     # S1501-A - ItemsChangedEventArgs ctors (WPF Primitives ItemsChangedEventArgs.cs)
     src/PropertyPath.cpp
     src/BindingDiagnostics.cpp
     src/ObservableObject.cpp

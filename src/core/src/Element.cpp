@@ -366,6 +366,12 @@ void register_builtin_elements()
     registry.register_element("DiffuseMaterial",   [] { return std::make_unique<DiffuseMaterial>(); });     // 106
     registry.register_element("PerspectiveCamera", [] { return std::make_unique<PerspectiveCamera>(); });   // 107
     registry.register_element("OrthographicCamera",[] { return std::make_unique<OrthographicCamera>(); });  // 108
+    // --- S1501 (dep:S1500) — UniformGrid (UniformGrid.cs, a `Panel` subclass in
+    // System.Windows.Controls.Primitives). Authored HERE because it was ABSENT
+    // from VAML entirely. `Panel` itself is deliberately NOT registered: WPF's
+    // Panel is `public abstract class Panel` (Panel.cs:22) — never an authored
+    // element. Built-in count 109 -> 110 (bump authored at this step).
+    registry.register_element("UniformGrid",       [] { return std::make_unique<UniformGrid>(); });        // 109
 }
 
 } // namespace vaml

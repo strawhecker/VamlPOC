@@ -31,42 +31,12 @@
 namespace vaml {
 
 // ---------------------------------------------------------------------------
-// Panel — the abstract layout-panel base.
+// Panel — S1501 (dep:S1500): EXTRACTED to src/Panel.cpp. WPF Panel declares NO
+// layout override at all (FrameworkElement.MeasureOverride -> Size(0,0),
+// FrameworkElement.cs:5077-5080; ArrangeOverride -> finalSize, :5111-5114), so
+// the max-child measure / fill-children arrange that lived here was an
+// invention and is DELETED rather than moved.
 // ---------------------------------------------------------------------------
-VAML_CORE_EXPORT
-Panel::Panel() = default;
-VAML_CORE_EXPORT
-Panel::~Panel() = default;
-
-VAML_CORE_EXPORT
-Size Panel::MeasureOverride(const Size& available)
-{
-    // The base panel: measure each child at the offered box, report the max
-    // child desired size (the common panel fallback). Concrete panels override.
-    float maxW = 0.0f, maxH = 0.0f;
-    const std::size_t n = child_count();
-    for (std::size_t i = 0; i < n; ++i)
-    {
-        UIElement* c = child_at(i);
-        c->Measure(available);
-        if (c->desired_size().width > maxW)  maxW = c->desired_size().width;
-        if (c->desired_size().height > maxH) maxH = c->desired_size().height;
-    }
-    return Size{ maxW, maxH };
-}
-
-VAML_CORE_EXPORT
-vaml::Size Panel::ArrangeOverride(vaml::Size finalSize)
-{
-    const vaml::Rect finalSlot{ layout_offset().x, layout_offset().y, finalSize.width, finalSize.height };
-    // The base panel: arrange each child to FILL the panel's box.
-    const std::size_t n = child_count();
-    for (std::size_t i = 0; i < n; ++i)
-    {
-        child_at(i)->Arrange(finalSlot);
-    }
-    return finalSize; // ink == slot
-}
 
 // ---------------------------------------------------------------------------
 // Decorator — the abstract single-child adornment base.
@@ -652,67 +622,419 @@ std::string GridView::column_header_container_style() const
 
 // ---------------------------------------------------------------------------
 // VirtualizingPanel / VirtualizingStackPanel / SelectiveScrollingGrid
+// S1501 (dep:S1500) — source-exact (VirtualizingPanel.cs / VirtualizingStackPanel
+// .cs / SelectiveScrollingGrid.cs:14). Three FALSE identities are REMOVED here:
+//   * ("IsVirtualizing","VirtualizingStackPanel") registered as Int32 — DELETED;
+//     the DP is owned by VirtualizingPanel as a BOOL default TRUE
+//     (VirtualizingPanel.cs:53-56) and VSP only ALIASES that identity
+//     (VirtualizingStackPanel.cs:1748-1749).
+//   * the invented VirtualizingStackPanel Measure/Arrange — DELETED (its layout
+//     is `StackPanel::StackMeasureHelper`/`StackArrangeHelper`, Stack.cs:543/
+//     :711, consumed at VirtualizingStackPanel.cs:3256/:3261).
+//   * SelectiveScrollingGrid : VirtualizingPanel — RE-BASED onto Grid
+//     (SelectiveScrollingGrid.cs:14).
 // ---------------------------------------------------------------------------
-VAML_CORE_EXPORT
-VirtualizingPanel::VirtualizingPanel() = default;
-VAML_CORE_EXPORT
-VirtualizingPanel::~VirtualizingPanel() = default;
-
 namespace {
+
+void register_virtualizingpanel_properties()
+{
+    // VirtualizingPanel.cs:53-56
+    (void)DependencyProperty::Register(
+        "IsVirtualizing", ValueType::Bool, "VirtualizingPanel",
+        PropertyMetadata::WithDefault(Value::Bool(true),
+                                      PropertyFlags::AffectsMeasure));
+    // VirtualizingPanel.cs:87-90
+    (void)DependencyProperty::Register(
+        "VirtualizationMode", ValueType::Int32, "VirtualizingPanel",
+        PropertyMetadata::WithDefault(
+            Value::Int32(static_cast<std::int32_t>(VirtualizationMode::Standard)),
+            PropertyFlags::AffectsMeasure));
+    // VirtualizingPanel.cs:119-123
+    (void)DependencyProperty::Register(
+        "IsVirtualizingWhenGrouping", ValueType::Bool, "VirtualizingPanel",
+        PropertyMetadata::WithDefault(Value::Bool(false),
+                                      PropertyFlags::AffectsMeasure));
+    // VirtualizingPanel.cs:151-154 — default Item (ordinal 1, ScrollUnit.cs:10-16)
+    (void)DependencyProperty::Register(
+        "ScrollUnit", ValueType::Int32, "VirtualizingPanel",
+        PropertyMetadata::WithDefault(
+            Value::Int32(static_cast<std::int32_t>(ScrollUnit::Item)),
+            PropertyFlags::AffectsMeasure));
+    // VirtualizingPanel.cs:184-187 — the cache length is a pair of doubles; VAML
+    // carries it on the Double path (the uniform length) and the unit separately.
+    (void)DependencyProperty::Register(
+        "CacheLength", ValueType::Double, "VirtualizingPanel",
+        PropertyMetadata::WithDefault(Value::Double(1.0),
+                                      PropertyFlags::AffectsMeasure));
+    // VirtualizingPanel.cs:219-222 — default Page (ordinal 2,
+    // VirtualizationCacheLength.cs:22-34)
+    (void)DependencyProperty::Register(
+        "CacheLengthUnit", ValueType::Int32, "VirtualizingPanel",
+        PropertyMetadata::WithDefault(
+            Value::Int32(static_cast<std::int32_t>(VirtualizationCacheLengthUnit::Page)),
+            PropertyFlags::AffectsMeasure));
+    // VirtualizingPanel.cs:251-254
+    (void)DependencyProperty::Register(
+        "IsContainerVirtualizable", ValueType::Bool, "VirtualizingPanel",
+        PropertyMetadata::WithDefault(Value::Bool(true), PropertyFlags::None));
+    // VirtualizingPanel.cs:283-286 (internal)
+    (void)DependencyProperty::Register(
+        "ShouldCacheContainerSize", ValueType::Bool, "VirtualizingPanel",
+        PropertyMetadata::WithDefault(Value::Bool(false), PropertyFlags::None));
+}
+
+void ensure_virtualizingpanel_properties_registered()
+{
+    static bool registered = false;
+    if (registered) return;
+    registered = true;
+    register_virtualizingpanel_properties();
+}
+
+void register_virtualizingstackpanel_properties()
+{
+    // VirtualizingStackPanel.cs:1789-1796 — Orientation is a GENUINE SECOND
+    // registration (StackPanel's pair at Stack.cs:301-311 is distinct).
+    (void)DependencyProperty::Register(
+        "Orientation", ValueType::Int32, "VirtualizingStackPanel",
+        PropertyMetadata::WithDefault(
+            Value::Int32(static_cast<std::int32_t>(Orientation::Vertical)),
+            PropertyFlags::AffectsMeasure));
+}
+
 void ensure_virtualizingstackpanel_properties_registered()
 {
     static bool registered = false;
     if (registered) return;
     registered = true;
-    (void)DependencyProperty::Register(
-        "IsVirtualizing", ValueType::Int32, "VirtualizingStackPanel",
-        PropertyMetadata::WithDefault(Value::Int32(1), PropertyFlags::None));
+    register_virtualizingstackpanel_properties();
 }
+
 } // namespace
 
 VAML_CORE_EXPORT
-VirtualizingStackPanel::VirtualizingStackPanel() { ensure_virtualizingstackpanel_properties_registered(); }
-VAML_CORE_EXPORT
-SetResult VirtualizingStackPanel::set_is_virtualizing(bool value)
+VirtualizingPanel::VirtualizingPanel()
 {
-    return Set(PropertyId::of("IsVirtualizing","VirtualizingStackPanel"), Value::Int32(value ? 1 : 0));
+    ensure_virtualizingpanel_properties_registered();
+}
+
+// --- the eight attached DPs (get/set pairs are ATTACHED: the value is stored on
+// --- the ItemsControl that hosts the panel, never on the panel itself).
+VAML_CORE_EXPORT
+SetResult VirtualizingPanel::set_is_virtualizing(DependencyObject& obj, bool value)
+{
+    return obj.Set(PropertyId::of("IsVirtualizing", "VirtualizingPanel"), Value::Bool(value));
 }
 VAML_CORE_EXPORT
-bool VirtualizingStackPanel::is_virtualizing() const
+bool VirtualizingPanel::is_virtualizing(const DependencyObject& obj)
 {
-    return Get(PropertyId::of("IsVirtualizing","VirtualizingStackPanel")).get<int>() != 0;
+    return obj.Get(PropertyId::of("IsVirtualizing", "VirtualizingPanel")).get<bool>();
 }
 VAML_CORE_EXPORT
-Size VirtualizingStackPanel::MeasureOverride(const Size& available)
+const DependencyProperty& VirtualizingPanel::is_virtualizing_property()
 {
-    // WPF-faithful: a vertical stack (the default VIP). Real measure + arrange
-    // so the ItemsHost surfaces the children; the recycler (S556) drives the
-    // real virtualization. The stack matches StackPanel's vertical algorithm.
-    float maxW = 0.0f, maxH = 0.0f;
-    const std::size_t n = child_count();
-    for (std::size_t i = 0; i < n; ++i)
+    ensure_virtualizingpanel_properties_registered();
+    return DependencyProperty::Get("IsVirtualizing", "VirtualizingPanel");
+}
+
+VAML_CORE_EXPORT
+SetResult VirtualizingPanel::set_virtualization_mode(DependencyObject& obj,
+                                                     VirtualizationMode value)
+{
+    return obj.Set(PropertyId::of("VirtualizationMode", "VirtualizingPanel"),
+                   Value::Int32(static_cast<std::int32_t>(value)));
+}
+VAML_CORE_EXPORT
+VirtualizationMode VirtualizingPanel::virtualization_mode(const DependencyObject& obj)
+{
+    return static_cast<VirtualizationMode>(
+        obj.Get(PropertyId::of("VirtualizationMode", "VirtualizingPanel")).get<std::int32_t>());
+}
+VAML_CORE_EXPORT
+const DependencyProperty& VirtualizingPanel::virtualization_mode_property()
+{
+    ensure_virtualizingpanel_properties_registered();
+    return DependencyProperty::Get("VirtualizationMode", "VirtualizingPanel");
+}
+
+VAML_CORE_EXPORT
+SetResult VirtualizingPanel::set_is_virtualizing_when_grouping(DependencyObject& obj, bool value)
+{
+    return obj.Set(PropertyId::of("IsVirtualizingWhenGrouping", "VirtualizingPanel"),
+                   Value::Bool(value));
+}
+VAML_CORE_EXPORT
+bool VirtualizingPanel::is_virtualizing_when_grouping(const DependencyObject& obj)
+{
+    return obj.Get(PropertyId::of("IsVirtualizingWhenGrouping", "VirtualizingPanel")).get<bool>();
+}
+VAML_CORE_EXPORT
+const DependencyProperty& VirtualizingPanel::is_virtualizing_when_grouping_property()
+{
+    ensure_virtualizingpanel_properties_registered();
+    return DependencyProperty::Get("IsVirtualizingWhenGrouping", "VirtualizingPanel");
+}
+
+VAML_CORE_EXPORT
+SetResult VirtualizingPanel::set_scroll_unit(DependencyObject& obj, ScrollUnit value)
+{
+    return obj.Set(PropertyId::of("ScrollUnit", "VirtualizingPanel"),
+                   Value::Int32(static_cast<std::int32_t>(value)));
+}
+VAML_CORE_EXPORT
+ScrollUnit VirtualizingPanel::scroll_unit(const DependencyObject& obj)
+{
+    return static_cast<ScrollUnit>(
+        obj.Get(PropertyId::of("ScrollUnit", "VirtualizingPanel")).get<std::int32_t>());
+}
+VAML_CORE_EXPORT
+const DependencyProperty& VirtualizingPanel::scroll_unit_property()
+{
+    ensure_virtualizingpanel_properties_registered();
+    return DependencyProperty::Get("ScrollUnit", "VirtualizingPanel");
+}
+
+VAML_CORE_EXPORT
+SetResult VirtualizingPanel::set_cache_length(DependencyObject& obj,
+                                              VirtualizationCacheLength value)
+{
+    // The Double path carries the UNIFORM cache length (the pair's before/after
+    // are equal for the uniform form, VirtualizationCacheLength.cs:50-60).
+    return obj.Set(PropertyId::of("CacheLength", "VirtualizingPanel"),
+                   Value::Double(value.cache_before_viewport()));
+}
+VAML_CORE_EXPORT
+VirtualizationCacheLength VirtualizingPanel::cache_length(const DependencyObject& obj)
+{
+    return VirtualizationCacheLength(
+        obj.Get(PropertyId::of("CacheLength", "VirtualizingPanel")).get<double>());
+}
+VAML_CORE_EXPORT
+const DependencyProperty& VirtualizingPanel::cache_length_property()
+{
+    ensure_virtualizingpanel_properties_registered();
+    return DependencyProperty::Get("CacheLength", "VirtualizingPanel");
+}
+
+VAML_CORE_EXPORT
+SetResult VirtualizingPanel::set_cache_length_unit(DependencyObject& obj,
+                                                   VirtualizationCacheLengthUnit value)
+{
+    return obj.Set(PropertyId::of("CacheLengthUnit", "VirtualizingPanel"),
+                   Value::Int32(static_cast<std::int32_t>(value)));
+}
+VAML_CORE_EXPORT
+VirtualizationCacheLengthUnit VirtualizingPanel::cache_length_unit(const DependencyObject& obj)
+{
+    return static_cast<VirtualizationCacheLengthUnit>(
+        obj.Get(PropertyId::of("CacheLengthUnit", "VirtualizingPanel")).get<std::int32_t>());
+}
+VAML_CORE_EXPORT
+const DependencyProperty& VirtualizingPanel::cache_length_unit_property()
+{
+    ensure_virtualizingpanel_properties_registered();
+    return DependencyProperty::Get("CacheLengthUnit", "VirtualizingPanel");
+}
+
+VAML_CORE_EXPORT
+SetResult VirtualizingPanel::set_is_container_virtualizable(DependencyObject& obj, bool value)
+{
+    return obj.Set(PropertyId::of("IsContainerVirtualizable", "VirtualizingPanel"),
+                   Value::Bool(value));
+}
+VAML_CORE_EXPORT
+bool VirtualizingPanel::is_container_virtualizable(const DependencyObject& obj)
+{
+    return obj.Get(PropertyId::of("IsContainerVirtualizable", "VirtualizingPanel")).get<bool>();
+}
+VAML_CORE_EXPORT
+const DependencyProperty& VirtualizingPanel::is_container_virtualizable_property()
+{
+    ensure_virtualizingpanel_properties_registered();
+    return DependencyProperty::Get("IsContainerVirtualizable", "VirtualizingPanel");
+}
+
+VAML_CORE_EXPORT
+SetResult VirtualizingPanel::set_should_cache_container_size(DependencyObject& obj, bool value)
+{
+    return obj.Set(PropertyId::of("ShouldCacheContainerSize", "VirtualizingPanel"),
+                   Value::Bool(value));
+}
+VAML_CORE_EXPORT
+bool VirtualizingPanel::should_cache_container_size(const DependencyObject& obj)
+{
+    return obj.Get(PropertyId::of("ShouldCacheContainerSize", "VirtualizingPanel")).get<bool>();
+}
+VAML_CORE_EXPORT
+const DependencyProperty& VirtualizingPanel::should_cache_container_size_property()
+{
+    ensure_virtualizingpanel_properties_registered();
+    return DependencyProperty::Get("ShouldCacheContainerSize", "VirtualizingPanel");
+}
+
+// --- core virtuals (VirtualizingPanel.cs:29, :44) --------------------------
+VAML_CORE_EXPORT
+bool VirtualizingPanel::can_hierarchically_scroll_and_virtualize_core() const
+{
+    return false; // VirtualizingPanel.cs:29-32
+}
+VAML_CORE_EXPORT
+double VirtualizingPanel::get_item_offset_core(const UIElement& child) const
+{
+    (void)child;
+    return 0.0; // VirtualizingPanel.cs:44-47
+}
+
+// --- child mutation for the item generators (:409-459) ---------------------
+VAML_CORE_EXPORT
+void VirtualizingPanel::add_internal_child(std::unique_ptr<UIElement> child)
+{
+    // Panel.cs:709-730's AddChildren path lands here: a generator-owned child is
+    // appended WITHOUT the IsItemsHost user-child refusal (it IS the host's
+    // content), so the UIElement append is called directly.
+    UIElement::add_child(std::move(child));
+}
+VAML_CORE_EXPORT
+void VirtualizingPanel::insert_internal_child(std::size_t index,
+                                             std::unique_ptr<UIElement> child)
+{
+    // (:422). Insert at a logical index; the children collection stays
+    // insertion-ordered and the z-LUT is re-derived on the next visual read.
+    if (index >= child_count())
     {
-        UIElement* c = child_at(i);
-        c->Measure(Size{ available.width, Size::Infinite().height });
-        if (c->desired_size().width > maxW) maxW = c->desired_size().width;
-        maxH += c->desired_size().height;
+        add_internal_child(std::move(child));
+        return;
     }
-    return Size{ maxW, maxH };
+    std::vector<std::unique_ptr<UIElement>> tail;
+    for (std::size_t i = index; i < child_count();)
+    {
+        tail.push_back(take_child(i));
+    }
+    add_internal_child(std::move(child));
+    for (auto& t : tail)
+    {
+        UIElement::add_child(std::move(t));
+    }
 }
 VAML_CORE_EXPORT
-vaml::Size VirtualizingStackPanel::ArrangeOverride(vaml::Size finalSize)
+void VirtualizingPanel::remove_internal_child_range(std::size_t index, std::size_t count)
 {
-    const vaml::Rect finalSlot{ layout_offset().x, layout_offset().y, finalSize.width, finalSize.height };
-    float y = finalSlot.y;
-    const std::size_t n = child_count();
-    for (std::size_t i = 0; i < n; ++i)
+    // (:435) — remove `count` children starting at `index`.
+    for (std::size_t removed = 0; removed < count; ++removed)
     {
-        UIElement* c = child_at(i);
-        const float h = c->desired_size().height;
-        c->Arrange(Rect{ finalSlot.x, y, finalSlot.width, h });
-        y += h;
+        if (index >= child_count())
+        {
+            return;
+        }
+        (void)remove_child(index);
     }
-    return finalSize; // ink == slot
+}
+VAML_CORE_EXPORT
+void VirtualizingPanel::add_internal_child(UIElement& items_control,
+                                           std::unique_ptr<UIElement> child)
+{
+    if (auto* panel = dynamic_cast<VirtualizingPanel*>(&items_control))
+    {
+        panel->add_internal_child(std::move(child));
+    }
+}
+VAML_CORE_EXPORT
+void VirtualizingPanel::insert_internal_child(UIElement& items_control, std::size_t index,
+                                              std::unique_ptr<UIElement> child)
+{
+    if (auto* panel = dynamic_cast<VirtualizingPanel*>(&items_control))
+    {
+        panel->insert_internal_child(index, std::move(child));
+    }
+}
+VAML_CORE_EXPORT
+void VirtualizingPanel::remove_internal_child_range(UIElement& items_control,
+                                                    std::size_t index, std::size_t count)
+{
+    if (auto* panel = dynamic_cast<VirtualizingPanel*>(&items_control))
+    {
+        panel->remove_internal_child_range(index, count);
+    }
+}
+
+// --- generator-facing virtuals (:464, :478, :486, :502) --------------------
+VAML_CORE_EXPORT
+void VirtualizingPanel::on_items_changed() {}
+VAML_CORE_EXPORT
+bool VirtualizingPanel::should_items_change_affect_layout_core() const
+{
+    return true; // VirtualizingPanel.cs:478-483
+}
+VAML_CORE_EXPORT
+void VirtualizingPanel::on_clear_children() {}
+VAML_CORE_EXPORT
+void VirtualizingPanel::bring_index_into_view(int index)
+{
+    (void)index;
+}
+
+// --- Panel generator hook counterparts (attached at S1501-E) ---------------
+VAML_CORE_EXPORT
+void VirtualizingPanel::on_clear_children_internal() {}
+VAML_CORE_EXPORT
+void VirtualizingPanel::generate_children() {}
+VAML_CORE_EXPORT
+bool VirtualizingPanel::on_items_changed_internal(std::int32_t action,
+                                                  std::int32_t position,
+                                                  std::int32_t count)
+{
+    (void)action;
+    (void)position;
+    (void)count;
+    return should_items_change_affect_layout_core();
+}
+
+VAML_CORE_EXPORT
+VirtualizingStackPanel::VirtualizingStackPanel()
+{
+    ensure_virtualizingstackpanel_properties_registered();
+}
+VAML_CORE_EXPORT
+SetResult VirtualizingStackPanel::set_orientation(Orientation value)
+{
+    return Set(PropertyId::of("Orientation", "VirtualizingStackPanel"),
+               Value::Int32(static_cast<std::int32_t>(value)));
+}
+VAML_CORE_EXPORT
+Orientation VirtualizingStackPanel::orientation() const
+{
+    return static_cast<Orientation>(
+        Get(PropertyId::of("Orientation", "VirtualizingStackPanel")).get<std::int32_t>());
+}
+VAML_CORE_EXPORT
+const DependencyProperty& VirtualizingStackPanel::orientation_property()
+{
+    ensure_virtualizingstackpanel_properties_registered();
+    return DependencyProperty::Get("Orientation", "VirtualizingStackPanel");
+}
+VAML_CORE_EXPORT
+const DependencyProperty& VirtualizingStackPanel::is_virtualizing_property()
+{
+    // VirtualizingStackPanel.cs:1748-1749 — `public static new readonly
+    // DependencyProperty IsVirtualizingProperty = VirtualizingPanel.IsVirtualizingProperty;`
+    // An ALIAS of the base-owned identity, never a second registration.
+    return VirtualizingPanel::is_virtualizing_property();
+}
+VAML_CORE_EXPORT
+const DependencyProperty& VirtualizingStackPanel::virtualization_mode_property()
+{
+    // VirtualizingStackPanel.cs:1755-1756 — same alias pattern.
+    return VirtualizingPanel::virtualization_mode_property();
+}
+VAML_CORE_EXPORT
+Orientation VirtualizingStackPanel::logical_orientation() const
+{
+    return orientation(); // VirtualizingStackPanel.cs:1772-1776
+}
+VAML_CORE_EXPORT
+bool VirtualizingStackPanel::has_logical_orientation() const
+{
+    return true; // VirtualizingStackPanel.cs:1778-1783
 }
 
 namespace {

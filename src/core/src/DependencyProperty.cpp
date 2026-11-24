@@ -199,6 +199,17 @@ void push_concrete_owner(std::string_view typeName, std::vector<std::string_view
     if (typeName == "Button")               { out.push_back("Button"); return; }
     if (typeName == "RepeatButton")         { out.push_back("RepeatButton"); return; }
     if (typeName == "Grid")                 { out.push_back("Grid"); return; }
+    // S1501 — the panel family's concrete owners (one WPF *.cs file each).
+    // `Panel` is abstract and owns Background/IsItemsHost/ZIndex (Panel.cs:132,
+    // :206, :900); UniformGrid owns FirstColumn/Columns/Rows (UniformGrid.cs:63,
+    // :93, :123); VirtualizingStackPanel owns its own Orientation
+    // (VirtualizingStackPanel.cs:1789-1796); SelectiveScrollingGrid owns
+    // SelectiveScrollingOrientation.
+    if (typeName == "Panel")                { out.push_back("Panel"); return; }
+    if (typeName == "UniformGrid")          { out.push_back("UniformGrid"); return; }
+    if (typeName == "VirtualizingPanel")    { out.push_back("VirtualizingPanel"); return; }
+    if (typeName == "VirtualizingStackPanel") { out.push_back("VirtualizingStackPanel"); return; }
+    if (typeName == "SelectiveScrollingGrid") { out.push_back("SelectiveScrollingGrid"); return; }
     if (typeName == "Canvas")               { out.push_back("Canvas"); return; }
     if (typeName == "StackPanel")           { out.push_back("StackPanel"); return; }
     if (typeName == "WrapPanel")            { out.push_back("WrapPanel"); return; }
@@ -312,6 +323,24 @@ void collect_owner_chain(std::string_view typeName, std::vector<std::string_view
     if (typeName == "ScrollBar" || typeName == "ToolBar" || typeName == "ToolBarTray")
     {
         out.push_back("StackPanel"); // shared re-pointed Orientation owner
+    }
+    // S1501 — the REAL type-inheritance step for the panel family. WPF's chain is
+    // StackPanel -> Panel -> FrameworkElement -> UIElement -> DependencyObject
+    // (Stack.cs:49, Panel.cs:22); a panel therefore resolves
+    // ("Background","Panel") — a DP owned by BOTH Panel (Panel.cs:132) and
+    // Control — at the PANEL level, never the Control level. The composite
+    // (name, owner) identity keeps both properties distinct; the chain is what
+    // makes a bare `Background=` on a StackPanel hit the Panel-owned pair.
+    if (typeName == "SelectiveScrollingGrid")
+    {
+        out.push_back("Grid"); // SelectiveScrollingGrid : Grid (SelectiveScrollingGrid.cs:14)
+    }
+    if (typeName == "StackPanel" || typeName == "Grid" || typeName == "Canvas" ||
+        typeName == "DockPanel" || typeName == "WrapPanel" ||
+        typeName == "UniformGrid" || typeName == "VirtualizingPanel" ||
+        typeName == "VirtualizingStackPanel" || typeName == "SelectiveScrollingGrid")
+    {
+        out.push_back("Panel");
     }
     // Universal base-owner labels last (shared Control/FrameworkElement/
     // UIElement DPs resolve on every UI element regardless of the authored

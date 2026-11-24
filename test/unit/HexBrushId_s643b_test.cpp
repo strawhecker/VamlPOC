@@ -204,7 +204,10 @@ TEST_CASE("S643b: a Style setter + authored literal co-occur on ONE element, no 
     SHOULD(ShouldlyIntegral(applied > 0u).ShouldBe(1));
 
     // The style setter applied the color via the OBJECT path (D1): a Brush.
-    const Value bg = element->Get(vaml::PropertyId::of("Background", "Control"));
+    // S1501 — the owner is resolved through the element's REAL class chain
+    // (Panel-owned Background for a panel, Control.Background otherwise);
+    // composite identity is preserved, never a hard-coded owner label.
+    const Value bg = vaml::Panel::resolve_background(*element);
     SHOULD(ShouldlyString(bg.type()).ShouldBe(ValueType::Brush));
     const std::shared_ptr<Brush> bgBrush = bg.get<std::shared_ptr<::vaml::Brush>>();
     SHOULD(ShouldlyIntegral(bgBrush != nullptr).ShouldBe(true));

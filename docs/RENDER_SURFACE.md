@@ -106,6 +106,8 @@ resolves the vertical-slice/placeholder to full fidelity.
 | `Grid` | (base `UIElement` fallback) | `Solid` (same S593 alpha single-fold; authored `Background` alpha carried through) | **VERTICAL-SLICE** | `S409_1`-style render |
 | `WrapPanel` | (base `UIElement` fallback) | `Solid` (same S593 alpha single-fold) | **VERTICAL-SLICE** | `S409_1`-style render |
 | `Canvas` | (base `UIElement` fallback) | `Solid` (same S593 alpha single-fold) | **VERTICAL-SLICE** | `S409_1`-style render |
+| `Panel` (S1501) | (base `UIElement` fallback) | `Solid` (fill from the resolved `Background` — owner-chain: `(Background,Panel)` when the element carries a local Panel value, else `(Background,Control)`; same S593 alpha single-fold). WPF `Panel` is `public abstract class Panel` (Panel.cs:22) so it is never an authored element; the arm serves its concrete subclasses. | **VERTICAL-SLICE** | `S409_1`-style render |
+| `UniformGrid` (S1501) | (base `UIElement` fallback) | `Solid` (same S593 alpha single-fold; authored `Background` alpha carried through) | **VERTICAL-SLICE** | `S409_1`-style render |
 | `Window` (S440) | (base `UIElement` fallback) | `Solid` (fill from the resolved `Background` color alpha when authored — the S593 single-fold; a `Window{AllowsTransparency=True}` composites clear alpha 0 via S592 `decide_clear`) | **VERTICAL-SLICE** | `S409_1`-style render |
 
 ### Containers, menu, popup (Sprint 11e, S490–S495)

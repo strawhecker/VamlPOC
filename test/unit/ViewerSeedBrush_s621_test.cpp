@@ -50,12 +50,13 @@ const char* kBrushIdDoc =
 
 vaml::Color background_of(vaml::UIElement& el)
 {
-    // The reader resolves a bare `Background` on a StackPanel via the owner
-    // chain to the universal base owner "Control" (Background/Control — the
-    // S803 composite key the {Binding} target was Set through). Read it back
-    // under that owner so the seeded value is observed (not the InkCanvas copy,
-    // which is a distinct composite key and stays at its default).
-    const vaml::Value v = el.Get(vaml::PropertyId::of("Background", "Control"));
+    // S1501 — the paint Background is resolved through the element's REAL class
+    // chain (Panel-owned Background when the element is a panel and carries a
+    // local value there, else Control.Background). The reader's bare
+    // `Background=` on a StackPanel now resolves to the Panel-owned pair
+    // (StackPanel -> Panel -> FrameworkElement, Panel.cs:22/:132-138), so the
+    // seeded value is read back through the same authority the renderer uses.
+    const vaml::Value v = vaml::Panel::resolve_background(el);
     // S643b-1 (D1): Background is a Brush OBJECT — read its color() directly.
     if (v.type() == vaml::ValueType::Brush)
     {

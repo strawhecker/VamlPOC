@@ -656,7 +656,24 @@ public:
     // Attaches an already-constructed owned child as the LAST child, wiring the
     // parent link + inheritance scope edge (set_parent(this)). The parent takes
     // ownership. After attach, `child` is owned by this element.
-    void add_child(std::unique_ptr<UIElement> child);
+    //
+    // S1501: VIRTUAL so a panel can refuse children (WPF Panel's
+    // `IAddChild.AddChild` throws `Panel_BoundPanel_NoChildren` when
+    // IsItemsHost, Panel.cs:79-95). The base body is unchanged.
+    virtual void add_child(std::unique_ptr<UIElement> child);
+
+    // --- S1501 VISUAL-CHILD SEAM (WPF VisualChildrenCount/GetVisualChild) ----
+    // WPF distinguishes the LOGICAL child collection from the VISUAL child
+    // ordering: `Panel.GetVisualChild(int index)` maps a logical index through
+    // its `_zLut` z-order table (Panel.cs:371-381) while the children collection
+    // itself stays insertion-ordered. VAML expresses that seam here, defaulting to
+    // identity (visual order == collection order) so every non-panel element is
+    // unchanged; `Panel` overrides it with the LUT. The draw walk and hit-testing
+    // read THIS pair, never the raw collection, so ZIndex is honored without ever
+    // reordering an owned child (which would corrupt virtualizing panels'
+    // independently-mutated visual order, VirtualizingStackPanel.cs:1686-1698).
+    [[nodiscard]] virtual std::size_t visual_child_count() const;
+    [[nodiscard]] virtual UIElement* visual_child_at(std::size_t index) const;
 
     // Detaches + DESTROYS the child at `index`. Removes it from the visual
     // children AND clears its parent link (set_parent(nullptr) unwinds the S041
@@ -683,6 +700,7 @@ public:
     // caller supplies the sink). For a no-alloc read, use child_count() +
     // child_at().
     void children(std::vector<UIElement*>& out) const noexcept;
+
     // Depth-first pre-order walk over THIS element and all descendants in the
     // visual tree, invoking `visitor(UIElement&)` on each visited element
     // (this first, then children in order). Non-recursive internals are guarded
@@ -770,8 +788,13 @@ public:
     [[nodiscard]] const UIElement* HitTestAt(float x, float y) const;
 
 protected:
-    // --- S842a arrange-state publish seam (WPF ArrangeCore state writes) ----
-    // The private state members below stay private; the seam (S842b's
+    // --- S1501 child-list change hook (WPF OnVisualChildrenChanged) ---------
+    // Called after ANY mutation of this element's owned child list (append,
+    // remove, take). The base is empty; `Panel` overrides it to dirty its
+    // z-order LUT (Panel.cs:859-891).
+    virtual void on_children_changed();
+
+    // --- S842a arrange-state publish seam (WPF ArrangeCore state writes) ----    // The private state members below stay private; the seam (S842b's
     // FrameworkElement::ArrangeCore) publishes one arrange result atomically.
     // Mirrors the WPF ArrangeCore writes: RenderSize, SetLayoutOffset,
     // NeedsClipBounds, + the GetLayoutClip rect. Additive (unused this batch).
@@ -849,7 +872,7 @@ private:
 
     // Fires `event`'s handlers on ONE element (sets args.source = element),
     // in registration order. A handler may set handled=true (checked by the
-    // RaiseEvent loop). A private member so it can read `routed_handlers_`.
+    // RaiseEvent loop). A private member so it can read `routedHandlers_`.
     void _raise_at(UIElement* element, const RoutedEvent& event, RoutedEventArgs& args);
 
     // --- S321 routed-handler storage -------------------------------------

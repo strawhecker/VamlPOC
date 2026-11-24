@@ -1219,6 +1219,7 @@ add_executable(vaml-presentation-tests
     # lineage + end-to-end authored load. Links vaml-presentation (classifier
     # arms). Links vaml-core (clone_element for ItemsPanelTemplate freshness).
     TailScaffolding_s550_test.cpp
+    PanelFamily_s1501_test.cpp
     # S551 (Sprint 11m) — SHAPE + CHANNEL TAIL (DAG `PLANNED`, WPF-real names):
     # Path (Data geometry authoring), Polygon/Polyline (Points/FillRule) + the
     # Shape base consolidation; Track + TickBar (the slider/scrollbar chrome

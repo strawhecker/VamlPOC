@@ -195,12 +195,37 @@ TEST_CASE("S550: ItemsPanelTemplate loads a fresh ItemsHost panel; ItemContainer
 TEST_CASE("S550: the virtualizing/selective panels carry their real DPs")
 {
     VirtualizingStackPanel vsp;
-    (void)vsp.set_is_virtualizing(true);
-    SHOULD(ShouldlyIntegral(vsp.is_virtualizing()).ShouldBe(true));
+    // S1501 (dep:S1500) — SOURCE-EXACT identity correction. `IsVirtualizing` is
+    // owned by VirtualizingPanel (bool, default TRUE, AffectsMeasure; attached to
+    // the ItemsControl that hosts the panel — VirtualizingPanel.cs:53-56), and
+    // VirtualizingStackPanel only ALIASES that same identity
+    // (`public static new readonly DependencyProperty IsVirtualizingProperty =
+    // VirtualizingPanel.IsVirtualizingProperty;` — VirtualizingStackPanel.cs:
+    // 1748-1749). The S550 registration of ("IsVirtualizing",
+    // "VirtualizingStackPanel") as an Int32 is DELETED, not coexisted.
+    SHOULD(ShouldlyIntegral(VirtualizingStackPanel::is_virtualizing_property().owner_type_id() ==
+                            "VirtualizingPanel").ShouldBe(true));
+    SHOULD(ShouldlyIntegral(VirtualizingPanel::is_virtualizing(vsp)).ShouldBe(true));
+    (void)VirtualizingPanel::set_is_virtualizing(vsp, false);
+    SHOULD(ShouldlyIntegral(VirtualizingPanel::is_virtualizing(vsp)).ShouldBe(false));
+    // The policy value types keep their SOURCE ordinals (a page-first or
+    // alphabetical assumption is a divergence): ScrollUnit Pixel=0/Item=1
+    // (ScrollUnit.cs:10-16, default Item); VirtualizationCacheLengthUnit
+    // Pixel=0/Item=1/Page=2 (VirtualizationCacheLength.cs:22-34, default Page);
+    // VirtualizationMode Standard=0/Recycling=1 (VirtualizationMode.cs:10-21).
+    SHOULD(ShouldlyIntegral(static_cast<int>(ScrollUnit::Pixel)).ShouldBe(0));
+    SHOULD(ShouldlyIntegral(static_cast<int>(ScrollUnit::Item)).ShouldBe(1));
+    SHOULD(ShouldlyIntegral(static_cast<int>(VirtualizationCacheLengthUnit::Pixel)).ShouldBe(0));
+    SHOULD(ShouldlyIntegral(static_cast<int>(VirtualizationCacheLengthUnit::Page)).ShouldBe(2));
+    SHOULD(ShouldlyIntegral(static_cast<int>(VirtualizationMode::Standard)).ShouldBe(0));
+    SHOULD(ShouldlyIntegral(static_cast<int>(VirtualizationMode::Recycling)).ShouldBe(1));
 
     SelectiveScrollingGrid ssg;
     (void)ssg.set_selective_scrolling_orientation(1);
     SHOULD(ShouldlyIntegral(ssg.selective_scrolling_orientation()).ShouldBe(1));
+    // S1501 — SelectiveScrollingGrid : Grid (SelectiveScrollingGrid.cs:14), NOT
+    // : VirtualizingPanel as the S550 scaffolding had it.
+    SHOULD(ShouldlyIntegral(static_cast<Grid*>(&ssg) != nullptr).ShouldBe(true));
 }
 
 // ---------------------------------------------------------------------------

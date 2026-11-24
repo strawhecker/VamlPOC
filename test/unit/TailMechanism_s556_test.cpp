@@ -75,13 +75,52 @@ TEST_CASE("S556: the validation family is real + fail-loud on data errors")
 
 TEST_CASE("S556: the item-container + collection mechanism surfaces are real")
 {
+    // S1501-A: ItemContainerGenerator now implements the REAL 10-member
+    // IItemContainerGenerator + IRecyclingItemContainerGenerator contract. The
+    // previous one-method `generator_for_index` shape was a DIVERGED row (WPF's
+    // interface has 10 members, Primitives\IItemContainerGenerator.cs).
     ItemContainerGenerator gen;
-    gen.add(std::make_shared<int>(42));
-    auto* p = static_cast<int*>(gen.generator_for_index(0));
-    SHOULD(ShouldlyIntegral(p != nullptr).ShouldBe(true));
-    gen.recycle(nullptr);
+    gen.add(std::make_shared<Canvas>());
+    gen.add(std::make_shared<Canvas>());
+    SHOULD(ShouldlyIntegral(gen.count()).ShouldBe(2u));
+
+    // GeneratorPositionFromIndex: a realized index maps to (index, 0); an index
+    // past the realized range is a FICTITIOUS element, (-1, itemIndex + 1).
+    SHOULD(ShouldlyIntegral(gen.generator_position_from_index(1).index()).ShouldBe(1));
+    SHOULD(ShouldlyIntegral(gen.generator_position_from_index(1).offset()).ShouldBe(0));
+    SHOULD(ShouldlyIntegral(gen.generator_position_from_index(5).index()).ShouldBe(-1));
+    SHOULD(ShouldlyIntegral(gen.generator_position_from_index(5).offset()).ShouldBe(6));
+
+    // IndexFromGeneratorPosition: (-1, n) denotes the fictitious element before
+    // item n-1, so its index is n - 1.
+    SHOULD(ShouldlyIntegral(gen.index_from_generator_position(GeneratorPosition(-1, 6))).ShouldBe(5));
+
+    // StartAt + GenerateNext walk the generator's OWNED containers.
+    bool isNew = false;
+    gen.start_at(GeneratorPosition(-1, 0), GeneratorDirection::Forward);
+    UIElement* first = gen.generate_next(isNew);
+    SHOULD(ShouldlyIntegral(first != nullptr).ShouldBe(true));
+    SHOULD(ShouldlyIntegral(isNew).ShouldBe(false));
+    SHOULD(ShouldlyIntegral(gen.status() == GeneratorStatus::ContainersGenerated).ShouldBe(true));
+
+    // PrepareItemContainer records the (container, item) association the host
+    // later binds — a real state change, not a no-op.
+    gen.prepare_item_container(*first, Value::Int32(7));
+    const Value* prepared = gen.prepared_item(*first);
+    SHOULD(ShouldlyIntegral(prepared != nullptr).ShouldBe(true));
+    SHOULD(ShouldlyIntegral(prepared->get<std::int32_t>()).ShouldBe(7));
+
+    // Recycle is POSITIONAL (symmetric with Remove), not pointer based.
+    gen.recycle(GeneratorPosition(0, 0), 1);
+    SHOULD(ShouldlyIntegral(gen.recycled_count()).ShouldBe(1u));
+    SHOULD(ShouldlyIntegral(gen.count()).ShouldBe(1u));
+
+    // Remove(position, count) drops a positional range.
+    gen.remove(GeneratorPosition(0, 0), 1);
+    SHOULD(ShouldlyIntegral(gen.count()).ShouldBe(0u));
+
     IItemContainerGenerator& iface = gen;
-    (void)iface;
+    SHOULD(ShouldlyIntegral(&iface == static_cast<IItemContainerGenerator*>(&gen)).ShouldBe(true));
 
     ItemCollection items;
     items.add(Value::Int32(1));

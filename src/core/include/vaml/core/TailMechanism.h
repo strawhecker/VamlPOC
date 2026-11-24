@@ -19,6 +19,13 @@
 //
 // ADR-011 held (all mechanism = core data). ADR-018: zero new locks.
 
+// S1501-A — the item-container contract pairs. These MUST be included here, at
+// file scope OUTSIDE `namespace vaml` (including them from a declaration point
+// inside the namespace would nest every one of their types into vaml::vaml).
+#include "vaml/core/IItemContainerGenerator.h"
+#include "vaml/core/IRecyclingItemContainerGenerator.h"
+#include "vaml/core/ItemsChangedEventArgs.h"
+
 #include "vaml/core/IValueConverter.h" // IValueConverter + BindingConversion
 #include "vaml/core/Value.h"
 #include "vaml/core/export.h"
@@ -98,39 +105,94 @@ public:
 // IItemContainerGenerator — the per-item container generation contract
 // (WPF ItemContainerGenerator's interface). A real interface the ItemsControl
 // machinery consumes.
-class VAML_CORE_EXPORT IItemContainerGenerator
-{
-public:
-    virtual ~IItemContainerGenerator() = default;
-    // Prepare + generate the container for item index i (the concrete
-    // generator overrides); returns a non-owning container pointer.
-    [[nodiscard]] virtual void* generator_for_index(std::size_t index) const = 0;
-};
-
-// IRecyclingItemContainerGenerator — the recycle-able generator (WPF adds
-// Recycle/RecycleItem to the plain generator).
-class VAML_CORE_EXPORT IRecyclingItemContainerGenerator : public IItemContainerGenerator
-{
-public:
-    ~IRecyclingItemContainerGenerator() override = default;
-    virtual void recycle(void* container) = 0;
-};
-
+// S1501-A STRUCTURAL NOTE (recorded, not silent):
+// `IItemContainerGenerator`, `IRecyclingItemContainerGenerator`,
+// `GeneratorPosition`, `GeneratorDirection`, `GeneratorStatus` and
+// `ItemsChangedEventArgs` were declared HERE as a one-method production shape
+// (a DIVERGED row: WPF's IItemContainerGenerator has 10 members, not 1). They
+// now live in their own source-faithful pairs and this header only includes
+// them:
+//   vaml/core/IItemContainerGenerator.h/.cpp                (4 types, 10+9+2+4 rows)
+//   vaml/core/IRecyclingItemContainerGenerator.h             (1 row: Recycle)
+//   vaml/core/ItemsChangedEventArgs.h/.cpp                   (13 rows)
 // ItemContainerGenerator — the REAL default generator (owns the generated
 // container list; a concrete IItemContainerGenerator).
+// ItemContainerGenerator — the concrete generator. Its own WPF source file is
+// `ItemContainerGenerator.cs` (3111 lines, incl. a PRIVATE NESTED `Generator`
+// class at :1311), so its final home is its own pair
+// (vaml/core/ItemContainerGenerator.h/.cpp); the pair is the S1501-E deliverable
+// and this definition is the transitional host, extended in place there.
+//
+// WPF: `public sealed class ItemContainerGenerator : IRecyclingItemContainerGenerator,
+// IWeakEventListener` — the 11 interface members below are the real,
+// source-ordered translations; every one of them operates on the generator's
+// OWNED container list and cursor (no placeholder returns).
 class VAML_CORE_EXPORT ItemContainerGenerator : public IRecyclingItemContainerGenerator
 {
 public:
-    ItemContainerGenerator() = default;
-    [[nodiscard]] void* generator_for_index(std::size_t index) const override;
-    void recycle(void* container) override;
-    void add(std::shared_ptr<void> c) { generated_.push_back(std::move(c)); }
+    ItemContainerGenerator();
+    ~ItemContainerGenerator() override = default;
+
+    // (1) GetItemContainerGeneratorForPanel — a generator that serves `panel`.
+    [[nodiscard]] IItemContainerGenerator*
+    get_item_container_generator_for_panel(Panel& panel) override;
+
+    // (2)+(3) StartAt — position the generation cursor.
+    void start_at(GeneratorPosition position, GeneratorDirection direction) override;
+    void start_at(GeneratorPosition position,
+                  GeneratorDirection direction,
+                  bool allow_start_at_realized_item) override;
+
+    // (4)+(5) GenerateNext — realize (or hand back) the next container.
+    [[nodiscard]] UIElement* generate_next(bool& is_newly_realized) override;
+    [[nodiscard]] UIElement* generate_next(bool& is_newly_realized,
+                                           GeneratorPosition& used_generator_position) override;
+
+    // (6) PrepareItemContainer — apply `item` to an already-realized container.
+    void prepare_item_container(UIElement& container, const Value& item) override;
+
+    // (7) RemoveAll.
+    void remove_all() override;
+
+    // (8) Remove(position, count).
+    void remove(GeneratorPosition position, std::int32_t count) override;
+
+    // (9) GeneratorPositionFromIndex.
+    [[nodiscard]] GeneratorPosition
+    generator_position_from_index(std::int32_t item_index) const override;
+
+    // (10) IndexFromGeneratorPosition.
+    [[nodiscard]] std::int32_t
+    index_from_generator_position(GeneratorPosition position) const override;
+
+    // IRecyclingItemContainerGenerator.Recycle — positional, symmetric with
+    // Remove: the containers at `position` are retained for reuse rather than
+    // destroyed.
+    void recycle(GeneratorPosition position, std::int32_t count) override;
+
+    // --- the concrete generator's own surface ------------------------------
+    // Appends a realized container to the owned list.
+    void add(std::shared_ptr<UIElement> c);
     [[nodiscard]] std::size_t count() const noexcept { return generated_.size(); }
+    [[nodiscard]] std::size_t recycled_count() const noexcept { return recycled_.size(); }
+    // WPF `ItemContainerGenerator.Status { get; }` (GeneratorStatus).
+    [[nodiscard]] GeneratorStatus status() const noexcept { return status_; }
+
+    // The (container, item) association recorded by PrepareItemContainer — the
+    // observable side of member (6) before the host binds it.
+    [[nodiscard]] const Value* prepared_item(const UIElement& container) const;
 
 private:
-    std::vector<std::shared_ptr<void>> generated_;
+    std::vector<std::shared_ptr<UIElement>>             generated_;
+    std::vector<std::shared_ptr<UIElement>>             recycled_;
+    std::vector<std::pair<UIElement*, Value>>           prepared_;
+    // The generation cursor (`_generatorPosition` + `_direction` in WPF).
+    GeneratorPosition  cursor_{ -1, 0 };
+    GeneratorDirection direction_        = GeneratorDirection::Forward;
+    bool               started_          = false;
+    bool               allow_realized_   = false;
+    GeneratorStatus    status_           = GeneratorStatus::NotStarted;
 };
-
 // UIElementCollection — the ordered collection of visual children.
 class VAML_CORE_EXPORT UIElementCollection
 {

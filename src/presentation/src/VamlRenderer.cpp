@@ -85,6 +85,25 @@ void compose_view_into_render_plan(const vaml::Matrix2D& view, dpi::RenderPlan& 
 // Pure decision seams + the CPU core
 // ---------------------------------------------------------------------------
 
+// S1501 — the paint-background DP resolution, by REAL class chain.
+//
+// `Background` is owned by BOTH `Panel` (Panel.cs:132-138) and `Control`, so the
+// global identity is the composite (name, ownerType) pair and the owner a given
+// element resolves to is decided by its actual base chain — never by a fixed
+// owner label. Before S1501 every renderer site read ("Background","Control")
+// unconditionally, which made an authored Panel.Background invisible on panels
+// (a StackPanel has no Control ancestor). This is the single resolution point
+// for all four paint sites below.
+const vaml::DependencyProperty& paint_background_property(const vaml::UIElement& element)
+{
+    return vaml::Panel::resolve_background_property(element);
+}
+
+vaml::Value read_paint_background(const vaml::UIElement& element)
+{
+    return vaml::Panel::resolve_background(element);
+}
+
 vaml::vulkan::ui::ElementVisual
 classify_merge_element(const vaml::UIElement& element) noexcept
 {
@@ -153,7 +172,7 @@ classify_merge_element(const vaml::UIElement& element) noexcept
         // engine. A Button with no template applied falls back to a neutral
         // fill.
         vaml::Color bg{ 200, 200, 205, 255 };
-        const vaml::Value bv = element.Get(vaml::PropertyId::of("Background", "Control"));
+        const vaml::Value bv = read_paint_background(element);
         // S643b-1: the DP holds a Brush OBJECT (or the legacy BrushId seam);
         // resolve through the object resolver (handles both).
         if (bv.type() == vaml::ValueType::Brush || bv.type() == vaml::ValueType::BrushId)
@@ -923,7 +942,7 @@ classify_merge_element(const vaml::UIElement& element) noexcept
     v.kind = vaml::vulkan::ui::MaterialKind::Solid;
     const vaml::Rect r = element.ink_rect();
     vaml::Color bg{ 191, 204, 229, 255 };  // the neutral 0.75/0.80/0.90 fill, alpha 1.0
-    const vaml::Value bv = element.Get(vaml::PropertyId::of("Background", "Control"));
+    const vaml::Value bv = read_paint_background(element);
     if (bv.type() == vaml::ValueType::Brush || bv.type() == vaml::ValueType::BrushId)
     {
         bg = vaml::resolve_foreground_brush(element, bv)->color();
@@ -1141,11 +1160,11 @@ bool VamlRenderer::record_draw(vaml::presentation::Presenter& self,
         // default opaque black is NOT a resolved background (WPF Window.Background
         // defaults null). `has_local_value` detects the authored-local case; an
         // inherited/template value is beyond this horizontal slice (recorded NO-GAP).
-        const vaml::Value wbg = windowRoot->Get(vaml::PropertyId::of("Background", "Control"));
+        const vaml::Value wbg = read_paint_background(*windowRoot);
         // S643b-1: an authored Background is a Brush OBJECT (or the legacy
         // BrushId seam) — use the object resolver for both.
         const bool authored =
-            windowRoot->has_local_value(vaml::PropertyId::of("Background", "Control")) &&
+            windowRoot->has_local_value(paint_background_property(*windowRoot).property_id()) &&
             (wbg.type() == vaml::ValueType::Brush || wbg.type() == vaml::ValueType::BrushId);
         vaml::Color bgColor{ 0, 0, 0, 0 };
         const vaml::Color* resolved = nullptr;

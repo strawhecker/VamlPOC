@@ -7,7 +7,8 @@
 #include "vaml/core/GridLength.h" // GridLength, RowDefinition, ColumnDefinition (S131)
 #include "vaml/core/TextLayout.h" // S400 — text_layout_plan / default_text_metric (Measure basis)
 #include "vaml/core/UIElement.h"  // StackPanel/Grid's base (S129/S131 re-base — RESOLVED seeds)
-#include "vaml/core/FrameworkElement.h" // S824 — the REAL FrameworkElement base (Control : FrameworkElement in WPF, so every element class derives it)
+#include "vaml/core/FrameworkElement.h"
+#include "vaml/core/Panel.h" // S1501 - WPF: `public class WrapPanel : Panel` (WrapPanel.cs:22) // S824 — the REAL FrameworkElement base (Control : FrameworkElement in WPF, so every element class derives it)
 #include "vaml/core/ICommand.h"      // S246 — the ONE command interface (Button : ICommandSource)
 #include "vaml/core/ICommandSource.h"// 11n-2 — the command-invoking touchpoint anchor
 #include "vaml/core/Value.h"         // Value — the command-parameter domain
@@ -40,7 +41,7 @@ namespace vaml {
 // "Orientation", which StackPanel already owns in the global registry (a
 // same-name pair under a different owner would be ambiguous to the S091
 // dotted-key resolution). The flow/wrap/align algorithm lives in Element.cpp.
-class VAML_CORE_EXPORT WrapPanel final : public FrameworkElement
+class VAML_CORE_EXPORT WrapPanel : public Panel
 {
 public:
     WrapPanel();

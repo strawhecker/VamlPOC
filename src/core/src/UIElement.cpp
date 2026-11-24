@@ -1576,6 +1576,31 @@ void UIElement::attach_child(std::unique_ptr<UIElement> child)
     // Panel.Children.Add invalidates measure the same way).
     InvalidateMeasure();
     InvalidateArrange();
+    // S1501 (WPF OnVisualChildrenChanged): the child list changed.
+    on_children_changed();
+}
+
+VAML_CORE_EXPORT
+void UIElement::on_children_changed()
+{
+    // Base: no-op. `Panel` overrides to dirty its z-order LUT (Panel.cs:859-891).
+}
+
+VAML_CORE_EXPORT
+std::size_t UIElement::visual_child_count() const
+{
+    // Identity by default: visual order == the owned collection order.
+    return children_.size();
+}
+
+VAML_CORE_EXPORT
+UIElement* UIElement::visual_child_at(std::size_t index) const
+{
+    if (index >= children_.size())
+    {
+        return nullptr;
+    }
+    return children_[index].get();
 }
 
 VAML_CORE_EXPORT
@@ -1611,6 +1636,8 @@ std::size_t UIElement::remove_child(std::size_t index)
     // DesiredSize + layout — invalidate so the next Measure recomputes.
     InvalidateMeasure();
     InvalidateArrange();
+    // S1501 (WPF OnVisualChildrenChanged).
+    on_children_changed();
     return children_.size();
 }
 
@@ -1633,6 +1660,8 @@ std::unique_ptr<UIElement> UIElement::take_child(std::size_t index)
     // to this element's DesiredSize — invalidate so the next Measure recomputes.
     InvalidateMeasure();
     InvalidateArrange();
+    // S1501 (WPF OnVisualChildrenChanged).
+    on_children_changed();
     return detached;
 }
 
@@ -1675,9 +1704,16 @@ void UIElement::walk(const std::function<void(UIElement&)>& visitor) const
     {
         visitor(const_cast<UIElement&>(*this));
     }
-    for (const auto& c : children_)
+    // S1501: walk in VISUAL order through the seam (identity for every element
+    // except a Panel, whose ZIndex LUT reorders visuals without reordering the
+    // collection — Panel.cs:371-381).
+    const std::size_t count = visual_child_count();
+    for (std::size_t i = 0; i < count; ++i)
     {
-        c->walk(visitor);
+        if (UIElement* c = visual_child_at(i))
+        {
+            c->walk(visitor);
+        }
     }
 }
 
@@ -1833,9 +1869,17 @@ const UIElement* UIElement::HitTestAt(float x, float y) const
     // REGARDLESS of THIS element's IsHitTestVisible — the property is NOT
     // inherited (the S595a contract), so a non-hit-test-visible parent still lets
     // its children evaluate their OWN flag (WPF-faithful).
-    for (std::size_t i = children_.size(); i-- > 0;)
+    // S1501: test children TOPMOST-first in VISUAL order (Panel's ZIndex LUT
+    // decides which collection index is visually last — Panel.cs:371-381).
+    const std::size_t count = visual_child_count();
+    for (std::size_t i = count; i-- > 0;)
     {
-        const UIElement* hit = children_[i]->HitTestAt(x, y);
+        const UIElement* child = visual_child_at(i);
+        if (child == nullptr)
+        {
+            continue;
+        }
+        const UIElement* hit = child->HitTestAt(x, y);
         if (hit != nullptr)
         {
             return hit;

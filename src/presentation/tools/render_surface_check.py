@@ -123,6 +123,12 @@ ARM_ALIASES = {
     "WrapPanel":  "UIElement-fallback",
     "Canvas":     "UIElement-fallback",
     "Window":     "UIElement-fallback",
+    # S1501 — the panel base + the uniform-cell panel both ride the base
+    # UIElement Solid fallback. `Panel` is abstract in WPF (Panel.cs:22) and is
+    # never authored; the arm serves its concrete subclasses (UniformGrid,
+    # StackPanel, Grid, WrapPanel, Canvas, DockPanel).
+    "Panel":       "UIElement-fallback",
+    "UniformGrid": "UIElement-fallback",
 }
 
 
