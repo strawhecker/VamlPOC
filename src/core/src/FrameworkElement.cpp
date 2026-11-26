@@ -21,7 +21,7 @@
 // layout-slot typed accessors + the S818 OnPropertyChanged engine physically
 // stay in UIElement.cpp (UIElement runs the Measure/Arrange pass and must
 // reach the slot), but their DP OWNER is re-keyed to "FrameworkElement"
-// (UIElement.cpp reads `PropertyId::of(name, "FrameworkElement")`), so the
+// (UIElement.cpp reads `PropertyId::cold_of(name, "FrameworkElement")`), so the
 // FE-owned DPs are the single source and every FE-derived element reads its
 // WPF-true slot. This closes S824's real divergence (DP ownership + the base
 // class) without a needless churn of moving the accessors' translation unit.
@@ -240,37 +240,37 @@ FrameworkElement::~FrameworkElement() = default;
 VAML_CORE_EXPORT
 SetResult FrameworkElement::set_name(const std::string& value)
 {
-    return Set(PropertyId::of("Name", "FrameworkElement"), Value::String(value));
+    return Set(::vaml::ids::FrameworkElement::Name, Value::String(value));
 }
 
 VAML_CORE_EXPORT
 std::string FrameworkElement::name() const
 {
-    return Get(PropertyId::of("Name", "FrameworkElement")).get<std::string>();
+    return Get(::vaml::ids::FrameworkElement::Name).get<std::string>();
 }
 
 VAML_CORE_EXPORT
 SetResult FrameworkElement::set_flow_direction(std::int32_t value)
 {
-    return Set(PropertyId::of("FlowDirection", "FrameworkElement"), Value::Int32(value));
+    return Set(::vaml::ids::FrameworkElement::FlowDirection, Value::Int32(value));
 }
 
 VAML_CORE_EXPORT
 std::int32_t FrameworkElement::flow_direction() const
 {
-    return Get(PropertyId::of("FlowDirection", "FrameworkElement")).get<std::int32_t>();
+    return Get(::vaml::ids::FrameworkElement::FlowDirection).get<std::int32_t>();
 }
 
 VAML_CORE_EXPORT
 SetResult FrameworkElement::set_tag(const std::string& value)
 {
-    return Set(PropertyId::of("Tag", "FrameworkElement"), Value::String(value));
+    return Set(::vaml::ids::FrameworkElement::Tag, Value::String(value));
 }
 
 VAML_CORE_EXPORT
 std::string FrameworkElement::tag() const
 {
-    return Get(PropertyId::of("Tag", "FrameworkElement")).get<std::string>();
+    return Get(::vaml::ids::FrameworkElement::Tag).get<std::string>();
 }
 
 // --- S842a Min/Max size DPs + UseLayoutRounding + LayoutTransform accessors --
@@ -278,63 +278,63 @@ std::string FrameworkElement::tag() const
 VAML_CORE_EXPORT
 SetResult FrameworkElement::set_min_width(double value)
 {
-    return Set(PropertyId::of("MinWidth", "FrameworkElement"), Value::Double(value));
+    return Set(::vaml::ids::FrameworkElement::MinWidth, Value::Double(value));
 }
 VAML_CORE_EXPORT
 double FrameworkElement::min_width() const
 {
-    return Get(PropertyId::of("MinWidth", "FrameworkElement")).get<double>();
+    return Get(::vaml::ids::FrameworkElement::MinWidth).get<double>();
 }
 VAML_CORE_EXPORT
 SetResult FrameworkElement::set_min_height(double value)
 {
-    return Set(PropertyId::of("MinHeight", "FrameworkElement"), Value::Double(value));
+    return Set(::vaml::ids::FrameworkElement::MinHeight, Value::Double(value));
 }
 VAML_CORE_EXPORT
 double FrameworkElement::min_height() const
 {
-    return Get(PropertyId::of("MinHeight", "FrameworkElement")).get<double>();
+    return Get(::vaml::ids::FrameworkElement::MinHeight).get<double>();
 }
 VAML_CORE_EXPORT
 SetResult FrameworkElement::set_max_width(double value)
 {
-    return Set(PropertyId::of("MaxWidth", "FrameworkElement"), Value::Double(value));
+    return Set(::vaml::ids::FrameworkElement::MaxWidth, Value::Double(value));
 }
 VAML_CORE_EXPORT
 double FrameworkElement::max_width() const
 {
-    return Get(PropertyId::of("MaxWidth", "FrameworkElement")).get<double>();
+    return Get(::vaml::ids::FrameworkElement::MaxWidth).get<double>();
 }
 VAML_CORE_EXPORT
 SetResult FrameworkElement::set_max_height(double value)
 {
-    return Set(PropertyId::of("MaxHeight", "FrameworkElement"), Value::Double(value));
+    return Set(::vaml::ids::FrameworkElement::MaxHeight, Value::Double(value));
 }
 VAML_CORE_EXPORT
 double FrameworkElement::max_height() const
 {
-    return Get(PropertyId::of("MaxHeight", "FrameworkElement")).get<double>();
+    return Get(::vaml::ids::FrameworkElement::MaxHeight).get<double>();
 }
 VAML_CORE_EXPORT
 SetResult FrameworkElement::set_use_layout_rounding(bool value)
 {
-    return Set(PropertyId::of("UseLayoutRounding", "FrameworkElement"), Value::Bool(value));
+    return Set(::vaml::ids::FrameworkElement::UseLayoutRounding, Value::Bool(value));
 }
 VAML_CORE_EXPORT
 bool FrameworkElement::use_layout_rounding() const
 {
-    return Get(PropertyId::of("UseLayoutRounding", "FrameworkElement")).get<bool>();
+    return Get(::vaml::ids::FrameworkElement::UseLayoutRounding).get<bool>();
 }
 VAML_CORE_EXPORT
 SetResult FrameworkElement::set_layout_transform(const std::shared_ptr<vaml::Transform>& value)
 {
-    return Set(PropertyId::of("LayoutTransform", "FrameworkElement"),
+    return Set(::vaml::ids::FrameworkElement::LayoutTransform,
                Value::Transform(value ? value : vaml::Transform::identity()));
 }
 VAML_CORE_EXPORT
 std::shared_ptr<vaml::Transform> FrameworkElement::layout_transform() const
 {
-    return Get(PropertyId::of("LayoutTransform", "FrameworkElement"))
+    return Get(::vaml::ids::FrameworkElement::LayoutTransform)
         .get<std::shared_ptr<vaml::Transform>>();
 }
 
@@ -345,23 +345,22 @@ vaml::MinMax FrameworkElement::min_max() const
     // live on UIElement (returns the FE-owner "Width"/"Height" DPs).
     return vaml::MinMax(
         width(), height(),
-        Get(PropertyId::of("MinWidth", "FrameworkElement")).get<double>(),
-        Get(PropertyId::of("MinHeight", "FrameworkElement")).get<double>(),
-        Get(PropertyId::of("MaxWidth", "FrameworkElement")).get<double>(),
-        Get(PropertyId::of("MaxHeight", "FrameworkElement")).get<double>());
+        Get(::vaml::ids::FrameworkElement::MinWidth).get<double>(),
+        Get(::vaml::ids::FrameworkElement::MinHeight).get<double>(),
+        Get(::vaml::ids::FrameworkElement::MaxWidth).get<double>(),
+        Get(::vaml::ids::FrameworkElement::MaxHeight).get<double>());
 }
 
 VAML_CORE_EXPORT
 bool FrameworkElement::bypass_layout_policies() const
 {
-    return Get(PropertyId::of("BypassLayoutPolicies", "FrameworkElement")).get<bool>();
+    return Get(::vaml::ids::FrameworkElement::BypassLayoutPolicies).get<bool>();
 }
 
 VAML_CORE_EXPORT
 bool FrameworkElement::do_not_apply_layout_rounding_to_margins_border() const
 {
-    return Get(PropertyId::of("DoNotApplyLayoutRoundingToMarginsAndBorderThickness",
-                              "FrameworkElement")).get<bool>();
+    return Get(::vaml::ids::FrameworkElement::DoNotApplyLayoutRoundingToMarginsAndBorderThickness).get<bool>();
 }
 
 // --- S842.6 OVERRIDE-SEAM: the relocated measure/arrange cores --------------

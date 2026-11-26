@@ -57,7 +57,7 @@ StickyNoteRichTextBox::StickyNoteRichTextBox()
 
 SetResult StickyNoteRichTextBox::set_text(const std::string& value)
 {
-    const SetResult r = Set(PropertyId::of("Text","StickyNoteRichTextBox"), Value::String(value));
+    const SetResult r = Set(::vaml::ids::StickyNoteRichTextBox::Text, Value::String(value));
     if (r == SetResult::APPLIED)
     {
         text_ = value;   // keep the host's owned body in lock-step
@@ -99,7 +99,7 @@ bool StickyNoteRichTextBox::Save(std::string& out, std::size_t maxBufferSize) co
 bool StickyNoteRichTextBox::Load(const std::string& body)
 {
     text_ = body;
-    (void)Set(PropertyId::of("Text","StickyNoteRichTextBox"), Value::String(body));
+    (void)Set(::vaml::ids::StickyNoteRichTextBox::Text, Value::String(body));
     InvalidateMeasure();
     InvalidateArrange();
     return true;
@@ -164,7 +164,7 @@ StickyNoteInkCanvas::StickyNoteInkCanvas()
 
 SetResult StickyNoteInkCanvas::set_strokes(const std::string& value)
 {
-    const SetResult r = Set(PropertyId::of("Strokes","StickyNoteInkCanvas"), Value::String(value));
+    const SetResult r = Set(::vaml::ids::StickyNoteInkCanvas::Strokes, Value::String(value));
     if (r == SetResult::APPLIED)
     {
         strokes_ = value;
@@ -192,7 +192,7 @@ bool StickyNoteInkCanvas::Save(std::string& out, std::size_t maxBufferSize) cons
 bool StickyNoteInkCanvas::Load(const std::string& body)
 {
     strokes_ = body;
-    (void)Set(PropertyId::of("Strokes","StickyNoteInkCanvas"), Value::String(body));
+    (void)Set(::vaml::ids::StickyNoteInkCanvas::Strokes, Value::String(body));
     InvalidateMeasure();
     InvalidateArrange();
     return true;

@@ -53,6 +53,7 @@ namespace vaml {
 class VAML_CORE_EXPORT DockPanel : public Panel
 {
 public:
+    #include "vaml/core/generated/property/ids_DockPanel.inc"
     DockPanel();
 
     // --- ATTACHED DockPanel.Dock (REAL DP, S470) --------------------------

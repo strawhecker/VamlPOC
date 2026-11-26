@@ -59,8 +59,8 @@ SetResult Image::set_source(std::string value)
     // name breaks the other authored form (the pre-S640 `Image.Source=` read
     // broke when S640 flipped the accessor to the bare name). Write BOTH so no
     // matter which form the reader resolved, `source()` reads it back.
-    const SetResult r = Set(PropertyId::of("Source", "Image"), Value::String(value));
-    (void)Set(PropertyId::of("Source","Image"), Value::String(std::move(value)));
+    const SetResult r = Set(::vaml::ids::Image::Source, Value::String(value));
+    (void)Set(::vaml::ids::Image::Source, Value::String(std::move(value)));
     return r;
 }
 
@@ -70,10 +70,10 @@ std::string Image::source() const
     // Read the BARE first (the S640 canonical name), then fall back to the
     // DOTTED (the S483/S486 authored form). Both forms resolve the same logical
     // value — the S640 NO-GAP alias.
-    const vaml::Value bare = Get(PropertyId::of("Source", "Image"));
+    const vaml::Value bare = Get(::vaml::ids::Image::Source);
     if (bare.isNull() || bare.get<std::string>().empty())
     {
-        const vaml::Value dotted = Get(PropertyId::of("Source","Image"));
+        const vaml::Value dotted = Get(::vaml::ids::Image::Source);
         if (dotted.isNull() || dotted.get<std::string>().empty())
             return std::string{};
         return dotted.get<std::string>();
@@ -84,25 +84,25 @@ std::string Image::source() const
 VAML_CORE_EXPORT
 SetResult Image::set_icon_key(std::string value)
 {
-    return Set(PropertyId::of("IconKey","Image"), Value::String(std::move(value)));
+    return Set(::vaml::ids::Image::IconKey, Value::String(std::move(value)));
 }
 
 VAML_CORE_EXPORT
 std::string Image::icon_key() const
 {
-    return Get(PropertyId::of("IconKey","Image")).get<std::string>();
+    return Get(::vaml::ids::Image::IconKey).get<std::string>();
 }
 
 VAML_CORE_EXPORT
 SetResult Image::set_stretch(std::int32_t value)
 {
-    return Set(PropertyId::of("Stretch","Image"), Value::Int32(value));
+    return Set(::vaml::ids::Image::Stretch, Value::Int32(value));
 }
 
 VAML_CORE_EXPORT
 std::int32_t Image::stretch() const
 {
-    return Get(PropertyId::of("Stretch","Image")).get<std::int32_t>();
+    return Get(::vaml::ids::Image::Stretch).get<std::int32_t>();
 }
 
 VAML_CORE_EXPORT

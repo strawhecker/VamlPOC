@@ -23,6 +23,7 @@ namespace vaml {
 class VAML_CORE_EXPORT Menu final : public FrameworkElement
 {
 public:
+    #include "vaml/core/generated/property/ids_Menu.inc"
     Menu();
 
     // --- IsMainMenu (REAL DP; Bool via Int32, default false) ----------------

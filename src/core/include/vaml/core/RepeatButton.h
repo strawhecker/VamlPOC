@@ -30,6 +30,7 @@ namespace vaml {
 class VAML_CORE_EXPORT RepeatButton final : public ButtonBase
 {
 public:
+    #include "vaml/core/generated/property/ids_RepeatButton.inc"
     RepeatButton();
 
     // --- Click routed event (ButtonBase-faithful) -------------------------

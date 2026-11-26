@@ -65,8 +65,17 @@ public:
     // --- Read path ------------------------------------------------------
     // Returns the global DependencyProperty for the (name, owner) PAIR, or
     // nullptr if not registered. Never throws.
+    //
+    // S1574: this is the COLD read path (registration / parse seam / tests).
+    // The HOT path resolves by numeric id — see the TryGet(PropertyId) overload.
     [[nodiscard]] static const DependencyProperty* TryGet(std::string_view name,
                                                           std::string_view owner) noexcept;
+
+    // S1574: the NUMERIC read path — the global DependencyProperty for `id`, or
+    // nullptr. A binary search over the id-keyed GlobalTable: no string_view, no
+    // content fold, no transient key material. This is what
+    // DependencyObject::resolve_global uses on every Get/Set.
+    [[nodiscard]] static const DependencyProperty* TryGet(PropertyId id) noexcept;
 
     // Returns the global DependencyProperty for the (name, owner) PAIR, or
     // throws PropertyNotFound.
@@ -97,7 +106,7 @@ public:
     // throws PropertyNotFound.
 
     // --- Immutable accessors -------------------------------------------
-    [[nodiscard]] PropertyId property_id() const noexcept;            // id derived from (name, owner)
+    [[nodiscard]] PropertyId property_id() const noexcept;            // S1574: the numeric identity
     [[nodiscard]] const PropertyMetadata& metadata() const noexcept;  // flags + default + callbacks
     [[nodiscard]] PropertyFlags flags() const noexcept;               // shorthand for metadata().flags()
 
@@ -121,6 +130,7 @@ private:
     std::string        name_;
     PropertyMetadata   metadata_;
     std::string        ownerTypeId_;
+    PropertyId         id_; // S1574: the numeric identity (resolved once, cold seam)
 
     // Built ONLY through the COLLAPSED ctor below (internal; Register()'s
     // GlobalTable stores DependencyProperty via unique_ptr). move-only (copy

@@ -52,49 +52,49 @@ TreeView::TreeView()
 VAML_CORE_EXPORT
 SetResult TreeView::set_items_source(std::string value)
 {
-    return Set(PropertyId::of("ItemsSource","TreeView"), Value::String(std::move(value)));
+    return Set(::vaml::ids::TreeView::ItemsSource, Value::String(std::move(value)));
 }
 
 VAML_CORE_EXPORT
 std::string TreeView::items_source() const
 {
-    return Get(PropertyId::of("ItemsSource","TreeView")).get<std::string>();
+    return Get(::vaml::ids::TreeView::ItemsSource).get<std::string>();
 }
 
 VAML_CORE_EXPORT
 SetResult TreeView::set_selected_item(std::string value)
 {
-    return Set(PropertyId::of("SelectedItem","TreeView"), Value::String(std::move(value)));
+    return Set(::vaml::ids::TreeView::SelectedItem, Value::String(std::move(value)));
 }
 
 VAML_CORE_EXPORT
 std::string TreeView::selected_item() const
 {
-    return Get(PropertyId::of("SelectedItem","TreeView")).get<std::string>();
+    return Get(::vaml::ids::TreeView::SelectedItem).get<std::string>();
 }
 
 VAML_CORE_EXPORT
 SetResult TreeView::set_selected_value(std::string value)
 {
-    return Set(PropertyId::of("SelectedValue","TreeView"), Value::String(std::move(value)));
+    return Set(::vaml::ids::TreeView::SelectedValue, Value::String(std::move(value)));
 }
 
 VAML_CORE_EXPORT
 std::string TreeView::selected_value() const
 {
-    return Get(PropertyId::of("SelectedValue","TreeView")).get<std::string>();
+    return Get(::vaml::ids::TreeView::SelectedValue).get<std::string>();
 }
 
 VAML_CORE_EXPORT
 SetResult TreeView::set_selected_value_path(std::string value)
 {
-    return Set(PropertyId::of("SelectedValuePath","TreeView"), Value::String(std::move(value)));
+    return Set(::vaml::ids::TreeView::SelectedValuePath, Value::String(std::move(value)));
 }
 
 VAML_CORE_EXPORT
 std::string TreeView::selected_value_path() const
 {
-    return Get(PropertyId::of("SelectedValuePath","TreeView")).get<std::string>();
+    return Get(::vaml::ids::TreeView::SelectedValuePath).get<std::string>();
 }
 
 VAML_CORE_EXPORT

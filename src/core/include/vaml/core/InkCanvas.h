@@ -31,6 +31,7 @@ namespace vaml {
 class VAML_CORE_EXPORT InkCanvas final : public FrameworkElement
 {
 public:
+    #include "vaml/core/generated/property/ids_InkCanvas.inc"
     InkCanvas();
 
     // `Strokes` — the authored stroke collection (a real data surface: the

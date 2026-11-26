@@ -41,6 +41,7 @@ namespace vaml {
 class VAML_CORE_EXPORT TreeView final : public FrameworkElement
 {
 public:
+    #include "vaml/core/generated/property/ids_TreeView.inc"
     TreeView();
 
     // --- ItemsSource / SelectedItem / SelectedValue / SelectedValuePath -----

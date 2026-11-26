@@ -1,3 +1,4 @@
+#include "generated/TestPropertyIds.h"
 // S286 (dep:S285) — Reader instantiates via factory registry, sets props,
 // attaches deferred events (S8). The full compiled-path deferred surface:
 //
@@ -72,10 +73,10 @@ const DependencyProperty& registerS286Global(const std::string& name, ValueType 
 {
     if (s286_seen().insert(name).second)
     {
-        return DependencyProperty::Register(name, type, "FrameworkElement",
+        return DependencyProperty::Register(name, type, "vaml_test::FrameworkElement",
                                             PropertyMetadata::WithDefault(def, flags));
     }
-    return DependencyProperty::Get(name, "FrameworkElement");
+    return DependencyProperty::Get(name, "vaml_test::FrameworkElement");
 }
 
 void registerS286Properties()
@@ -255,7 +256,7 @@ TEST_CASE("S286: {Binding} extension is NOT set as a property, NOT resolved")
     if (search != nullptr)
     {
         // Never converted/set: the default (empty string) must remain.
-        SHOULD(ShouldlyString(search->Get(PropertyId::of("S286Text", "FrameworkElement")))
+        SHOULD(ShouldlyString(search->Get(::vaml_test_ids::FrameworkElement::S286Text))
                    .ShouldBe(Value::String("")));
     }
 }

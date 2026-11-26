@@ -1,3 +1,4 @@
+#include "generated/TestPropertyIds.h"
 // S044 (dep:S043) — Attached set/get + inheritance + notification tests.
 //
 // Delivers the S044 headline end-to-end against live DependencyObjects:
@@ -159,16 +160,16 @@ TEST_CASE("S044: attached-inherits cascade — child effective follows each pare
     child.set_parent(&parent);
 
     // Orphan read -> global default, and child inherits that default (0).
-    SHOULD(ShouldlyString(child.Get(PropertyId::of(name, "AppOwner_A"))).ShouldBe(Value::Int32(0)));
+    SHOULD(ShouldlyString(child.Get(PropertyId::cold_of(name, "AppOwner_A"))).ShouldBe(Value::Int32(0)));
 
     // parent.Set(5) — attached write materializes a borrowed entry on the parent.
-    SHOULD(ShouldlyString(parent.Set(PropertyId::of(name, "AppOwner_A"), Value::Int32(5))).ShouldBe(SetResult::APPLIED));
+    SHOULD(ShouldlyString(parent.Set(PropertyId::cold_of(name, "AppOwner_A"), Value::Int32(5))).ShouldBe(SetResult::APPLIED));
     // Child, unattached (no store entry), INHERITS the parent's 5.
-    SHOULD(ShouldlyString(child.Get(PropertyId::of(name, "AppOwner_A"))).ShouldBe(Value::Int32(5)));
+    SHOULD(ShouldlyString(child.Get(PropertyId::cold_of(name, "AppOwner_A"))).ShouldBe(Value::Int32(5)));
 
     // parent.Set(9) — the child's effective follows the new move (9).
-    SHOULD(ShouldlyString(parent.Set(PropertyId::of(name, "AppOwner_A"), Value::Int32(9))).ShouldBe(SetResult::APPLIED));
-    SHOULD(ShouldlyString(child.Get(PropertyId::of(name, "AppOwner_A"))).ShouldBe(Value::Int32(9)));
+    SHOULD(ShouldlyString(parent.Set(PropertyId::cold_of(name, "AppOwner_A"), Value::Int32(9))).ShouldBe(SetResult::APPLIED));
+    SHOULD(ShouldlyString(child.Get(PropertyId::cold_of(name, "AppOwner_A"))).ShouldBe(Value::Int32(9)));
 }
 
 TEST_CASE("S044: attached inherited + local-wins — child override not clobbered")
@@ -183,12 +184,12 @@ TEST_CASE("S044: attached inherited + local-wins — child override not clobbere
     child.set_parent(&parent);
 
     // Child sets its own attached value FIRST -> local override materialized.
-    SHOULD(ShouldlyString(child.Set(PropertyId::of(name, "AppOwner_A"), Value::Int32(7))).ShouldBe(SetResult::APPLIED));
-    SHOULD(ShouldlyString(child.Get(PropertyId::of(name, "AppOwner_A"))).ShouldBe(Value::Int32(7)));
+    SHOULD(ShouldlyString(child.Set(PropertyId::cold_of(name, "AppOwner_A"), Value::Int32(7))).ShouldBe(SetResult::APPLIED));
+    SHOULD(ShouldlyString(child.Get(PropertyId::cold_of(name, "AppOwner_A"))).ShouldBe(Value::Int32(7)));
 
     // A later parent.Set(44) must NOT clobber the child (local-wins).
-    (void)parent.Set(PropertyId::of(name, "AppOwner_A"), Value::Int32(44));
-    SHOULD(ShouldlyString(child.Get(PropertyId::of(name, "AppOwner_A"))).ShouldBe(Value::Int32(7)));
+    (void)parent.Set(PropertyId::cold_of(name, "AppOwner_A"), Value::Int32(44));
+    SHOULD(ShouldlyString(child.Get(PropertyId::cold_of(name, "AppOwner_A"))).ShouldBe(Value::Int32(7)));
 }
 
 TEST_CASE("S044(S811): attached-Inherits VALUE propagates to a passive child; origin fires the synchronous metadata cb")
@@ -215,12 +216,12 @@ TEST_CASE("S044(S811): attached-Inherits VALUE propagates to a passive child; or
 
     // Parent's attached Inherits write fires the ORIGIN's metadata cb exactly
     // once (0 -> 8) AND the child's inherited value follows (8).
-    SHOULD(ShouldlyString(parent.Set(PropertyId::of(name, "AppOwner_A"), Value::Int32(8))).ShouldBe(SetResult::APPLIED));
+    SHOULD(ShouldlyString(parent.Set(PropertyId::cold_of(name, "AppOwner_A"), Value::Int32(8))).ShouldBe(SetResult::APPLIED));
     SHOULD(ShouldlyString(trace.names.size()).ShouldBe(1u));
     SHOULD(ShouldlyString(trace.names[0]).ShouldBe(std::string(name)));
     SHOULD(ShouldlyString(trace.olds[0]).ShouldBe(0));
     SHOULD(ShouldlyString(trace.news[0]).ShouldBe(8));
-    SHOULD(ShouldlyString(child.Get(PropertyId::of(name, "AppOwner_A"))).ShouldBe(Value::Int32(8)));
+    SHOULD(ShouldlyString(child.Get(PropertyId::cold_of(name, "AppOwner_A"))).ShouldBe(Value::Int32(8)));
 }
 
 TEST_CASE("S044(S811): attached inheritance — each parent Set fires the origin cb synchronously; child follows the latest")
@@ -240,8 +241,8 @@ TEST_CASE("S044(S811): attached inheritance — each parent Set fires the origin
     DependencyObject parent, child;
     child.set_parent(&parent); // passive child
 
-    (void)parent.Set(PropertyId::of(name, "AppOwner_A"), Value::Int32(5)); // cb (0 -> 5)
-    (void)parent.Set(PropertyId::of(name, "AppOwner_A"), Value::Int32(8)); // cb (5 -> 8)
+    (void)parent.Set(PropertyId::cold_of(name, "AppOwner_A"), Value::Int32(5)); // cb (0 -> 5)
+    (void)parent.Set(PropertyId::cold_of(name, "AppOwner_A"), Value::Int32(8)); // cb (5 -> 8)
 
     // Two SYNCHRONOUS origin callbacks, in order, each its own delta.
     SHOULD(ShouldlyString(trace.names.size()).ShouldBe(2u));
@@ -251,7 +252,7 @@ TEST_CASE("S044(S811): attached inheritance — each parent Set fires the origin
     SHOULD(ShouldlyString(trace.news[1]).ShouldBe(8));
 
     // The child's inherited value follows the latest (8).
-    SHOULD(ShouldlyString(child.Get(PropertyId::of(name, "AppOwner_A"))).ShouldBe(Value::Int32(8)));
+    SHOULD(ShouldlyString(child.Get(PropertyId::cold_of(name, "AppOwner_A"))).ShouldBe(Value::Int32(8)));
 }
 
 TEST_CASE("S044(S811): wrong-thread attached Inherits Set THROWS; value and metadata cb untouched")
@@ -272,14 +273,14 @@ TEST_CASE("S044(S811): wrong-thread attached Inherits Set THROWS; value and meta
 
     // Non-affine attached Inherits Set -> THROWS; nothing applied, no cb.
     std::exception_ptr exc;
-    setFromOtherThreadThrows(parent, PropertyId::of(name, "AppOwner_A"), Value::Int32(9), exc);
+    setFromOtherThreadThrows(parent, PropertyId::cold_of(name, "AppOwner_A"), Value::Int32(9), exc);
     SHOULD(ShouldlyString(exc != nullptr).ShouldBe(true));
     SHOULD(ShouldThrow<WrongThreadException>([&] { std::rethrow_exception(exc); }));
-    SHOULD(ShouldlyString(parent.Get(PropertyId::of(name, "AppOwner_A"))).ShouldBe(Value::Int32(0)));
+    SHOULD(ShouldlyString(parent.Get(PropertyId::cold_of(name, "AppOwner_A"))).ShouldBe(Value::Int32(0)));
     // The origin's metadata cb did NOT fire (nothing was applied).
     SHOULD(ShouldlyString(trace.names.size()).ShouldBe(0u));
     // The child's inherited value is unchanged (default 0).
-    SHOULD(ShouldlyString(child.Get(PropertyId::of(name, "AppOwner_A"))).ShouldBe(Value::Int32(0)));
+    SHOULD(ShouldlyString(child.Get(PropertyId::cold_of(name, "AppOwner_A"))).ShouldBe(Value::Int32(0)));
 }
 
 TEST_CASE("S044: owner != class preserved; local registration shadows global; unregistered throws")
@@ -297,8 +298,8 @@ TEST_CASE("S044: owner != class preserved; local registration shadows global; un
 
     DependencyObject parent, child;
     child.set_parent(&parent);
-    (void)parent.Set(PropertyId::of(name, "AccentOwner_A"), Value::Int32(3));
-    SHOULD(ShouldlyString(child.Get(PropertyId::of(name, "AccentOwner_A"))).ShouldBe(Value::Int32(3)));
+    (void)parent.Set(PropertyId::cold_of(name, "AccentOwner_A"), Value::Int32(3));
+    SHOULD(ShouldlyString(child.Get(PropertyId::cold_of(name, "AccentOwner_A"))).ShouldBe(Value::Int32(3)));
     SHOULD(ShouldlyString(dp.owner_type_id()).ShouldBe(std::string("AccentOwner_A")));
 
     // A LOCAL registration of the same NAME shadows the global path -> the local
@@ -307,14 +308,14 @@ TEST_CASE("S044: owner != class preserved; local registration shadows global; un
     PropertyKey localKey(name, ValueType::Int32, "LocalOwner_B", PropertyFlags::None);
     (void)b.register_property(std::move(localKey),
                               PropertyMetadata::WithDefault(Value::Int32(99), PropertyFlags::None));
-    SHOULD(ShouldlyString(b.Get(PropertyId::of(name, "LocalOwner_B"))).ShouldBe(Value::Int32(99)));
+    SHOULD(ShouldlyString(b.Get(PropertyId::cold_of(name, "LocalOwner_B"))).ShouldBe(Value::Int32(99)));
 
     // An UNREGISTERED (not local, not global) name still throws PropertyNotFound.
     DependencyObject c;
     SHOULD(ShouldThrow<PropertyNotFound>([&] {
-        (void)c.Get(PropertyId::of("NoSuchAttached_S044_6", "LocalOwner_B"));
+        (void)c.Get(::vaml_test_ids::LocalOwner_B::NoSuchAttached_S044_6);
     }));
     SHOULD(ShouldThrow<PropertyNotFound>([&] {
-        (void)c.Set(PropertyId::of("NoSuchAttached_S044_6", "LocalOwner_B"), Value::Int32(1));
+        (void)c.Set(::vaml_test_ids::LocalOwner_B::NoSuchAttached_S044_6, Value::Int32(1));
     }));
 }

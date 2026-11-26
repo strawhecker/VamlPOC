@@ -3281,7 +3281,7 @@ std::size_t VamlReader::BindExtensions()
         if (const vaml::DependencyProperty* targetDp =
                 lookup_dp_for_attr(ext.key, ext.elementTypeName))
         {
-            spec.targetProp  = std::string(targetDp->property_id().name());
+            spec.targetProp  = vaml::PropertyId::diagnostic_name(targetDp->property_id());
             spec.targetOwner = targetDp->owner_type_id();
         }
         spec.policy     = vaml::view_binding_policy_default();   // Fallback (S250_1)

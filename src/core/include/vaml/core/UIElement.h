@@ -118,6 +118,7 @@ class VAML_CORE_EXPORT UIElement : public DependencyObject
 {
     friend class vaml::detail::LayoutContext; // S844 (G3): may fire on_render_size_changed
 public:
+    #include "vaml/core/generated/property/ids_UIElement.inc"
     UIElement();
     // S121: the pimpl owns the visual children (unique_ptr<UIElement>), so the
     // destructor must be out-of-line (default) for the Impl to be complete here.

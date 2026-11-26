@@ -41,6 +41,7 @@ namespace vaml {
 class VAML_CORE_EXPORT Grid : public Panel
 {
 public:
+    #include "vaml/core/generated/property/ids_Grid.inc"
     Grid();
     // S131: the pimpl owns the row/column definition vectors, so the
     // destructor must be out-of-line (default) for Impl to be complete here.

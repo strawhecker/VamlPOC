@@ -85,13 +85,13 @@ bool Path::parsed() const noexcept
 VAML_CORE_EXPORT
 SetResult Path::set_fill_rule(std::int32_t rule)
 {
-    return Set(PropertyId::of("FillRule","Path"), Value::Int32(rule));
+    return Set(::vaml::ids::Path::FillRule, Value::Int32(rule));
 }
 
 VAML_CORE_EXPORT
 std::int32_t Path::fill_rule() const
 {
-    return Get(PropertyId::of("FillRule","Path")).get<int>();
+    return Get(::vaml::ids::Path::FillRule).get<int>();
 }
 
 VAML_CORE_EXPORT

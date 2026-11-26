@@ -52,37 +52,37 @@ TabItem::TabItem()
 VAML_CORE_EXPORT
 SetResult TabItem::set_header(std::string value)
 {
-    return Set(PropertyId::of("Header","TabItem"), Value::String(std::move(value)));
+    return Set(::vaml::ids::TabItem::Header, Value::String(std::move(value)));
 }
 
 VAML_CORE_EXPORT
 std::string TabItem::header() const
 {
-    return Get(PropertyId::of("Header","TabItem")).get<std::string>();
+    return Get(::vaml::ids::TabItem::Header).get<std::string>();
 }
 
 VAML_CORE_EXPORT
 SetResult TabItem::set_is_selected(bool value)
 {
-    return Set(PropertyId::of("IsSelected","TabItem"), Value::Int32(value ? 1 : 0));
+    return Set(::vaml::ids::TabItem::IsSelected, Value::Int32(value ? 1 : 0));
 }
 
 VAML_CORE_EXPORT
 bool TabItem::is_selected() const
 {
-    return Get(PropertyId::of("IsSelected","TabItem")).get<int>() != 0;
+    return Get(::vaml::ids::TabItem::IsSelected).get<int>() != 0;
 }
 
 VAML_CORE_EXPORT
 SetResult TabItem::set_tab_strip_placement(std::int32_t value)
 {
-    return Set(PropertyId::of("TabStripPlacement","TabItem"), Value::Int32(value));
+    return Set(::vaml::ids::TabItem::TabStripPlacement, Value::Int32(value));
 }
 
 VAML_CORE_EXPORT
 std::int32_t TabItem::tab_strip_placement() const
 {
-    return Get(PropertyId::of("TabStripPlacement","TabItem")).get<int>();
+    return Get(::vaml::ids::TabItem::TabStripPlacement).get<int>();
 }
 
 VAML_CORE_EXPORT

@@ -52,49 +52,49 @@ GridSplitter::GridSplitter()
 VAML_CORE_EXPORT
 SetResult GridSplitter::set_resize_direction(std::int32_t value)
 {
-    return Set(PropertyId::of("ResizeDirection","GridSplitter"), Value::Int32(value));
+    return Set(::vaml::ids::GridSplitter::ResizeDirection, Value::Int32(value));
 }
 
 VAML_CORE_EXPORT
 std::int32_t GridSplitter::resize_direction() const
 {
-    return Get(PropertyId::of("ResizeDirection","GridSplitter")).get<int>();
+    return Get(::vaml::ids::GridSplitter::ResizeDirection).get<int>();
 }
 
 VAML_CORE_EXPORT
 SetResult GridSplitter::set_resize_behavior(std::int32_t value)
 {
-    return Set(PropertyId::of("ResizeBehavior","GridSplitter"), Value::Int32(value));
+    return Set(::vaml::ids::GridSplitter::ResizeBehavior, Value::Int32(value));
 }
 
 VAML_CORE_EXPORT
 std::int32_t GridSplitter::resize_behavior() const
 {
-    return Get(PropertyId::of("ResizeBehavior","GridSplitter")).get<int>();
+    return Get(::vaml::ids::GridSplitter::ResizeBehavior).get<int>();
 }
 
 VAML_CORE_EXPORT
 SetResult GridSplitter::set_drag_increment(double value)
 {
-    return Set(PropertyId::of("DragIncrement","GridSplitter"), Value::Double(value));
+    return Set(::vaml::ids::GridSplitter::DragIncrement, Value::Double(value));
 }
 
 VAML_CORE_EXPORT
 double GridSplitter::drag_increment() const
 {
-    return Get(PropertyId::of("DragIncrement","GridSplitter")).get<double>();
+    return Get(::vaml::ids::GridSplitter::DragIncrement).get<double>();
 }
 
 VAML_CORE_EXPORT
 SetResult GridSplitter::set_keyboard_increment(double value)
 {
-    return Set(PropertyId::of("KeyboardIncrement","GridSplitter"), Value::Double(value));
+    return Set(::vaml::ids::GridSplitter::KeyboardIncrement, Value::Double(value));
 }
 
 VAML_CORE_EXPORT
 double GridSplitter::keyboard_increment() const
 {
-    return Get(PropertyId::of("KeyboardIncrement","GridSplitter")).get<double>();
+    return Get(::vaml::ids::GridSplitter::KeyboardIncrement).get<double>();
 }
 
 VAML_CORE_EXPORT

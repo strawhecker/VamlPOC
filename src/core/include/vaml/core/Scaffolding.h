@@ -97,6 +97,7 @@ private:
 class VAML_CORE_EXPORT ListBoxItem : public ContentControl
 {
 public:
+    #include "vaml/core/generated/property/ids_ListBoxItem.inc"
     ListBoxItem();
 
     [[nodiscard]] SetResult set_is_selected(bool value);
@@ -174,6 +175,7 @@ private:
 class VAML_CORE_EXPORT GroupItem final : public FrameworkElement
 {
 public:
+    #include "vaml/core/generated/property/ids_GroupItem.inc"
     GroupItem();
 
     [[nodiscard]] SetResult set_is_expanded(bool value);
@@ -381,6 +383,7 @@ protected:
 class VAML_CORE_EXPORT GridViewColumnHeader final : public FrameworkElement
 {
 public:
+    #include "vaml/core/generated/property/ids_GridViewColumnHeader.inc"
     GridViewColumnHeader();
 
     // --- ColumnHeaderRole (REAL DP; Int32) ---------------------------------
@@ -402,6 +405,7 @@ private:
 class VAML_CORE_EXPORT GridView final : public DependencyObject
 {
 public:
+    #include "vaml/core/generated/property/ids_GridView.inc"
     GridView();
     ~GridView() override;
 
@@ -444,6 +448,7 @@ private:
 class VAML_CORE_EXPORT VirtualizingPanel : public Panel
 {
 public:
+    #include "vaml/core/generated/property/ids_VirtualizingPanel.inc"
     VirtualizingPanel();
 
     // --- IsVirtualizing (attached; VirtualizingPanel.cs:53-56) -------------
@@ -551,6 +556,7 @@ protected:
 class VAML_CORE_EXPORT VirtualizingStackPanel : public VirtualizingPanel
 {
 public:
+    #include "vaml/core/generated/property/ids_VirtualizingStackPanel.inc"
     VirtualizingStackPanel();
 
     // --- Orientation (a REAL second registration; :1789-1796) --------------
@@ -576,6 +582,7 @@ public:
 class VAML_CORE_EXPORT SelectiveScrollingGrid : public Grid
 {
 public:
+    #include "vaml/core/generated/property/ids_SelectiveScrollingGrid.inc"
     SelectiveScrollingGrid();
 
     // --- SelectiveScrollingOrientation (REAL DP; Int32, default None=0) ----

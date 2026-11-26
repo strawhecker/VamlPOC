@@ -23,6 +23,7 @@ namespace vaml {
 class VAML_CORE_EXPORT Ellipse final : public FrameworkElement
 {
 public:
+    #include "vaml/core/generated/property/ids_Ellipse.inc"
     Ellipse();
 
     [[nodiscard]] SetResult set_fill(std::shared_ptr<Brush> brush);

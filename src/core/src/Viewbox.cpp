@@ -52,25 +52,25 @@ Viewbox::Viewbox()
 VAML_CORE_EXPORT
 SetResult Viewbox::set_stretch(std::int32_t value)
 {
-    return Set(PropertyId::of("Stretch", "Viewbox"), Value::Int32(value));
+    return Set(::vaml::ids::Viewbox::Stretch, Value::Int32(value));
 }
 
 VAML_CORE_EXPORT
 std::int32_t Viewbox::stretch() const
 {
-    return Get(PropertyId::of("Stretch", "Viewbox")).get<std::int32_t>();
+    return Get(::vaml::ids::Viewbox::Stretch).get<std::int32_t>();
 }
 
 VAML_CORE_EXPORT
 SetResult Viewbox::set_stretch_direction(std::int32_t value)
 {
-    return Set(PropertyId::of("StretchDirection", "Viewbox"), Value::Int32(value));
+    return Set(::vaml::ids::Viewbox::StretchDirection, Value::Int32(value));
 }
 
 VAML_CORE_EXPORT
 std::int32_t Viewbox::stretch_direction() const
 {
-    return Get(PropertyId::of("StretchDirection", "Viewbox")).get<std::int32_t>();
+    return Get(::vaml::ids::Viewbox::StretchDirection).get<std::int32_t>();
 }
 
 VAML_CORE_EXPORT

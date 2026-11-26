@@ -69,21 +69,29 @@ public:
     // (`arrange_slot_`) — the requested arrange slot cached for incremental
     // arrange — is another CORE LAYOUT GEOMETRY `Rect` (16 B) on every
     // UIElement, a sibling of `clip_rect_`/`final_rect_` (not a side-table).
-    // sizeof(Grid) grows 1360 -> 1376; kSlotSize = align_up(1376, 64) = 1408 is
-    // UNCHANGED. 1408 % 64 == 0 (cache line) and 1408 % 16 == 0 (Linux max_align_t).
-    static constexpr std::size_t kSlotSize = 1408;
+    // sizeof(Grid) grew 1360 -> 1376; kSlotSize = align_up(1376, 64) = 1408 was
+    // UNCHANGED.
+    //
+    // **S1574 (dep:S1573_1) SHRANK it**: re-keying the per-object DP store onto
+    // the assigned NUMERIC `PropertyId` removes BOTH interned `std::string_view`s
+    // (name + owner) from each of the store's kInline=8 PD slots (-32 B/slot,
+    // -256 B/object) and replaces them with one `std::uint32_t` key plus the
+    // contiguous sentinel-padded u32 probe array (8 x 4 B = +32 B/object). The
+    // net effect on the RE-MEASURED worst case (msvc-debug /MTd, checked
+    // iterators — the conservative lane): sizeof(Grid) 1376 -> 1112, so
+    // kSlotSize = align_up(1112, 64) = 1152. 1152 % 64 == 0 (cache line) and
+    // 1152 % 16 == 0 (Linux max_align_t). A slot still holds the object AND its
+    // inline store with no per-object heap hop — the ObjectPool_test
+    // static_asserts are the gate that keeps this honest.
+    static constexpr std::size_t kSlotSize = 1152;
 
     // Guard: the pool doles elements of ANY type that fits; derived element
     // classes larger than this worst case would over-run a slot. The largest
-    // current element is Grid (1376 in the msvc-debug lane after S835, the worst
-    // case). If a future control exceeds this, RAISE it (compile-time constant,
-    // cheap).
-    // S842a (dep:S841) note: the UIElement pass-scaffolding bools (S842.2 — six
-    // flag mirrors) grow sizeof(Grid) by a small, cache-line-padded amount; the
-    // S833/S835 1408 slot still holds it (the ObjectPool_test static_asserts are
-    // the gate). kLargestElement tracks the current worst case for the guard
-    // comment; kSlotSize is the allocation unit.
-    static constexpr std::size_t kLargestElement = 1408;
+    // current element is Grid (1112 in the msvc-debug /MTd lane after S1574, the
+    // re-measured worst case: UIElement 1000 / StackPanel 1048 / WrapPanel 1048 /
+    // Canvas 1048 / Button 1080 / TextBlock 1000 / Window 1008 / Grid 1112). If a
+    // future control exceeds this, RAISE it (compile-time constant, cheap).
+    static constexpr std::size_t kLargestElement = 1112;
 
     ObjectPool() = default;
     ~ObjectPool();

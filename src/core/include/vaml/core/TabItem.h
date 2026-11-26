@@ -43,6 +43,7 @@ namespace vaml {
 class VAML_CORE_EXPORT TabItem final : public HeaderedContentControl
 {
 public:
+    #include "vaml/core/generated/property/ids_TabItem.inc"
     TabItem();
 
     // --- Header (REAL DP; String, default "") ---------------------------

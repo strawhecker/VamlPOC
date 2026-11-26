@@ -23,6 +23,7 @@ namespace vaml {
 class VAML_CORE_EXPORT Frame final : public FrameworkElement
 {
 public:
+    #include "vaml/core/generated/property/ids_Frame.inc"
     Frame();
     // --- ContentControl source/navigation surface -------------------------
     [[nodiscard]] SetResult set_source(std::string value);

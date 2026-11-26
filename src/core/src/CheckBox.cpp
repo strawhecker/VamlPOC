@@ -55,10 +55,10 @@ SetResult CheckBox::set_checked(std::int32_t state)
     // IsChecked is nullable (third state 2=indeterminate). A real change raises
     // the change + writes back via the S244 two-way IsChecked binding.
     const std::int32_t s = std::clamp(state, 0, 2);
-    const std::int32_t old = Get(PropertyId::of("IsChecked","ToggleButton")).get<int>();
+    const std::int32_t old = Get(::vaml::ids::ToggleButton::IsChecked).get<int>();
     if (old == s)
         return vaml::SetResult::NO_CHANGE;
-    const SetResult r = Set(PropertyId::of("IsChecked","ToggleButton"), Value::Int32(s));
+    const SetResult r = Set(::vaml::ids::ToggleButton::IsChecked, Value::Int32(s));
     if (r == vaml::SetResult::APPLIED)
         apply_change(s);
     return r;
@@ -67,19 +67,19 @@ SetResult CheckBox::set_checked(std::int32_t state)
 VAML_CORE_EXPORT
 std::int32_t CheckBox::checked() const
 {
-    return Get(PropertyId::of("IsChecked","ToggleButton")).get<int>();
+    return Get(::vaml::ids::ToggleButton::IsChecked).get<int>();
 }
 
 VAML_CORE_EXPORT
 SetResult CheckBox::set_is_three_state(bool value)
 {
-    return Set(PropertyId::of("IsThreeState","ToggleButton"), Value::Int32(value ? 1 : 0));
+    return Set(::vaml::ids::ToggleButton::IsThreeState, Value::Int32(value ? 1 : 0));
 }
 
 VAML_CORE_EXPORT
 bool CheckBox::is_three_state() const
 {
-    return Get(PropertyId::of("IsThreeState","ToggleButton")).get<int>() != 0;
+    return Get(::vaml::ids::ToggleButton::IsThreeState).get<int>() != 0;
 }
 
 VAML_CORE_EXPORT

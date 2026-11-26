@@ -47,10 +47,10 @@ VAML_CORE_EXPORT
 Page::Page() { ensure_page_properties_registered(); }
 
 VAML_CORE_EXPORT
-SetResult Page::set_content(std::string v) { return Set(PropertyId::of("Content","Page"), Value::String(std::move(v))); }
+SetResult Page::set_content(std::string v) { return Set(::vaml::ids::Page::Content, Value::String(std::move(v))); }
 
 VAML_CORE_EXPORT
-std::string Page::content() const { return Get(PropertyId::of("Content","Page")).get<std::string>(); }
+std::string Page::content() const { return Get(::vaml::ids::Page::Content).get<std::string>(); }
 
 VAML_CORE_EXPORT
 Size Page::MeasureOverride(const Size& available)

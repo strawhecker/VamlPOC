@@ -42,6 +42,7 @@ namespace vaml {
 class VAML_CORE_EXPORT Border final : public FrameworkElement
 {
 public:
+    #include "vaml/core/generated/property/ids_Border.inc"
     Border();
 
     // --- BorderBrush (REAL DP; Brush OBJECT, default shared opaque black) --

@@ -1154,7 +1154,7 @@ bool VamlRenderer::record_draw(vaml::presentation::Presenter& self,
     clear::ClearValue decided{ 0.0f, 0.0f, 0.0f, 0.0f };
     if (const auto* windowRoot = dynamic_cast<const vaml::Window*>(root_))
     {
-        const bool allows = windowRoot->Get(vaml::PropertyId::of("AllowsTransparency", "Window")).get<bool>();
+        const bool allows = windowRoot->Get(::vaml::ids::Window::AllowsTransparency).get<bool>();
         // The WPF null-Background mirror: a Window.Background is "resolved" only
         // when AUTHORED (a local value) — the shared "Background" Color DP's
         // default opaque black is NOT a resolved background (WPF Window.Background

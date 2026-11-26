@@ -1,18 +1,24 @@
-// S033/S800/S801 — PropertyId tests: constexpr-safe composite (name, owner) id.
-// Scope: PropertyId::of(name, owner) is a compile-time constant (proven by
-// static_assert below); it wraps the property name + fully-qualified declaring
-// type as string_view; identity is STRICT PAIR (equal IFF name AND owner equal);
-// same-name/different-owner pairs are DISTINCT ids (the WPF `(name, Type)`
-// disambiguation); std::hash is pair-keyed; default-id is invalid; and it
-// interconverts with the registry's id_of/try_id.
+// S1574 (dep:S1573_1) — PropertyId tests: the NUMERIC id contract.
 //
-// S803 — the 1-arg PropertyId::of(name) / bare constructor (owner "") has been
-// REMOVED permanently. Every id is constructed as a (name, owner) pair. There is
-// no owner-less compile path. (WPF's only DP-locate is
-// DependencyProperty.FromName(string, Type) — owner required.)
-
+// What this file proves (the numeric rewire):
+//   - the id is ONE assigned u32 composed only by
+//     `make(ObjectID, OwnerID)` == `(owner << 16) | slot16`;
+//   - property identity is still the composite `(name, ownerType)` PAIR (WPF
+//     `DependencyProperty.FromNameKey(name, ownerType)`): a same-name /
+//     different-owner pair is a DISTINCT id, now disambiguated NUMERICALLY
+//     (same slot, different owner) with no string comparison anywhere;
+//   - `PropertyId::of(name, owner)` and `.name()` are GONE; the string seam is
+//     COLD (`cold_of` / `find` / `diagnostic_name`) and is exercised here;
+//   - `Width|Button` is RE-HOMED, not deleted: `Button` does not own `Width`
+//     (it is registered on FrameworkElement — src/core/src/FrameworkElement.cpp),
+//     so the registry-mechanics coverage moves to the `Button` test
+//     owner and the product truth is asserted separately. No `Button::Width`
+//     constant is ever emitted, and NO line of the coverage is dropped.
+//
 // doctest's main comes from smoke_test.cpp (DO doctest IMPLEMENT_WITH_MAIN).
 // This TU only declares tests — must NOT re-define implementation.
+#include "generated/TestPropertyIds.h"
+
 #include "doctest/doctest.h"
 
 #include "vaml_test_stringmakers.h"       // S036_2 StringMaker + S036_4 operator<<
@@ -21,8 +27,11 @@
 #include "vaml/core/PropertyId.h"
 #include "vaml/core/PropertyRegistry.h"
 
+#include <cstdint>
 #include <string>
 
+using vaml::ObjectID;
+using vaml::OwnerID;
 using vaml::PropertyFlags;
 using vaml::PropertyId;
 using vaml::PropertyKey;
@@ -32,35 +41,57 @@ using vaml::test::ShouldThrow;
 
 namespace {
 
-// --- Compile-time proof: PropertyId::of on literals is a constant expression.
-static_assert(PropertyId::of("Width", "vaml::Button").name() == "Width", "PropertyId::of must be constexpr-safe");
-static_assert(PropertyId::of("Margin", "vaml::Button").name() == "Margin");
-static_assert(PropertyId::of("Width", "vaml::Button").valid(), "a named id is valid");
-static_assert(PropertyId::of("Width", "vaml::Button") == PropertyId::of("Width", "vaml::Button"));
-static_assert(PropertyId::of("Width", "vaml::Button") != PropertyId::of("Height", "vaml::Button"));
-static_assert(PropertyId{}.valid() == false, "default id is invalid");
+// --- Compile-time proof: `make(ObjectID, OwnerID)` is a constant expression.
+static_assert(PropertyId::make(ObjectID{7}, OwnerID{3}).raw() == ((3u << 16) | 7u),
+              "make() composes (owner << 16) | slot16");
+static_assert(PropertyId::make(ObjectID{7}, OwnerID{3}).obj() == ObjectID{7});
+static_assert(PropertyId::make(ObjectID{7}, OwnerID{3}).owner() == OwnerID{3});
 
-// constexpr equality lives in a constant expression too.
-static_assert(PropertyId::of("A", "vaml::Button") == PropertyId::of("A", "vaml::Button"));
-static_assert(PropertyId::of("A", "vaml::Button") != PropertyId::of("B", "vaml::Button"));
+// The (name, ownerType) disambiguation, in NUMERIC form: the same slot under a
+// different owner is a DIFFERENT id (Slider.Orientation vs StackPanel.Orientation).
+static_assert(PropertyId::make(ObjectID{0}, OwnerID{1}) !=
+              PropertyId::make(ObjectID{0}, OwnerID{2}));
+// ... and the same owner under a different slot is a different id.
+static_assert(PropertyId::make(ObjectID{0}, OwnerID{1}) !=
+              PropertyId::make(ObjectID{1}, OwnerID{1}));
+// The default id is the invalid token; a live pair is never kInvalid.
+static_assert(PropertyId{}.valid() == false);
+static_assert(PropertyId{}.raw() == PropertyId::kInvalid);
+static_assert(PropertyId::make(ObjectID{0}, OwnerID{0}).valid());
 
-// --- S800 COMPOSITE: constexpr pair proofs (both compilers green).
-// Pair equality: same (name, owner) equal.
-static_assert(PropertyId::of("Orientation", "vaml::StackPanel") ==
-              PropertyId::of("Orientation", "vaml::StackPanel"));
-// Same name, DIFFERENT owner -> DISTINCT ids (the disambiguation point).
-static_assert(PropertyId::of("Orientation", "vaml::StackPanel") !=
-              PropertyId::of("Orientation", "vaml::Controls"));
-// Global-`::` owner vs namespaced owner are DIFFERENT scopes -> distinct ids.
-static_assert(PropertyId::of("Foo", "::Foo") != PropertyId::of("Foo", "vaml::Foo"));
-// owner() accessor carries the fully-qualified declaring type.
-static_assert(PropertyId::of("Orientation", "vaml::StackPanel").owner() == "vaml::StackPanel");
-static_assert(PropertyId::of("Foo", "::Foo").owner() == "::Foo");
-// valid() stays name-driven.
-static_assert(PropertyId::of("Orientation", "vaml::StackPanel").valid());
+// --- The emitted ids ARE the assigned manifest raws (numeric contract) -----
+static_assert(::vaml_test_ids::Button::Width.valid());
+static_assert(::vaml_test_ids::Button::Width == ::vaml_test_ids::Button::Width);
+static_assert(::vaml_test_ids::Button::Width != ::vaml_test_ids::Button::Height);
+static_assert(::vaml_test_ids::Button::A == ::vaml_test_ids::Button::A);
+static_assert(::vaml_test_ids::Button::A != ::vaml_test_ids::Button::B);
+
+// --- The composite-per-owner distinctness proofs, numerically --------------
+static_assert(::vaml::ids::StackPanel::Orientation ==
+              ::vaml::ids::StackPanel::Orientation);
+static_assert(::vaml::ids::StackPanel::Orientation !=
+              ::vaml_test_ids::Slider::Orientation,
+              "same slot, different owner -> distinct id");
+static_assert(::vaml::ids::StackPanel::Orientation.owner() ==
+              OwnerID{static_cast<std::uint16_t>(::vaml::OwnerIDS::StackPanel)});
+static_assert(::vaml_test_ids::Button::Width.owner() ==
+              OwnerID{static_cast<std::uint16_t>(::vaml_test_ids::Button::owner_id)});
+
+// --- Global-namespace owner vs namespaced owner are DISTINCT scopes ---------
+// C++ has a genuine global namespace (C# does not): `::Foo` is a real
+// ownership scope distinct from `Foo`, so the same name under each is
+// a DISTINCT id. (`GlobalFoo` is the emitted C++ struct for the global scope.)
+static_assert(::vaml_test_ids::GlobalFoo::Foo != ::vaml_test_ids::Foo::Foo_,
+              "a global-namespace owner is a different scope from a namespaced one");
+
+// --- Width|Button is RE-HOMED: Button does NOT own Width -------------------
+// The product truth (src/core/src/FrameworkElement.cpp registers Width on
+// FrameworkElement) and the re-homed registry-mechanics pair are DISTINCT ids.
+static_assert(::vaml::ids::FrameworkElement::Width != ::vaml_test_ids::Button::Width,
+              "FrameworkElement.Width is not Button.Width");
 
 PropertyKey make_key(const std::string& name, ValueType type = ValueType::Int32,
-                     const std::string& owner = "Button",
+                     const std::string& owner = "vaml_test::Button",
                      PropertyFlags flags = PropertyFlags::None)
 {
     return PropertyKey(name, type, owner, flags);
@@ -68,142 +99,166 @@ PropertyKey make_key(const std::string& name, ValueType type = ValueType::Int32,
 
 } // namespace
 
-TEST_CASE("S033 PropertyId: of() is constexpr-safe and binds the name")
+TEST_CASE("S1574 PropertyId: the id is the numeric (owner, slot) pair")
 {
-    // The compile-time value and the runtime value agree.
-    PropertyId id = PropertyId::of("Width", "vaml::Button");
-    SHOULD(ShouldlyString(std::string(id.name())).ShouldBe(std::string("Width")));
-    SHOULD(ShouldlyString(std::string(id.owner())).ShouldBe(std::string("vaml::Button")));
+    const PropertyId id = ::vaml_test_ids::Button::Width;
     SHOULD(ShouldlyString(id.valid()).ShouldBe(true));
+    SHOULD(ShouldlyString(id.raw()).ShouldBe((id.owner().value() << 16) | id.obj().value()));
+    SHOULD(ShouldlyString(id).ShouldBe(::vaml_test_ids::Button::Width));
 }
 
-TEST_CASE("S033 PropertyId: equality is by pair; default id is invalid")
+TEST_CASE("S1574 PropertyId: equality is numeric; the default id is invalid")
 {
-    SHOULD(ShouldlyString(PropertyId::of("Width", "vaml::Button"))
-               .ShouldBe(PropertyId::of("Width", "vaml::Button")));
-    SHOULD(ShouldlyString(PropertyId::of("Width", "vaml::Button"))
-               .ShouldNotBe(PropertyId::of("Height", "vaml::Button")));
-    SHOULD(ShouldlyString(PropertyId::of("Width", "vaml::Button"))
-               .ShouldNotBe(PropertyId::of("Width", "vaml::Panel")));
-    SHOULD(ShouldlyString(PropertyId::of("Width", "vaml::Button"))
-               .ShouldBe(PropertyId::of("Width", "vaml::Button")));
+    SHOULD(ShouldlyString(::vaml_test_ids::Button::Width)
+               .ShouldBe(::vaml_test_ids::Button::Width));
+    SHOULD(ShouldlyString(::vaml_test_ids::Button::Width)
+               .ShouldNotBe(::vaml_test_ids::Button::Height));
+    SHOULD(ShouldlyString(::vaml_test_ids::Button::Width)
+               .ShouldNotBe(::vaml_test_ids::Panel::Width));
 
-    // Default-constructed id is invalid and unequal to any named id.
-    PropertyId def;
+    const PropertyId def;
     SHOULD(ShouldlyString(def.valid()).ShouldNotBe(true));
-    SHOULD(ShouldlyString(def.name().empty()).ShouldBe(true));
-    SHOULD(ShouldlyString(def).ShouldNotBe(PropertyId::of("Width", "vaml::Button")));
-    SHOULD(ShouldlyString(def).ShouldBe(PropertyId{})); // two default ids compare equal
+    SHOULD(ShouldlyString(def).ShouldNotBe(::vaml_test_ids::Button::Width));
+    SHOULD(ShouldlyString(def).ShouldBe(PropertyId{}));
 }
 
-TEST_CASE("S033 PropertyId: std::hash is consistent with equality")
+TEST_CASE("S1574 PropertyId: std::hash is the identity on the assigned id")
 {
     const std::hash<PropertyId> h;
-    // Equal ids hash equal.
-    SHOULD(ShouldlyString(h(PropertyId::of("Width", "vaml::Button")))
-               .ShouldBe(h(PropertyId::of("Width", "vaml::Button"))));
+    SHOULD(ShouldlyString(h(::vaml_test_ids::Button::Width))
+               .ShouldBe(h(::vaml_test_ids::Button::Width)));
     SHOULD(ShouldlyString(h(PropertyId{})).ShouldBe(h(PropertyId{})));
-    // Distinct ids hash (over a sample) to distinct values — equal-inputs-
-    // always-equal is the contract.
-    SHOULD(ShouldlyString(h(PropertyId::of("Width", "vaml::Button")))
-               .ShouldNotBe(h(PropertyId::of("Height", "vaml::Button"))));
+    SHOULD(ShouldlyString(h(::vaml_test_ids::Button::Width))
+               .ShouldNotBe(h(::vaml_test_ids::Button::Height)));
 }
 
-TEST_CASE("S033/S801 PropertyId: registry id_of/try_id round the composite store")
+TEST_CASE("S1574 PropertyId: the COLD seam resolves (name, owner) -> the emitted id")
 {
-    PropertyRegistry reg;
-    (void)reg.register_key(make_key("Width", ValueType::Int32, "Button"));
+    // A pair the manifest carries resolves to EXACTLY its emitted constant —
+    // the cold table and the constexpr constant agree.
+    SHOULD(ShouldlyString(PropertyId::cold_of("Width", "vaml_test::Button"))
+               .ShouldBe(::vaml_test_ids::Button::Width));
+    SHOULD(ShouldlyString(PropertyId::cold_of("Width", "FrameworkElement"))
+               .ShouldBe(::vaml::ids::FrameworkElement::Width));
 
-    // id_of of a registered (name, owner) pair equals the compile-time id.
-    SHOULD(ShouldlyString(reg.id_of("Width", "Button")).ShouldBe(PropertyId::of("Width", "Button")));
-    SHOULD(ShouldlyString(reg.id_of("Width", "Button").valid()).ShouldBe(true));
+    // The (name, ownerType) identity survives the cold seam: same name,
+    // different owner -> distinct ids; same owner, different name -> distinct.
+    SHOULD(ShouldlyString(PropertyId::cold_of("Width", "vaml_test::Button"))
+               .ShouldNotBe(PropertyId::cold_of("Width", "Panel")));
+    SHOULD(ShouldlyString(PropertyId::cold_of("Width", "vaml_test::Button"))
+               .ShouldNotBe(PropertyId::cold_of("Height", "vaml_test::Button")));
 
-    // try_id agrees.
-    SHOULD(ShouldlyString(reg.try_id("Width", "Button")).ShouldBe(PropertyId::of("Width", "Button")));
-    SHOULD(ShouldlyString(reg.try_id("Width", "Button").valid()).ShouldBe(true));
+    // Stable across calls (the mint, when used, is process-stable).
+    SHOULD(ShouldlyString(PropertyId::cold_of("Width", "vaml_test::Button"))
+               .ShouldBe(PropertyId::cold_of("Width", "vaml_test::Button")));
 }
 
-TEST_CASE("S033/S801 PropertyId: id_of/try_id on an unregistered pair")
+TEST_CASE("S1574 PropertyId: find() is a lookup that never mints")
+{
+    SHOULD(ShouldlyString(PropertyId::find("Width", "FrameworkElement"))
+               .ShouldBe(::vaml::ids::FrameworkElement::Width));
+    // A pair outside the manifest is NOT found (no minting on this seam).
+    SHOULD(ShouldlyString(PropertyId::find("NoSuchPairXYZ", "NoSuchOwnerXYZ").valid())
+               .ShouldNotBe(true));
+    // ... and the invalid token is what it returns.
+    SHOULD(ShouldlyString(PropertyId::find("NoSuchPairXYZ", "NoSuchOwnerXYZ").raw())
+               .ShouldBe(PropertyId::kInvalid));
+}
+
+TEST_CASE("S1574 PropertyId: the dynamic mint lands in the open band")
+{
+    // A pair the manifest does not carry mints into
+    // [DYNAMIC_BASE, SENTINEL_OWNER) — the band the S520 contract reserves, and
+    // strictly above every manifest-derived owner id.
+    const PropertyId minted = PropertyId::cold_of("MintedProperty_s1574", "MintedOwner_s1574");
+    SHOULD(ShouldlyString(minted.valid()).ShouldBe(true));
+    SHOULD(ShouldlyString(minted.owner().value() >= ::vaml::DYNAMIC_BASE).ShouldBe(true));
+    SHOULD(ShouldlyString(minted.owner().value() < ::vaml::SENTINEL_OWNER).ShouldBe(true));
+    SHOULD(ShouldlyString(minted.owner().value() > ::vaml::MAX_MANIFEST_OWNER_ID).ShouldBe(true));
+    // Process-stable.
+    SHOULD(ShouldlyString(PropertyId::cold_of("MintedProperty_s1574", "MintedOwner_s1574"))
+               .ShouldBe(minted));
+}
+
+TEST_CASE("S1574 PropertyId: diagnostics are COLD and never throw")
+{
+    SHOULD(ShouldlyString(PropertyId::diagnostic_name(::vaml::ids::FrameworkElement::Width))
+               .ShouldBe(std::string("Width")));
+    SHOULD(ShouldlyString(PropertyId::diagnostic_owner(::vaml::ids::FrameworkElement::Width))
+               .ShouldBe(std::string("FrameworkElement")));
+    // An unknown id yields a stable placeholder, not a throw.
+    SHOULD(ShouldlyString(PropertyId::diagnostic_name(PropertyId{}))
+               .ShouldBe(std::string("<invalid>")));
+    SHOULD(ShouldlyString(PropertyId::diagnostic_owner(
+                   PropertyId::make(ObjectID{1}, OwnerID{60000})))
+               .ShouldBe(std::string("<unknown:0xEA600001>")));
+}
+
+TEST_CASE("S1574 PropertyId: test-block ids never alias product ids")
+{
+    // The bijection rule: a test pair may never carry a product owner id.
+    SHOULD(ShouldlyString(::vaml_test_ids::Button::owner_id >= ::vaml::TEST_BLOCK)
+               .ShouldBe(true));
+    SHOULD(ShouldlyString(::vaml::VAML_LIMIT <= ::vaml::TEST_BLOCK).ShouldBe(true));
+    SHOULD(ShouldlyString(::vaml_test_ids::Button::Width)
+               .ShouldNotBe(::vaml::ids::FrameworkElement::Width));
+}
+
+TEST_CASE("S1574/S801 PropertyId: registry id_of/try_id round the composite store")
 {
     PropertyRegistry reg;
-    (void)reg.register_key(make_key("Width", ValueType::Int32, "Button"));
+    (void)reg.register_key(make_key("Width"));
 
-    // id_of throws PropertyNotFound; try_id never throws and yields an
-    // invalid id. (ShouldThrow OUT-EXPOSES doctest: wrong/missing throw
-    // reports the actual type + message.)
-    SHOULD(ShouldThrow<vaml::PropertyNotFound>([&] { (void)reg.id_of("Missing", "Button"); }));
-    SHOULD(ShouldlyString(reg.try_id("Missing", "Button").valid()).ShouldNotBe(true));
-    SHOULD(ShouldlyString(reg.try_id("Missing", "Button").name().empty()).ShouldBe(true));
+    SHOULD(ShouldlyString(reg.id_of("Width", "vaml_test::Button"))
+               .ShouldBe(::vaml_test_ids::Button::Width));
+    SHOULD(ShouldlyString(reg.try_id("Width", "vaml_test::Button"))
+               .ShouldBe(::vaml_test_ids::Button::Width));
+
+    // S1574: the NUMERIC lookup on the registry reaches the same stored key.
+    const PropertyKey* byId = reg.try_find(::vaml_test_ids::Button::Width);
+    SHOULD(ShouldlyString(byId != nullptr).ShouldBe(true));
+    SHOULD(ShouldlyString(byId->name()).ShouldBe(std::string("Width")));
+    SHOULD(ShouldlyString(reg.try_find(::vaml_test_ids::Button::Height) == nullptr)
+               .ShouldBe(true));
+}
+
+TEST_CASE("S1574/S801 PropertyId: id_of/try_id on an unregistered pair")
+{
+    PropertyRegistry reg;
+    (void)reg.register_key(make_key("Width"));
+
+    SHOULD(ShouldThrow<vaml::PropertyNotFound>(
+        [&] { (void)reg.id_of("Missing", "vaml_test::Button"); }));
+    SHOULD(ShouldlyString(reg.try_id("Missing", "vaml_test::Button").valid())
+               .ShouldNotBe(true));
 
     // A registered NAME under a different owner is a distinct (absent) pair.
-    SHOULD(ShouldThrow<vaml::PropertyNotFound>([&] { (void)reg.id_of("Width", "Panel"); }));
-    SHOULD(ShouldlyString(reg.try_id("Width", "Panel").valid()).ShouldNotBe(true));
+    SHOULD(ShouldThrow<vaml::PropertyNotFound>(
+        [&] { (void)reg.id_of("Width", "vaml_test::Panel"); }));
+    SHOULD(ShouldlyString(reg.try_id("Width", "vaml_test::Panel").valid())
+               .ShouldNotBe(true));
 
-    // On an empty registry the same holds.
     PropertyRegistry empty;
-    SHOULD(ShouldThrow<vaml::PropertyNotFound>([&] { (void)empty.id_of("Anything", "X"); }));
-    SHOULD(ShouldlyString(empty.try_id("Anything", "X").valid()).ShouldNotBe(true));
+    SHOULD(ShouldThrow<vaml::PropertyNotFound>(
+        [&] { (void)empty.id_of("Anything", "NoSuchOwnerXYZ"); }));
+    SHOULD(ShouldlyString(empty.try_id("Anything", "NoSuchOwnerXYZ").valid())
+               .ShouldNotBe(true));
 }
 
-// ===========================================================================
-// S800/S803 — COMPOSITE PropertyId. The type is the pair (name_view, owner_view);
-// identity is STRICT PAIR (name AND owner); std::hash is PAIR-KEYED. Same-name /
-// different-owner pairs are DISTINCT ids — the WPF `(name, Type)` disambiguation.
-// S803: there is NO name-only (owner "") compile path under any spelling.
-// ===========================================================================
-
-TEST_CASE("S800 PropertyId: pair-equality of the composite (name, owner)")
+TEST_CASE("S1574 PropertyId: same-name/different-owner coexistence (registry-mechanics)")
 {
-    // Same (name, owner) -> equal.
-    SHOULD(ShouldlyString(PropertyId::of("Orientation", "vaml::StackPanel"))
-               .ShouldBe(PropertyId::of("Orientation", "vaml::StackPanel")));
-    // Same name, different owner -> DISTINCT (the disambiguation point).
-    SHOULD(ShouldlyString(PropertyId::of("Orientation", "vaml::StackPanel"))
-               .ShouldNotBe(PropertyId::of("Orientation", "vaml::Controls")));
-    // owner() accessor carries the fully-qualified declaring type.
-    SHOULD(ShouldlyString(std::string(PropertyId::of("Orientation", "vaml::StackPanel").owner()))
-               .ShouldBe(std::string("vaml::StackPanel")));
-    SHOULD(ShouldlyString(PropertyId::of("Orientation", "vaml::StackPanel").valid()).ShouldBe(true));
-}
+    // The `Width|Button` coverage is PRESERVED, re-homed: the registry still
+    // registers and distinguishes a same-name pair under two owners.
+    PropertyRegistry reg;
+    (void)reg.register_key(make_key("Width", ValueType::Int32, "vaml_test::Button"));
+    (void)reg.register_key(make_key("Width", ValueType::Int32, "vaml_test::Panel"));
 
-TEST_CASE("S800 PropertyId: distinctness of same-name/different-owner (WPF semantics)")
-{
-    // The headline composite case: two owner types declare the SAME property
-    // name -> two DISTINCT ids. Mirrors WPF's Slider.Orientation vs
-    // StackPanel.Orientation being different DPs.
-    const PropertyId sliderOrient = PropertyId::of("Orientation", "vaml::Slider");
-    const PropertyId panelOrient  = PropertyId::of("Orientation", "vaml::StackPanel");
-    SHOULD(ShouldlyString(sliderOrient).ShouldNotBe(panelOrient));
-    SHOULD(ShouldlyString(panelOrient).ShouldNotBe(sliderOrient));
-    // Same name same owner is ALWAYS the same id (dedupe contract).
-    SHOULD(ShouldlyString(sliderOrient).ShouldBe(PropertyId::of("Orientation", "vaml::Slider")));
-}
+    SHOULD(ShouldlyString(reg.id_of("Width", "vaml_test::Button"))
+               .ShouldNotBe(reg.id_of("Width", "vaml_test::Panel")));
+    SHOULD(ShouldlyString(reg.size()).ShouldBe(std::size_t{2}));
 
-TEST_CASE("S800 PropertyId: global-`::` owner vs namespaced owner are distinct")
-{
-    // C++ has a genuine global namespace (C# does not). `::Foo` is a real,
-    // valid ownership scope for an app type OUTSIDE any namespace; it is a
-    // DIFFERENT scope from `vaml::Foo`.
-    SHOULD(ShouldlyString(PropertyId::of("Foo", "::Foo"))
-               .ShouldNotBe(PropertyId::of("Foo", "vaml::Foo")));
-    SHOULD(ShouldlyString(std::string(PropertyId::of("Foo", "::Foo").owner()))
-               .ShouldBe(std::string("::Foo")));
-    // Same owner scope -> same name is the same id.
-    SHOULD(ShouldlyString(PropertyId::of("Foo", "::Foo"))
-               .ShouldBe(PropertyId::of("Foo", "::Foo")));
-}
-
-TEST_CASE("S800 PropertyId: pair-keyed std::hash — equal pairs equal, diff owners differ")
-{
-    const std::hash<PropertyId> h;
-    // Equal pairs hash equal.
-    SHOULD(ShouldlyString(h(PropertyId::of("Orientation", "vaml::StackPanel")))
-               .ShouldBe(h(PropertyId::of("Orientation", "vaml::StackPanel"))));
-    // Same name, different owner -> (over a sample) DIFFERENT hash: the
-    // pair-keyed hash distinguishes the composite ids.
-    SHOULD(ShouldlyString(h(PropertyId::of("Orientation", "vaml::Slider")))
-               .ShouldNotBe(h(PropertyId::of("Orientation", "vaml::StackPanel"))));
-    // Global-`::` vs namespaced owner hash to different values (sample).
-    SHOULD(ShouldlyString(h(PropertyId::of("Foo", "::Foo")))
-               .ShouldNotBe(h(PropertyId::of("Foo", "vaml::Foo"))));
+    // Re-registering the SAME pair is the only duplicate signal.
+    SHOULD(ShouldThrow<vaml::PropertyAlreadyRegistered>(
+        [&] { (void)reg.register_key(make_key("Width", ValueType::Int32, "vaml_test::Button")); }));
+    SHOULD(ShouldlyString(reg.size()).ShouldBe(std::size_t{2}));
 }

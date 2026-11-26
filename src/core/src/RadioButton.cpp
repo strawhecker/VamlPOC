@@ -70,7 +70,7 @@ SetResult RadioButton::set_checked(bool value)
     {
         return vaml::SetResult::NO_CHANGE;
     }
-    const SetResult r = Set(PropertyId::of("IsChecked","ToggleButton"), Value::Int32(value ? 1 : 0));
+    const SetResult r = Set(::vaml::ids::ToggleButton::IsChecked, Value::Int32(value ? 1 : 0));
     if (r == vaml::SetResult::APPLIED)
     {
         // EXCLUSIVE GROUP (the honest single-parent model): when this button
@@ -91,7 +91,7 @@ SetResult RadioButton::set_checked(bool value)
                     }
                     if (auto* rb = dynamic_cast<RadioButton*>(sib))
                     {
-                        (void)rb->Set(PropertyId::of("IsChecked","ToggleButton"), Value::Int32(0));
+                        (void)rb->Set(::vaml::ids::ToggleButton::IsChecked, Value::Int32(0));
                     }
                 }
             }
@@ -104,7 +104,7 @@ SetResult RadioButton::set_checked(bool value)
 VAML_CORE_EXPORT
 bool RadioButton::is_checked() const
 {
-    return Get(PropertyId::of("IsChecked","ToggleButton")).get<int>() != 0;
+    return Get(::vaml::ids::ToggleButton::IsChecked).get<int>() != 0;
 }
 
 VAML_CORE_EXPORT

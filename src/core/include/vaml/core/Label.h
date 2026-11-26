@@ -52,6 +52,7 @@ namespace vaml {
 class VAML_CORE_EXPORT Label final : public FrameworkElement
 {
 public:
+    #include "vaml/core/generated/property/ids_Label.inc"
     Label();
 
     // --- Content (REAL DP; String, default "") ----------------------------

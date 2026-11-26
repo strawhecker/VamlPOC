@@ -13,6 +13,7 @@ vaml_add_library(core
     src/ItemCollection.cpp
     src/PropertyFlags.cpp
     src/PropertyKey.cpp
+    src/PropertyId.cpp # S1574 - the COLD name<->id seam over the build-time tables
     src/PropertyRegistry.cpp
     src/PropertyMetadata.cpp
     src/DependencyObject.cpp

@@ -105,7 +105,7 @@ void register_uielement_properties()
     // (register_framework_element_properties, FrameworkElement.cpp) per the
     // WPF ground truth (FE.cs:3466+ owns the layout slot; FE.cs:3218 owns
     // Tag). The typed accessors remain on UIElement (which runs the
-    // Measure/Arrange pass) but read PropertyId::of(name, "FrameworkElement"),
+    // Measure/Arrange pass) but read PropertyId::cold_of(name, "FrameworkElement"),
     // so the FE-owned DPs are the single source and the observable WPF
     // contract (layout-slot DP ownership on FrameworkElement) is closed.
 
@@ -395,25 +395,25 @@ ResourceDictionary* UIElement::resources() noexcept
 VAML_CORE_EXPORT
 SetResult UIElement::set_visibility(Visibility v)
 {
-    return Set(PropertyId::of("Visibility", "UIElement"), Value::Int32(static_cast<std::int32_t>(v)));
+    return Set(::vaml::ids::UIElement::Visibility, Value::Int32(static_cast<std::int32_t>(v)));
 }
 
 VAML_CORE_EXPORT
 Visibility UIElement::visibility() const
 {
-    return static_cast<Visibility>(Get(PropertyId::of("Visibility", "UIElement")).get<std::int32_t>());
+    return static_cast<Visibility>(Get(::vaml::ids::UIElement::Visibility).get<std::int32_t>());
 }
 
 VAML_CORE_EXPORT
 SetResult UIElement::set_focusable(bool value)
 {
-    return Set(PropertyId::of("Focusable", "UIElement"), Value::Int32(value ? 1 : 0));
+    return Set(::vaml::ids::UIElement::Focusable, Value::Int32(value ? 1 : 0));
 }
 
 VAML_CORE_EXPORT
 bool UIElement::focusable() const
 {
-    return Get(PropertyId::of("Focusable", "UIElement")).get<std::int32_t>() != 0;
+    return Get(::vaml::ids::UIElement::Focusable).get<std::int32_t>() != 0;
 }
 
 // S595a — IsHitTestVisible (Bool DP, default true, NOT inherited). Mirrors the
@@ -423,13 +423,13 @@ bool UIElement::focusable() const
 VAML_CORE_EXPORT
 SetResult UIElement::set_is_hit_test_visible(bool value)
 {
-    return Set(PropertyId::of("IsHitTestVisible", "UIElement"), Value::Bool(value));
+    return Set(::vaml::ids::UIElement::IsHitTestVisible, Value::Bool(value));
 }
 
 VAML_CORE_EXPORT
 bool UIElement::is_hit_test_visible() const
 {
-    return Get(PropertyId::of("IsHitTestVisible", "UIElement")).get<bool>();
+    return Get(::vaml::ids::UIElement::IsHitTestVisible).get<bool>();
 }
 
 // S834 — ClipToBounds (Bool DP, default false, NOT inherited, AffectsArrange).
@@ -441,13 +441,13 @@ bool UIElement::is_hit_test_visible() const
 VAML_CORE_EXPORT
 SetResult UIElement::set_clip_to_bounds(bool value)
 {
-    return Set(PropertyId::of("ClipToBounds", "UIElement"), Value::Bool(value));
+    return Set(::vaml::ids::UIElement::ClipToBounds, Value::Bool(value));
 }
 
 VAML_CORE_EXPORT
 bool UIElement::clip_to_bounds() const
 {
-    return Get(PropertyId::of("ClipToBounds", "UIElement")).get<bool>();
+    return Get(::vaml::ids::UIElement::ClipToBounds).get<bool>();
 }
 
 VAML_CORE_EXPORT
@@ -455,7 +455,7 @@ SetResult UIElement::set_opacity(double value)
 {
     // Accepts ANY double (no [0,1] ValidateFunc — WPF contract; 1.5, -2, NaN
     // all resolve). The S208 encoder folds it into the visual-ancestor product.
-    return Set(PropertyId::of("Opacity", "UIElement"), Value::Double(value));
+    return Set(::vaml::ids::UIElement::Opacity, Value::Double(value));
 }
 
 VAML_CORE_EXPORT
@@ -464,7 +464,7 @@ double UIElement::opacity() const
     // Reads ONLY this element's OWN local Opacity (default 1.0) — Opacity is
     // NOT inherited. The subtree alpha (a child under an Opacity=0.5 parent) is
     // the S208 encoder's ancestor-chain PRODUCT, not a DP-inherited read.
-    return Get(PropertyId::of("Opacity", "UIElement")).get<double>();
+    return Get(::vaml::ids::UIElement::Opacity).get<double>();
 }
 
 // --- S823 RenderTransform (the S120 transform-owner resolution, Transform-OBJECT) ---
@@ -478,7 +478,7 @@ SetResult UIElement::set_render_transform(const std::shared_ptr<vaml::Transform>
     // a render transform is a visual change the encoder re-emits, so the
     // arrange-dirty flag (plus its ancestor chain) marks the element for a fresh
     // encode pass.
-    const SetResult r = Set(PropertyId::of("RenderTransform", "UIElement"),
+    const SetResult r = Set(::vaml::ids::UIElement::RenderTransform,
                             Value::Transform(value ? value : vaml::Transform::identity()));
     if (r == SetResult::APPLIED)
     {
@@ -490,7 +490,7 @@ SetResult UIElement::set_render_transform(const std::shared_ptr<vaml::Transform>
 VAML_CORE_EXPORT
 std::shared_ptr<vaml::Transform> UIElement::render_transform() const
 {
-    return Get(PropertyId::of("RenderTransform", "UIElement"))
+    return Get(::vaml::ids::UIElement::RenderTransform)
         .get<std::shared_ptr<vaml::Transform>>();
 }
 
@@ -504,7 +504,7 @@ SetResult UIElement::set_render_transform_origin(vaml::Point value)
     // the DP metadata carries no validate per WPF; the encode boundary folds
     // defensively). NOT inherited (PropertyFlags::None). A visual change → the
     // encoder re-emits.
-    const SetResult r = Set(PropertyId::of("RenderTransformOrigin", "UIElement"), Value::Point(value));
+    const SetResult r = Set(::vaml::ids::UIElement::RenderTransformOrigin, Value::Point(value));
     if (r == SetResult::APPLIED)
     {
         InvalidateArrange();
@@ -515,7 +515,7 @@ SetResult UIElement::set_render_transform_origin(vaml::Point value)
 VAML_CORE_EXPORT
 vaml::Point UIElement::render_transform_origin() const
 {
-    return Get(PropertyId::of("RenderTransformOrigin", "UIElement")).get<vaml::Point>();
+    return Get(::vaml::ids::UIElement::RenderTransformOrigin).get<vaml::Point>();
 }
 
 // --- S500 DataContext (per-element inheritable context, WPF-faithful) --------
@@ -679,39 +679,39 @@ VAML_CORE_EXPORT
 SetResult UIElement::set_margin(const vaml::Thickness& value)
 {
     // S824: the slot DP owner is "FrameworkElement" (the WPF-true home).
-    return Set(PropertyId::of("Margin", "FrameworkElement"), Value::Thickness(value));
+    return Set(::vaml::ids::FrameworkElement::Margin, Value::Thickness(value));
 }
 
 VAML_CORE_EXPORT
 vaml::Thickness UIElement::margin() const
 {
-    return Get(PropertyId::of("Margin", "FrameworkElement")).get<vaml::Thickness>();
+    return Get(::vaml::ids::FrameworkElement::Margin).get<vaml::Thickness>();
 }
 
 VAML_CORE_EXPORT
 SetResult UIElement::set_horizontal_alignment(vaml::HorizontalAlignment value)
 {
-    return Set(PropertyId::of("HorizontalAlignment", "FrameworkElement"), Value::Int32(static_cast<std::int32_t>(value)));
+    return Set(::vaml::ids::FrameworkElement::HorizontalAlignment, Value::Int32(static_cast<std::int32_t>(value)));
 }
 
 VAML_CORE_EXPORT
 vaml::HorizontalAlignment UIElement::horizontal_alignment() const
 {
     return static_cast<vaml::HorizontalAlignment>(
-        Get(PropertyId::of("HorizontalAlignment", "FrameworkElement")).get<std::int32_t>());
+        Get(::vaml::ids::FrameworkElement::HorizontalAlignment).get<std::int32_t>());
 }
 
 VAML_CORE_EXPORT
 SetResult UIElement::set_vertical_alignment(vaml::VerticalAlignment value)
 {
-    return Set(PropertyId::of("VerticalAlignment", "FrameworkElement"), Value::Int32(static_cast<std::int32_t>(value)));
+    return Set(::vaml::ids::FrameworkElement::VerticalAlignment, Value::Int32(static_cast<std::int32_t>(value)));
 }
 
 VAML_CORE_EXPORT
 vaml::VerticalAlignment UIElement::vertical_alignment() const
 {
     return static_cast<vaml::VerticalAlignment>(
-        Get(PropertyId::of("VerticalAlignment", "FrameworkElement")).get<std::int32_t>());
+        Get(::vaml::ids::FrameworkElement::VerticalAlignment).get<std::int32_t>());
 }
 
 // --- Width / Height accessors (WPF-style explicit size DPs) -----------------
@@ -719,25 +719,25 @@ vaml::VerticalAlignment UIElement::vertical_alignment() const
 VAML_CORE_EXPORT
 SetResult UIElement::set_width(double value)
 {
-    return Set(PropertyId::of("Width", "FrameworkElement"), Value::Double(value));
+    return Set(::vaml::ids::FrameworkElement::Width, Value::Double(value));
 }
 
 VAML_CORE_EXPORT
 double UIElement::width() const
 {
-    return Get(PropertyId::of("Width", "FrameworkElement")).get<double>();
+    return Get(::vaml::ids::FrameworkElement::Width).get<double>();
 }
 
 VAML_CORE_EXPORT
 SetResult UIElement::set_height(double value)
 {
-    return Set(PropertyId::of("Height", "FrameworkElement"), Value::Double(value));
+    return Set(::vaml::ids::FrameworkElement::Height, Value::Double(value));
 }
 
 VAML_CORE_EXPORT
 double UIElement::height() const
 {
-    return Get(PropertyId::of("Height", "FrameworkElement")).get<double>();
+    return Get(::vaml::ids::FrameworkElement::Height).get<double>();
 }
 
 // --- S842.6: reconcile_axis MOVED to FrameworkElement.cpp (the FE::MeasureCore
@@ -1432,7 +1432,7 @@ void UIElement::OnPropertyChanged(
     //    runs for the Collapsed SKIP path in Measure (which keeps the dirty bit
     //    but produces no DesiredSize change) — hence a separate call site from
     //    the measure-side waterfall.
-    if (id == PropertyId::of("Visibility", "UIElement"))
+    if (id == ::vaml::ids::UIElement::Visibility)
     {
         const bool was_collapsed =
             oldValue.get<std::int32_t>() == static_cast<std::int32_t>(Visibility::Collapsed);
@@ -1521,18 +1521,18 @@ void UIElement::OnPropertyChanged(
     //    the value into the VisualFlags.UseLayoutRounding bit. Recorded state;
     //    the flags' AffectsMeasure/AffectsArrange arms above already drive the
     //    invalidation, so this is the WPF-faithful ADDITIONAL bookkeeping.
-    if (id == PropertyId::of("LayoutTransform", "FrameworkElement") ||
-        id == PropertyId::of("Width",   "FrameworkElement") ||
-        id == PropertyId::of("Height",  "FrameworkElement") ||
-        id == PropertyId::of("MinWidth",  "FrameworkElement") ||
-        id == PropertyId::of("MaxWidth",  "FrameworkElement") ||
-        id == PropertyId::of("MinHeight", "FrameworkElement") ||
-        id == PropertyId::of("MaxHeight", "FrameworkElement") ||
-        id == PropertyId::of("RenderTransformOrigin", "UIElement"))
+    if (id == ::vaml::ids::FrameworkElement::LayoutTransform ||
+        id == ::vaml::ids::FrameworkElement::Width ||
+        id == ::vaml::ids::FrameworkElement::Height ||
+        id == ::vaml::ids::FrameworkElement::MinWidth ||
+        id == ::vaml::ids::FrameworkElement::MaxWidth ||
+        id == ::vaml::ids::FrameworkElement::MinHeight ||
+        id == ::vaml::ids::FrameworkElement::MaxHeight ||
+        id == ::vaml::ids::UIElement::RenderTransformOrigin)
     {
         are_transforms_clean_ = false;
     }
-    if (id == PropertyId::of("UseLayoutRounding", "FrameworkElement"))
+    if (id == ::vaml::ids::FrameworkElement::UseLayoutRounding)
     {
         use_layout_rounding_ = newValue.get<bool>();
     }

@@ -44,6 +44,7 @@ namespace vaml {
 class VAML_CORE_EXPORT WrapPanel : public Panel
 {
 public:
+    #include "vaml/core/generated/property/ids_WrapPanel.inc"
     WrapPanel();
 
     // --- WrapDirection (REAL DP; default Horizontal, not inherited) -------

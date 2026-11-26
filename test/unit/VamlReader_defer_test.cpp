@@ -1,3 +1,4 @@
+#include "generated/TestPropertyIds.h"
 // S092 (dep:S091) — VamlReader defers markup-extension values (S2 tag) +
 // event hooks (S8); records the x:Name registry.
 //
@@ -252,7 +253,7 @@ TEST_CASE("S092: an isExtension attribute is retained as DeferredExtension (S2 t
     const auto& retained = reader.retained_objects();
     if (retained.size() == 1)
     {
-        SHOULD(ShouldlyString(retained[0].get()->Get(PropertyId::of("S092Text", "S092_Owner")))
+        SHOULD(ShouldlyString(retained[0].get()->Get(::vaml_test_ids::S092_Owner::S092Text))
                    .ShouldBe(Value::String("")));
     }
 }

@@ -23,6 +23,7 @@ namespace vaml {
 class VAML_CORE_EXPORT TreeViewItem final : public FrameworkElement
 {
 public:
+    #include "vaml/core/generated/property/ids_TreeViewItem.inc"
     TreeViewItem();
 
     // --- IsExpanded / IsSelected / Header (REAL DPs) ------------------------

@@ -54,13 +54,13 @@ SetResult Border::set_border_brush(std::shared_ptr<Brush> brush)
 {
     if (!brush)
         brush = default_black_brush();
-    return Set(PropertyId::of("BorderBrush","Border"), Value::Brush(std::move(brush)));
+    return Set(::vaml::ids::Border::BorderBrush, Value::Brush(std::move(brush)));
 }
 
 VAML_CORE_EXPORT
 std::shared_ptr<Brush> Border::border_brush() const
 {
-    const Value v = Get(PropertyId::of("BorderBrush","Border"));
+    const Value v = Get(::vaml::ids::Border::BorderBrush);
     if (v.type() == ValueType::Brush)
         return v.get<std::shared_ptr<::vaml::Brush>>();
     return default_black_brush();
@@ -69,25 +69,25 @@ std::shared_ptr<Brush> Border::border_brush() const
 VAML_CORE_EXPORT
 SetResult Border::set_border_thickness(vaml::Thickness value)
 {
-    return Set(PropertyId::of("BorderThickness","Border"), Value::Thickness(value));
+    return Set(::vaml::ids::Border::BorderThickness, Value::Thickness(value));
 }
 
 VAML_CORE_EXPORT
 vaml::Thickness Border::border_thickness() const
 {
-    return Get(PropertyId::of("BorderThickness","Border")).get<vaml::Thickness>();
+    return Get(::vaml::ids::Border::BorderThickness).get<vaml::Thickness>();
 }
 
 VAML_CORE_EXPORT
 SetResult Border::set_corner_radius(vaml::Thickness value)
 {
-    return Set(PropertyId::of("CornerRadius","Border"), Value::Thickness(value));
+    return Set(::vaml::ids::Border::CornerRadius, Value::Thickness(value));
 }
 
 VAML_CORE_EXPORT
 vaml::Thickness Border::corner_radius() const
 {
-    return Get(PropertyId::of("CornerRadius","Border")).get<vaml::Thickness>();
+    return Get(::vaml::ids::Border::CornerRadius).get<vaml::Thickness>();
 }
 
 VAML_CORE_EXPORT
@@ -95,13 +95,13 @@ SetResult Border::set_padding(vaml::Thickness value)
 {
     // 11s: Padding is re-added owner-qualified under Border's real WPF owner
     // (distinct from Control.Padding; see register_border_properties).
-    return Set(PropertyId::of("Padding", "Border"), Value::Thickness(value));
+    return Set(::vaml::ids::Border::Padding, Value::Thickness(value));
 }
 
 VAML_CORE_EXPORT
 vaml::Thickness Border::padding() const
 {
-    return Get(PropertyId::of("Padding", "Border")).get<vaml::Thickness>();
+    return Get(::vaml::ids::Border::Padding).get<vaml::Thickness>();
 }
 
 VAML_CORE_EXPORT

@@ -29,6 +29,7 @@ namespace vaml {
 class VAML_CORE_EXPORT ToolBar final : public FrameworkElement
 {
 public:
+    #include "vaml/core/generated/property/ids_ToolBar.inc"
     ToolBar();
 
     // --- Orientation (REAL DP; Int32, default Horizontal=1) ---------------

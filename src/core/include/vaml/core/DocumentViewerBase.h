@@ -25,6 +25,7 @@ namespace vaml {
 class VAML_CORE_EXPORT DocumentViewerBase : public FrameworkElement
 {
 public:
+    #include "vaml/core/generated/property/ids_DocumentViewerBase.inc"
     DocumentViewerBase();
     ~DocumentViewerBase() override;
     [[nodiscard]] SetResult set_document(std::string value);

@@ -14,7 +14,8 @@
 
 #include "vaml/core/DependencyObject.h"  // S810_2: InvalidPropertyValueException (DefaultValueInvalid)
 #include "vaml/core/PropertyRegistry.h"
-#include "vaml/core/detail/NameTable.h" // S143 (B4): content-keyed probe store for GlobalTable
+#include "vaml/core/detail/IdTable.h"   // S1574: the NUMERIC-id GlobalTable
+#include "vaml/core/detail/NameTable.h" // S143 (B4): retained for the S801 unique-name bridge
 
 #include <sstream>
 #include <string>
@@ -49,6 +50,7 @@ DependencyProperty::DependencyProperty(std::string name,
     : name_(std::move(name))
     , metadata_(std::move(metadata))
     , ownerTypeId_(std::move(ownerTypeId))
+    , id_(PropertyId::cold_of(name_, ownerTypeId_))
 {
 }
 
@@ -61,27 +63,61 @@ DependencyProperty& DependencyProperty::operator=(DependencyProperty&&) noexcept
 VAML_CORE_EXPORT
 DependencyProperty::~DependencyProperty() = default;
 
-// The companion static table: (name, owner) -> the full DependencyProperty
+// The companion static table: PropertyId -> the full DependencyProperty
 // definition. Lives for the process lifetime alongside PropertyRegistry::global().
 // Function-local static => no static-init-order fiasco.
 //
-// S143 (B4) re-keys GlobalTable OFF std::unordered_map and ONTO the S141-pattern
-// content-keyed probe store (NameTable), which OWNS its stable key nodes (process
-// lifetime) and matches BY CONTENT with NO transient std::string materialized on
-// lookup. S801 re-keys that store's key onto the (name, owner) COMPOSITE (the
-// S140 DECISION 1 resolution for a GLOBAL table — self-owned stable composite
-// storage, content-keyed, ADR-018: no lock added).
+// S143 (B4) re-keyed this table off std::unordered_map onto the S141-pattern
+// content-keyed probe store; S801 re-keyed that store onto the (name, owner)
+// composite; **S1574 re-keys it onto the NUMERIC `PropertyId`** (detail::IdTable:
+// a sorted-u32 binary search). The hot read path
+// (`DependencyObject::resolve_global` -> effective-value resolution) therefore
+// touches no string and materializes no key. The COLD string pair survives only
+// in TryGet(name, owner), which routes through PropertyRegistry::global()'s
+// content-keyed index to obtain the id — never a mint, never a scan here.
 namespace {
 
 struct GlobalTable
 {
-    vaml::detail::NameTable<std::unique_ptr<DependencyProperty>,
-                            vaml::detail::CompositeKey> byName;
+    vaml::detail::IdTable<std::unique_ptr<DependencyProperty>> byId;
 
     static GlobalTable& instance()
     {
         static GlobalTable table;
         return table;
+    }
+
+    // S801 GUARDED UNIQUE-NAME BRIDGE (MINIMAL REAL, retired by S803 — NOT
+    // touched by S1574; only the store BENEATH it is re-keyed). Returns the DP
+    // whose name == `name` when EXACTLY ONE id in the table carries that name;
+    // sets *matches to the count of matches. Nullptr on zero OR ambiguous
+    // (more than one) — never a silent pick. The name is recovered through the
+    // COLD diagnostic seam (this is a cold reader/parse fallback, never the hot
+    // store path).
+    DependencyProperty* find_unique_name(std::string_view name, std::size_t* matches)
+    {
+        DependencyProperty*              found = nullptr;
+        std::size_t                      count = 0;
+        const std::vector<std::uint32_t> ids = byId.ids();
+        for (const std::uint32_t raw : ids)
+        {
+            const PropertyId id = raw_as_id(raw);
+            if (PropertyId::diagnostic_name(id) == name)
+            {
+                ++count;
+                std::unique_ptr<DependencyProperty>* node = byId.find(id);
+                found = (node != nullptr) ? node->get() : nullptr;
+            }
+        }
+        *matches = count;
+        return (count == 1) ? found : nullptr;
+    }
+
+    static PropertyId raw_as_id(std::uint32_t raw)
+    {
+        return PropertyId::make(
+            ObjectID{static_cast<std::uint16_t>(raw & 0xFFFFu)},
+            OwnerID{static_cast<std::uint16_t>(raw >> 16)});
     }
 };
 
@@ -134,23 +170,22 @@ const DependencyProperty& DependencyProperty::Register(
     // different-owner pair is DISTINCT.
     PropertyRegistry& registry = PropertyRegistry::global();
     PropertyKey key(ownedName, type, ownedOwner, metadata.flags());
+    const PropertyId id = key.id();
     (void)registry.register_key(std::move(key));
 
     // Insert the full (name+metadata) definition into the companion table under
-    // the (name, owner) pair. If the pair is somehow already present here
+    // the NUMERIC id (S1574). If the id is somehow already present here
     // (cannot happen given registry dedupe above), keep the EXISTING
     // registration (store unchanged).
     GlobalTable& table = GlobalTable::instance();
     auto owner = std::unique_ptr<DependencyProperty>(
         new DependencyProperty(ownedName, std::move(metadata), ownedOwner));
-    std::unique_ptr<DependencyProperty>* stored =
-        table.byName.insert(ownedName, ownedOwner, std::move(owner));
+    std::unique_ptr<DependencyProperty>* stored = table.byId.insert(id, std::move(owner));
     if (stored == nullptr)
     {
         // Already present (defensive, cannot happen given the registry dedupe
         // above): keep the EXISTING registration (store unchanged).
-        const std::unique_ptr<DependencyProperty>* existing =
-            table.byName.find(ownedName, ownedOwner);
+        std::unique_ptr<DependencyProperty>* existing = table.byId.find(id);
         return *existing->get();
     }
     return **stored;
@@ -166,10 +201,22 @@ VAML_CORE_EXPORT
 const DependencyProperty* DependencyProperty::TryGet(std::string_view name,
                                                      std::string_view owner) noexcept
 {
-    // S143 B4 + S801 composite: content lookup with NO transient std::string
-    // materialized. NEVER an owner-less lookup — the owner is always carried.
-    GlobalTable& table = GlobalTable::instance();
-    const std::unique_ptr<DependencyProperty>* found = table.byName.find(name, owner);
+    // S1574 COLD string path: the pair's id comes from the registry's
+    // content-keyed index (which owns the canonical keys) — a LOOKUP, never a
+    // mint, never a scan of this table. The numeric table then answers.
+    const PropertyKey* key = PropertyRegistry::global().try_find(name, owner);
+    if (key == nullptr)
+    {
+        return nullptr;
+    }
+    return TryGet(key->id());
+}
+
+VAML_CORE_EXPORT
+const DependencyProperty* DependencyProperty::TryGet(PropertyId id) noexcept
+{
+    // S1574 HOT path: one binary search over the id-sorted table.
+    std::unique_ptr<DependencyProperty>* found = GlobalTable::instance().byId.find(id);
     if (found == nullptr || *found == nullptr)
     {
         return nullptr;
@@ -340,7 +387,7 @@ void collect_owner_chain(std::string_view typeName, std::vector<std::string_view
     }
     // S803 (verified shared-owner reuse): ScrollBar / ToolBar / ToolBarTray
     // REUSE the single StackPanel-owned "Orientation" DP (their accessors Set/
-    // Get PropertyId::of("Orientation","StackPanel") — no per-type registration).
+    // Get the emitted ::vaml::ids::StackPanel::Orientation — no per-type registration).
     // A bare `Orientation=` authored on any of these must resolve through the
     // shared owner "StackPanel" in the chain-walk (mirrors the ButtonBase/
     // Selector shared-surface pattern above).
@@ -450,9 +497,9 @@ const DependencyProperty* DependencyProperty::ResolveForElement(
     // identity strict (a same-name/different-owner pair stays ambiguous here).
     std::size_t bridgeMatches = 0;
     if (auto* unique =
-            GlobalTable::instance().byName.find_unique_name(name, &bridgeMatches))
+            GlobalTable::instance().find_unique_name(name, &bridgeMatches))
     {
-        return unique->get();
+        return unique;
     }
     return nullptr;
 }VAML_CORE_EXPORT
@@ -470,10 +517,9 @@ const DependencyProperty& DependencyProperty::Get(std::string_view name,
 VAML_CORE_EXPORT
 PropertyId DependencyProperty::property_id() const noexcept
 {
-    // The id wraps the OWNED name + owner as string_views. Both back the
-    // object's OWNED name_ / ownerTypeId_ permanent std::strings, so the views
-    // are valid for the process lifetime.
-    return PropertyId::of(name_, ownerTypeId_);
+    // S1574: the numeric identity, resolved ONCE at construction through the
+    // cold seam (assigned by the manifest, or minted for an unregistered pair).
+    return id_;
 }
 
 VAML_CORE_EXPORT

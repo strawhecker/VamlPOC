@@ -54,7 +54,7 @@ SetResult ScrollBar::set_value(double v)
 {
     // S1504-D — COERCE IS THE SINGLE CLAMP AUTHORITY: pass the RAW value; the
     // RangeBase Value CoerceValueCallback (ConstrainToRange) clamps inside Set().
-    const SetResult r = Set(PropertyId::of("Value", "RangeBase"), Value::Double(v));
+    const SetResult r = Set(::vaml::ids::RangeBase::Value, Value::Double(v));
     if (r == vaml::SetResult::APPLIED)
         apply_change(value());
     return r;
@@ -63,31 +63,31 @@ SetResult ScrollBar::set_value(double v)
 VAML_CORE_EXPORT
 double ScrollBar::value() const
 {
-    return Get(PropertyId::of("Value", "RangeBase")).get<double>();
+    return Get(::vaml::ids::RangeBase::Value).get<double>();
 }
 
 VAML_CORE_EXPORT
 SetResult ScrollBar::set_minimum(double v)
 {
-    return Set(PropertyId::of("Minimum", "RangeBase"), Value::Double(v));
+    return Set(::vaml::ids::RangeBase::Minimum, Value::Double(v));
 }
 
 VAML_CORE_EXPORT
 double ScrollBar::minimum() const
 {
-    return Get(PropertyId::of("Minimum", "RangeBase")).get<double>();
+    return Get(::vaml::ids::RangeBase::Minimum).get<double>();
 }
 
 VAML_CORE_EXPORT
 SetResult ScrollBar::set_maximum(double v)
 {
-    return Set(PropertyId::of("Maximum", "RangeBase"), Value::Double(v));
+    return Set(::vaml::ids::RangeBase::Maximum, Value::Double(v));
 }
 
 VAML_CORE_EXPORT
 double ScrollBar::maximum() const
 {
-    return Get(PropertyId::of("Maximum", "RangeBase")).get<double>();
+    return Get(::vaml::ids::RangeBase::Maximum).get<double>();
 }
 
 VAML_CORE_EXPORT
@@ -95,26 +95,26 @@ SetResult ScrollBar::set_orientation(Orientation o)
 {
     // Reuses the SHARED GLOBAL bare "Orientation" property (StackPanel-owner;
     // see register_scrollbar_properties — no ScrollBar.Orientation registration).
-    return Set(PropertyId::of("Orientation", "StackPanel"),
+    return Set(::vaml::ids::StackPanel::Orientation,
                Value::Int32(static_cast<std::int32_t>(o)));
 }
 
 VAML_CORE_EXPORT
 Orientation ScrollBar::orientation() const
 {
-    return static_cast<Orientation>(Get(PropertyId::of("Orientation", "StackPanel")).get<std::int32_t>());
+    return static_cast<Orientation>(Get(::vaml::ids::StackPanel::Orientation).get<std::int32_t>());
 }
 
 VAML_CORE_EXPORT
 SetResult ScrollBar::set_viewport_size(double v)
 {
-    return Set(PropertyId::of("ViewportSize", "ScrollBar"), Value::Double(v));
+    return Set(::vaml::ids::ScrollBar::ViewportSize, Value::Double(v));
 }
 
 VAML_CORE_EXPORT
 double ScrollBar::viewport_size() const
 {
-    return Get(PropertyId::of("ViewportSize", "ScrollBar")).get<double>();
+    return Get(::vaml::ids::ScrollBar::ViewportSize).get<double>();
 }
 
 VAML_CORE_EXPORT

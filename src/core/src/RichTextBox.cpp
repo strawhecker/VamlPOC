@@ -69,7 +69,7 @@ FlowDocument* RichTextBox::document() const noexcept
 VAML_CORE_EXPORT
 SetResult RichTextBox::set_text(std::string value)
 {
-    const SetResult r = Set(PropertyId::of("Text","RichTextBox"), Value::String(std::move(value)));
+    const SetResult r = Set(::vaml::ids::RichTextBox::Text, Value::String(std::move(value)));
     if (r == vaml::SetResult::APPLIED)
     {
         // A real Text change fires the TextChanged notification (TextBoxBase
@@ -86,55 +86,55 @@ SetResult RichTextBox::set_text(std::string value)
 VAML_CORE_EXPORT
 std::string RichTextBox::text() const
 {
-    return Get(PropertyId::of("Text","RichTextBox")).get<std::string>();
+    return Get(::vaml::ids::RichTextBox::Text).get<std::string>();
 }
 
 VAML_CORE_EXPORT
 SetResult RichTextBox::set_accepts_return(bool value)
 {
-    return Set(PropertyId::of("AcceptsReturn","RichTextBox"), Value::Int32(value ? 1 : 0));
+    return Set(::vaml::ids::RichTextBox::AcceptsReturn, Value::Int32(value ? 1 : 0));
 }
 
 VAML_CORE_EXPORT
 bool RichTextBox::accepts_return() const
 {
-    return Get(PropertyId::of("AcceptsReturn","RichTextBox")).get<int>() != 0;
+    return Get(::vaml::ids::RichTextBox::AcceptsReturn).get<int>() != 0;
 }
 
 VAML_CORE_EXPORT
 SetResult RichTextBox::set_is_read_only(bool value)
 {
-    return Set(PropertyId::of("IsReadOnly","RichTextBox"), Value::Int32(value ? 1 : 0));
+    return Set(::vaml::ids::RichTextBox::IsReadOnly, Value::Int32(value ? 1 : 0));
 }
 
 VAML_CORE_EXPORT
 bool RichTextBox::is_read_only() const
 {
-    return Get(PropertyId::of("IsReadOnly","RichTextBox")).get<int>() != 0;
+    return Get(::vaml::ids::RichTextBox::IsReadOnly).get<int>() != 0;
 }
 
 VAML_CORE_EXPORT
 SetResult RichTextBox::set_is_document_enabled(bool value)
 {
-    return Set(PropertyId::of("IsDocumentEnabled","RichTextBox"), Value::Int32(value ? 1 : 0));
+    return Set(::vaml::ids::RichTextBox::IsDocumentEnabled, Value::Int32(value ? 1 : 0));
 }
 
 VAML_CORE_EXPORT
 bool RichTextBox::is_document_enabled() const
 {
-    return Get(PropertyId::of("IsDocumentEnabled","RichTextBox")).get<int>() != 0;
+    return Get(::vaml::ids::RichTextBox::IsDocumentEnabled).get<int>() != 0;
 }
 
 VAML_CORE_EXPORT
 SetResult RichTextBox::set_max_length(std::int32_t value)
 {
-    return Set(PropertyId::of("MaxLength","RichTextBox"), Value::Int32(value));
+    return Set(::vaml::ids::RichTextBox::MaxLength, Value::Int32(value));
 }
 
 VAML_CORE_EXPORT
 std::int32_t RichTextBox::max_length() const
 {
-    return Get(PropertyId::of("MaxLength","RichTextBox")).get<std::int32_t>();
+    return Get(::vaml::ids::RichTextBox::MaxLength).get<std::int32_t>();
 }
 
 VAML_CORE_EXPORT
@@ -144,7 +144,7 @@ Size RichTextBox::MeasureOverride(const Size& available)
     // TextBox precedent); the S123 finalizer applies the stretch-vs-wrap. The
     // rendered chrome is the vulkan classifier (Solid); the document text via
     // the SDF glyph path is the S409_1/S400 render lane (recorded NO-GAP).
-    const float fs = static_cast<float>(Get(PropertyId::of("FontSize", "Control")).get<double>());
+    const float fs = static_cast<float>(Get(::vaml::ids::Control::FontSize).get<double>());
     const float lineH = 1.2f * fs;
     // A single-paragraph "glyph box" basis: the Document's text height estimate
     // (the flow measure — the RichTextBox sizes to its content lines).

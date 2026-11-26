@@ -86,6 +86,7 @@ class ItemContainerGenerator;
 class VAML_CORE_EXPORT Panel : public FrameworkElement
 {
 public:
+    #include "vaml/core/generated/property/ids_Panel.inc"
     ~Panel() override;
 
     // --- Background (Panel.cs:122-138) ------------------------------------

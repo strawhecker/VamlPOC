@@ -47,22 +47,22 @@ VAML_CORE_EXPORT
 MediaElement::MediaElement() { ensure_mediaelement_properties_registered(); }
 
 VAML_CORE_EXPORT
-SetResult MediaElement::set_source(std::string v) { return Set(PropertyId::of("Source","MediaElement"), Value::String(std::move(v))); }
+SetResult MediaElement::set_source(std::string v) { return Set(::vaml::ids::MediaElement::Source, Value::String(std::move(v))); }
 
 VAML_CORE_EXPORT
-std::string MediaElement::source() const { return Get(PropertyId::of("Source","MediaElement")).get<std::string>(); }
+std::string MediaElement::source() const { return Get(::vaml::ids::MediaElement::Source).get<std::string>(); }
 
 VAML_CORE_EXPORT
-SetResult MediaElement::set_volume(double v) { return Set(PropertyId::of("Volume","MediaElement"), Value::Double(v)); }
+SetResult MediaElement::set_volume(double v) { return Set(::vaml::ids::MediaElement::Volume, Value::Double(v)); }
 
 VAML_CORE_EXPORT
-double MediaElement::volume() const { return Get(PropertyId::of("Volume","MediaElement")).get<double>(); }
+double MediaElement::volume() const { return Get(::vaml::ids::MediaElement::Volume).get<double>(); }
 
 VAML_CORE_EXPORT
-SetResult MediaElement::set_muted(bool v) { return Set(PropertyId::of("Muted","MediaElement"), Value::Int32(v ? 1 : 0)); }
+SetResult MediaElement::set_muted(bool v) { return Set(::vaml::ids::MediaElement::Muted, Value::Int32(v ? 1 : 0)); }
 
 VAML_CORE_EXPORT
-bool MediaElement::muted() const { return Get(PropertyId::of("Muted","MediaElement")).get<int>() != 0; }
+bool MediaElement::muted() const { return Get(::vaml::ids::MediaElement::Muted).get<int>() != 0; }
 
 VAML_CORE_EXPORT
 Size MediaElement::MeasureOverride(const Size& available)

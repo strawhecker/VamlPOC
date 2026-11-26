@@ -52,13 +52,13 @@ SetResult Shape::set_fill(std::shared_ptr<Brush> brush)
     ensure_shape_properties_registered();
     if (!brush)
         brush = default_black_brush();
-    return Set(PropertyId::of("Fill","Shape"), Value::Brush(std::move(brush)));
+    return Set(::vaml::ids::Shape::Fill, Value::Brush(std::move(brush)));
 }
 
 VAML_CORE_EXPORT
 std::shared_ptr<Brush> Shape::fill() const
 {
-    const Value v = Get(PropertyId::of("Fill","Shape"));
+    const Value v = Get(::vaml::ids::Shape::Fill);
     if (v.type() == ValueType::Brush)
         return v.get<std::shared_ptr<::vaml::Brush>>();
     return default_black_brush();
@@ -70,13 +70,13 @@ SetResult Shape::set_stroke(std::shared_ptr<Brush> brush)
     ensure_shape_properties_registered();
     if (!brush)
         brush = default_black_brush();
-    return Set(PropertyId::of("Stroke","Shape"), Value::Brush(std::move(brush)));
+    return Set(::vaml::ids::Shape::Stroke, Value::Brush(std::move(brush)));
 }
 
 VAML_CORE_EXPORT
 std::shared_ptr<Brush> Shape::stroke() const
 {
-    const Value v = Get(PropertyId::of("Stroke","Shape"));
+    const Value v = Get(::vaml::ids::Shape::Stroke);
     if (v.type() == ValueType::Brush)
         return v.get<std::shared_ptr<::vaml::Brush>>();
     return default_black_brush();
@@ -86,13 +86,13 @@ VAML_CORE_EXPORT
 SetResult Shape::set_stroke_thickness(double value)
 {
     ensure_shape_properties_registered();
-    return Set(PropertyId::of("StrokeThickness","Shape"), Value::Double(value));
+    return Set(::vaml::ids::Shape::StrokeThickness, Value::Double(value));
 }
 
 VAML_CORE_EXPORT
 double Shape::stroke_thickness() const
 {
-    return Get(PropertyId::of("StrokeThickness","Shape")).get<double>();
+    return Get(::vaml::ids::Shape::StrokeThickness).get<double>();
 }
 
 VAML_CORE_EXPORT

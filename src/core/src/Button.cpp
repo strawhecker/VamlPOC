@@ -71,7 +71,7 @@ Button::~Button() = default;
 VAML_CORE_EXPORT
 SetResult Button::set_is_enabled(bool value)
 {
-    const SetResult r = Set(PropertyId::of("IsEnabled", "Button"), Value::Int32(value ? 1 : 0));
+    const SetResult r = Set(::vaml::ids::Button::IsEnabled, Value::Int32(value ? 1 : 0));
     // An IsEnabled change re-flows the visual state (disabled swaps the fill;
     // re-enabling returns to Normal). The invalidation re-renders.
     InvalidateMeasure();
@@ -81,7 +81,7 @@ SetResult Button::set_is_enabled(bool value)
 VAML_CORE_EXPORT
 bool Button::is_enabled() const
 {
-    return Get(PropertyId::of("IsEnabled", "Button")).get<int>() != 0;
+    return Get(::vaml::ids::Button::IsEnabled).get<int>() != 0;
 }
 
 VAML_CORE_EXPORT
@@ -107,13 +107,13 @@ DependencyObject* Button::source_command_target() const noexcept
 VAML_CORE_EXPORT
 SetResult Button::set_command(vaml::ICommand* cmd)
 {
-    return Set(PropertyId::of("Command","ButtonBase"), Value::UntypedPtr(cmd));
+    return Set(::vaml::ids::ButtonBase::Command, Value::UntypedPtr(cmd));
 }
 
 VAML_CORE_EXPORT
 vaml::ICommand* Button::command() const noexcept
 {
-    const Value v = Get(PropertyId::of("Command","ButtonBase"));
+    const Value v = Get(::vaml::ids::ButtonBase::Command);
     return v.isNull() ? nullptr : static_cast<vaml::ICommand*>(v.get<void*>());
 }
 
@@ -124,27 +124,27 @@ SetResult Button::set_command_parameter(vaml::Value value)
     // String). A Value::String is passed straight through; any other Value is
     // stored as the generic literal.
     if (value.type() == vaml::ValueType::String)
-        return Set(PropertyId::of("CommandParameter","ButtonBase"), value);
-    return Set(PropertyId::of("CommandParameter","ButtonBase"),
+        return Set(::vaml::ids::ButtonBase::CommandParameter, value);
+    return Set(::vaml::ids::ButtonBase::CommandParameter,
                vaml::Value::String(std::string{}));
 }
 
 VAML_CORE_EXPORT
 vaml::Value Button::command_parameter() const
 {
-    return Get(PropertyId::of("CommandParameter","ButtonBase"));
+    return Get(::vaml::ids::ButtonBase::CommandParameter);
 }
 
 VAML_CORE_EXPORT
 SetResult Button::set_command_target(DependencyObject* target)
 {
-    return Set(PropertyId::of("CommandTarget","ButtonBase"), Value::UntypedPtr(target));
+    return Set(::vaml::ids::ButtonBase::CommandTarget, Value::UntypedPtr(target));
 }
 
 VAML_CORE_EXPORT
 DependencyObject* Button::command_target() const noexcept
 {
-    const Value v = Get(PropertyId::of("CommandTarget","ButtonBase"));
+    const Value v = Get(::vaml::ids::ButtonBase::CommandTarget);
     return v.isNull() ? nullptr : static_cast<DependencyObject*>(v.get<void*>());
 }
 

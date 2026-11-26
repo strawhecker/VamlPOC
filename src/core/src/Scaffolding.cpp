@@ -126,22 +126,22 @@ ListBoxItem::ListBoxItem() { ensure_listboxitem_properties_registered(); }
 VAML_CORE_EXPORT
 SetResult ListBoxItem::set_is_selected(bool value)
 {
-    return Set(PropertyId::of("IsSelected","ListBoxItem"), Value::Int32(value ? 1 : 0));
+    return Set(::vaml::ids::ListBoxItem::IsSelected, Value::Int32(value ? 1 : 0));
 }
 VAML_CORE_EXPORT
 bool ListBoxItem::is_selected() const
 {
-    return Get(PropertyId::of("IsSelected","ListBoxItem")).get<int>() != 0;
+    return Get(::vaml::ids::ListBoxItem::IsSelected).get<int>() != 0;
 }
 VAML_CORE_EXPORT
 SetResult ListBoxItem::set_is_highlighted(bool value)
 {
-    return Set(PropertyId::of("IsHighlighted","ListBoxItem"), Value::Int32(value ? 1 : 0));
+    return Set(::vaml::ids::ListBoxItem::IsHighlighted, Value::Int32(value ? 1 : 0));
 }
 VAML_CORE_EXPORT
 bool ListBoxItem::is_highlighted() const
 {
-    return Get(PropertyId::of("IsHighlighted","ListBoxItem")).get<int>() != 0;
+    return Get(::vaml::ids::ListBoxItem::IsHighlighted).get<int>() != 0;
 }
 VAML_CORE_EXPORT
 void ListBoxItem::set_content(std::unique_ptr<UIElement> child)
@@ -237,12 +237,12 @@ GroupItem::GroupItem() { ensure_groupitem_properties_registered(); }
 VAML_CORE_EXPORT
 SetResult GroupItem::set_is_expanded(bool value)
 {
-    return Set(PropertyId::of("IsExpanded","GroupItem"), Value::Int32(value ? 1 : 0));
+    return Set(::vaml::ids::GroupItem::IsExpanded, Value::Int32(value ? 1 : 0));
 }
 VAML_CORE_EXPORT
 bool GroupItem::is_expanded() const
 {
-    return Get(PropertyId::of("IsExpanded","GroupItem")).get<int>() != 0;
+    return Get(::vaml::ids::GroupItem::IsExpanded).get<int>() != 0;
 }
 VAML_CORE_EXPORT
 void GroupItem::set_content(std::unique_ptr<UIElement> child)
@@ -486,12 +486,12 @@ GridViewColumnHeader::GridViewColumnHeader() { ensure_gridviewcolumnheader_prope
 VAML_CORE_EXPORT
 SetResult GridViewColumnHeader::set_column_header_role(std::int32_t value)
 {
-    return Set(PropertyId::of("ColumnHeaderRole","GridViewColumnHeader"), Value::Int32(value));
+    return Set(::vaml::ids::GridViewColumnHeader::ColumnHeaderRole, Value::Int32(value));
 }
 VAML_CORE_EXPORT
 std::int32_t GridViewColumnHeader::column_header_role() const
 {
-    return Get(PropertyId::of("ColumnHeaderRole","GridViewColumnHeader")).get<int>();
+    return Get(::vaml::ids::GridViewColumnHeader::ColumnHeaderRole).get<int>();
 }
 VAML_CORE_EXPORT
 void GridViewColumnHeader::set_content(std::unique_ptr<UIElement> child)
@@ -550,12 +550,12 @@ const GridViewColumnCollection& GridView::columns() const noexcept { return cols
 VAML_CORE_EXPORT
 SetResult GridView::set_column_header_container_style(std::string value)
 {
-    return Set(PropertyId::of("ColumnHeaderContainerStyle","GridView"), Value::String(std::move(value)));
+    return Set(::vaml::ids::GridView::ColumnHeaderContainerStyle, Value::String(std::move(value)));
 }
 VAML_CORE_EXPORT
 std::string GridView::column_header_container_style() const
 {
-    return Get(PropertyId::of("ColumnHeaderContainerStyle","GridView")).get<std::string>();
+    return Get(::vaml::ids::GridView::ColumnHeaderContainerStyle).get<std::string>();
 }
 
 // ---------------------------------------------------------------------------
@@ -661,12 +661,12 @@ VirtualizingPanel::VirtualizingPanel()
 VAML_CORE_EXPORT
 SetResult VirtualizingPanel::set_is_virtualizing(DependencyObject& obj, bool value)
 {
-    return obj.Set(PropertyId::of("IsVirtualizing", "VirtualizingPanel"), Value::Bool(value));
+    return obj.Set(::vaml::ids::VirtualizingPanel::IsVirtualizing, Value::Bool(value));
 }
 VAML_CORE_EXPORT
 bool VirtualizingPanel::is_virtualizing(const DependencyObject& obj)
 {
-    return obj.Get(PropertyId::of("IsVirtualizing", "VirtualizingPanel")).get<bool>();
+    return obj.Get(::vaml::ids::VirtualizingPanel::IsVirtualizing).get<bool>();
 }
 VAML_CORE_EXPORT
 const DependencyProperty& VirtualizingPanel::is_virtualizing_property()
@@ -679,14 +679,14 @@ VAML_CORE_EXPORT
 SetResult VirtualizingPanel::set_virtualization_mode(DependencyObject& obj,
                                                      VirtualizationMode value)
 {
-    return obj.Set(PropertyId::of("VirtualizationMode", "VirtualizingPanel"),
+    return obj.Set(::vaml::ids::VirtualizingPanel::VirtualizationMode,
                    Value::Int32(static_cast<std::int32_t>(value)));
 }
 VAML_CORE_EXPORT
 VirtualizationMode VirtualizingPanel::virtualization_mode(const DependencyObject& obj)
 {
     return static_cast<VirtualizationMode>(
-        obj.Get(PropertyId::of("VirtualizationMode", "VirtualizingPanel")).get<std::int32_t>());
+        obj.Get(::vaml::ids::VirtualizingPanel::VirtualizationMode).get<std::int32_t>());
 }
 VAML_CORE_EXPORT
 const DependencyProperty& VirtualizingPanel::virtualization_mode_property()
@@ -698,13 +698,13 @@ const DependencyProperty& VirtualizingPanel::virtualization_mode_property()
 VAML_CORE_EXPORT
 SetResult VirtualizingPanel::set_is_virtualizing_when_grouping(DependencyObject& obj, bool value)
 {
-    return obj.Set(PropertyId::of("IsVirtualizingWhenGrouping", "VirtualizingPanel"),
+    return obj.Set(::vaml::ids::VirtualizingPanel::IsVirtualizingWhenGrouping,
                    Value::Bool(value));
 }
 VAML_CORE_EXPORT
 bool VirtualizingPanel::is_virtualizing_when_grouping(const DependencyObject& obj)
 {
-    return obj.Get(PropertyId::of("IsVirtualizingWhenGrouping", "VirtualizingPanel")).get<bool>();
+    return obj.Get(::vaml::ids::VirtualizingPanel::IsVirtualizingWhenGrouping).get<bool>();
 }
 VAML_CORE_EXPORT
 const DependencyProperty& VirtualizingPanel::is_virtualizing_when_grouping_property()
@@ -716,14 +716,14 @@ const DependencyProperty& VirtualizingPanel::is_virtualizing_when_grouping_prope
 VAML_CORE_EXPORT
 SetResult VirtualizingPanel::set_scroll_unit(DependencyObject& obj, ScrollUnit value)
 {
-    return obj.Set(PropertyId::of("ScrollUnit", "VirtualizingPanel"),
+    return obj.Set(::vaml::ids::VirtualizingPanel::ScrollUnit,
                    Value::Int32(static_cast<std::int32_t>(value)));
 }
 VAML_CORE_EXPORT
 ScrollUnit VirtualizingPanel::scroll_unit(const DependencyObject& obj)
 {
     return static_cast<ScrollUnit>(
-        obj.Get(PropertyId::of("ScrollUnit", "VirtualizingPanel")).get<std::int32_t>());
+        obj.Get(::vaml::ids::VirtualizingPanel::ScrollUnit).get<std::int32_t>());
 }
 VAML_CORE_EXPORT
 const DependencyProperty& VirtualizingPanel::scroll_unit_property()
@@ -738,14 +738,14 @@ SetResult VirtualizingPanel::set_cache_length(DependencyObject& obj,
 {
     // The Double path carries the UNIFORM cache length (the pair's before/after
     // are equal for the uniform form, VirtualizationCacheLength.cs:50-60).
-    return obj.Set(PropertyId::of("CacheLength", "VirtualizingPanel"),
+    return obj.Set(::vaml::ids::VirtualizingPanel::CacheLength,
                    Value::Double(value.cache_before_viewport()));
 }
 VAML_CORE_EXPORT
 VirtualizationCacheLength VirtualizingPanel::cache_length(const DependencyObject& obj)
 {
     return VirtualizationCacheLength(
-        obj.Get(PropertyId::of("CacheLength", "VirtualizingPanel")).get<double>());
+        obj.Get(::vaml::ids::VirtualizingPanel::CacheLength).get<double>());
 }
 VAML_CORE_EXPORT
 const DependencyProperty& VirtualizingPanel::cache_length_property()
@@ -758,14 +758,14 @@ VAML_CORE_EXPORT
 SetResult VirtualizingPanel::set_cache_length_unit(DependencyObject& obj,
                                                    VirtualizationCacheLengthUnit value)
 {
-    return obj.Set(PropertyId::of("CacheLengthUnit", "VirtualizingPanel"),
+    return obj.Set(::vaml::ids::VirtualizingPanel::CacheLengthUnit,
                    Value::Int32(static_cast<std::int32_t>(value)));
 }
 VAML_CORE_EXPORT
 VirtualizationCacheLengthUnit VirtualizingPanel::cache_length_unit(const DependencyObject& obj)
 {
     return static_cast<VirtualizationCacheLengthUnit>(
-        obj.Get(PropertyId::of("CacheLengthUnit", "VirtualizingPanel")).get<std::int32_t>());
+        obj.Get(::vaml::ids::VirtualizingPanel::CacheLengthUnit).get<std::int32_t>());
 }
 VAML_CORE_EXPORT
 const DependencyProperty& VirtualizingPanel::cache_length_unit_property()
@@ -777,13 +777,13 @@ const DependencyProperty& VirtualizingPanel::cache_length_unit_property()
 VAML_CORE_EXPORT
 SetResult VirtualizingPanel::set_is_container_virtualizable(DependencyObject& obj, bool value)
 {
-    return obj.Set(PropertyId::of("IsContainerVirtualizable", "VirtualizingPanel"),
+    return obj.Set(::vaml::ids::VirtualizingPanel::IsContainerVirtualizable,
                    Value::Bool(value));
 }
 VAML_CORE_EXPORT
 bool VirtualizingPanel::is_container_virtualizable(const DependencyObject& obj)
 {
-    return obj.Get(PropertyId::of("IsContainerVirtualizable", "VirtualizingPanel")).get<bool>();
+    return obj.Get(::vaml::ids::VirtualizingPanel::IsContainerVirtualizable).get<bool>();
 }
 VAML_CORE_EXPORT
 const DependencyProperty& VirtualizingPanel::is_container_virtualizable_property()
@@ -795,13 +795,13 @@ const DependencyProperty& VirtualizingPanel::is_container_virtualizable_property
 VAML_CORE_EXPORT
 SetResult VirtualizingPanel::set_should_cache_container_size(DependencyObject& obj, bool value)
 {
-    return obj.Set(PropertyId::of("ShouldCacheContainerSize", "VirtualizingPanel"),
+    return obj.Set(::vaml::ids::VirtualizingPanel::ShouldCacheContainerSize,
                    Value::Bool(value));
 }
 VAML_CORE_EXPORT
 bool VirtualizingPanel::should_cache_container_size(const DependencyObject& obj)
 {
-    return obj.Get(PropertyId::of("ShouldCacheContainerSize", "VirtualizingPanel")).get<bool>();
+    return obj.Get(::vaml::ids::VirtualizingPanel::ShouldCacheContainerSize).get<bool>();
 }
 VAML_CORE_EXPORT
 const DependencyProperty& VirtualizingPanel::should_cache_container_size_property()
@@ -935,14 +935,14 @@ VirtualizingStackPanel::VirtualizingStackPanel()
 VAML_CORE_EXPORT
 SetResult VirtualizingStackPanel::set_orientation(Orientation value)
 {
-    return Set(PropertyId::of("Orientation", "VirtualizingStackPanel"),
+    return Set(::vaml::ids::VirtualizingStackPanel::Orientation,
                Value::Int32(static_cast<std::int32_t>(value)));
 }
 VAML_CORE_EXPORT
 Orientation VirtualizingStackPanel::orientation() const
 {
     return static_cast<Orientation>(
-        Get(PropertyId::of("Orientation", "VirtualizingStackPanel")).get<std::int32_t>());
+        Get(::vaml::ids::VirtualizingStackPanel::Orientation).get<std::int32_t>());
 }
 VAML_CORE_EXPORT
 const DependencyProperty& VirtualizingStackPanel::orientation_property()
@@ -992,13 +992,13 @@ SelectiveScrollingGrid::SelectiveScrollingGrid() { ensure_selectivescrollinggrid
 VAML_CORE_EXPORT
 SetResult SelectiveScrollingGrid::set_selective_scrolling_orientation(std::int32_t value)
 {
-    return Set(PropertyId::of("SelectiveScrollingOrientation","SelectiveScrollingGrid"),
+    return Set(::vaml::ids::SelectiveScrollingGrid::SelectiveScrollingOrientation,
                Value::Int32(value));
 }
 VAML_CORE_EXPORT
 std::int32_t SelectiveScrollingGrid::selective_scrolling_orientation() const
 {
-    return Get(PropertyId::of("SelectiveScrollingOrientation","SelectiveScrollingGrid")).get<int>();
+    return Get(::vaml::ids::SelectiveScrollingGrid::SelectiveScrollingOrientation).get<int>();
 }
 
 } // namespace vaml

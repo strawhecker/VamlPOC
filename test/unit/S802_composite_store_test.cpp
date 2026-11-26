@@ -1,3 +1,4 @@
+#include "generated/TestPropertyIds.h"
 // S802 (dep:S801) — PER-OBJECT STORE + RESOLUTION over the composite (name, owner).
 //
 // S801 re-keyed the GLOBAL registry (PropertyRegistry + DependencyProperty::GlobalTable)
@@ -16,8 +17,8 @@
 // Proves:
 //   1. COEXISTENCE (headline): register "Prop" under {ownerA, ownerB} on ONE
 //      object -> both coexist in the per-object store (two distinct entries).
-//   2. INDEPENDENT WRITE/READ: Set(PropertyId::of("Prop","ownerA")) does not
-//      touch Get(PropertyId::of("Prop","ownerB")); has_local_value is distinct
+//   2. INDEPENDENT WRITE/READ: Set(PropertyId::cold_of("Prop","ownerA")) does not
+//      touch Get(PropertyId::cold_of("Prop","ownerB")); has_local_value is distinct
 //      per pair; each resolves its own local override / default.
 //   3. INDEPENDENT DEFAULTS: the two pairs carry distinct defaultValue and
 //      resolve independently (ownerA default 1, ownerB default 9).
@@ -79,8 +80,8 @@ TEST_CASE("S802: coexistence — two same-name/different-owner DPs share one per
     (void)obj.register_property(int32Key("Prop", "ownerA"), int32Md(1));
     (void)obj.register_property(int32Key("Prop", "ownerB"), int32Md(9));
 
-    const PropertyId idA = PropertyId::of("Prop", "ownerA");
-    const PropertyId idB = PropertyId::of("Prop", "ownerB");
+    const PropertyId idA = ::vaml_test_ids::ownerA::Prop;
+    const PropertyId idB = ::vaml_test_ids::ownerB::Prop;
 
     // Distinct per-pair defaults before any write.
     SHOULD(ShouldlyString(obj.Get(idA)).ShouldBe(Value::Int32(1)));
@@ -114,12 +115,12 @@ TEST_CASE("S802: same-pair re-register throws; same-name/different-owner is a di
     SHOULD(ShouldThrow<PropertyAlreadyRegistered>([&] {
         (void)obj.register_property(int32Key("Width", "ownerA"), int32Md(99));
     }));
-    SHOULD(ShouldlyString(obj.Get(PropertyId::of("Width", "ownerA"))).ShouldBe(Value::Int32(1)));
+    SHOULD(ShouldlyString(obj.Get(::vaml_test_ids::ownerA::Width)).ShouldBe(Value::Int32(1)));
 
     // Same-name/different-owner re-register -> DISTINCT entry (S802 coexistence).
     (void)obj.register_property(int32Key("Width", "ownerB"), int32Md(2));
-    SHOULD(ShouldlyString(obj.Get(PropertyId::of("Width", "ownerB"))).ShouldBe(Value::Int32(2)));
-    SHOULD(ShouldlyString(obj.Get(PropertyId::of("Width", "ownerA"))).ShouldBe(Value::Int32(1)));
+    SHOULD(ShouldlyString(obj.Get(::vaml_test_ids::ownerB::Width)).ShouldBe(Value::Int32(2)));
+    SHOULD(ShouldlyString(obj.Get(::vaml_test_ids::ownerA::Width)).ShouldBe(Value::Int32(1)));
 }
 
 TEST_CASE("S802: per-pair synchronous callbacks are pair-keyed — ownerA's metadata cb fires, ownerB's does not")
@@ -136,8 +137,8 @@ TEST_CASE("S802: per-pair synchronous callbacks are pair-keyed — ownerA's meta
     (void)obj.register_property(int32Key("Opacity", "ownerA"), int32Md(0).with_changed([&](const Value&, const Value&) { ++fireA; }));
     (void)obj.register_property(int32Key("Opacity", "ownerB"), int32Md(0).with_changed([&](const Value&, const Value&) { ++fireB; }));
 
-    const PropertyId idA = PropertyId::of("Opacity", "ownerA");
-    const PropertyId idB = PropertyId::of("Opacity", "ownerB");
+    const PropertyId idA = ::vaml_test_ids::ownerA::Opacity;
+    const PropertyId idB = ::vaml_test_ids::ownerB::Opacity;
 
     // Setting ownerA's Opacity fires ONLY ownerA's metadata callback.
     (void)obj.Set(idA, Value::Int32(5));

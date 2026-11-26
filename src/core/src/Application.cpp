@@ -52,13 +52,13 @@ Application::Application()
 VAML_CORE_EXPORT
 SetResult Application::set_startup_uri(std::string value)
 {
-    return Set(PropertyId::of("StartupUri", "Application"), Value::String(std::move(value)));
+    return Set(::vaml::ids::Application::StartupUri, Value::String(std::move(value)));
 }
 
 VAML_CORE_EXPORT
 std::string Application::startup_uri() const
 {
-    return Get(PropertyId::of("StartupUri", "Application")).get<std::string>();
+    return Get(::vaml::ids::Application::StartupUri).get<std::string>();
 }
 
 } // namespace vaml

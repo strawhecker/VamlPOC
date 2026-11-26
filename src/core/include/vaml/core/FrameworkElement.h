@@ -76,6 +76,7 @@ void VAML_CORE_EXPORT ensure_framework_element_properties_registered();
 class VAML_CORE_EXPORT FrameworkElement : public UIElement
 {
 public:
+    #include "vaml/core/generated/property/ids_FrameworkElement.inc"
     FrameworkElement();
     // FrameworkElement adds no owning member beyond the base (the visual-
     // children/desired-size/rect/dirty layout state lives in UIElement; the
@@ -91,7 +92,7 @@ public:
     // Measure/Arrange pass and must read the slot. Their DP OWNER is re-keyed
     // to "FrameworkElement" (the WPF observable contract); the accessors read
     ///
-    //     PropertyId::of(name, "FrameworkElement")
+    //     PropertyId::cold_of(name, "FrameworkElement")  // S1574: the cold seam
     ///
     // so the FE-owned DPs are the single source, and a FrameworkElement (or
     // any FE-derived element) reads its WPF-true slot. FrameworkElement is the

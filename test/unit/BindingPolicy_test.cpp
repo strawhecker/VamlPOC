@@ -1,3 +1,4 @@
+#include "generated/TestPropertyIds.h"
 // S242_1 (dep:S242) — BindingPolicy { Strict | Fallback } on BindingExpression.
 // Sprint 6.
 //
@@ -144,7 +145,7 @@ TEST_CASE("S242_1 Fallback: malformed path -> create nullptr, MalformedPath emit
     auto expr = BindingExpression::create(spec);
     SHOULD(ShouldlyIntegral(expr == nullptr).ShouldBe(true));
     // Target untouched — nothing bound, nothing applied.
-    SHOULD(ShouldlyString(target.Get(PropertyId::of("S2421Text", "S2421Test"))).ShouldBe(Value::String("DEFAULT_TEXT")));
+    SHOULD(ShouldlyString(target.Get(::vaml_test_ids::S2421Test::S2421Text)).ShouldBe(Value::String("DEFAULT_TEXT")));
     // The diagnostic WAS emitted (observation is orthogonal to the policy).
     SHOULD(ShouldlyIntegral(sink.reasons.size()).ShouldBe(std::size_t{1}));
     SHOULD(ShouldlyIntegral(rc_int(sink.reasons[0])).ShouldBe(rc_int(BindingReasonCode::MalformedPath)));
@@ -242,7 +243,7 @@ TEST_CASE("S242_1 Strict: empty/whitespace path -> a valid Direct self-binding (
 TEST_CASE("S242_1 policy: policy() is carried through create (Strict and Fallback)")
 {
     ObservableObject vm;
-    (void)vm.Set(PropertyId::of("S2421Text", "ObservableObject"), Value::String("x"));
+    (void)vm.Set(ObservableObject::S2421Text, Value::String("x"));
     DependencyObject target = make_target();
 
     BindingExpressionSpec strictSpec;
@@ -289,7 +290,7 @@ TEST_CASE("S242_1 Strict: Class B (MissingProperty) never throws -> ResolveFaile
     // Strict must NOT promote Class B to a throw.
     TransferResult r = expr->TransferSourceToTarget();
     SHOULD(ShouldlyIntegral(tr_int(r)).ShouldBe(tr_int(TransferResult::ResolveFailed)));
-    SHOULD(ShouldlyString(target.Get(PropertyId::of("S2421Text", "S2421Test"))).ShouldBe(Value::String("DEFAULT_TEXT")));
+    SHOULD(ShouldlyString(target.Get(::vaml_test_ids::S2421Test::S2421Text)).ShouldBe(Value::String("DEFAULT_TEXT")));
     SHOULD(ShouldlyIntegral(sink.reasons.size()).ShouldBe(std::size_t{1}));
     SHOULD(ShouldlyIntegral(rc_int(sink.reasons[0])).ShouldBe(rc_int(BindingReasonCode::MissingProperty)));
 }
@@ -297,7 +298,7 @@ TEST_CASE("S242_1 Strict: Class B (MissingProperty) never throws -> ResolveFaile
 TEST_CASE("S242_1 Strict: Class B (NullIntermediate) never throws -> FallbackApplied + NullIntermediate reason")
 {
     ObservableObject vm;
-    (void)vm.Set(PropertyId::of("S2421Empty", "ObservableObject"), Value::Null());
+    (void)vm.Set(ObservableObject::S2421Empty, Value::Null());
     DependencyObject target = make_target();
     RecordingSink sink;
     SinkGuard guard(sink);
@@ -317,7 +318,7 @@ TEST_CASE("S242_1 Strict: Class B (NullIntermediate) never throws -> FallbackApp
 
     TransferResult r = expr->TransferSourceToTarget();
     SHOULD(ShouldlyIntegral(tr_int(r)).ShouldBe(tr_int(TransferResult::FallbackApplied)));
-    SHOULD(ShouldlyString(target.Get(PropertyId::of("S2421Text", "S2421Test"))).ShouldBe(Value::String("FB")));
+    SHOULD(ShouldlyString(target.Get(::vaml_test_ids::S2421Test::S2421Text)).ShouldBe(Value::String("FB")));
     // NullIntermediate + then FallbackApplied (zero throw).
     SHOULD(ShouldlyIntegral(sink.reasons.size()).ShouldBe(std::size_t{2}));
     SHOULD(ShouldlyIntegral(rc_int(sink.reasons[0])).ShouldBe(rc_int(BindingReasonCode::NullIntermediate)));
@@ -351,7 +352,7 @@ TEST_CASE("S242_1 Strict: Class B (NotReadable) never throws -> ResolveFailed + 
 TEST_CASE("S242_1 Strict: Class B (converter fail) never throws -> ConverterFailed + fallback applied")
 {
     ObservableObject vm;
-    (void)vm.Set(PropertyId::of("S2421Text", "ObservableObject"), Value::String("x"));
+    (void)vm.Set(ObservableObject::S2421Text, Value::String("x"));
     DependencyObject target = make_target();
     RecordingSink sink;
     SinkGuard guard(sink);
@@ -376,7 +377,7 @@ TEST_CASE("S242_1 Strict: Class B (converter fail) never throws -> ConverterFail
     TransferResult r = expr->TransferSourceToTarget();
     // Strict does NOT promote a converter failure to a throw — fallback applies.
     SHOULD(ShouldlyIntegral(tr_int(r)).ShouldBe(tr_int(TransferResult::FallbackApplied)));
-    SHOULD(ShouldlyIntegral(target.Get(PropertyId::of("S2421Number", "S2421Test")).get<std::int32_t>()).ShouldBe(5));
+    SHOULD(ShouldlyIntegral(target.Get(::vaml_test_ids::S2421Test::S2421Number).get<std::int32_t>()).ShouldBe(5));
     SHOULD(ShouldlyIntegral(sink.reasons.size()).ShouldBe(std::size_t{2}));
     SHOULD(ShouldlyIntegral(rc_int(sink.reasons[0])).ShouldBe(rc_int(BindingReasonCode::ConverterFailed)));
     SHOULD(ShouldlyIntegral(rc_int(sink.reasons[1])).ShouldBe(rc_int(BindingReasonCode::FallbackApplied)));
@@ -389,7 +390,7 @@ TEST_CASE("S242_1 Strict: Class B (converter fail) never throws -> ConverterFail
 TEST_CASE("S242_1 Strict: valid path -> normal Applied transfer works under Strict")
 {
     ObservableObject vm;
-    (void)vm.Set(PropertyId::of("S2421Text", "ObservableObject"), Value::String("Hello"));
+    (void)vm.Set(ObservableObject::S2421Text, Value::String("Hello"));
     DependencyObject target = make_target();
 
     BindingExpressionSpec spec;
@@ -406,5 +407,5 @@ TEST_CASE("S242_1 Strict: valid path -> normal Applied transfer works under Stri
 
     TransferResult r = expr->TransferSourceToTarget();
     SHOULD(ShouldlyIntegral(tr_int(r)).ShouldBe(tr_int(TransferResult::Applied)));
-    SHOULD(ShouldlyString(target.Get(PropertyId::of("S2421Text", "S2421Test"))).ShouldBe(Value::String("Hello")));
+    SHOULD(ShouldlyString(target.Get(::vaml_test_ids::S2421Test::S2421Text)).ShouldBe(Value::String("Hello")));
 }

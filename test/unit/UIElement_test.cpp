@@ -85,7 +85,7 @@ TEST_CASE("S120: Visibility — default Visible; typed round-trip of all three s
 TEST_CASE("S120: Visibility — standard Set/Get(PropertyId) path reads the same value")
 {
     UIElement el;
-    const PropertyId id = PropertyId::of("Visibility", "UIElement"); // string literal -> static lifetime
+    const PropertyId id = ::vaml::ids::UIElement::Visibility; // string literal -> static lifetime
 
     // The generic Set/Get path and the typed accessor agree.
     SHOULD(ShouldlyString(el.Set(id, Value::Int32(1))).ShouldBe(SetResult::APPLIED));
@@ -96,7 +96,7 @@ TEST_CASE("S120: Visibility — standard Set/Get(PropertyId) path reads the same
 TEST_CASE("S821: Visibility — WPF ValidateVisibility boundary gate (0/1/2 resolve, 3/-1 throw, store unchanged)")
 {
     UIElement el;
-    const PropertyId id = PropertyId::of("Visibility", "UIElement");
+    const PropertyId id = ::vaml::ids::UIElement::Visibility;
 
     // Start from a non-default state so every in-domain Set below is a REAL
     // change (Set to the already-effective default value returns NO_CHANGE, the
@@ -134,7 +134,7 @@ TEST_CASE("S821: Visibility — WPF ValidateVisibility boundary gate (0/1/2 reso
 TEST_CASE("S821: Visibility — exception names the property + the offending value")
 {
     UIElement el;
-    const PropertyId id = PropertyId::of("Visibility", "UIElement");
+    const PropertyId id = ::vaml::ids::UIElement::Visibility;
 
     // The thrown InvalidPropertyValueException names the offending property
     // (canonical dotted owner.name form) and carries the offending value in its
@@ -154,8 +154,8 @@ TEST_CASE("S821: Visibility — exception names the property + the offending val
 TEST_CASE("S824a: alignment DPs — WPF boundary gate (0/1/2/3 resolve; 4/-1 throw; store unchanged)")
 {
     UIElement el;
-    const PropertyId hId = PropertyId::of("HorizontalAlignment", "FrameworkElement");
-    const PropertyId vId = PropertyId::of("VerticalAlignment", "FrameworkElement");
+    const PropertyId hId = ::vaml::ids::FrameworkElement::HorizontalAlignment;
+    const PropertyId vId = ::vaml::ids::FrameworkElement::VerticalAlignment;
 
     // Start from a non-default state so every in-domain Set is a REAL change.
     SHOULD(ShouldlyString(el.Set(hId, Value::Int32(1))).ShouldBe(SetResult::APPLIED)); // Center
@@ -192,7 +192,7 @@ TEST_CASE("S824a: alignment DPs — WPF boundary gate (0/1/2/3 resolve; 4/-1 thr
 TEST_CASE("S824a: alignment DP exception names the property + the offending value")
 {
     UIElement el;
-    const PropertyId hId = PropertyId::of("HorizontalAlignment", "FrameworkElement");
+    const PropertyId hId = ::vaml::ids::FrameworkElement::HorizontalAlignment;
 
     // Mirrors the S821 Visibility naming contract: the thrown
     // InvalidPropertyValueException names the canonical dotted owner.name form
@@ -212,7 +212,7 @@ TEST_CASE("S824a: alignment DP exception names the property + the offending valu
 TEST_CASE("S120: Visibility — wrong-tag write throws ValueTypeMismatch")
 {
     UIElement el;
-    const PropertyId id = PropertyId::of("Visibility", "UIElement");
+    const PropertyId id = ::vaml::ids::UIElement::Visibility;
 
     // Opacity is a Double; writing its payload value to an Int32-typed DP is
     // a wrong-tag write -> ValueTypeMismatch (S030/S037 contract), store
@@ -267,7 +267,7 @@ TEST_CASE("S822: Opacity — accepts ANY double (no [0,1] validation, WPF contra
 TEST_CASE("S120: Opacity — standard Set/Get(PropertyId) path agrees with typed accessor")
 {
     UIElement el;
-    const PropertyId id = PropertyId::of("Opacity", "UIElement"); // string literal
+    const PropertyId id = UIElement::Opacity; // string literal
 
     SHOULD(ShouldlyString(el.Set(id, Value::Double(0.8))).ShouldBe(SetResult::APPLIED));
     SHOULD(ShouldlyString(el.Get(id).get<double>()).ShouldBe(0.8));
@@ -353,14 +353,14 @@ TEST_CASE("S120: Visibility + Opacity resolve globally against plain DependencyO
     DependencyObject plain;
 
     // Plain object writes Visibility through the global descriptor.
-    (void)plain.Set(PropertyId::of("Visibility", "UIElement"), Value::Int32(1));
-    SHOULD(ShouldlyString(plain.Get(PropertyId::of("Visibility", "UIElement")).get<std::int32_t>()).ShouldBe(1));
+    (void)plain.Set(::vaml::ids::UIElement::Visibility, Value::Int32(1));
+    SHOULD(ShouldlyString(plain.Get(::vaml::ids::UIElement::Visibility).get<std::int32_t>()).ShouldBe(1));
 
     // Plain object writes Opacity; ANY double is ACCEPTED globally (no
     // ValidateFunc — S822).
-    (void)plain.Set(PropertyId::of("Opacity", "UIElement"), Value::Double(0.3));
-    SHOULD(ShouldlyString(plain.Get(PropertyId::of("Opacity", "UIElement")).get<double>()).ShouldBe(0.3));
-    SHOULD(ShouldlyString(plain.Set(PropertyId::of("Opacity", "UIElement"), Value::Double(5.0)))
+    (void)plain.Set(UIElement::Opacity, Value::Double(0.3));
+    SHOULD(ShouldlyString(plain.Get(UIElement::Opacity).get<double>()).ShouldBe(0.3));
+    SHOULD(ShouldlyString(plain.Set(UIElement::Opacity, Value::Double(5.0)))
                 .ShouldBe(SetResult::APPLIED));
-    SHOULD(ShouldlyString(plain.Get(PropertyId::of("Opacity", "UIElement")).get<double>()).ShouldBe(5.0));
+    SHOULD(ShouldlyString(plain.Get(UIElement::Opacity).get<double>()).ShouldBe(5.0));
 }

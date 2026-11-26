@@ -52,37 +52,37 @@ Icon::Icon()
 VAML_CORE_EXPORT
 SetResult Icon::set_icon_key(std::string value)
 {
-    return Set(PropertyId::of("IconKey", "Icon"), Value::String(std::move(value)));
+    return Set(::vaml::ids::Icon::IconKey, Value::String(std::move(value)));
 }
 
 VAML_CORE_EXPORT
 std::string Icon::icon_key() const
 {
-    return Get(PropertyId::of("IconKey", "Icon")).get<std::string>();
+    return Get(::vaml::ids::Icon::IconKey).get<std::string>();
 }
 
 VAML_CORE_EXPORT
 SetResult Icon::set_source(std::string value)
 {
-    return Set(PropertyId::of("Source","Icon"), Value::String(std::move(value)));
+    return Set(::vaml::ids::Icon::Source, Value::String(std::move(value)));
 }
 
 VAML_CORE_EXPORT
 std::string Icon::source() const
 {
-    return Get(PropertyId::of("Source","Icon")).get<std::string>();
+    return Get(::vaml::ids::Icon::Source).get<std::string>();
 }
 
 VAML_CORE_EXPORT
 SetResult Icon::set_tint_mode(std::int32_t value)
 {
-    return Set(PropertyId::of("TintMode","Icon"), Value::Int32(value));
+    return Set(::vaml::ids::Icon::TintMode, Value::Int32(value));
 }
 
 VAML_CORE_EXPORT
 std::int32_t Icon::tint_mode() const
 {
-    return Get(PropertyId::of("TintMode","Icon")).get<std::int32_t>();
+    return Get(::vaml::ids::Icon::TintMode).get<std::int32_t>();
 }
 
 VAML_CORE_EXPORT
@@ -90,13 +90,13 @@ SetResult Icon::set_foreground(std::shared_ptr<Brush> brush)
 {
     if (!brush)
         brush = default_black_brush();
-    return Set(PropertyId::of("Foreground","Icon"), Value::Brush(std::move(brush)));
+    return Set(::vaml::ids::Icon::Foreground, Value::Brush(std::move(brush)));
 }
 
 VAML_CORE_EXPORT
 std::shared_ptr<Brush> Icon::foreground() const
 {
-    const Value v = Get(PropertyId::of("Foreground","Icon"));
+    const Value v = Get(::vaml::ids::Icon::Foreground);
     if (v.type() == ValueType::Brush)
         return v.get<std::shared_ptr<::vaml::Brush>>();
     return default_black_brush();
@@ -105,37 +105,37 @@ std::shared_ptr<Brush> Icon::foreground() const
 VAML_CORE_EXPORT
 SetResult Icon::set_width(double value)
 {
-    return Set(PropertyId::of("Width","Icon"), Value::Double(value));
+    return Set(::vaml::ids::Icon::Width, Value::Double(value));
 }
 
 VAML_CORE_EXPORT
 double Icon::width() const
 {
-    return Get(PropertyId::of("Width","Icon")).get<double>();
+    return Get(::vaml::ids::Icon::Width).get<double>();
 }
 
 VAML_CORE_EXPORT
 SetResult Icon::set_height(double value)
 {
-    return Set(PropertyId::of("Height","Icon"), Value::Double(value));
+    return Set(::vaml::ids::Icon::Height, Value::Double(value));
 }
 
 VAML_CORE_EXPORT
 double Icon::height() const
 {
-    return Get(PropertyId::of("Height","Icon")).get<double>();
+    return Get(::vaml::ids::Icon::Height).get<double>();
 }
 
 VAML_CORE_EXPORT
 SetResult Icon::set_stretch(std::int32_t value)
 {
-    return Set(PropertyId::of("Stretch","Icon"), Value::Int32(value));
+    return Set(::vaml::ids::Icon::Stretch, Value::Int32(value));
 }
 
 VAML_CORE_EXPORT
 std::int32_t Icon::stretch() const
 {
-    return Get(PropertyId::of("Stretch","Icon")).get<std::int32_t>();
+    return Get(::vaml::ids::Icon::Stretch).get<std::int32_t>();
 }
 
 VAML_CORE_EXPORT

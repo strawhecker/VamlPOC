@@ -50,10 +50,10 @@ VAML_CORE_EXPORT
 DocumentViewerBase::~DocumentViewerBase() = default;
 
 VAML_CORE_EXPORT
-SetResult DocumentViewerBase::set_document(std::string v) { return Set(PropertyId::of("Document","DocumentViewerBase"), Value::String(std::move(v))); }
+SetResult DocumentViewerBase::set_document(std::string v) { return Set(::vaml::ids::DocumentViewerBase::Document, Value::String(std::move(v))); }
 
 VAML_CORE_EXPORT
-std::string DocumentViewerBase::document() const { return Get(PropertyId::of("Document","DocumentViewerBase")).get<std::string>(); }
+std::string DocumentViewerBase::document() const { return Get(::vaml::ids::DocumentViewerBase::Document).get<std::string>(); }
 
 VAML_CORE_EXPORT
 Size DocumentViewerBase::MeasureOverride(const Size& available)

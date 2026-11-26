@@ -1,3 +1,4 @@
+#include "generated/TestPropertyIds.h"
 // S034 — PropertyMetadata tests.
 // Scope: the metadata bundle mirrors the roadmap field set — defaultValue,
 // flags (inherits|readonly|bindsTwoWayByDefault), changed cb, coerce,
@@ -227,10 +228,10 @@ TEST_CASE("S810_2: register_property rejects a default that fails its ValidateFu
 
     // ATOMICITY: NO store entry was installed (the failed register left the
     // object's store empty), so the same (name, owner) pair is still free.
-    SHOULD(ShouldlyString(obj.has_local_value(vaml::PropertyId::of("S810_2ObjDefault_A", "S810_2Owner"))).ShouldNotBe(true));
+    SHOULD(ShouldlyString(obj.has_local_value(::vaml_test_ids::S810_2Owner::S810_2ObjDefault_A)).ShouldNotBe(true));
     // The property is not even registered (an unregistered read throws).
     SHOULD(ShouldThrow<vaml::PropertyNotFound>([&] {
-        (void)obj.Get(vaml::PropertyId::of("S810_2ObjDefault_A", "S810_2Owner"));
+        (void)obj.Get(::vaml_test_ids::S810_2Owner::S810_2ObjDefault_A);
     }));
 }
 
@@ -247,7 +248,7 @@ TEST_CASE("S810_2: register_property rejects a wrong-typed default (DefaultValue
     }));
 
     SHOULD(ShouldThrow<vaml::PropertyNotFound>([&] {
-        (void)obj.Get(vaml::PropertyId::of("S810_2ObjWrongType_A", "S810_2Owner"));
+        (void)obj.Get(::vaml_test_ids::S810_2Owner::S810_2ObjWrongType_A);
     }));
 }
 
@@ -261,6 +262,6 @@ TEST_CASE("S810_2: register_property happy path — a valid default satisfying i
         PropertyMetadata::WithDefault(Value::Int32(5), PropertyFlags::None)
             .with_validate([](const Value& v) { return v.get<std::int32_t>() >= 0 && v.get<std::int32_t>() <= 10; }));
 
-    SHOULD(ShouldlyString(obj.Get(vaml::PropertyId::of("S810_2ObjValid_A", "S810_2Owner")))
+    SHOULD(ShouldlyString(obj.Get(::vaml_test_ids::S810_2Owner::S810_2ObjValid_A))
               .ShouldBe(Value::Int32(5)));
 }

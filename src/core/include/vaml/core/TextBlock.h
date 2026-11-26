@@ -60,6 +60,7 @@ namespace vaml {
 class VAML_CORE_EXPORT TextBlock final : public FrameworkElement
 {
 public:
+    #include "vaml/core/generated/property/ids_TextBlock.inc"
     TextBlock();
     [[nodiscard]] SetResult set_text(std::string value);
     [[nodiscard]] std::string text() const;

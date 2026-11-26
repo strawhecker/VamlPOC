@@ -1,3 +1,4 @@
+#include "generated/TestPropertyIds.h"
 // S289 (dep:S288) — Pack/identity: x:Class name mapping; embedded resource
 // lookup; release uses compiled only.
 //
@@ -75,10 +76,10 @@ const DependencyProperty& registerS289Global(const std::string& name, ValueType 
 {
     if (s289_seen().insert(name).second)
     {
-        return DependencyProperty::Register(name, type, "FrameworkElement",
+        return DependencyProperty::Register(name, type, "vaml_test::FrameworkElement",
                                             PropertyMetadata::WithDefault(def, flags));
     }
-    return DependencyProperty::Get(name, "FrameworkElement");
+    return DependencyProperty::Get(name, "vaml_test::FrameworkElement");
 }
 
 void registerS289Properties()
@@ -324,7 +325,7 @@ TEST_CASE("S289: InitializeComponent binds the x:Class owner + root_class + name
         // The property set in the golden is converted + stored.
         if (panel)
         {
-            SHOULD(ShouldlyString(panel->Get(PropertyId::of("S289Content", "FrameworkElement")))
+            SHOULD(ShouldlyString(panel->Get(::vaml_test_ids::FrameworkElement::S289Content))
                        .ShouldBe(Value::String("Hello")));
         }
     }
@@ -410,7 +411,7 @@ TEST_CASE("S289: InitializeComponentFrom resolves through the pack → identical
         SHOULD(ShouldlyIntegral(panel != nullptr).ShouldBe(true));
         if (panel)
         {
-            SHOULD(ShouldlyString(panel->Get(PropertyId::of("S289Content", "FrameworkElement")))
+            SHOULD(ShouldlyString(panel->Get(::vaml_test_ids::FrameworkElement::S289Content))
                        .ShouldBe(Value::String("Hello")));
         }
     }

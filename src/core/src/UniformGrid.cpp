@@ -80,12 +80,12 @@ UniformGrid::UniformGrid()
 
 SetResult UniformGrid::set_first_column(std::int32_t value)
 {
-    return Set(PropertyId::of("FirstColumn", "UniformGrid"), Value::Int32(value));
+    return Set(::vaml::ids::UniformGrid::FirstColumn, Value::Int32(value));
 }
 
 std::int32_t UniformGrid::first_column() const
 {
-    return Get(PropertyId::of("FirstColumn", "UniformGrid")).get<std::int32_t>();
+    return Get(::vaml::ids::UniformGrid::FirstColumn).get<std::int32_t>();
 }
 
 const DependencyProperty& UniformGrid::first_column_property()
@@ -96,12 +96,12 @@ const DependencyProperty& UniformGrid::first_column_property()
 
 SetResult UniformGrid::set_columns(std::int32_t value)
 {
-    return Set(PropertyId::of("Columns", "UniformGrid"), Value::Int32(value));
+    return Set(::vaml::ids::UniformGrid::Columns, Value::Int32(value));
 }
 
 std::int32_t UniformGrid::columns() const
 {
-    return Get(PropertyId::of("Columns", "UniformGrid")).get<std::int32_t>();
+    return Get(::vaml::ids::UniformGrid::Columns).get<std::int32_t>();
 }
 
 const DependencyProperty& UniformGrid::columns_property()
@@ -112,12 +112,12 @@ const DependencyProperty& UniformGrid::columns_property()
 
 SetResult UniformGrid::set_rows(std::int32_t value)
 {
-    return Set(PropertyId::of("Rows", "UniformGrid"), Value::Int32(value));
+    return Set(::vaml::ids::UniformGrid::Rows, Value::Int32(value));
 }
 
 std::int32_t UniformGrid::rows() const
 {
-    return Get(PropertyId::of("Rows", "UniformGrid")).get<std::int32_t>();
+    return Get(::vaml::ids::UniformGrid::Rows).get<std::int32_t>();
 }
 
 const DependencyProperty& UniformGrid::rows_property()

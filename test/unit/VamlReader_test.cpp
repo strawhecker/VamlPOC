@@ -1,3 +1,4 @@
+#include "generated/TestPropertyIds.h"
 // S091 (dep:S090) — VamlReader: build a LIVE dependency-object tree from parsed
 // VAML, setting properties and linking children to parents. The runtime reader
 // entry point consuming S088 resolution + S089/S090 value conversion over the
@@ -173,15 +174,15 @@ TEST_CASE("S091: plain literal attributes are converted and set")
         "S091_Owner.S091Fill=\"#FF0000\"/>");
     assertConcrete<Button>(root);
 
-    SHOULD(ShouldlyString(root->Get(PropertyId::of("S091Width", "S091_Owner")))
+    SHOULD(ShouldlyString(root->Get(::vaml_test_ids::S091_Owner::S091Width))
                .ShouldBe(Value::Int32(100)));
-    SHOULD(ShouldlyString(root->Get(PropertyId::of("S091Text", "S091_Owner")))
+    SHOULD(ShouldlyString(root->Get(::vaml_test_ids::S091_Owner::S091Text))
                .ShouldBe(Value::String("Hello")));
-    SHOULD(ShouldlyString(root->Get(PropertyId::of("S091IsEnabled", "S091_Owner")))
+    SHOULD(ShouldlyString(root->Get(::vaml_test_ids::S091_Owner::S091IsEnabled))
                .ShouldBe(Value::Bool(true)));
-    SHOULD(ShouldlyString(root->Get(PropertyId::of("S091Margin", "S091_Owner")))
+    SHOULD(ShouldlyString(root->Get(::vaml_test_ids::S091_Owner::S091Margin))
                .ShouldBe(Value::Thickness(Thickness{10, 20, 10, 20})));
-    SHOULD(ShouldlyString(root->Get(PropertyId::of("S091Fill", "S091_Owner")))
+    SHOULD(ShouldlyString(root->Get(::vaml_test_ids::S091_Owner::S091Fill))
                .ShouldBe(Value::Color(Color{255, 0, 0, 255})));
 }
 
@@ -199,9 +200,9 @@ TEST_CASE("S091: a dotted attached key is set on a child via S043")
         assertConcrete<Button>(retained[0]);
         // The attached S091Grid.Row value lands on the Button (Set is attached-
         // aware by name — S043); the value stored to the child, not the root.
-        SHOULD(ShouldlyString(retained[0]->Get(PropertyId::of("Row", "S091Grid")))
+        SHOULD(ShouldlyString(retained[0]->Get(::vaml_test_ids::S091Grid::Row))
                    .ShouldBe(Value::Int32(3)));
-        SHOULD(ShouldlyIntegral(root->Get(PropertyId::of("Row", "S091Grid"))
+        SHOULD(ShouldlyIntegral(root->Get(::vaml_test_ids::S091Grid::Row)
                    == Value::Int32(3)).ShouldBe(0)); // root untouched
     }
 }
@@ -231,7 +232,7 @@ TEST_CASE("S091: markup-extension and directive attributes are skipped, object s
     {
         assertConcrete<Button>(retained[0]);
         // Nothing was set: S091Text still has its default (empty String).
-        SHOULD(ShouldlyString(retained[0]->Get(PropertyId::of("S091Text", "S091_Owner")))
+        SHOULD(ShouldlyString(retained[0]->Get(::vaml_test_ids::S091_Owner::S091Text))
                    .ShouldBe(Value::String("")));
     }
 }
@@ -432,13 +433,13 @@ TEST_CASE("S091: Load(ParsedElement) and Load(text) produce identical trees")
     SHOULD(ShouldlyString(r1.retained_objects().size()).ShouldBe(2u));
 
     // Same property values on the corresponding nodes.
-    SHOULD(ShouldlyString(r1.retained_objects()[0]->Get(PropertyId::of("S091Width", "S091_Owner")))
+    SHOULD(ShouldlyString(r1.retained_objects()[0]->Get(::vaml_test_ids::S091_Owner::S091Width))
                .ShouldBe(Value::Int32(7)));
-    SHOULD(ShouldlyString(r2.retained_objects()[0]->Get(PropertyId::of("S091Width", "S091_Owner")))
+    SHOULD(ShouldlyString(r2.retained_objects()[0]->Get(::vaml_test_ids::S091_Owner::S091Width))
                .ShouldBe(Value::Int32(7)));
-    SHOULD(ShouldlyString(r1.retained_objects()[1]->Get(PropertyId::of("S091Text", "S091_Owner")))
+    SHOULD(ShouldlyString(r1.retained_objects()[1]->Get(::vaml_test_ids::S091_Owner::S091Text))
                .ShouldBe(Value::String("hi")));
-    SHOULD(ShouldlyString(r2.retained_objects()[1]->Get(PropertyId::of("S091Text", "S091_Owner")))
+    SHOULD(ShouldlyString(r2.retained_objects()[1]->Get(::vaml_test_ids::S091_Owner::S091Text))
                .ShouldBe(Value::String("hi")));
 }
 

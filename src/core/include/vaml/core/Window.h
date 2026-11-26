@@ -23,6 +23,7 @@ namespace vaml {
 class VAML_CORE_EXPORT Window final : public FrameworkElement
 {
 public:
+    #include "vaml/core/generated/property/ids_Window.inc"
     Window();
 
     // --- Content child (WPF-Faithful single-content slot) ------------------

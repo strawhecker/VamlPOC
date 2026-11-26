@@ -54,14 +54,14 @@ SetResult WrapPanel::set_wrap_direction(Orientation o)
 {
     // Rides the Int32 value path (the enum stores as Int32, same convention as
     // Orientation on StackPanel / Visibility / alignment enums).
-    return Set(PropertyId::of("WrapDirection", "WrapPanel"),
+    return Set(::vaml::ids::WrapPanel::WrapDirection,
                Value::Int32(static_cast<std::int32_t>(o)));
 }
 
 VAML_CORE_EXPORT
 Orientation WrapPanel::wrap_direction() const
 {
-    return static_cast<Orientation>(Get(PropertyId::of("WrapDirection", "WrapPanel")).get<std::int32_t>());
+    return static_cast<Orientation>(Get(::vaml::ids::WrapPanel::WrapDirection).get<std::int32_t>());
 }
 
 VAML_CORE_EXPORT

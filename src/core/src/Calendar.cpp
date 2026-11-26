@@ -49,33 +49,33 @@ Calendar::Calendar() { ensure_calendar_properties_registered(); }
 VAML_CORE_EXPORT
 SetResult Calendar::set_display_date(std::int64_t v)
 {
-    return Set(PropertyId::of("DisplayDate","Calendar"), Value::Int64(v));
+    return Set(::vaml::ids::Calendar::DisplayDate, Value::Int64(v));
 }
 
 VAML_CORE_EXPORT
-std::int64_t Calendar::display_date() const { return Get(PropertyId::of("DisplayDate","Calendar")).get<std::int64_t>(); }
+std::int64_t Calendar::display_date() const { return Get(::vaml::ids::Calendar::DisplayDate).get<std::int64_t>(); }
 
 VAML_CORE_EXPORT
 SetResult Calendar::set_selected_date(std::int64_t v)
 {
     InvalidateMeasure();
-    return Set(PropertyId::of("SelectedDate","Calendar"), Value::Int64(v));
+    return Set(::vaml::ids::Calendar::SelectedDate, Value::Int64(v));
 }
 
 VAML_CORE_EXPORT
-std::int64_t Calendar::selected_date() const { return Get(PropertyId::of("SelectedDate","Calendar")).get<std::int64_t>(); }
+std::int64_t Calendar::selected_date() const { return Get(::vaml::ids::Calendar::SelectedDate).get<std::int64_t>(); }
 
 VAML_CORE_EXPORT
-SetResult Calendar::set_first_day_of_week(std::int32_t v) { return Set(PropertyId::of("FirstDayOfWeek","Calendar"), Value::Int32(v)); }
+SetResult Calendar::set_first_day_of_week(std::int32_t v) { return Set(::vaml::ids::Calendar::FirstDayOfWeek, Value::Int32(v)); }
 
 VAML_CORE_EXPORT
-std::int32_t Calendar::first_day_of_week() const { return Get(PropertyId::of("FirstDayOfWeek","Calendar")).get<int>(); }
+std::int32_t Calendar::first_day_of_week() const { return Get(::vaml::ids::Calendar::FirstDayOfWeek).get<int>(); }
 
 VAML_CORE_EXPORT
-SetResult Calendar::set_selection_mode(std::int32_t v) { return Set(PropertyId::of("SelectionMode","Calendar"), Value::Int32(v)); }
+SetResult Calendar::set_selection_mode(std::int32_t v) { return Set(::vaml::ids::Calendar::SelectionMode, Value::Int32(v)); }
 
 VAML_CORE_EXPORT
-std::int32_t Calendar::selection_mode() const { return Get(PropertyId::of("SelectionMode","Calendar")).get<int>(); }
+std::int32_t Calendar::selection_mode() const { return Get(::vaml::ids::Calendar::SelectionMode).get<int>(); }
 
 VAML_CORE_EXPORT
 void Calendar::set_blackout_dates(CalendarBlackoutDatesCollection dates) { blackout_ = std::move(dates); }

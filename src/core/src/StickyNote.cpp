@@ -239,64 +239,64 @@ StickyNote::StickyNote()
 
 SetResult StickyNote::set_is_expanded(bool value)
 {
-    return Set(PropertyId::of("IsExpanded","StickyNote"), Value::Int32(value ? 1 : 0));
+    return Set(::vaml::ids::StickyNote::IsExpanded, Value::Int32(value ? 1 : 0));
 }
 
 bool StickyNote::is_expanded() const
 {
-    return Get(PropertyId::of("IsExpanded","StickyNote")).get<int>() != 0;
+    return Get(::vaml::ids::StickyNote::IsExpanded).get<int>() != 0;
 }
 
 SetResult StickyNote::set_author(const std::string& value)
 {
     // The owner-internal startup path (WPF's author comes from the annotation,
     // never authored); the S045 read-only guard throws for an external Set.
-    return Set(PropertyId::of("Author","StickyNote"), Value::String(value));
+    return Set(::vaml::ids::StickyNote::Author, Value::String(value));
 }
 
 std::string StickyNote::author() const
 {
-    return Get(PropertyId::of("Author","StickyNote")).get<std::string>();
+    return Get(::vaml::ids::StickyNote::Author).get<std::string>();
 }
 
 SetResult StickyNote::set_sticky_note_type(StickyNoteType t)
 {
-    return Set(PropertyId::of("Type","StickyNote"), Value::Int32(static_cast<std::int32_t>(t)));
+    return Set(::vaml::ids::StickyNote::Type, Value::Int32(static_cast<std::int32_t>(t)));
 }
 
 StickyNoteType StickyNote::sticky_note_type() const
 {
-    return static_cast<StickyNoteType>(Get(PropertyId::of("Type","StickyNote")).get<std::int32_t>());
+    return static_cast<StickyNoteType>(Get(::vaml::ids::StickyNote::Type).get<std::int32_t>());
 }
 
 SetResult StickyNote::set_note_width(double value)
 {
-    return Set(PropertyId::of("Width","StickyNote"), Value::Double(value));
+    return Set(::vaml::ids::StickyNote::Width, Value::Double(value));
 }
 
 double StickyNote::note_width() const
 {
-    return Get(PropertyId::of("Width","StickyNote")).get<double>();
+    return Get(::vaml::ids::StickyNote::Width).get<double>();
 }
 
 SetResult StickyNote::set_note_height(double value)
 {
-    return Set(PropertyId::of("Height","StickyNote"), Value::Double(value));
+    return Set(::vaml::ids::StickyNote::Height, Value::Double(value));
 }
 
 double StickyNote::note_height() const
 {
-    return Get(PropertyId::of("Height","StickyNote")).get<double>();
+    return Get(::vaml::ids::StickyNote::Height).get<double>();
 }
 
 SetResult StickyNote::set_z_order(std::int32_t value)
 {
-    return Set(PropertyId::of("ZOrder","StickyNote"), Value::Int32(value));
+    return Set(::vaml::ids::StickyNote::ZOrder, Value::Int32(value));
 }
 
 std::int32_t StickyNote::z_order() const
 {
-    return Get(PropertyId::of("ZOrder","StickyNote")).get<std::int32_t>();
+    return Get(::vaml::ids::StickyNote::ZOrder).get<std::int32_t>();
 }
 
 SetResult StickyNote::set_position_transform(const vaml::Matrix2D& value)
@@ -306,12 +306,12 @@ SetResult StickyNote::set_position_transform(const vaml::Matrix2D& value)
     {
         return SetResult::REJECTED;
     }
-    return Set(PropertyId::of("PositionTransform","StickyNote"), Value::Matrix2D(value));
+    return Set(::vaml::ids::StickyNote::PositionTransform, Value::Matrix2D(value));
 }
 
 vaml::Matrix2D StickyNote::position_transform() const
 {
-    const vaml::Value v = Get(PropertyId::of("PositionTransform","StickyNote"));
+    const vaml::Value v = Get(::vaml::ids::StickyNote::PositionTransform);
     return v.get<vaml::Matrix2D>();
 }
 

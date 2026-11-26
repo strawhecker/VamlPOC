@@ -130,7 +130,7 @@ TEST_CASE("S834: ClipToBounds resolves attached-aware on a plain DependencyObjec
     // DependencyObject — the S043 attached-aware contract — and the direct
     // Set/Get path agrees with the typed UIElement accessor.
     DependencyObject obj;
-    const PropertyId id = PropertyId::of("ClipToBounds", "UIElement");
+    const PropertyId id = UIElement::ClipToBounds;
     SHOULD(ShouldlyString(obj.Get(id).get<bool>()).ShouldBe(false));
     (void)obj.Set(id, vaml::Value::Bool(true));
     SHOULD(ShouldlyString(obj.Get(id).get<bool>()).ShouldBe(true));
@@ -147,7 +147,7 @@ TEST_CASE("S834: ClipToBounds rejects a non-Bool tag at the Set boundary (ValueT
     UIElement el;
     // The DP is Bool — an Int32 payload is a type mismatch (the NO-LAZY tag
     // guard), and the store is left at the default false.
-    CHECK_THROWS_AS((void)el.Set(PropertyId::of("ClipToBounds", "UIElement"), vaml::Value::Int32(1)),
+    CHECK_THROWS_AS((void)el.Set(UIElement::ClipToBounds, vaml::Value::Int32(1)),
                     ValueTypeMismatch);
     SHOULD(ShouldlyString(el.clip_to_bounds()).ShouldBe(false));
 }

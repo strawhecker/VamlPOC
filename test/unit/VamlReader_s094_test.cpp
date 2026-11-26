@@ -1,3 +1,4 @@
+#include "generated/TestPropertyIds.h"
 // S094 (dep:S093) — VamlReader error-taxonomy CONSOLIDATION GATE.
 //
 // The four title error cases are already structured + reachable through one
@@ -354,10 +355,10 @@ TEST_CASE("S094: a doc exercising all four happy paths loads without error")
     {
         // Known property set from a valid plain literal — the integer converted.
         SHOULD(ShouldlyString(
-                   reader.retained_objects()[0]->Get(PropertyId::of("S094Width", "S094_Owner")))
+                   reader.retained_objects()[0]->Get(::vaml_test_ids::S094_Owner::S094Width))
                    .ShouldBe(Value::Int32(100)));
         SHOULD(ShouldlyString(
-                   reader.retained_objects()[0]->Get(PropertyId::of("S094Text", "S094_Owner")))
+                   reader.retained_objects()[0]->Get(::vaml_test_ids::S094_Owner::S094Text))
                    .ShouldBe(Value::String("Go")));
     }
 }

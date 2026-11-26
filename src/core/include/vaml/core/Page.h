@@ -32,6 +32,7 @@ namespace vaml {
 class VAML_CORE_EXPORT Page final : public FrameworkElement
 {
 public:
+    #include "vaml/core/generated/property/ids_Page.inc"
     Page();
     [[nodiscard]] SetResult set_content(std::string value);
     [[nodiscard]] std::string content() const;

@@ -89,38 +89,38 @@ VAML_CORE_EXPORT
 std::vector<std::string> ComboBox::split_items() const
 {
     // S1503 — Items / ItemsSource are ItemCollection-typed (WPF ItemsControl.cs:46).
-    const auto items = combo_items_vec_from_dp(*this, PropertyId::of("Items", "ItemsControl"));
+    const auto items = combo_items_vec_from_dp(*this, ::vaml::ids::ItemsControl::Items);
     if (!items.empty())
     {
         return items;
     }
-    return combo_items_vec_from_dp(*this, PropertyId::of("ItemsSource", "ItemsControl"));
+    return combo_items_vec_from_dp(*this, ::vaml::ids::ItemsControl::ItemsSource);
 }
 
 VAML_CORE_EXPORT
 SetResult ComboBox::set_items(std::string value)
 {
-    return Set(PropertyId::of("Items","ItemsControl"),
+    return Set(::vaml::ids::ItemsControl::Items,
                Value::ItemCollection(std::make_shared<ItemCollection>(item_collection_from_string(value))));
 }
 
 VAML_CORE_EXPORT
 std::string ComboBox::items() const
 {
-    return combo_items_string_from_dp(*this, PropertyId::of("Items","ItemsControl"));
+    return combo_items_string_from_dp(*this, ::vaml::ids::ItemsControl::Items);
 }
 
 VAML_CORE_EXPORT
 SetResult ComboBox::set_items_source(std::string value)
 {
-    return Set(PropertyId::of("ItemsSource","ItemsControl"),
+    return Set(::vaml::ids::ItemsControl::ItemsSource,
                Value::ItemCollection(std::make_shared<ItemCollection>(item_collection_from_string(value))));
 }
 
 VAML_CORE_EXPORT
 std::string ComboBox::items_source() const
 {
-    return combo_items_string_from_dp(*this, PropertyId::of("ItemsSource","ItemsControl"));
+    return combo_items_string_from_dp(*this, ::vaml::ids::ItemsControl::ItemsSource);
 }
 
 VAML_CORE_EXPORT
@@ -141,10 +141,10 @@ SetResult ComboBox::set_selected_index(std::int32_t index)
     const auto items = split_items();
     const std::int32_t clamped =
         items.empty() ? -1 : std::clamp<std::int32_t>(index, -1, static_cast<std::int32_t>(items.size()) - 1);
-    const std::int32_t old = Get(PropertyId::of("SelectedIndex","Selector")).get<int>();
-    const SetResult r = Set(PropertyId::of("SelectedIndex","Selector"), Value::Int32(clamped));
+    const std::int32_t old = Get(::vaml::ids::Selector::SelectedIndex).get<int>();
+    const SetResult r = Set(::vaml::ids::Selector::SelectedIndex, Value::Int32(clamped));
     // Keep SelectedItem in sync (a readable round-trip, never a throw).
-    (void)Set(PropertyId::of("SelectedItem","Selector"),
+    (void)Set(::vaml::ids::Selector::SelectedItem,
               Value::Object(clamped >= 0 && static_cast<std::size_t>(clamped) < items.size()
                                 ? items[static_cast<std::size_t>(clamped)]
                                 : std::string{}));
@@ -158,25 +158,25 @@ SetResult ComboBox::set_selected_index(std::int32_t index)
 VAML_CORE_EXPORT
 std::int32_t ComboBox::selected_index() const
 {
-    return Get(PropertyId::of("SelectedIndex","Selector")).get<int>();
+    return Get(::vaml::ids::Selector::SelectedIndex).get<int>();
 }
 
 VAML_CORE_EXPORT
 std::string ComboBox::selected_item() const
 {
-    return Get(PropertyId::of("SelectedItem","Selector")).get<std::string>();
+    return Get(::vaml::ids::Selector::SelectedItem).get<std::string>();
 }
 
 VAML_CORE_EXPORT
 SetResult ComboBox::set_is_open(bool value)
 {
-    return Set(PropertyId::of("IsOpen","ComboBox"), Value::Int32(value ? 1 : 0));
+    return Set(::vaml::ids::ComboBox::IsOpen, Value::Int32(value ? 1 : 0));
 }
 
 VAML_CORE_EXPORT
 bool ComboBox::is_open() const
 {
-    return Get(PropertyId::of("IsOpen","ComboBox")).get<int>() != 0;
+    return Get(::vaml::ids::ComboBox::IsOpen).get<int>() != 0;
 }
 
 VAML_CORE_EXPORT

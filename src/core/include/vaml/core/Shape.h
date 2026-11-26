@@ -38,6 +38,7 @@ namespace vaml {
 class VAML_CORE_EXPORT Shape : public FrameworkElement
 {
 public:
+    #include "vaml/core/generated/property/ids_Shape.inc"
     Shape() = default;
     ~Shape() override;
 

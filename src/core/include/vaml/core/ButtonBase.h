@@ -25,6 +25,7 @@ namespace vaml {
 class VAML_CORE_EXPORT ButtonBase : public ContentControl, public ICommandSource
 {
 public:
+    #include "vaml/core/generated/property/ids_ButtonBase.inc"
     ButtonBase();
     ~ButtonBase() override;
 

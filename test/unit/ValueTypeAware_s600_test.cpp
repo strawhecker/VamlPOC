@@ -59,7 +59,7 @@ namespace {
 // under "TextBlock", Control content-alignment under "Control", etc.).
 int read_int(const DependencyObject& obj, const char* prop, const char* owner)
 {
-    return obj.Get(PropertyId::of(prop, owner)).get<std::int32_t>();
+    return obj.Get(PropertyId::cold_of(prop, owner)).get<std::int32_t>();
 }
 
 } // namespace

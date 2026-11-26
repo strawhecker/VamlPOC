@@ -39,6 +39,7 @@ namespace vaml {
 class VAML_CORE_EXPORT Application final : public DependencyObject
 {
 public:
+    #include "vaml/core/generated/property/ids_Application.inc"
     Application();
 
     // --- StartupUri (REAL DP; String, default "") -------------------------

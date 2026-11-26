@@ -50,6 +50,7 @@ namespace vaml {
 class VAML_CORE_EXPORT AutomationProperties
 {
 public:
+    #include "vaml/core/generated/property/ids_AutomationProperties.inc"
     // Registers the five AutomationProperties.* attached DPs into the global
     // table exactly once per process (Meyers-static guard). Idempotent; safe to
     // call repeatedly. A public seam so tests/consumers ensure the set

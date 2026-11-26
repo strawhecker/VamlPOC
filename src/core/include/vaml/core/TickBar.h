@@ -23,6 +23,7 @@ namespace vaml {
 class VAML_CORE_EXPORT TickBar : public FrameworkElement
 {
 public:
+    #include "vaml/core/generated/property/ids_TickBar.inc"
     TickBar();
 
     // `Minimum`/`Maximum`/`Frequency` (Double) + `IsDirectionReversed` (Bool) —

@@ -57,7 +57,7 @@ SetResult Slider::set_value(double v)
     // S1504-D — COERCE IS THE SINGLE CLAMP AUTHORITY: pass the RAW value; the
     // RangeBase Value CoerceValueCallback (ConstrainToRange) clamps against the
     // live [Minimum,Maximum] inside Set(). No second manual clamp path here.
-    const SetResult r = Set(PropertyId::of("Value","RangeBase"), Value::Double(v));
+    const SetResult r = Set(::vaml::ids::RangeBase::Value, Value::Double(v));
     if (r == vaml::SetResult::APPLIED)
         apply_change(value());
     return r;
@@ -66,31 +66,31 @@ SetResult Slider::set_value(double v)
 VAML_CORE_EXPORT
 double Slider::value() const
 {
-    return Get(PropertyId::of("Value","RangeBase")).get<double>();
+    return Get(::vaml::ids::RangeBase::Value).get<double>();
 }
 
 VAML_CORE_EXPORT
 SetResult Slider::set_minimum(double v)
 {
-    return Set(PropertyId::of("Minimum","RangeBase"), Value::Double(v));
+    return Set(::vaml::ids::RangeBase::Minimum, Value::Double(v));
 }
 
 VAML_CORE_EXPORT
 double Slider::minimum() const
 {
-    return Get(PropertyId::of("Minimum","RangeBase")).get<double>();
+    return Get(::vaml::ids::RangeBase::Minimum).get<double>();
 }
 
 VAML_CORE_EXPORT
 SetResult Slider::set_maximum(double v)
 {
-    return Set(PropertyId::of("Maximum","RangeBase"), Value::Double(v));
+    return Set(::vaml::ids::RangeBase::Maximum, Value::Double(v));
 }
 
 VAML_CORE_EXPORT
 double Slider::maximum() const
 {
-    return Get(PropertyId::of("Maximum","RangeBase")).get<double>();
+    return Get(::vaml::ids::RangeBase::Maximum).get<double>();
 }
 
 VAML_CORE_EXPORT

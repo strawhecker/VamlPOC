@@ -57,26 +57,26 @@ VAML_CORE_EXPORT
 SetResult ToolBarTray::set_orientation(Orientation o)
 {
     // Reuses the SHARED GLOBAL bare "Orientation" property (StackPanel-owner).
-    return Set(PropertyId::of("Orientation", "StackPanel"),
+    return Set(::vaml::ids::StackPanel::Orientation,
                Value::Int32(static_cast<std::int32_t>(o)));
 }
 
 VAML_CORE_EXPORT
 Orientation ToolBarTray::orientation() const
 {
-    return static_cast<Orientation>(Get(PropertyId::of("Orientation", "StackPanel")).get<std::int32_t>());
+    return static_cast<Orientation>(Get(::vaml::ids::StackPanel::Orientation).get<std::int32_t>());
 }
 
 VAML_CORE_EXPORT
 SetResult ToolBarTray::set_is_locked(bool value)
 {
-    return Set(PropertyId::of("IsLocked", "ToolBarTray"), Value::Int32(value ? 1 : 0));
+    return Set(::vaml::ids::ToolBarTray::IsLocked, Value::Int32(value ? 1 : 0));
 }
 
 VAML_CORE_EXPORT
 bool ToolBarTray::is_locked() const
 {
-    return Get(PropertyId::of("IsLocked", "ToolBarTray")).get<int>() != 0;
+    return Get(::vaml::ids::ToolBarTray::IsLocked).get<int>() != 0;
 }
 
 VAML_CORE_EXPORT

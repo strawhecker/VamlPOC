@@ -62,6 +62,7 @@ namespace vaml {
 class VAML_CORE_EXPORT Button final : public ButtonBase
 {
 public:
+    #include "vaml/core/generated/property/ids_Button.inc"
     Button();
     // S1502a/S1502b — the former pimpl is DISSOLVED; the VisualState set is a
     // direct member (VisualState is now complete via ControlTemplate.h). The

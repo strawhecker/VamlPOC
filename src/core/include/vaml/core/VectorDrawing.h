@@ -86,6 +86,7 @@ parse_path_geometry(std::string_view path, std::string* sourceOut = nullptr);
 class VAML_CORE_EXPORT Geometry : public DependencyObject
 {
 public:
+    #include "vaml/core/generated/property/ids_Geometry.inc"
     ~Geometry() override;
 
     // `Transform` — the 11k-8 audited Geometry.Transform DP (Matrix2D; default
@@ -118,6 +119,7 @@ private:
 class VAML_CORE_EXPORT PathGeometry : public Geometry
 {
 public:
+    #include "vaml/core/generated/property/ids_PathGeometry.inc"
     PathGeometry();
     ~PathGeometry() override;
 

@@ -27,6 +27,7 @@ namespace vaml {
 class VAML_CORE_EXPORT ToolTip final : public FrameworkElement
 {
 public:
+    #include "vaml/core/generated/property/ids_ToolTip.inc"
     ToolTip();
 
     [[nodiscard]] SetResult set_is_open(bool value);

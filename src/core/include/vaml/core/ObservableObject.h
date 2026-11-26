@@ -65,8 +65,8 @@
 
 #include <cstddef>
 #include <functional>
-#include <map>
 #include <string>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -76,6 +76,7 @@ namespace vaml {
 class VAML_CORE_EXPORT ObservableObject : public INotifyPropertyChanged
 {
 public:
+    #include "vaml/core/generated/property/ids_ObservableObject.inc"
     ObservableObject() = default;
     ~ObservableObject() override = default;
 
@@ -134,7 +135,11 @@ private:
 
     void notify(PropertyId id, const Value& old, const Value& newValue) const;
 
-    std::map<std::string, Value> store_;
+    // S1574: keyed by the property's NUMERIC id (std::hash<PropertyId> is the
+    // identity on the assigned raw id). The ViewModel holds no name strings in
+    // its value store; a name is only ever reachable through the cold
+    // diagnostic seam.
+    std::unordered_map<PropertyId, Value> store_;
     std::vector<Sub>             subs_;
     PropertyChangedToken         next_token_ = 1;
 };

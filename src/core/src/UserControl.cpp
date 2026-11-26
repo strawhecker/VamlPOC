@@ -71,7 +71,7 @@ void UserControl::set_content(std::unique_ptr<UIElement> child)
     content_ = raw;
     // Mirror the Content DP onto the object identity (the header documents the
     // Content DP + the child slot both describe the same single content).
-    (void)Set(PropertyId::of("Content", "UserControl"), Value::UntypedPtr(raw));
+    (void)Set(::vaml::ids::UserControl::Content, Value::UntypedPtr(raw));
     InvalidateMeasure();
     InvalidateArrange();
 }

@@ -20,6 +20,7 @@ namespace vaml {
 class VAML_CORE_EXPORT ToggleButton : public ButtonBase
 {
 public:
+    #include "vaml/core/generated/property/ids_ToggleButton.inc"
     ToggleButton();
     ~ToggleButton() override;
 };

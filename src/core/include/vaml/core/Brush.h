@@ -64,6 +64,7 @@ protected:
 // a stop is a sub-part of a brush, not an independently-named resource).
 struct VAML_CORE_EXPORT GradientStop
 {
+    #include "vaml/core/generated/property/ids_GradientStop.inc"
     Color  color;
     double offset = 0.0;
 };
@@ -151,6 +152,7 @@ private:
 class VAML_CORE_EXPORT SolidColorBrush : public Brush
 {
 public:
+    #include "vaml/core/generated/property/ids_SolidColorBrush.inc"
     SolidColorBrush();
     // Self-registers the Color DP into the global table idempotently; the dtor
     // must be out-of-line (default) so the registration guard is complete here.

@@ -83,12 +83,12 @@ Panel::~Panel() = default;
 // ---------------------------------------------------------------------------
 SetResult Panel::set_background(std::shared_ptr<Brush> value)
 {
-    return Set(PropertyId::of("Background", "Panel"), Value::Brush(std::move(value)));
+    return Set(::vaml::ids::Panel::Background, Value::Brush(std::move(value)));
 }
 
 std::shared_ptr<Brush> Panel::background() const
 {
-    return Get(PropertyId::of("Background", "Panel"))
+    return Get(::vaml::ids::Panel::Background)
         .get<std::shared_ptr<Brush>>();
 }
 
@@ -126,7 +126,7 @@ Value Panel::resolve_background(const DependencyObject& obj)
 SetResult Panel::set_is_items_host(bool value)
 {
     const bool oldValue = is_items_host();
-    const SetResult result = Set(PropertyId::of("IsItemsHost", "Panel"),
+    const SetResult result = Set(::vaml::ids::Panel::IsItemsHost,
                                  Value::Bool(value));
     if (result == SetResult::APPLIED && oldValue != value)
     {
@@ -138,7 +138,7 @@ SetResult Panel::set_is_items_host(bool value)
 
 bool Panel::is_items_host() const
 {
-    return Get(PropertyId::of("IsItemsHost", "Panel")).get<bool>();
+    return Get(::vaml::ids::Panel::IsItemsHost).get<bool>();
 }
 
 const DependencyProperty& Panel::is_items_host_property()
@@ -164,7 +164,7 @@ void Panel::on_is_items_host_changed(bool oldValue, bool newValue)
 // ---------------------------------------------------------------------------
 SetResult Panel::set_z_index(DependencyObject& obj, std::int32_t value)
 {
-    const SetResult result = obj.Set(PropertyId::of("ZIndex", "Panel"), Value::Int32(value));
+    const SetResult result = obj.Set(::vaml::ids::Panel::ZIndex, Value::Int32(value));
     if (result == SetResult::APPLIED)
     {
         // Panel.cs:936-954 — OnZIndexPropertyChanged redirects to the child's
@@ -181,7 +181,7 @@ SetResult Panel::set_z_index(DependencyObject& obj, std::int32_t value)
 
 std::int32_t Panel::z_index(const DependencyObject& obj)
 {
-    return obj.Get(PropertyId::of("ZIndex", "Panel")).get<std::int32_t>();
+    return obj.Get(::vaml::ids::Panel::ZIndex).get<std::int32_t>();
 }
 
 const DependencyProperty& Panel::z_index_property()

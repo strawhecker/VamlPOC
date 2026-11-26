@@ -30,6 +30,7 @@ void ensure_uniformgrid_properties_registered();
 class VAML_CORE_EXPORT UniformGrid : public Panel
 {
 public:
+    #include "vaml/core/generated/property/ids_UniformGrid.inc"
     UniformGrid();
 
     // --- FirstColumn (UniformGrid.cs:54-76) -------------------------------

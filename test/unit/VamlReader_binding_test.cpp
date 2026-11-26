@@ -1,3 +1,4 @@
+#include "generated/TestPropertyIds.h"
 // S252 (dep:S251) + S253 (dep:S252) — VamlReader markup {Binding} resolution.
 //
 // S252: the reader's deferred-extensions (the S2 tag) are resolved by
@@ -116,12 +117,12 @@ TEST_CASE("S252: BindExtensions resolves {Binding Title} onto a real VM + target
 
     // The bound value landed on the target (the S242 first transfer).
     const DependencyObject* target = reader.deferred_extensions()[0].target;
-    SHOULD(ShouldlyString(target->Get(PropertyId::of("S252Text", "S252_Binding_Owner")))
+    SHOULD(ShouldlyString(target->Get(::vaml_test_ids::S252_Binding_Owner::S252Text))
                .ShouldBe(Value::String("Hello")));
 
     // A live VM change auto-pushes through the S243 one-way wire.
     (void)vm.set_Title("World");
-    SHOULD(ShouldlyString(target->Get(PropertyId::of("S252Text", "S252_Binding_Owner")))
+    SHOULD(ShouldlyString(target->Get(::vaml_test_ids::S252_Binding_Owner::S252Text))
                .ShouldBe(Value::String("World")));
 }
 
@@ -149,8 +150,8 @@ TEST_CASE("S252: {Binding Title, Mode=TwoWay} binds two-way through markup")
 
     const DependencyObject* target = reader.deferred_extensions()[0].target;
     // A target edit -> the S244 write-back reaches the VM store.
-    (void)const_cast<DependencyObject*>(target)->Set(PropertyId::of("S252Text", "S252_Binding_Owner"), Value::String("edited"));
-    SHOULD(ShouldlyString(vm.Get(PropertyId::of("Title", "ObservableObject"))).ShouldBe(Value::String("edited")));
+    (void)const_cast<DependencyObject*>(target)->Set(::vaml_test_ids::S252_Binding_Owner::S252Text, Value::String("edited"));
+    SHOULD(ShouldlyString(vm.Get(ObservableObject::Title)).ShouldBe(Value::String("edited")));
 }
 
 // ---------------------------------------------------------------------------

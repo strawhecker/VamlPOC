@@ -191,7 +191,7 @@ void CollectionView::notify_own_change(const NotifyCollectionChangedEventArgs& e
     // Raise the PropertyChanged("Count") signal (the prop axis stores it).
     // Owner is the CollectionView's own declaring type, matching how
     // ObservableCollection's own axis uses "ObservableCollectionBase".
-    const PropertyId countId = PropertyId::of("Count", "CollectionView");
+    const PropertyId countId = ::vaml::ids::CollectionView::Count;
     for (const auto& s : propSubs_)
     {
         if (!s.id.valid() || s.id == countId)

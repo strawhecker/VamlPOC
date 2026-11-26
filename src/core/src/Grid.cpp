@@ -96,49 +96,49 @@ SetResult Grid::set_row(DependencyObject& obj, std::int32_t value)
 {
     // Value rides the Int32 path on the attached name (S043 attached-aware:
     // the key is owned by Grid, stored on `obj`).
-    return obj.Set(PropertyId::of("Row","Grid"), Value::Int32(value));
+    return obj.Set(::vaml::ids::Grid::Row, Value::Int32(value));
 }
 
 VAML_CORE_EXPORT
 std::int32_t Grid::row(const DependencyObject& obj)
 {
-    return obj.Get(PropertyId::of("Row","Grid")).get<std::int32_t>();
+    return obj.Get(::vaml::ids::Grid::Row).get<std::int32_t>();
 }
 
 VAML_CORE_EXPORT
 SetResult Grid::set_column(DependencyObject& obj, std::int32_t value)
 {
-    return obj.Set(PropertyId::of("Column","Grid"), Value::Int32(value));
+    return obj.Set(::vaml::ids::Grid::Column, Value::Int32(value));
 }
 
 VAML_CORE_EXPORT
 std::int32_t Grid::column(const DependencyObject& obj)
 {
-    return obj.Get(PropertyId::of("Column","Grid")).get<std::int32_t>();
+    return obj.Get(::vaml::ids::Grid::Column).get<std::int32_t>();
 }
 
 VAML_CORE_EXPORT
 SetResult Grid::set_row_span(DependencyObject& obj, std::int32_t value)
 {
-    return obj.Set(PropertyId::of("RowSpan","Grid"), Value::Int32(value));
+    return obj.Set(::vaml::ids::Grid::RowSpan, Value::Int32(value));
 }
 
 VAML_CORE_EXPORT
 std::int32_t Grid::row_span(const DependencyObject& obj)
 {
-    return obj.Get(PropertyId::of("RowSpan","Grid")).get<std::int32_t>();
+    return obj.Get(::vaml::ids::Grid::RowSpan).get<std::int32_t>();
 }
 
 VAML_CORE_EXPORT
 SetResult Grid::set_column_span(DependencyObject& obj, std::int32_t value)
 {
-    return obj.Set(PropertyId::of("ColumnSpan","Grid"), Value::Int32(value));
+    return obj.Set(::vaml::ids::Grid::ColumnSpan, Value::Int32(value));
 }
 
 VAML_CORE_EXPORT
 std::int32_t Grid::column_span(const DependencyObject& obj)
 {
-    return obj.Get(PropertyId::of("ColumnSpan","Grid")).get<std::int32_t>();
+    return obj.Get(::vaml::ids::Grid::ColumnSpan).get<std::int32_t>();
 }
 
 VAML_CORE_EXPORT

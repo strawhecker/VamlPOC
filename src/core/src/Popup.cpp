@@ -52,61 +52,61 @@ Popup::Popup()
 VAML_CORE_EXPORT
 SetResult Popup::set_is_open(bool value)
 {
-    return Set(PropertyId::of("IsOpen","Popup"), Value::Int32(value ? 1 : 0));
+    return Set(::vaml::ids::Popup::IsOpen, Value::Int32(value ? 1 : 0));
 }
 
 VAML_CORE_EXPORT
 bool Popup::is_open() const
 {
-    return Get(PropertyId::of("IsOpen","Popup")).get<int>() != 0;
+    return Get(::vaml::ids::Popup::IsOpen).get<int>() != 0;
 }
 
 VAML_CORE_EXPORT
 SetResult Popup::set_placement(std::int32_t value)
 {
-    return Set(PropertyId::of("Placement","Popup"), Value::Int32(value));
+    return Set(::vaml::ids::Popup::Placement, Value::Int32(value));
 }
 
 VAML_CORE_EXPORT
 std::int32_t Popup::placement() const
 {
-    return Get(PropertyId::of("Placement","Popup")).get<int>();
+    return Get(::vaml::ids::Popup::Placement).get<int>();
 }
 
 VAML_CORE_EXPORT
 SetResult Popup::set_horizontal_offset(double value)
 {
-    return Set(PropertyId::of("HorizontalOffset","Popup"), Value::Double(value));
+    return Set(::vaml::ids::Popup::HorizontalOffset, Value::Double(value));
 }
 
 VAML_CORE_EXPORT
 double Popup::horizontal_offset() const
 {
-    return Get(PropertyId::of("HorizontalOffset","Popup")).get<double>();
+    return Get(::vaml::ids::Popup::HorizontalOffset).get<double>();
 }
 
 VAML_CORE_EXPORT
 SetResult Popup::set_vertical_offset(double value)
 {
-    return Set(PropertyId::of("VerticalOffset","Popup"), Value::Double(value));
+    return Set(::vaml::ids::Popup::VerticalOffset, Value::Double(value));
 }
 
 VAML_CORE_EXPORT
 double Popup::vertical_offset() const
 {
-    return Get(PropertyId::of("VerticalOffset","Popup")).get<double>();
+    return Get(::vaml::ids::Popup::VerticalOffset).get<double>();
 }
 
 VAML_CORE_EXPORT
 SetResult Popup::set_stays_open(bool value)
 {
-    return Set(PropertyId::of("StaysOpen","Popup"), Value::Int32(value ? 1 : 0));
+    return Set(::vaml::ids::Popup::StaysOpen, Value::Int32(value ? 1 : 0));
 }
 
 VAML_CORE_EXPORT
 bool Popup::stays_open() const
 {
-    return Get(PropertyId::of("StaysOpen","Popup")).get<int>() != 0;
+    return Get(::vaml::ids::Popup::StaysOpen).get<int>() != 0;
 }
 
 VAML_CORE_EXPORT

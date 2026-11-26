@@ -59,62 +59,62 @@ SetResult ToolBar::set_orientation(Orientation o)
 {
     // Reuses the SHARED GLOBAL bare "Orientation" property (StackPanel-owner;
     // see register_toolbar_properties — no ToolBar.Orientation registration).
-    return Set(PropertyId::of("Orientation", "StackPanel"),
+    return Set(::vaml::ids::StackPanel::Orientation,
                Value::Int32(static_cast<std::int32_t>(o)));
 }
 
 VAML_CORE_EXPORT
 Orientation ToolBar::orientation() const
 {
-    return static_cast<Orientation>(Get(PropertyId::of("Orientation", "StackPanel")).get<std::int32_t>());
+    return static_cast<Orientation>(Get(::vaml::ids::StackPanel::Orientation).get<std::int32_t>());
 }
 
 VAML_CORE_EXPORT
 SetResult ToolBar::set_band(std::int32_t v)
 {
-    return Set(PropertyId::of("Band", "ToolBar"), Value::Int32(v));
+    return Set(::vaml::ids::ToolBar::Band, Value::Int32(v));
 }
 
 VAML_CORE_EXPORT
 std::int32_t ToolBar::band() const
 {
-    return Get(PropertyId::of("Band", "ToolBar")).get<std::int32_t>();
+    return Get(::vaml::ids::ToolBar::Band).get<std::int32_t>();
 }
 
 VAML_CORE_EXPORT
 SetResult ToolBar::set_band_index(std::int32_t v)
 {
-    return Set(PropertyId::of("BandIndex", "ToolBar"), Value::Int32(v));
+    return Set(::vaml::ids::ToolBar::BandIndex, Value::Int32(v));
 }
 
 VAML_CORE_EXPORT
 std::int32_t ToolBar::band_index() const
 {
-    return Get(PropertyId::of("BandIndex", "ToolBar")).get<std::int32_t>();
+    return Get(::vaml::ids::ToolBar::BandIndex).get<std::int32_t>();
 }
 
 VAML_CORE_EXPORT
 SetResult ToolBar::set_is_overflow_open(bool value)
 {
-    return Set(PropertyId::of("IsOverflowOpen", "ToolBar"), Value::Int32(value ? 1 : 0));
+    return Set(::vaml::ids::ToolBar::IsOverflowOpen, Value::Int32(value ? 1 : 0));
 }
 
 VAML_CORE_EXPORT
 bool ToolBar::is_overflow_open() const
 {
-    return Get(PropertyId::of("IsOverflowOpen", "ToolBar")).get<int>() != 0;
+    return Get(::vaml::ids::ToolBar::IsOverflowOpen).get<int>() != 0;
 }
 
 VAML_CORE_EXPORT
 SetResult ToolBar::set_has_overflow_items(bool value)
 {
-    return Set(PropertyId::of("HasOverflowItems", "ToolBar"), Value::Int32(value ? 1 : 0));
+    return Set(::vaml::ids::ToolBar::HasOverflowItems, Value::Int32(value ? 1 : 0));
 }
 
 VAML_CORE_EXPORT
 bool ToolBar::has_overflow_items() const
 {
-    return Get(PropertyId::of("HasOverflowItems", "ToolBar")).get<int>() != 0;
+    return Get(::vaml::ids::ToolBar::HasOverflowItems).get<int>() != 0;
 }
 
 VAML_CORE_EXPORT

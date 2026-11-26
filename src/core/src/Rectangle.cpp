@@ -54,13 +54,13 @@ SetResult Rectangle::set_fill(std::shared_ptr<Brush> brush)
 {
     if (!brush)
         brush = default_black_brush();
-    return Set(PropertyId::of("Fill","Rectangle"), Value::Brush(std::move(brush)));
+    return Set(::vaml::ids::Rectangle::Fill, Value::Brush(std::move(brush)));
 }
 
 VAML_CORE_EXPORT
 std::shared_ptr<Brush> Rectangle::fill() const
 {
-    const Value v = Get(PropertyId::of("Fill","Rectangle"));
+    const Value v = Get(::vaml::ids::Rectangle::Fill);
     if (v.type() == ValueType::Brush)
         return v.get<std::shared_ptr<::vaml::Brush>>();
     return default_black_brush();
@@ -71,13 +71,13 @@ SetResult Rectangle::set_stroke(std::shared_ptr<Brush> brush)
 {
     if (!brush)
         brush = default_black_brush();
-    return Set(PropertyId::of("Stroke","Rectangle"), Value::Brush(std::move(brush)));
+    return Set(::vaml::ids::Rectangle::Stroke, Value::Brush(std::move(brush)));
 }
 
 VAML_CORE_EXPORT
 std::shared_ptr<Brush> Rectangle::stroke() const
 {
-    const Value v = Get(PropertyId::of("Stroke","Rectangle"));
+    const Value v = Get(::vaml::ids::Rectangle::Stroke);
     if (v.type() == ValueType::Brush)
         return v.get<std::shared_ptr<::vaml::Brush>>();
     return default_black_brush();
@@ -86,13 +86,13 @@ std::shared_ptr<Brush> Rectangle::stroke() const
 VAML_CORE_EXPORT
 SetResult Rectangle::set_stroke_thickness(double value)
 {
-    return Set(PropertyId::of("StrokeThickness","Rectangle"), Value::Double(value));
+    return Set(::vaml::ids::Rectangle::StrokeThickness, Value::Double(value));
 }
 
 VAML_CORE_EXPORT
 double Rectangle::stroke_thickness() const
 {
-    return Get(PropertyId::of("StrokeThickness","Rectangle")).get<double>();
+    return Get(::vaml::ids::Rectangle::StrokeThickness).get<double>();
 }
 
 VAML_CORE_EXPORT

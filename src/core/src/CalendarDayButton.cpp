@@ -47,28 +47,28 @@ VAML_CORE_EXPORT
 CalendarDayButton::CalendarDayButton() { ensure_calendardaybutton_properties_registered(); }
 
 VAML_CORE_EXPORT
-SetResult CalendarDayButton::set_is_today(bool v) { return Set(PropertyId::of("IsToday","CalendarDayButton"), Value::Int32(v ? 1 : 0)); }
+SetResult CalendarDayButton::set_is_today(bool v) { return Set(::vaml::ids::CalendarDayButton::IsToday, Value::Int32(v ? 1 : 0)); }
 
 VAML_CORE_EXPORT
-bool CalendarDayButton::is_today() const { return Get(PropertyId::of("IsToday","CalendarDayButton")).get<int>() != 0; }
+bool CalendarDayButton::is_today() const { return Get(::vaml::ids::CalendarDayButton::IsToday).get<int>() != 0; }
 
 VAML_CORE_EXPORT
-SetResult CalendarDayButton::set_is_selected(bool v) { return Set(PropertyId::of("IsSelected","CalendarDayButton"), Value::Int32(v ? 1 : 0)); }
+SetResult CalendarDayButton::set_is_selected(bool v) { return Set(::vaml::ids::CalendarDayButton::IsSelected, Value::Int32(v ? 1 : 0)); }
 
 VAML_CORE_EXPORT
-bool CalendarDayButton::is_selected() const { return Get(PropertyId::of("IsSelected","CalendarDayButton")).get<int>() != 0; }
+bool CalendarDayButton::is_selected() const { return Get(::vaml::ids::CalendarDayButton::IsSelected).get<int>() != 0; }
 
 VAML_CORE_EXPORT
-SetResult CalendarDayButton::set_is_blacked_out(bool v) { return Set(PropertyId::of("IsBlackedOut","CalendarDayButton"), Value::Int32(v ? 1 : 0)); }
+SetResult CalendarDayButton::set_is_blacked_out(bool v) { return Set(::vaml::ids::CalendarDayButton::IsBlackedOut, Value::Int32(v ? 1 : 0)); }
 
 VAML_CORE_EXPORT
-bool CalendarDayButton::is_blacked_out() const { return Get(PropertyId::of("IsBlackedOut","CalendarDayButton")).get<int>() != 0; }
+bool CalendarDayButton::is_blacked_out() const { return Get(::vaml::ids::CalendarDayButton::IsBlackedOut).get<int>() != 0; }
 
 VAML_CORE_EXPORT
-SetResult CalendarDayButton::set_day_number(std::int32_t v) { return Set(PropertyId::of("DayNumber","CalendarDayButton"), Value::Int32(v)); }
+SetResult CalendarDayButton::set_day_number(std::int32_t v) { return Set(::vaml::ids::CalendarDayButton::DayNumber, Value::Int32(v)); }
 
 VAML_CORE_EXPORT
-std::int32_t CalendarDayButton::day_number() const { return Get(PropertyId::of("DayNumber","CalendarDayButton")).get<int>(); }
+std::int32_t CalendarDayButton::day_number() const { return Get(::vaml::ids::CalendarDayButton::DayNumber).get<int>(); }
 
 VAML_CORE_EXPORT
 Size CalendarDayButton::MeasureOverride(const Size& available)

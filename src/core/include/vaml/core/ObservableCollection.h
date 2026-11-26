@@ -64,6 +64,7 @@ template <> struct ValueBoxer<bool>
 class VAML_CORE_EXPORT ObservableCollectionBase : public INotifyCollectionChanged
 {
 public:
+    #include "vaml/core/generated/property/ids_ObservableCollectionBase.inc"
     ObservableCollectionBase() = default;
     ~ObservableCollectionBase() override = default;
 
@@ -87,8 +88,8 @@ public:
     [[nodiscard]] bool empty() const noexcept { return items_.empty(); }
     [[nodiscard]] Value at(std::size_t i) const { return items_.at(i); }
     [[nodiscard]] const std::vector<Value>& items() const noexcept { return items_; }
-    [[nodiscard]] PropertyId count_property() const { return PropertyId::of("Count", "ObservableCollectionBase"); }
-    [[nodiscard]] PropertyId item_property() const { return PropertyId::of("Item[]", "ObservableCollectionBase"); }
+    [[nodiscard]] PropertyId count_property() const { return ::vaml::ids::ObservableCollectionBase::Count; }
+    [[nodiscard]] PropertyId item_property() const { return ::vaml::ids::ObservableCollectionBase::ItemIndexer; }
 
     // --- Mutations (each raises PropertyChanged + CollectionChanged) -------
     void Add(Value item);

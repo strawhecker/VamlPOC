@@ -23,6 +23,7 @@ namespace vaml {
 class VAML_CORE_EXPORT InkPresenter final : public FrameworkElement
 {
 public:
+    #include "vaml/core/generated/property/ids_InkPresenter.inc"
     InkPresenter();
 
     // `Strokes` — the authored stroke collection (the ink surface the presenter

@@ -52,13 +52,13 @@ GroupBox::GroupBox()
 VAML_CORE_EXPORT
 SetResult GroupBox::set_header(std::string value)
 {
-    return Set(PropertyId::of("Header","GroupBox"), Value::String(std::move(value)));
+    return Set(::vaml::ids::GroupBox::Header, Value::String(std::move(value)));
 }
 
 VAML_CORE_EXPORT
 std::string GroupBox::header() const
 {
-    return Get(PropertyId::of("Header","GroupBox")).get<std::string>();
+    return Get(::vaml::ids::GroupBox::Header).get<std::string>();
 }
 
 VAML_CORE_EXPORT

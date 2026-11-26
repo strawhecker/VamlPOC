@@ -94,7 +94,7 @@ TEST_CASE("S818: AffectsMeasure — a real Set dirties the OWN measure axis")
 {
     const char* name = "AffectsMeasure_S818";
     (void)s818_register(name, PropertyFlags::AffectsMeasure);
-    const PropertyId id = PropertyId::of(name, "AffectsOwner_A");
+    const PropertyId id = PropertyId::cold_of(name, "AffectsOwner_A");
 
     UIElement parent;
     UIElement* child = parent.create_child<UIElement>();
@@ -111,7 +111,7 @@ TEST_CASE("S818: AffectsArrange — a real Set dirties the OWN arrange axis")
 {
     const char* name = "AffectsArrange_S818";
     (void)s818_register(name, PropertyFlags::AffectsArrange);
-    const PropertyId id = PropertyId::of(name, "AffectsOwner_A");
+    const PropertyId id = PropertyId::cold_of(name, "AffectsOwner_A");
 
     UIElement parent;
     UIElement* child = parent.create_child<UIElement>();
@@ -127,7 +127,7 @@ TEST_CASE("S818: AffectsParentMeasure — a real child Set invalidates the NEARE
 {
     const char* name = "AffectsParentMeasure_S818";
     (void)s818_register(name, PropertyFlags::AffectsParentMeasure);
-    const PropertyId id = PropertyId::of(name, "AffectsOwner_A");
+    const PropertyId id = PropertyId::cold_of(name, "AffectsOwner_A");
 
     // root -> panel -> grandchild. Set the AffectsParentMeasure DP on the
     // GRANDCHILD. FE.cs:2219 walks the parent chain to the NEAREST UIElement
@@ -169,7 +169,7 @@ TEST_CASE("S818: AffectsParentArrange — a real child Set dirties the NEAREST U
 {
     const char* name = "AffectsParentArrange_S818";
     (void)s818_register(name, PropertyFlags::AffectsParentArrange);
-    const PropertyId id = PropertyId::of(name, "AffectsOwner_A");
+    const PropertyId id = PropertyId::cold_of(name, "AffectsOwner_A");
 
     UIElement parent;
     UIElement* child = parent.create_child<UIElement>();
@@ -185,7 +185,7 @@ TEST_CASE("S818: AffectsRender — a real Set dirties the visual (InvalidateVisu
 {
     const char* name = "AffectsRender_S818";
     (void)s818_register(name, PropertyFlags::AffectsRender);
-    const PropertyId id = PropertyId::of(name, "AffectsOwner_A");
+    const PropertyId id = PropertyId::cold_of(name, "AffectsOwner_A");
 
     UIElement parent;
     UIElement* child = parent.create_child<UIElement>();
@@ -203,7 +203,7 @@ TEST_CASE("S818: AffectsRender — a real Set dirties the visual (InvalidateVisu
     const char* name2 = "AffectsRenderGated_S818";
     (void)s818_register(name2,
                         PropertyFlags::AffectsRender | PropertyFlags::SubPropertiesDoNotAffectRender);
-    const PropertyId id2 = PropertyId::of(name2, "AffectsOwner_A");
+    const PropertyId id2 = PropertyId::cold_of(name2, "AffectsOwner_A");
 
     UIElement p2;
     UIElement* c2 = p2.create_child<UIElement>();
@@ -220,7 +220,7 @@ TEST_CASE("S818: a NO_CHANGE Set (equal value) fires NO invalidation")
     const char* name = "AffectsNoChange_S818";
     (void)s818_register(name,
                         PropertyFlags::AffectsMeasure | PropertyFlags::AffectsRender);
-    const PropertyId id = PropertyId::of(name, "AffectsOwner_A");
+    const PropertyId id = PropertyId::cold_of(name, "AffectsOwner_A");
 
     UIElement parent;
     UIElement* child = parent.create_child<UIElement>();

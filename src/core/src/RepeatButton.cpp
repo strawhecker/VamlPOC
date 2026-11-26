@@ -82,20 +82,20 @@ vaml::Value RepeatButton::source_command_parameter() const
 VAML_CORE_EXPORT
 DependencyObject* RepeatButton::source_command_target() const noexcept
 {
-    const Value v = Get(PropertyId::of("CommandTarget","ButtonBase"));
+    const Value v = Get(::vaml::ids::ButtonBase::CommandTarget);
     return v.isNull() ? nullptr : static_cast<DependencyObject*>(v.get<void*>());
 }
 
 VAML_CORE_EXPORT
 SetResult RepeatButton::set_command(vaml::ICommand* cmd)
 {
-    return Set(PropertyId::of("Command","ButtonBase"), Value::UntypedPtr(cmd));
+    return Set(::vaml::ids::ButtonBase::Command, Value::UntypedPtr(cmd));
 }
 
 VAML_CORE_EXPORT
 vaml::ICommand* RepeatButton::command() const noexcept
 {
-    const Value v = Get(PropertyId::of("Command","ButtonBase"));
+    const Value v = Get(::vaml::ids::ButtonBase::Command);
     return v.isNull() ? nullptr : static_cast<vaml::ICommand*>(v.get<void*>());
 }
 
@@ -103,51 +103,51 @@ VAML_CORE_EXPORT
 SetResult RepeatButton::set_command_parameter(vaml::Value value)
 {
     if (value.type() == vaml::ValueType::String)
-        return Set(PropertyId::of("CommandParameter","ButtonBase"), value);
-    return Set(PropertyId::of("CommandParameter","ButtonBase"),
+        return Set(::vaml::ids::ButtonBase::CommandParameter, value);
+    return Set(::vaml::ids::ButtonBase::CommandParameter,
                vaml::Value::String(std::string{}));
 }
 
 VAML_CORE_EXPORT
 vaml::Value RepeatButton::command_parameter() const
 {
-    return Get(PropertyId::of("CommandParameter","ButtonBase"));
+    return Get(::vaml::ids::ButtonBase::CommandParameter);
 }
 
 VAML_CORE_EXPORT
 SetResult RepeatButton::set_delay(std::int32_t v)
 {
-    return Set(PropertyId::of("Delay", "RepeatButton"), Value::Int32(v));
+    return Set(::vaml::ids::RepeatButton::Delay, Value::Int32(v));
 }
 
 VAML_CORE_EXPORT
 std::int32_t RepeatButton::delay() const
 {
-    return Get(PropertyId::of("Delay", "RepeatButton")).get<std::int32_t>();
+    return Get(::vaml::ids::RepeatButton::Delay).get<std::int32_t>();
 }
 
 VAML_CORE_EXPORT
 SetResult RepeatButton::set_interval(std::int32_t v)
 {
-    return Set(PropertyId::of("Interval", "RepeatButton"), Value::Int32(v));
+    return Set(::vaml::ids::RepeatButton::Interval, Value::Int32(v));
 }
 
 VAML_CORE_EXPORT
 std::int32_t RepeatButton::interval() const
 {
-    return Get(PropertyId::of("Interval", "RepeatButton")).get<std::int32_t>();
+    return Get(::vaml::ids::RepeatButton::Interval).get<std::int32_t>();
 }
 
 VAML_CORE_EXPORT
 SetResult RepeatButton::set_is_pressed(bool value)
 {
-    return Set(PropertyId::of("IsPressed", "ButtonBase"), Value::Int32(value ? 1 : 0));
+    return Set(::vaml::ids::ButtonBase::IsPressed, Value::Int32(value ? 1 : 0));
 }
 
 VAML_CORE_EXPORT
 bool RepeatButton::is_pressed() const
 {
-    return Get(PropertyId::of("IsPressed", "ButtonBase")).get<int>() != 0;
+    return Get(::vaml::ids::ButtonBase::IsPressed).get<int>() != 0;
 }
 
 VAML_CORE_EXPORT

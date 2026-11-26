@@ -28,6 +28,7 @@ namespace vaml {
 class VAML_CORE_EXPORT GroupBox final : public FrameworkElement
 {
 public:
+    #include "vaml/core/generated/property/ids_GroupBox.inc"
     GroupBox();
 
     [[nodiscard]] SetResult set_header(std::string value);

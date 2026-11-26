@@ -26,6 +26,7 @@ namespace vaml {
 class VAML_CORE_EXPORT Control : public FrameworkElement
 {
 public:
+    #include "vaml/core/generated/property/ids_Control.inc"
     Control();
     ~Control() override;
 };

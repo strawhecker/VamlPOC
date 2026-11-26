@@ -1,3 +1,4 @@
+#include "generated/TestPropertyIds.h"
 // 11k-3 (dep:S453/S361/S089/11j-9) — AUTHORABLE VALUE-TYPE RESOURCE ELEMENTS.
 //
 // The existing value PARSERS (S089 parse_color / parse_thickness, S440 Double
@@ -89,10 +90,10 @@ const DependencyProperty& registerS11k3Global(const std::string& name, ValueType
 {
     if (s11k3_seen().insert(name).second)
     {
-        return DependencyProperty::Register(name, type, "FrameworkElement",
+        return DependencyProperty::Register(name, type, "vaml_test::FrameworkElement",
                                             PropertyMetadata::WithDefault(def, flags));
     }
-    return DependencyProperty::Get(name, "FrameworkElement");
+    return DependencyProperty::Get(name, "vaml_test::FrameworkElement");
 }
 
 void registerS11k3()
@@ -299,7 +300,7 @@ TEST_CASE("11k-3: {StaticResource} on a Color DP applies the authored PLAIN Colo
     SHOULD(ShouldlyIntegral(inner != nullptr).ShouldBe(true));
     if (inner)
     {
-        const Value applied = inner->Get(vaml::PropertyId::of("S11k3Color", "FrameworkElement"));
+        const Value applied = inner->Get(::vaml_test_ids::FrameworkElement::S11k3Color);
         SHOULD(ShouldlyIntegral(static_cast<int>(applied.type()) == static_cast<int>(ValueType::Color)).ShouldBe(true));
         const Color got = applied.get<Color>();
         SHOULD(ShouldlyIntegral(got.r).ShouldBe(0x12));

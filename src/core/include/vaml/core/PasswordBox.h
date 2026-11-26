@@ -34,6 +34,7 @@ namespace vaml {
 class VAML_CORE_EXPORT PasswordBox final : public FrameworkElement
 {
 public:
+    #include "vaml/core/generated/property/ids_PasswordBox.inc"
     PasswordBox();
 
     [[nodiscard]] SetResult set_password(std::string value);

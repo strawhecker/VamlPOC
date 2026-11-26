@@ -58,6 +58,15 @@ const PropertyKey& PropertyRegistry::register_key(PropertyKey key)
         std::string msg = "property already registered: '" + original + "' owned by '" + origOwner + "'";
         throw PropertyAlreadyRegistered(msg.c_str());
     }
+    // S1574: index the stored key by its numeric id (cold registration only).
+    if (byId_.insert(stored->id(), stored) == nullptr)
+    {
+        // Two distinct (name, owner) pairs resolving to one numeric id would be
+        // an assignment defect — the S1573 injectivity proof makes it
+        // impossible, so surface it rather than silently keep the first.
+        throw PropertyAlreadyRegistered(
+            "property id collision: two (name, owner) pairs assigned one PropertyId");
+    }
     return *stored;
 }
 
@@ -90,17 +99,27 @@ PropertyId PropertyRegistry::id_of(std::string_view name, std::string_view owner
         std::string msg = "property not found: '" + std::string(name) + "' owned by '" + std::string(owner) + "'";
         throw PropertyNotFound(msg.c_str());
     }
-    return PropertyId::of(stored->name(), stored->ownerTypeId());
+    // S1574: the numeric id resolved ONCE at key construction (the cold seam) —
+    // no string round-trip, no re-derivation.
+    return stored->id();
 }
 
 VAML_CORE_EXPORT
 PropertyId PropertyRegistry::try_id(std::string_view name, std::string_view owner) const noexcept
 {
     const PropertyKey* stored = table_.find(name, owner);
-    // Unregistered pair -> invalid (empty) id; caller distinguishes via
+    // Unregistered pair -> invalid id; caller distinguishes via
     // PropertyId::valid().
-    return stored == nullptr ? PropertyId{}
-                             : PropertyId::of(stored->name(), stored->ownerTypeId());
+    return stored == nullptr ? PropertyId{} : stored->id();
+}
+
+VAML_CORE_EXPORT
+const PropertyKey* PropertyRegistry::try_find(PropertyId id) const noexcept
+{
+    // S1574: the NUMERIC lookup over the registry's id index (registered by
+    // register_key). Never materializes a string.
+    const PropertyKey* const* slot = byId_.find(id);
+    return (slot != nullptr) ? *slot : nullptr;
 }
 
 VAML_CORE_EXPORT

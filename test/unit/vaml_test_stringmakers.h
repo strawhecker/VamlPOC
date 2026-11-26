@@ -148,7 +148,10 @@ inline std::ostream& operator<<(std::ostream& os, PropertyId const& id)
     os << "PropertyId(";
     if (id.valid())
     {
-        os << id.name().data();
+        // S1574: the id carries no string; the name comes from the COLD
+        // diagnostic seam (id -> info), which is exactly what a failure message
+        // wants and never touches a hot path.
+        os << "0x" << std::hex << id.raw() << std::dec << " " << PropertyId::diagnostic_name(id);
     }
     else
     {
@@ -253,7 +256,8 @@ struct StringMaker<vaml::PropertyId>
     {
         if (id.valid())
         {
-            return (std::string("PropertyId(") + id.name().data() + ")").c_str();
+            return (std::string("PropertyId(0x") + std::to_string(id.raw()) + " " +
+                    vaml::PropertyId::diagnostic_name(id) + ")").c_str();
         }
         return "PropertyId(empty)";
     }

@@ -47,16 +47,16 @@ VAML_CORE_EXPORT
 DatePickerTextBox::DatePickerTextBox() { ensure_datepickertetxbox_properties_registered(); }
 
 VAML_CORE_EXPORT
-SetResult DatePickerTextBox::set_text(std::string v) { return Set(PropertyId::of("Text","DatePickerTextBox"), Value::String(std::move(v))); }
+SetResult DatePickerTextBox::set_text(std::string v) { return Set(::vaml::ids::DatePickerTextBox::Text, Value::String(std::move(v))); }
 
 VAML_CORE_EXPORT
-std::string DatePickerTextBox::text() const { return Get(PropertyId::of("Text","DatePickerTextBox")).get<std::string>(); }
+std::string DatePickerTextBox::text() const { return Get(::vaml::ids::DatePickerTextBox::Text).get<std::string>(); }
 
 VAML_CORE_EXPORT
-SetResult DatePickerTextBox::set_selected_date(std::int64_t v) { return Set(PropertyId::of("SelectedDate","DatePickerTextBox"), Value::Int64(v)); }
+SetResult DatePickerTextBox::set_selected_date(std::int64_t v) { return Set(::vaml::ids::DatePickerTextBox::SelectedDate, Value::Int64(v)); }
 
 VAML_CORE_EXPORT
-std::int64_t DatePickerTextBox::selected_date() const { return Get(PropertyId::of("SelectedDate","DatePickerTextBox")).get<std::int64_t>(); }
+std::int64_t DatePickerTextBox::selected_date() const { return Get(::vaml::ids::DatePickerTextBox::SelectedDate).get<std::int64_t>(); }
 
 VAML_CORE_EXPORT
 Size DatePickerTextBox::MeasureOverride(const Size& available)

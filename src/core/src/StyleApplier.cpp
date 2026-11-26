@@ -72,9 +72,11 @@ public:
     }
 
     // True when `prop` had a pre-pass authored local (-> the style must skip it).
-    [[nodiscard]] bool had_local(std::string_view prop) const
+    // S1574: keyed by the property's NUMERIC id — a snapshot is a set of u32s,
+    // not a set of names.
+    [[nodiscard]] bool had_local(PropertyId prop) const
     {
-        return hadLocal_.find(std::string(prop)) != hadLocal_.end();
+        return hadLocal_.find(prop.raw()) != hadLocal_.end();
     }
 
 private:
@@ -84,11 +86,11 @@ private:
         {
             if (element.has_local_value(s.targetProperty))
             {
-                hadLocal_.insert(std::string(s.targetProperty.name()));
+                hadLocal_.insert(s.targetProperty.raw());
             }
         }
     }
-    std::unordered_set<std::string> hadLocal_;
+    std::unordered_set<std::uint32_t> hadLocal_;
 };
 
 // Applies a resolved Value to `element`'s `id` (the setter's composite
@@ -101,7 +103,7 @@ private:
     out.property = id;
     out.value = value;
     // LOCAL-WINS: an authored local value from BEFORE the pass wins over the style.
-    if (locals.had_local(id.name()))
+    if (locals.had_local(id))
     {
         out.applied = false; // the style setter must NOT clobber a pre-pass local
         out.value = element.Get(id);
@@ -114,8 +116,7 @@ private:
     // S643b object conversion) registered a fresh id instead. Now that the
     // enumerated + shared paint DPs are Brush objects, the object path is
     // primary; a numeric BrushId or a non-paint value passes through unchanged.
-    const vaml::DependencyProperty* dp =
-        vaml::DependencyProperty::TryGet(id.name(), id.owner());
+    const vaml::DependencyProperty* dp = vaml::DependencyProperty::TryGet(id);
     if (dp && dp->metadata().boundType() == vaml::ValueType::Brush &&
         value.type() == vaml::ValueType::Color)
     {
@@ -217,7 +218,9 @@ StyleApplier::apply_style(UIElement& element, const Style& style,
                     // Dynamic-live semantics as the markup path hold.
                     ResourceResolver resolver;
                     const std::size_t n = resolver.apply_markup(
-                        element, setter.targetProperty.name(), source, dynamicLinks);
+                        element,
+                        vaml::PropertyId::diagnostic_name(setter.targetProperty),
+                        source, dynamicLinks);
                     if (n > 0)
                     {
                         out.push_back(StyleApply{ setter.targetProperty,

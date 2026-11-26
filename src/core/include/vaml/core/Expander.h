@@ -23,6 +23,7 @@ namespace vaml {
 class VAML_CORE_EXPORT Expander final : public FrameworkElement
 {
 public:
+    #include "vaml/core/generated/property/ids_Expander.inc"
     Expander();
 
     [[nodiscard]] SetResult set_header(std::string value);

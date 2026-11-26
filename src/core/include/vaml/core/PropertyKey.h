@@ -19,6 +19,7 @@
 //     gives S033 a crisp duplicate->throw contract.
 
 #include "vaml/core/PropertyFlags.h"
+#include "vaml/core/PropertyId.h" // S1574: the numeric identity derived from the pair
 #include "vaml/core/Value.h" // ValueType (property value type)
 
 #include <string>
@@ -36,6 +37,12 @@ public:
     [[nodiscard]] const std::string& ownerTypeId() const noexcept { return ownerTypeId_; }
     [[nodiscard]] PropertyFlags flags() const noexcept { return flags_; }
 
+    // S1574: the numeric identity of this key's (name, owner) pair, resolved
+    // ONCE at construction through the cold seam (the build-time name<->id
+    // table; a table miss mints a process-stable id). Every hot consumer
+    // (the per-object store, the global table) keys on this, never on a string.
+    [[nodiscard]] PropertyId id() const noexcept { return id_; }
+
     // --- Equality (all four fields) -------------------------------------
     [[nodiscard]] bool operator==(const PropertyKey& other) const noexcept;
     [[nodiscard]] bool operator!=(const PropertyKey& other) const noexcept
@@ -52,6 +59,7 @@ private:
     ValueType        type_;
     std::string      ownerTypeId_; // owner-type identity (declaring class) — S043 uses it
     PropertyFlags    flags_;
+    PropertyId       id_;          // S1574: cold-seam numeric identity of (name, owner)
 };
 
 } // namespace vaml

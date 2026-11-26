@@ -52,8 +52,8 @@ ContextMenu::ContextMenu()
 VAML_CORE_EXPORT
 SetResult ContextMenu::set_is_open(bool value)
 {
-    const bool old = Get(PropertyId::of("IsOpen","ContextMenu")).get<int>() != 0;
-    const SetResult r = Set(PropertyId::of("IsOpen","ContextMenu"), Value::Int32(value ? 1 : 0));
+    const bool old = Get(::vaml::ids::ContextMenu::IsOpen).get<int>() != 0;
+    const SetResult r = Set(::vaml::ids::ContextMenu::IsOpen, Value::Int32(value ? 1 : 0));
     if (r == vaml::SetResult::APPLIED && old != value)
     {
         apply_open(value);
@@ -64,19 +64,19 @@ SetResult ContextMenu::set_is_open(bool value)
 VAML_CORE_EXPORT
 bool ContextMenu::is_open() const
 {
-    return Get(PropertyId::of("IsOpen","ContextMenu")).get<int>() != 0;
+    return Get(::vaml::ids::ContextMenu::IsOpen).get<int>() != 0;
 }
 
 VAML_CORE_EXPORT
 SetResult ContextMenu::set_placement(std::int32_t value)
 {
-    return Set(PropertyId::of("Placement","ContextMenu"), Value::Int32(value));
+    return Set(::vaml::ids::ContextMenu::Placement, Value::Int32(value));
 }
 
 VAML_CORE_EXPORT
 std::int32_t ContextMenu::placement() const
 {
-    return Get(PropertyId::of("Placement","ContextMenu")).get<int>();
+    return Get(::vaml::ids::ContextMenu::Placement).get<int>();
 }
 
 VAML_CORE_EXPORT
@@ -94,25 +94,25 @@ UIElement* ContextMenu::placement_target() const noexcept
 VAML_CORE_EXPORT
 SetResult ContextMenu::set_horizontal_offset(double value)
 {
-    return Set(PropertyId::of("HorizontalOffset","ContextMenu"), Value::Double(value));
+    return Set(::vaml::ids::ContextMenu::HorizontalOffset, Value::Double(value));
 }
 
 VAML_CORE_EXPORT
 double ContextMenu::horizontal_offset() const
 {
-    return Get(PropertyId::of("HorizontalOffset","ContextMenu")).get<double>();
+    return Get(::vaml::ids::ContextMenu::HorizontalOffset).get<double>();
 }
 
 VAML_CORE_EXPORT
 SetResult ContextMenu::set_vertical_offset(double value)
 {
-    return Set(PropertyId::of("VerticalOffset","ContextMenu"), Value::Double(value));
+    return Set(::vaml::ids::ContextMenu::VerticalOffset, Value::Double(value));
 }
 
 VAML_CORE_EXPORT
 double ContextMenu::vertical_offset() const
 {
-    return Get(PropertyId::of("VerticalOffset","ContextMenu")).get<double>();
+    return Get(::vaml::ids::ContextMenu::VerticalOffset).get<double>();
 }
 
 VAML_CORE_EXPORT

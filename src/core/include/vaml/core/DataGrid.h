@@ -23,6 +23,7 @@ namespace vaml {
 class VAML_CORE_EXPORT DataGrid final : public FrameworkElement
 {
 public:
+    #include "vaml/core/generated/property/ids_DataGrid.inc"
     DataGrid();
 
     // --- Items / ItemsSource (REAL DPs; String) -----------------------------

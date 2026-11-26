@@ -52,13 +52,13 @@ StatusBar::StatusBar()
 VAML_CORE_EXPORT
 SetResult StatusBar::set_dock(DependencyObject& obj, std::int32_t value)
 {
-    return obj.Set(PropertyId::of("Dock","StatusBar"), Value::Int32(value));
+    return obj.Set(::vaml::ids::StatusBar::Dock, Value::Int32(value));
 }
 
 VAML_CORE_EXPORT
 std::int32_t StatusBar::dock(const DependencyObject& obj)
 {
-    return obj.Get(PropertyId::of("Dock","StatusBar")).get<std::int32_t>();
+    return obj.Get(::vaml::ids::StatusBar::Dock).get<std::int32_t>();
 }
 
 VAML_CORE_EXPORT

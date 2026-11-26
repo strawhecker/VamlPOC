@@ -47,6 +47,7 @@ namespace vaml {
 class VAML_CORE_EXPORT UserControl final : public FrameworkElement
 {
 public:
+    #include "vaml/core/generated/property/ids_UserControl.inc"
     UserControl();
 
     // --- Content DP + single-content child slot (Window-faithful) ---------

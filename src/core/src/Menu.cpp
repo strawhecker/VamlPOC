@@ -52,13 +52,13 @@ Menu::Menu()
 VAML_CORE_EXPORT
 SetResult Menu::set_is_main_menu(bool value)
 {
-    return Set(PropertyId::of("IsMainMenu","Menu"), Value::Int32(value ? 1 : 0));
+    return Set(::vaml::ids::Menu::IsMainMenu, Value::Int32(value ? 1 : 0));
 }
 
 VAML_CORE_EXPORT
 bool Menu::is_main_menu() const
 {
-    return Get(PropertyId::of("IsMainMenu","Menu")).get<int>() != 0;
+    return Get(::vaml::ids::Menu::IsMainMenu).get<int>() != 0;
 }
 
 VAML_CORE_EXPORT

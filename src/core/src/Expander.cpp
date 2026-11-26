@@ -52,20 +52,20 @@ Expander::Expander()
 VAML_CORE_EXPORT
 SetResult Expander::set_header(std::string value)
 {
-    return Set(PropertyId::of("Header","Expander"), Value::String(std::move(value)));
+    return Set(::vaml::ids::Expander::Header, Value::String(std::move(value)));
 }
 
 VAML_CORE_EXPORT
 std::string Expander::header() const
 {
-    return Get(PropertyId::of("Header","Expander")).get<std::string>();
+    return Get(::vaml::ids::Expander::Header).get<std::string>();
 }
 
 VAML_CORE_EXPORT
 SetResult Expander::set_is_expanded(std::int32_t value)
 {
     const int v = value ? 1 : 0;
-    SetResult result = Set(PropertyId::of("IsExpanded","Expander"), Value::Int32(v));
+    SetResult result = Set(::vaml::ids::Expander::IsExpanded, Value::Int32(v));
     // S829 (WPF AffectsMeasure/Arrange): expanding/collapsing shows or hides the
     // content child, changing this element's DesiredSize + layout. Invalidate so
     // the S829 clean-element early-out recomputes rather than returning a stale
@@ -78,7 +78,7 @@ SetResult Expander::set_is_expanded(std::int32_t value)
 VAML_CORE_EXPORT
 bool Expander::is_expanded() const
 {
-    return Get(PropertyId::of("IsExpanded","Expander")).get<int>() != 0;
+    return Get(::vaml::ids::Expander::IsExpanded).get<int>() != 0;
 }
 
 VAML_CORE_EXPORT

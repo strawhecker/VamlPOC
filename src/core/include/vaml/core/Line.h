@@ -23,6 +23,7 @@ namespace vaml {
 class VAML_CORE_EXPORT Line final : public FrameworkElement
 {
 public:
+    #include "vaml/core/generated/property/ids_Line.inc"
     Line();
 
     [[nodiscard]] SetResult set_fill(std::shared_ptr<Brush> brush);

@@ -47,10 +47,10 @@ VAML_CORE_EXPORT
 InkPresenter::InkPresenter() { ensure_inkpresenter_properties_registered(); }
 
 VAML_CORE_EXPORT
-SetResult InkPresenter::set_strokes(std::string v) { return Set(PropertyId::of("Strokes","InkPresenter"), Value::String(std::move(v))); }
+SetResult InkPresenter::set_strokes(std::string v) { return Set(::vaml::ids::InkPresenter::Strokes, Value::String(std::move(v))); }
 
 VAML_CORE_EXPORT
-std::string InkPresenter::strokes() const { return Get(PropertyId::of("Strokes","InkPresenter")).get<std::string>(); }
+std::string InkPresenter::strokes() const { return Get(::vaml::ids::InkPresenter::Strokes).get<std::string>(); }
 
 VAML_CORE_EXPORT
 Size InkPresenter::MeasureOverride(const Size& available)

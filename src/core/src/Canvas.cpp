@@ -54,25 +54,25 @@ SetResult Canvas::set_left(DependencyObject& obj, double value)
 {
     // Value rides the Double path on the attached name (S043 attached-aware:
     // the key is owned by Canvas, stored on `obj`).
-    return obj.Set(PropertyId::of("Left","Canvas"), Value::Double(value));
+    return obj.Set(::vaml::ids::Canvas::Left, Value::Double(value));
 }
 
 VAML_CORE_EXPORT
 double Canvas::left(const DependencyObject& obj)
 {
-    return obj.Get(PropertyId::of("Left","Canvas")).get<double>();
+    return obj.Get(::vaml::ids::Canvas::Left).get<double>();
 }
 
 VAML_CORE_EXPORT
 SetResult Canvas::set_top(DependencyObject& obj, double value)
 {
-    return obj.Set(PropertyId::of("Top","Canvas"), Value::Double(value));
+    return obj.Set(::vaml::ids::Canvas::Top, Value::Double(value));
 }
 
 VAML_CORE_EXPORT
 double Canvas::top(const DependencyObject& obj)
 {
-    return obj.Get(PropertyId::of("Top","Canvas")).get<double>();
+    return obj.Get(::vaml::ids::Canvas::Top).get<double>();
 }
 
 VAML_CORE_EXPORT

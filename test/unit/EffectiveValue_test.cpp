@@ -1,3 +1,4 @@
+#include "generated/TestPropertyIds.h"
 // S039 — Effective-value resolution tests (dep:S038).
 //
 // Verifies DependencyObject::GetEffectiveValue — the read-side pull model:
@@ -98,12 +99,12 @@ TEST_CASE("S039: non-inheriting property — local ?? default (S036 semantics un
                                 PropertyMetadata::WithDefault(Value::Int32(7), PropertyFlags::None));
 
     // No parent, default applied.
-    SHOULD(ShouldlyString(obj.GetEffectiveValue(PropertyId::of("Plain", "TestOwner"))).ShouldBe(Value::Int32(7)));
+    SHOULD(ShouldlyString(obj.GetEffectiveValue(::vaml_test_ids::TestOwner::Plain)).ShouldBe(Value::Int32(7)));
     // Local override wins.
-    (void)obj.Set(PropertyId::of("Plain", "TestOwner"), Value::Int32(50));
-    SHOULD(ShouldlyString(obj.GetEffectiveValue(PropertyId::of("Plain", "TestOwner"))).ShouldBe(Value::Int32(50)));
+    (void)obj.Set(::vaml_test_ids::TestOwner::Plain, Value::Int32(50));
+    SHOULD(ShouldlyString(obj.GetEffectiveValue(::vaml_test_ids::TestOwner::Plain)).ShouldBe(Value::Int32(50)));
     // Get() delegates -> same value.
-    SHOULD(ShouldlyString(obj.Get(PropertyId::of("Plain", "TestOwner"))).ShouldBe(Value::Int32(50)));
+    SHOULD(ShouldlyString(obj.Get(::vaml_test_ids::TestOwner::Plain)).ShouldBe(Value::Int32(50)));
 }
 
 TEST_CASE("S039: plain Inherits, one level — child inherits parent's local override")
@@ -114,11 +115,11 @@ TEST_CASE("S039: plain Inherits, one level — child inherits parent's local ove
     hostInherited(parent, name, PropertyFlags::Inherits, Value::Int32(0));
     hostInherited(child, name, PropertyFlags::Inherits, Value::Int32(0));
 
-    (void)parent.Set(PropertyId::of(name, "PropOwner"), Value::Int32(5));
+    (void)parent.Set(PropertyId::cold_of(name, "PropOwner"), Value::Int32(5));
     child.set_parent(&parent);
 
     // Child has no local -> inherits parent's local 5.
-    SHOULD(ShouldlyString(child.GetEffectiveValue(PropertyId::of(name, "PropOwner"))).ShouldBe(Value::Int32(5)));
+    SHOULD(ShouldlyString(child.GetEffectiveValue(PropertyId::cold_of(name, "PropOwner"))).ShouldBe(Value::Int32(5)));
 }
 
 TEST_CASE("S039: plain Inherits, multi-level — child inherits from a great-grandparent")
@@ -130,12 +131,12 @@ TEST_CASE("S039: plain Inherits, multi-level — child inherits from a great-gra
         hostInherited(*o, name, PropertyFlags::Inherits, Value::Int32(0));
     }
 
-    (void)g1.Set(PropertyId::of(name, "PropOwner"), Value::Int32(42));
+    (void)g1.Set(PropertyId::cold_of(name, "PropOwner"), Value::Int32(42));
     g2.set_parent(&g1);
     g3.set_parent(&g2);
     leaf.set_parent(&g3);
 
-    SHOULD(ShouldlyString(leaf.GetEffectiveValue(PropertyId::of(name, "PropOwner"))).ShouldBe(Value::Int32(42)));
+    SHOULD(ShouldlyString(leaf.GetEffectiveValue(PropertyId::cold_of(name, "PropOwner"))).ShouldBe(Value::Int32(42)));
 }
 
 TEST_CASE("S039: nearest-ancestor-with-value — intermediate empty local defers to ITS ancestor")
@@ -148,14 +149,14 @@ TEST_CASE("S039: nearest-ancestor-with-value — intermediate empty local defers
     }
 
     // grandparent holds a local; parent has NO local; child inherits.
-    (void)grandparent.Set(PropertyId::of(name, "PropOwner"), Value::Int32(9));
+    (void)grandparent.Set(PropertyId::cold_of(name, "PropOwner"), Value::Int32(9));
     parent.set_parent(&grandparent);
     child.set_parent(&parent);
 
     // parent's effective = grandparent's 9; child's effective = parent's 9
     // (which itself is inherited from grandparent).
-    SHOULD(ShouldlyString(parent.GetEffectiveValue(PropertyId::of(name, "PropOwner"))).ShouldBe(Value::Int32(9)));
-    SHOULD(ShouldlyString(child.GetEffectiveValue(PropertyId::of(name, "PropOwner"))).ShouldBe(Value::Int32(9)));
+    SHOULD(ShouldlyString(parent.GetEffectiveValue(PropertyId::cold_of(name, "PropOwner"))).ShouldBe(Value::Int32(9)));
+    SHOULD(ShouldlyString(child.GetEffectiveValue(PropertyId::cold_of(name, "PropOwner"))).ShouldBe(Value::Int32(9)));
 }
 
 TEST_CASE("S039/S814: inheriting child's local override WINS over the inherited ancestor value")
@@ -165,16 +166,16 @@ TEST_CASE("S039/S814: inheriting child's local override WINS over the inherited 
     hostInherited(parent, name, PropertyFlags::Inherits, Value::Int32(0));
     hostInherited(child, name, PropertyFlags::Inherits, Value::Int32(0));
 
-    (void)parent.Set(PropertyId::of(name, "PropOwner"), Value::Int32(7));
+    (void)parent.Set(PropertyId::cold_of(name, "PropOwner"), Value::Int32(7));
     child.set_parent(&parent);
 
     // Child has NO local -> inherits parent's 7.
-    SHOULD(ShouldlyString(child.GetEffectiveValue(PropertyId::of(name, "PropOwner"))).ShouldBe(Value::Int32(7)));
+    SHOULD(ShouldlyString(child.GetEffectiveValue(PropertyId::cold_of(name, "PropOwner"))).ShouldBe(Value::Int32(7)));
 
     // Child sets its OWN local override -> it WINS (WPF-faithful: local wins
     // over the inherited ancestor value).
-    (void)child.Set(PropertyId::of(name, "PropOwner"), Value::Int32(100));
-    SHOULD(ShouldlyString(child.GetEffectiveValue(PropertyId::of(name, "PropOwner"))).ShouldBe(Value::Int32(100)));
+    (void)child.Set(PropertyId::cold_of(name, "PropOwner"), Value::Int32(100));
+    SHOULD(ShouldlyString(child.GetEffectiveValue(PropertyId::cold_of(name, "PropOwner"))).ShouldBe(Value::Int32(100)));
 }
 
 TEST_CASE("S039/S814: inheriting child with a local and no ancestor falls back to default only when no local")
@@ -184,9 +185,9 @@ TEST_CASE("S039/S814: inheriting child with a local and no ancestor falls back t
     hostInherited(child, name, PropertyFlags::Inherits, Value::Int32(3));
     // No parent. A local override is honored; only the absence of a local
     // falls back to the default.
-    SHOULD(ShouldlyString(child.GetEffectiveValue(PropertyId::of(name, "PropOwner"))).ShouldBe(Value::Int32(3))); // default, no local
-    (void)child.Set(PropertyId::of(name, "PropOwner"), Value::Int32(77));
-    SHOULD(ShouldlyString(child.GetEffectiveValue(PropertyId::of(name, "PropOwner"))).ShouldBe(Value::Int32(77))); // local wins
+    SHOULD(ShouldlyString(child.GetEffectiveValue(PropertyId::cold_of(name, "PropOwner"))).ShouldBe(Value::Int32(3))); // default, no local
+    (void)child.Set(PropertyId::cold_of(name, "PropOwner"), Value::Int32(77));
+    SHOULD(ShouldlyString(child.GetEffectiveValue(PropertyId::cold_of(name, "PropOwner"))).ShouldBe(Value::Int32(77))); // local wins
 }
 
 TEST_CASE("S039: empty parent chain — inheriting property resolves to default")
@@ -194,7 +195,7 @@ TEST_CASE("S039: empty parent chain — inheriting property resolves to default"
     DependencyObject orphan;
     const std::string name = "InhColor_S039_6";
     hostInherited(orphan, name, PropertyFlags::Inherits, Value::Int32(4));
-    SHOULD(ShouldlyString(orphan.GetEffectiveValue(PropertyId::of(name, "PropOwner"))).ShouldBe(Value::Int32(4)));
+    SHOULD(ShouldlyString(orphan.GetEffectiveValue(PropertyId::cold_of(name, "PropOwner"))).ShouldBe(Value::Int32(4)));
 }
 
 TEST_CASE("S039: Get() delegates to GetEffectiveValue for an inheriting property")
@@ -204,15 +205,15 @@ TEST_CASE("S039: Get() delegates to GetEffectiveValue for an inheriting property
     hostInherited(parent, name, PropertyFlags::Inherits, Value::Int32(0));
     hostInherited(child, name, PropertyFlags::Inherits, Value::Int32(0));
 
-    (void)parent.Set(PropertyId::of(name, "PropOwner"), Value::Int32(13));
+    (void)parent.Set(PropertyId::cold_of(name, "PropOwner"), Value::Int32(13));
     child.set_parent(&parent);
-    SHOULD(ShouldlyString(child.Get(PropertyId::of(name, "PropOwner"))).ShouldBe(Value::Int32(13)));
+    SHOULD(ShouldlyString(child.Get(PropertyId::cold_of(name, "PropOwner"))).ShouldBe(Value::Int32(13)));
 }
 
 TEST_CASE("S039: GetEffectiveValue throws PropertyNotFound for an unregistered property")
 {
     DependencyObject obj;
     SHOULD(ShouldThrow<PropertyNotFound>([&] {
-        (void)obj.GetEffectiveValue(PropertyId::of("NoSuch_S039", "TestOwner"));
+        (void)obj.GetEffectiveValue(::vaml_test_ids::TestOwner::NoSuch_S039);
     }));
 }

@@ -46,6 +46,7 @@ namespace vaml {
 class VAML_CORE_EXPORT ScrollBar final : public RangeBase
 {
 public:
+    #include "vaml/core/generated/property/ids_ScrollBar.inc"
     ScrollBar();
 
     // --- Value / Minimum / Maximum (REAL DPs; Double, RangeBase-faithful) -

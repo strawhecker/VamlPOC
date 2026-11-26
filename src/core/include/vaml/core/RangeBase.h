@@ -46,6 +46,7 @@ namespace vaml {
 class VAML_CORE_EXPORT RangeBase : public Control
 {
 public:
+    #include "vaml/core/generated/property/ids_RangeBase.inc"
     ~RangeBase() override;
 
     // --- Value / Minimum / Maximum (WPF RangeBase DPs; Double) -------------

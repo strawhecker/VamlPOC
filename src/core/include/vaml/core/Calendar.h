@@ -25,6 +25,7 @@ namespace vaml {
 class VAML_CORE_EXPORT Calendar final : public FrameworkElement
 {
 public:
+    #include "vaml/core/generated/property/ids_Calendar.inc"
     Calendar();
 
     [[nodiscard]] SetResult set_display_date(std::int64_t value);

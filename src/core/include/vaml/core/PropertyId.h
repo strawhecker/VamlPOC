@@ -1,137 +1,207 @@
 #pragma once
-// VAML PropertyId — a constexpr-safe, collision-free static id for a dependency
-// property. S033 (dep:S032) established the name-token; S800 supersedes the
-// bare-name form with the COMPOSITE `(name_view, owner_view)` name-token.
-// The compile-time counterpart to the registry: S036's local-value store keys
-// on this id.
+// VAML PropertyId — the NUMERIC, constexpr-safe, collision-free identity of a
+// dependency property. S033 established the name-token; S800 made it the
+// composite `(name, owner)` pair; **S1574 (dep:S1573_1) re-keys it onto the
+// assigned numeric id** — the atomic landing the S1573 assignment proved.
 //
-// S800 (foundation, dep:S814 — pure type change, NO live semantic change yet).
-// The id is now a pair:
-//   - name :  the property name, e.g. "Orientation";
-//   - owner : the fully-qualified DECLARING-TYPE name, e.g. "vaml::StackPanel"
-//             (or "::Foo" for a global-namespace app type). This is VAML's
-//             faithful equivalent of WPF's owner `Type` (DependencyProperty.cs
-//             `FromNameKey(name, ownerType)`) expressed as a C++ qualified
-//             type-name string.
+// THE IDENTITY (unchanged contract, new representation)
+//   A dependency property is identified by the composite `(name, ownerType)`
+//   pair — WPF ground truth: `DependencyProperty.cs` keys on
+//   `FromNameKey(name, ownerType)` and `FromName(string name, Type ownerType)`
+//   requires BOTH. A same-name/different-owner pair is a DISTINCT property.
 //
-// Pair-keyed identity: two ids are equal IFF both name AND owner are equal;
-// std::hash is pair-keyed so equal ids hash equal. A same-name/different-owner
-// pair is a DISTINCT id (the disambiguation WPF's `(name, Type)` key provides).
+//   S1574 represents that pair as ONE 32-bit integer:
 //
-//   - constexpr-safe: `constexpr PropertyId id = PropertyId::of("X","::Foo");`
-//     is fully evaluated at compile time (proven by static_assert in tests);
-//   - collision-free by construction: it carries the name+owner views, not a
-//     hash, so there is no collision class, no cross-TU nondeterminism, and no
-//     static-init-order fiasco;
-//   - stable and interconvertible with the registry's store
-//     (PropertyRegistry::id_of / try_id).
+//       raw = (owner_id << 16) | slot16        == make(ObjectID, OwnerID)
 //
-// NAMESPACE POLICY (addresses the C++ vs C# divergence; ratified at the S800
-// sprint head):
-//   * C++ has a genuine global namespace; C# does not. VAML MUST host apps
-//     that live outside any namespace, so the global-namespace owner form
-//     `::Foo` is a real, valid, resolvable ownership scope. `::StackPanel` is
-//     a FOREIGN/global type name, distinct from VAML's `vaml::StackPanel`, and
-//     does not resolve to VAML.
-//   * VAML DELIBERATELY DOES NOT SUPPORT owner types declared in an ANONYMOUS
-//     C++ namespace (`namespace { ... }`): an anonymous namespace has no name,
-//     so no token string can name it, and same-name DPs from two TUs' anonymous
-//     namespaces would be unresolvable. This is a documented boundary, NOT a
-//     gap. (C# has no anonymous namespace either — full parity.)
+//   - `OwnerID`   : the DECLARING TYPE's id — a dense manifest ordinal
+//                   (`vaml::OwnerIDS`, product owners in [0, VAML_LIMIT),
+//                   test owners at >= TEST_BLOCK).
+//   - `ObjectID`  : the per-owner slot id — the property's ordinal within its
+//                   declaring type (`<Owner>::Slot`).
+//   Both are DISTINCT struct types (deliberately NOT `using` aliases of
+//   `uint16_t`): a call that mixes them up does not compile.
 //
-// LEGACY BRIDGE (this step ONLY, deprecated, contractually-eliminated at
-// S801–S803): `PropertyId::of(name)` constructs an id with owner `""`. Because
-// the registry's store is still name-keyed this step (the re-key is S801), all
-// legacy ids carry owner `""`, so strict pair equality reduces to today's
-// name-only behavior among them — NO live semantic change. The empty-owner form
-// is NOT name-only semantics in the contract (the type has no owner-less
-// variant and no equality ignores the owner field); it is a documented compile
-// artifact scheduled for removal. S801 removes the empty-owner path when no id
-// is owner-less.
+//   Ids are ASSIGNED, never hashed: the S1573 tool proves the pair<->raw
+//   bijection in-process (`sort | uniq -d`-empty), so there is no collision
+//   class, no birthday risk, and no cross-TU nondeterminism.
 //
-// NOT a STUB / NOT MINIMAL REAL — the composite token is real, permanent
-// surface, kept and extended (S801+ re-keys the store onto this pair).
+// WHAT S1574 DELETES (the string API)
+//   - `PropertyId::of(name, owner)`: GONE. A literal call site is now the
+//     emitted constant (`::vaml::ids::FrameworkElement::Width`, or `::vaml::ids::Owner::Name`
+//     where the identifier would shadow a type name).
+//   - `.name()` / `.owner()` returning `string_view`: GONE — an id carries no
+//     string. Property NAMING is NOT deleted; it moves to the COLD seam below.
 //
-// Lifetime note: name and owner MUST be string literals (or other storage that
-// outlives the id). Wrapping a temporary std::string is a lifetime bug. This
-// mirrors the registry contract, where keys are named by permanent literals.
+// THE COLD SEAM (the ONLY place a property name meets an id)
+//   `cold_of(name, owner)`  — the build-time static `name <-> id` table,
+//                             consulted at the REGISTRATION / PARSE seam. A hit
+//                             yields the assigned id; a miss MINTS a fresh id in
+//                             the open band [DYNAMIC_BASE, SENTINEL_OWNER)
+//                             (process-stable, single-threaded, ADR-018: zero
+//                             locks). This is a TABLE LOOKUP, not runtime
+//                             hashing.
+//   `find(name, owner)`     — hit or `kInvalid`. Never mints.
+//   `diagnostic_name(id)` / `diagnostic_owner(id)` — the COLD `id -> info`
+//                             table, for diagnostics only (unknown id yields a
+//                             placeholder; never throws, never allocates on the
+//                             hot path).
+//
+//   `runtime string -> id` is therefore STRUCTURALLY confined to the cold
+//   seam: the hot store path (`DependencyObject::Store`) has no `string_view`
+//   slot and no way to reach a name.
+//
+// S520 CONTRACT (binding, see vaml/core/generated/OwnerIds.h)
+//   The dynamic-mint band base is re-derived per build from the committed
+//   manifest, so an 11h owner that is added AS A MANIFEST PAIR pushes the band
+//   above itself. A manifest-bypassing owner id at/above DYNAMIC_BASE fails the
+//   static_asserts in OwnerIds.h — the overlap becomes a red build, not a
+//   silent aliasing bug.
 
-#include <cstddef>
+#include "vaml/core/generated/OwnerIds.h"
+
+#include <cstdint>
 #include <functional>
+#include <string>
 #include <string_view>
 
 namespace vaml {
 
-class PropertyId
+// The DECLARING TYPE's id (the manifest owner ordinal). Distinct type — never
+// `uint16_t`, never interchangeable with ObjectID.
+struct OwnerID
 {
-public:
-    // Default id: empty name + empty owner (no property). "not found" token.
-    constexpr PropertyId() noexcept = default;
+    constexpr OwnerID() noexcept = default;
+    explicit constexpr OwnerID(std::uint16_t id) noexcept : value_(id) {}
 
-    // S800 COMPOSITE: adopt a property name + its fully-qualified declaring
-    // type-name. Both must outlive the id (string literals are canonical).
-    constexpr PropertyId(std::string_view name, std::string_view owner) noexcept
-        : name_(name), owner_(owner)
+    [[nodiscard]] constexpr std::uint16_t value() const noexcept { return value_; }
+
+    friend constexpr bool operator==(OwnerID a, OwnerID b) noexcept
     {
+        return a.value_ == b.value_;
     }
-
-    // S800 COMPOSITE FACTORY: bind a property name + fully-qualified declaring
-    // type-name to its id. Because both args are std::string_view and only the
-    // views are copied, `constexpr` works and the result is a compile-time
-    // constant when the arguments are constant expressions.
-    [[nodiscard]] static constexpr PropertyId of(std::string_view name,
-                                                 std::string_view owner) noexcept
+    friend constexpr bool operator!=(OwnerID a, OwnerID b) noexcept
     {
-        return PropertyId(name, owner);
-    }
-
-    // The property name this id stands for.
-    [[nodiscard]] constexpr std::string_view name() const noexcept { return name_; }
-
-    // The fully-qualified declaring-type name this id is owned by
-    // (e.g. "vaml::StackPanel" or "::Foo"). Empty ONLY on a legacy-bridge or
-    // default-constructed id (removed as a live path at S801).
-    [[nodiscard]] constexpr std::string_view owner() const noexcept { return owner_; }
-
-    // An id is "valid" when it names a real property (non-empty name).
-    [[nodiscard]] constexpr bool valid() const noexcept { return !name_.empty(); }
-
-    // S800 STRICT PAIR equality: equal IFF name AND owner are equal.
-    // Same-name/different-owner pairs are DISTINCT ids. Among legacy ids
-    // (owner ""), this reduces to today's name-only behavior — no semantic
-    // change this step.
-    constexpr bool operator==(const PropertyId& other) const noexcept
-    {
-        return name_ == other.name_ && owner_ == other.owner_;
-    }
-    constexpr bool operator!=(const PropertyId& other) const noexcept
-    {
-        return !(*this == other);
+        return a.value_ != b.value_;
     }
 
 private:
-    std::string_view name_;
-    std::string_view owner_;
+    std::uint16_t value_ = 0;
 };
+
+// The per-owner SLOT id (the property's ordinal within its declaring type).
+// Distinct type — never `uint16_t`, never interchangeable with OwnerID.
+struct ObjectID
+{
+    constexpr ObjectID() noexcept = default;
+    explicit constexpr ObjectID(std::uint16_t id) noexcept : value_(id) {}
+
+    [[nodiscard]] constexpr std::uint16_t value() const noexcept { return value_; }
+
+    friend constexpr bool operator==(ObjectID a, ObjectID b) noexcept
+    {
+        return a.value_ == b.value_;
+    }
+    friend constexpr bool operator!=(ObjectID a, ObjectID b) noexcept
+    {
+        return a.value_ != b.value_;
+    }
+
+private:
+    std::uint16_t value_ = 0;
+};
+
+class PropertyId
+{
+public:
+    // The "no property" token. Because the owner field is 16 bits and the
+    // sentinel owner (0xFFFF) is never a live owner, `kInvalid` cannot collide
+    // with any assigned pair (proven by the static_assert below).
+    static constexpr std::uint32_t kInvalid = 0xFFFFFFFFu;
+
+    constexpr PropertyId() noexcept : raw_(kInvalid) {}
+
+    // THE ONLY composer. Composed from the two DISTINCT id types, so a
+    // (name, owner) pair is impossible to form from two bare integers by
+    // accident.
+    [[nodiscard]] static constexpr PropertyId make(ObjectID object,
+                                                  OwnerID owner) noexcept
+    {
+        return PropertyId((static_cast<std::uint32_t>(owner.value()) << 16)
+                          | static_cast<std::uint32_t>(object.value()));
+    }
+
+    [[nodiscard]] constexpr std::uint32_t raw() const noexcept { return raw_; }
+    [[nodiscard]] constexpr OwnerID owner() const noexcept
+    {
+        return OwnerID{static_cast<std::uint16_t>(raw_ >> 16)};
+    }
+    [[nodiscard]] constexpr ObjectID obj() const noexcept
+    {
+        return ObjectID{static_cast<std::uint16_t>(raw_ & 0xFFFFu)};
+    }
+    [[nodiscard]] constexpr bool valid() const noexcept { return raw_ != kInvalid; }
+
+    friend constexpr bool operator==(PropertyId a, PropertyId b) noexcept
+    {
+        return a.raw_ == b.raw_;
+    }
+    friend constexpr bool operator!=(PropertyId a, PropertyId b) noexcept
+    {
+        return a.raw_ != b.raw_;
+    }
+
+    // --- the COLD seam (see the header comment) -------------------------
+    // Resolve (name, owner) to its assigned id; MINT a process-stable id in the
+    // open band on a miss. Cold: registration / parse only — NEVER the hot
+    // store path. Not noexcept (a miss allocates).
+    [[nodiscard]] static PropertyId cold_of(std::string_view name,
+                                            std::string_view owner);
+
+    // Table lookup only. Returns kInvalid when the pair is not in the build-time
+    // table (never mints). noexcept.
+    [[nodiscard]] static PropertyId find(std::string_view name,
+                                         std::string_view owner) noexcept;
+
+    // Cold diagnostics: the property's name / declaring-owner name. An unknown
+    // or invalid id yields a stable placeholder (never throws).
+    [[nodiscard]] static std::string diagnostic_name(PropertyId id);
+    [[nodiscard]] static std::string diagnostic_owner(PropertyId id);
+
+private:
+    explicit constexpr PropertyId(std::uint32_t raw) noexcept : raw_(raw) {}
+
+    std::uint32_t raw_;
+};
+
+// The sentinel owner is unrepresentable as a live pair, so kInvalid is unique.
+static_assert((PropertyId::kInvalid >> 16) == SENTINEL_OWNER,
+              "PropertyId::kInvalid must be exactly the sentinel owner + slot 0xFFFF");
+static_assert(PropertyId{}.raw() == PropertyId::kInvalid,
+              "a default-constructed PropertyId is the invalid token");
+static_assert(!PropertyId::make(ObjectID{0}, OwnerID{0}).valid() == false,
+              "the (slot 0, owner 0) pair is live and therefore NOT kInvalid");
 
 } // namespace vaml
 
-// std::hash specialization — lets PropertyId be used as a map/set key (S036's
-// local-value store keys on it). Two ids that compare equal hash equal.
-// S800: PAIR-KEYED — hashes both name and owner.
+// std::hash — IDENTITY on the assigned raw id (S1574): equal ids hash equal by
+// construction (the id IS the identity), and there is no hash-collision class to
+// reason about because the id is assigned, not hashed.
 namespace std {
 template <>
 struct hash<vaml::PropertyId>
 {
-    std::size_t operator()(const vaml::PropertyId& id) const noexcept
+    [[nodiscard]] std::size_t operator()(const vaml::PropertyId& id) const noexcept
     {
-        // Pair-keyed, per strict pair equality: equal ids (same name AND same
-        // owner) hash equal; same-name/different-owner ids hash differently.
-        std::size_t h = std::hash<std::string_view>{}(id.name());
-        // Combine without introducing a collision class beyond the views'
-        // (name, owner) content (the honest constexpr-safe pair token).
-        h ^= std::hash<std::string_view>{}(id.owner()) + 0x9e3779b9U + (h << 6U) + (h >> 2U);
-        return h;
+        return static_cast<std::size_t>(id.raw());
     }
 };
 } // namespace std
+
+// The canonical anchor constants (`vaml::ids::<Owner>::<Name>`) live beside this
+// header and are pulled in LAST, so any consumer of `PropertyId` can name a
+// property id — including from a BASE class header that must reference a
+// DERIVED owner's constant (the accessor/owner split). The `#pragma once` in
+// both files makes the include order irrelevant: whichever is entered first, the
+// anchor is defined once, after `PropertyId` is complete.
+#include "vaml/core/generated/PropertyConstants.h"

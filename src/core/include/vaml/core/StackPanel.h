@@ -24,6 +24,7 @@ namespace vaml {
 class VAML_CORE_EXPORT StackPanel : public Panel
 {
 public:
+    #include "vaml/core/generated/property/ids_StackPanel.inc"
     StackPanel();
 
     // --- Orientation (REAL DP; default Vertical, not inherited) -----------

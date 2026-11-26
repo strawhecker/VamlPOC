@@ -52,7 +52,7 @@ const char* kBindingDoc =
 
 double opacity_of(vaml::UIElement& el)
 {
-    return el.Get(vaml::PropertyId::of("Opacity", "UIElement")).get<double>();
+    return el.Get(::vaml::ids::UIElement::Opacity).get<double>();
 }
 
 } // namespace

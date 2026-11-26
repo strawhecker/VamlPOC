@@ -1,39 +1,37 @@
 #!/usr/bin/env python3
-"""property_id_gen.py -- S1573 permanent build-time name<->id codegen.
+"""property_id_gen.py -- permanent build-time name<->id codegen (S1573 -> S1574).
 
-A committed, reproducible tool that walks `src/` + `test/`, finds every
-`PropertyId::of(...)` call site (after stripping C/C++ comments so the
-doc-comment examples at UIElement.cpp:108, FrameworkElement.cpp:24,
-FrameworkElement.h:94, PropertyId.h:43, PropertyRegistry.h:91,
-BindingExpression.cpp:57 and property_bindable.h:89 are NOT mistaken for
-real call sites), and:
-
-  * ASSIGNS every distinct literal `(owner, name)` pair a dense
-    `owner_id`/`slot_id`, with `raw = (owner_id << 16) | slot_id`.
-    Owners sorted, names sorted per-owner -> fully deterministic.  Ids are
-    ASSIGNED, never hashed (no birthday risk).
-  * PROVES the assignment injective in-process (no pair aliases a raw, no
-    raw aliases a pair -- the `sort | uniq -d`-empty proof).
-  * CLASSIFIES literal<->literal call sites (auto-rewritable) vs NON-LITERAL
-    sites (`of(name_, ownerTypeId_)`, `of(propView, ownerView)`,
-    `of(key, "ObservableObject")`, `of(#NAME, ...)`, ...) and REPORTS the
-    latter as the explicit manual reserved-id list.
-  * EMITS (modes below) the committed MANIFEST + the non-literal REPORT +
-    the un-applied `--rewrite` STAGING transforms.
-
-This tool introduces NO generated header and performs NO live call-site
-edit.  The numeric `PropertyId`/`OwnerID`/`ObjectID` and the rewire are
-S1574's atomic landing.  S1573 is strictly ADDITIVE.
+S1573 (dep:S1572) established the name<->id ASSIGNMENT and proved it injective.
+S1574 (dep:S1573_1) lands it: this tool EMITS the final artifacts from the
+committed manifest (so the manifest and the enum cannot drift), REWRITES every
+literal call site to the emitted constant, and RE-BASES `--check` onto
+manifest -> artifacts (after the rewrite there are no `of("X","Y")` sites left,
+so the S1573 sources -> manifest direction is vacuous by construction).
 
 MODES
-  --manifest   regenerate src/core/generated/property_id_manifest.tsv
-  --report     regenerate src/core/generated/property_id_nonliteral_report.tsv
-  --rewrite    regenerate src/core/generated/property_id_rewrite.staging.tsv
-  --classify   print the PROVENANCE split (N_vaml / TEST_BLOCK + the ordered
-               product and test owner->id maps) for audit (no file written)
-  --check      regenerate all three into memory + byte-diff against the
-               committed files (nonzero on drift = determinism guard) and
-               run the mis-bucketing + provenance/phantom self-test.
+  --manifest     regenerate src/core/generated/property_id_manifest.tsv with the
+                 S1574 PROVENANCE PLACEMENT (product-owner pairs whose only
+                 sites are test-scope are RE-HOMED onto a vaml_test:: owner;
+                 see PLACEMENT below).  Run ONCE, before --apply.
+  --report       regenerate src/core/generated/property_id_nonliteral_report.tsv
+                 (the reserved non-literal id list).
+  --rewrite      regenerates the un-applied staging transform list (kept for the
+                 audit trail; --apply performs the real edit).
+  --emit         write the final generated headers/incs from the COMMITTED
+                 manifest (OwnerIds.h, PropertyConstants.h, the per-owner
+                 ids_<Owner>.inc fragments, PropertyIdNameTable.inc,
+                 PropertyIdInfo.inc, test/unit/generated/TestPropertyIds.h).
+  --wire-includes  insert the per-owner fragment include into each owning class
+                 header (one include per class, in its public section).
+  --apply        rewrite every literal `PropertyId::of("X","Y")` site to the
+                 emitted constant (product -> <Owner>::<Name> or
+                 ::vaml::ids::<Owner>::<Name>; test -> vaml_test_ids::<Owner>::<Name>).
+  --classify     print the provenance split (audit only).
+  --check        RE-BASED determinism guard: committed manifest invariants +
+                 manifest -> artifacts byte-identity + zero surviving literal
+                 `PropertyId::of(` + the phantom audit.
+  --audit-owners report product-placed pairs with no remaining reference.
+  --audit-sites  report any surviving literal `PropertyId::of(` call site.
 
 Stdlib only; runs identically on Windows and Linux.
 """
@@ -42,14 +40,28 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import sys
 
 # --------------------------------------------------------------------------
-# Output artifacts (relative to repo root).
+# Artifacts.
 # --------------------------------------------------------------------------
 MANIFEST_REL = os.path.join("src", "core", "generated", "property_id_manifest.tsv")
 REPORT_REL = os.path.join("src", "core", "generated", "property_id_nonliteral_report.tsv")
 REWRITE_REL = os.path.join("src", "core", "generated", "property_id_rewrite.staging.tsv")
+
+# Generated CODE lives on the include tree so `#include "vaml/core/generated/..."`
+# resolves without touching any target's include directories (a C++ header must
+# live under an include root; the TSV assignment data stays beside it).
+GEN_DIR_REL = os.path.join("src", "core", "include", "vaml", "core", "generated")
+OWNER_IDS_REL = os.path.join(GEN_DIR_REL, "OwnerIds.h")
+CONSTANTS_REL = os.path.join(GEN_DIR_REL, "PropertyConstants.h")
+NAME_TABLE_REL = os.path.join(GEN_DIR_REL, "PropertyIdNameTable.inc")
+INFO_TABLE_REL = os.path.join(GEN_DIR_REL, "PropertyIdInfo.inc")
+FRAGMENT_DIR_REL = os.path.join(GEN_DIR_REL, "property")
+TEST_IDS_REL = os.path.join("test", "unit", "generated", "TestPropertyIds.h")
+MANIFEST_CHECK_REL = os.path.join("test", "unit", "generated",
+                                  "property_id_manifest_check.inc")
 
 SCAN_ROOTS = ("src", "test")
 SCAN_EXTS = (".h", ".hpp", ".cpp", ".cc", ".cxx", ".inl")
@@ -58,50 +70,70 @@ MANIFEST_HEADER = "owner\tname\towner_id\tslot_id\traw\n"
 REPORT_HEADER = "path\tscope\tline\targ0\targ1\treason\n"
 REWRITE_HEADER = "path\tline\toriginal\toverride\n"
 
+# The test-owner rename map (S1574 WU-0 step 3): namespaced PRODUCT-LOOKALIKE
+# owners in the test block are renamed vaml_test::* so `diagnostic_name` never
+# prints a false product owner label for a test property.
+TEST_OWNER_RENAMES = {
+    "vaml::Button": "vaml_test::Button",
+    "vaml::Controls": "vaml_test::Controls",
+    "vaml::Foo": "vaml_test::Foo",
+    "vaml::Panel": "vaml_test::Panel",
+    "vaml::Slider": "vaml_test::Slider",
+    "vaml::StackPanel": "vaml_test::StackPanel",
+    "::Foo": "::vaml_test::Foo",
+}
+
+# Literal test names that squat on a PRODUCT owner string but are not product
+# DPs: they are re-homed onto `vaml_test::<Owner>` (WU-0 step 2).  The rule is
+# mechanical (product owner + no product literal site + no product registration
+# site) -- this set is the ASSERTED witness of what the rule selects today.
+SYNTHETIC_MUST_BE_REHOMED = {
+    ("Button", "Width"),
+    ("FrameworkElement", "S11k3Color"),
+    ("FrameworkElement", "S285Content"),
+    ("FrameworkElement", "S285Dock"),
+    ("FrameworkElement", "S285Enabled"),
+    ("FrameworkElement", "S285Fill"),
+    ("FrameworkElement", "S285Margin"),
+    ("FrameworkElement", "S285Row"),
+    ("FrameworkElement", "S285Width"),
+    ("FrameworkElement", "S286Text"),
+    ("FrameworkElement", "S287Content"),
+    ("FrameworkElement", "S289Content"),
+    ("FrameworkElement", "S366Height"),
+    ("FrameworkElement", "S366Width"),
+    ("FrameworkElement", "S452Content"),
+    ("FrameworkElement", "S452Fill"),
+    ("FrameworkElement", "S461Text"),
+    ("StackPanel", "S452Content"),
+    ("StackPanel", "S452Fill"),
+    ("StackPanel", "S452Text"),
+}
+
+# Owners that MUST be classified `test` after the split (phantoms).
+PHANTOM_MUST_BE_TEST = [
+    "TestOwner", "ownerA", "ownerB", "S091_Owner", "S092_Owner", "S142Owner",
+    "StringMaker", "LocalOwner_B", "::vaml_test::Foo", "vaml_test::Button",
+    "vaml_test::Controls", "vaml_test::Foo", "vaml_test::Panel",
+    "vaml_test::Slider", "vaml_test::StackPanel",
+]
+# Owners that MUST be classified `product`.
+PRODUCT_GUARD = [
+    "FrameworkElement", "UIElement", "ObservableObject", "Control", "Window",
+    "Button", "Grid", "Panel", "TextBlock", "Shape", "Border", "Canvas",
+    "Application", "AutomationProperties",
+]
+
 
 def scope_of(relpath_slash):
-    """`product` for src/ (the manual reserved-id list S1574 must honor),
-    `test` for test/ (incidental test-local non-literal sites)."""
     return "product" if relpath_slash.startswith("src/") else "test"
-
-# Doc-comment traps that MUST NOT be parsed as call sites (the comment stripper
-# is what guarantees this).  Each tuple is (repo-relative path with forward
-# slashes, 1-based line, human note).  Asserted absent from parsed sites.
-COMMENT_TRAPS = [
-    ("src/core/src/UIElement.cpp", 108, "of(name, \"FrameworkElement\") inside //"),
-    ("src/core/src/FrameworkElement.cpp", 24, "of(name, \"FrameworkElement\") inside //"),
-    ("src/core/include/vaml/core/FrameworkElement.h", 94, "of(name, \"FrameworkElement\") inside //"),
-    ("src/core/include/vaml/core/PropertyId.h", 43, "of(name) inside //"),
-    ("src/core/include/vaml/core/PropertyRegistry.h", 91, "of(name, ...) inside //"),
-    ("src/core/src/BindingExpression.cpp", 57, "of(targetProp_, targetOwner_) inside //"),
-    ("src/core/include/vaml/mvvm/property_bindable.h", 89, "of(#Name) inside //"),
-]
-
-# Known non-literal call sites that MUST appear in the report (the explicit
-# manual reserved-id list).  Each tuple is (repo-relative path with forward
-# slashes, 1-based line, note).  Asserted present in the report.
-KNOWN_NONLITERAL = [
-    ("src/core/src/DependencyProperty.cpp", 476, "of(name_, ownerTypeId_)"),
-    ("src/core/src/BindingExpression.cpp", 72, "of(propView, ownerView)"),
-    ("src/core/src/BindingExpression.cpp", 84, "of(propView, ownerView)"),
-    ("src/core/src/BindingExpression.cpp", 167, "of(forwardKey, \"ObservableObject\")"),
-    ("src/core/src/BindingExpression.cpp", 411, "of(leading, \"ObservableObject\")"),
-    ("src/core/src/BindingExpression.cpp", 635, "of(key, \"ObservableObject\")"),
-    ("src/core/src/ObservableObject.cpp", 104, "of(segment.name, \"ObservableObject\")"),
-    ("src/core/src/PropertyRegistry.cpp", 93, "of(stored->name(), stored->ownerTypeId())"),
-    ("src/core/src/PropertyRegistry.cpp", 103, "of(stored->name(), stored->ownerTypeId())"),
-    ("src/tools/src/parity/DualPathParity.cpp", 360, "of(key, \"FrameworkElement\")"),
-    ("src/core/include/vaml/mvvm/property_bindable.h", 100, "of(#NAME, \"ObservableObject\")"),
-]
 
 
 # --------------------------------------------------------------------------
 # Low-level scanners (respect C/C++ string + char + raw-string literals).
 # --------------------------------------------------------------------------
 def scan_string(text, i):
-    """Return the index just past the string literal that opens at text[i]=='"'."""
     n = len(text)
-    # Raw string literal: R"delim(...)delim"  (detect the 'R' immediately before).
     if i > 0 and text[i - 1] == "R":
         j = i + 1
         k = j
@@ -111,7 +143,6 @@ def scan_string(text, i):
         close = ")" + delim + '"'
         idx = text.find(close, k + 1)
         return n if idx == -1 else idx + len(close)
-    # Ordinary string (with backslash escapes).
     j = i + 1
     while j < n:
         if text[j] == "\\":
@@ -124,7 +155,6 @@ def scan_string(text, i):
 
 
 def scan_char(text, i):
-    """Return the index just past the char literal that opens at text[i]=="'."""
     n = len(text)
     j = i + 1
     while j < n:
@@ -140,11 +170,6 @@ def scan_char(text, i):
 
 
 def strip_comments(text):
-    """Return `text` with every // and /* */ comment body replaced by spaces.
-
-    Offsets and newlines are preserved exactly, so line/column lookups against
-    the stripped stream remain valid against the original source.
-    """
     n = len(text)
     out = list(text)
     i = 0
@@ -182,7 +207,6 @@ def strip_comments(text):
 # Call-site extraction.
 # --------------------------------------------------------------------------
 def split_top_commas(s):
-    """Split an argument string at top-level commas (respecting literals/nesting)."""
     parts = []
     depth = 0
     i = 0
@@ -209,7 +233,6 @@ def split_top_commas(s):
 
 
 def unescape_c_string(body):
-    """Decode the common C/C++ string escapes so the manifest stores the value."""
     out = []
     i = 0
     n = len(body)
@@ -253,7 +276,6 @@ def unescape_c_string(body):
 
 
 def literal_value(arg):
-    """Return the decoded value iff `arg` is exactly one complete string literal."""
     arg = arg.strip()
     if len(arg) < 2 or arg[0] != '"' or arg[-1] != '"':
         return None
@@ -264,7 +286,6 @@ def literal_value(arg):
             i += 2
             continue
         if arg[i] == '"':
-            # The first unescaped closing quote must be the final character.
             if i == n - 1:
                 return unescape_c_string(arg[1:-1])
             return None
@@ -272,13 +293,13 @@ def literal_value(arg):
     return None
 
 
-def find_calls(stripped):
-    """Yield (start_offset, args_string) for each `PropertyId::of(...)` site."""
-    import re
+OF_CALL_RE = re.compile(r"PropertyId\s*::\s*of\s*\(")
 
-    comp = re.compile(r"PropertyId\s*::\s*of\s*\(")
+
+def find_calls(stripped):
+    """Yield (start_offset, call_end_offset, args_string) per `PropertyId::of(...)`."""
     n = len(stripped)
-    for m in comp.finditer(stripped):
+    for m in OF_CALL_RE.finditer(stripped):
         paren = stripped.index("(", m.start())
         depth = 0
         j = paren
@@ -297,8 +318,7 @@ def find_calls(stripped):
                 if depth == 0:
                     break
             j += 1
-        close = j
-        yield m.start(), stripped[paren + 1:close]
+        yield m.start(), j + 1, stripped[paren + 1:j]
 
 
 def line_of(text, offset):
@@ -323,29 +343,65 @@ def iter_source_files(root):
     return files
 
 
+def read_text(path):
+    with open(path, "r", encoding="utf-8", errors="replace") as fh:
+        return fh.read()
+
+
+def write_text(root, rel, content):
+    dst = os.path.join(root, *rel.split("/")) if "/" in rel else os.path.join(root, rel)
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    with open(dst, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(content)
+
+
 # --------------------------------------------------------------------------
-# Scan -> (literal_pairs, report_rows, sites_count, raw_sites_count, owner_scope)
+# Registration-site scan (the S1574 placement input).
+# --------------------------------------------------------------------------
+REG_PATTERNS = [
+    re.compile(r"DependencyProperty\s*::\s*Register\s*\(\s*\"([^\"]+)\"\s*,\s*[^,]+,\s*\"([^\"]+)\""),
+    re.compile(r"dp_register_guard\s*\(\s*\"([^\"]+)\"\s*,\s*[^,]+,\s*\"([^\"]+)\""),
+    re.compile(r"register_property\s*\(\s*PropertyKey\s*\(\s*\"([^\"]+)\"\s*,\s*[^,]+,\s*\"([^\"]+)\""),
+]
+
+
+def scan_registrations(root):
+    """(owner, name) pairs registered under src/ (name first, owner second)."""
+    out = set()
+    for path in iter_source_files(root):
+        rp = relpath(root, path)
+        if scope_of(rp) != "product":
+            continue
+        st = strip_comments(read_text(path))
+        for pat in REG_PATTERNS:
+            for m in pat.finditer(st):
+                out.add((m.group(2), m.group(1)))
+    return out
+
+
+# --------------------------------------------------------------------------
+# Scan -> (literal_pairs, literal sites, report rows, owner_scope)
 # --------------------------------------------------------------------------
 def scan(root):
     literal_pairs = set()
+    literal_sites = []          # (relpath, line, start, end, owner, name)
     report_rows = []
     parsed_sites = 0
     nonliteral_sites = 0
-    raw_sites_count = 0
-    # owner -> set(scope) for every site whose OWNER arg (arg1) is a single
-    # string literal, REGARDLESS of whether the name arg is literal.  This is
-    # the PROVENANCE map: an owner named anywhere under `src/` is `product`.
     owner_scope = {}
+    # Owners whose pairs are synthesised by a MACRO under src/ (the S1574
+    # macro-seam rule): `PropertyId::of(#NAME, "Owner")` -- the name is a
+    # preprocessor stringisation, so the pair can never appear as a literal call
+    # site.  Such an owner's pairs ARE product-placed (the macro is the product
+    # registration seam), e.g. ObservableObject via VAML_BINDABLE.
+    macro_owners = set()
 
     for path in iter_source_files(root):
-        with open(path, "r", encoding="utf-8", errors="replace") as fh:
-            text = fh.read()
+        text = read_text(path)
         rp = relpath(root, path)
         scope = scope_of(rp)
-        raw_sites_count += text.count("of(")  # loose upper-bound sanity only
-
         stripped = strip_comments(text)
-        for start, args_str in find_calls(stripped):
+        for start, end, args_str in find_calls(stripped):
             parsed_sites += 1
             line = line_of(stripped, start)
             parts = split_top_commas(args_str)
@@ -360,15 +416,14 @@ def scan(root):
             v0 = literal_value(a0)
             v1 = literal_value(a1)
 
-            # PROVENANCE: record the owner's scope whenever the owner is named
-            # by a string literal (works for literal<->literal AND
-            # nonliteral-name sites like of(#NAME, "ObservableObject")).
             if v1 is not None:
                 owner_scope.setdefault(v1, set()).add(scope)
+                if v0 is None and a0.strip().startswith("#") and scope == "product":
+                    macro_owners.add(v1)
 
             if v0 is not None and v1 is not None:
-                # literal <-> literal : a real (owner=v1, name=v0) pair.
                 literal_pairs.add((v1, v0))
+                literal_sites.append((rp, line, start, end, v1, v0))
             else:
                 nonliteral_sites += 1
                 if v0 is None and v1 is None:
@@ -380,465 +435,1271 @@ def scan(root):
                 report_rows.append((rp, scope, line, _clean(a0), _clean(a1), reason))
 
     report_rows.sort(key=lambda r: (r[0], r[2]))
-    return (
-        literal_pairs,
-        report_rows,
-        parsed_sites,
-        nonliteral_sites,
-        raw_sites_count,
-        owner_scope,
-    )
+    return literal_pairs, literal_sites, report_rows, parsed_sites, nonliteral_sites, owner_scope, macro_owners
 
 
 def _clean(s):
-    """Make a fragment safe for a single TSV field (no tabs/newlines)."""
     return " ".join(s.replace("\t", " ").split())
 
 
-# --------------------------------------------------------------------------
-# Owner provenance classification (D1a).
-# --------------------------------------------------------------------------
 def next_pow2(n):
-    """Smallest power of two >= n (1 for n <= 1).  The TEST_BLOCK step."""
     if n <= 1:
         return 1
     return 1 << (n - 1).bit_length()
 
 
+# --------------------------------------------------------------------------
+# Classification + assignment (S1573 D1a provenance split + S1574 placement).
+# --------------------------------------------------------------------------
 def classify_owners(literal_pairs, owner_scope):
-    """Split manifest owners into PROVENANCE classes (D1a).
-
-    An owner is `product` iff its owner-string literal is NAMED at any
-    `PropertyId::of(...)` site found under `src/` (literal<->literal OR a
-    nonliteral-name site whose OWNER arg is a literal, e.g.
-    `of(#NAME, "ObservableObject")` / `of(forwardKey, "ObservableObject")`).
-    Otherwise it is `test`.  Only owners that appear in a literal<->literal
-    pair get a manifest row, so classification is drawn from that universe.
-
-    Returns (product_sorted, test_sorted, n_vaml, test_block).
-    """
     pair_owners = {owner for owner, _name in literal_pairs}
-    product = sorted(
-        o for o in pair_owners if "product" in owner_scope.get(o, set())
-    )
+    product = sorted(o for o in pair_owners if "product" in owner_scope.get(o, set()))
     product_set = set(product)
     test = sorted(o for o in pair_owners if o not in product_set)
-    n_vaml = len(product)
+    return product, test, len(product), next_pow2(len(product))
+
+
+def renamed_test_owner(owner):
+    if owner in TEST_OWNER_RENAMES:
+        return TEST_OWNER_RENAMES[owner]
+    if owner.startswith("vaml::") or owner.startswith("::"):
+        # any other namespaced owner is a test-local lookalike
+        return "vaml_test::" + owner.split("::")[-1]
+    return "vaml_test::" + owner
+
+
+def build_assignment(root):
+    """Full S1574 assignment: returns a dict describing the manifest rows."""
+    literal_pairs, literal_sites, report_rows, parsed, nonlit, owner_scope, macro_owners = scan(root)
+
+    product_owners = sorted(
+        o for o in {o for o, _n in literal_pairs} if "product" in owner_scope.get(o, set())
+    )
+    product_set = set(product_owners)
+    n_vaml = len(product_owners)
     test_block = next_pow2(n_vaml)
-    return product, test, n_vaml, test_block
 
+    reg_pairs = scan_registrations(root)
+    src_literal_pairs = {(o, n) for (rp, _l, _s, _e, o, n) in literal_sites
+                         if scope_of(rp) == "product"}
 
-# --------------------------------------------------------------------------
-# Assignment + injectivity proof.
-# --------------------------------------------------------------------------
-def assign_ids(literal_pairs, product, test, test_block):
-    """Assign owner ids by PROVENANCE (D1a).
+    # --- three-way placement ------------------------------------------------
+    product_pairs = set()
+    test_pairs = {}          # (test_owner, name) -> original owner
+    for (owner, name) in sorted(literal_pairs):
+        if owner in product_set and ((owner, name) in src_literal_pairs
+                                     or (owner, name) in reg_pairs
+                                     or owner in macro_owners):
+            product_pairs.add((owner, name))
+        else:
+            t_owner = owner if owner not in product_set else renamed_test_owner(owner)
+            t_owner = TEST_OWNER_RENAMES.get(t_owner, t_owner)
+            test_pairs[(t_owner, name)] = owner
 
-    PRODUCT owners -> dense [0, N_vaml) (alphabetical within the product set).
-    TEST    owners -> dense from TEST_BLOCK (= next_pow2(N_vaml)) upward.
-    Product owners occupy the full [0, N_vaml) block; test owners start at the
-    next power-of-two boundary so the two never alias (injectivity).
-    """
-    owner_id_of = {}
-    for idx, owner in enumerate(product):
-        owner_id_of[owner] = idx
-    for k, owner in enumerate(test):
-        owner_id_of[owner] = test_block + k
+    # --- owner ids ----------------------------------------------------------
+    owner_id = {}
+    for idx, owner in enumerate(product_owners):
+        owner_id[owner] = idx
 
-    manifest = []  # (owner, name, owner_id, slot_id, raw)
-    for owner in product + test:
-        names = sorted({name for (o, name) in literal_pairs if o == owner})
-        for slot_id, name in enumerate(names):
-            oid = owner_id_of[owner]
-            raw = (oid << 16) | slot_id
-            manifest.append((owner, name, oid, slot_id, raw))
-    manifest.sort(key=lambda r: (r[2], r[3]))
-    return manifest
+    # Test owners keep their committed ids where the (possibly renamed) owner
+    # already exists, so no test id is renumbered; NEW test owners are appended
+    # after the current maximum, in sorted order (deterministic).
+    committed = read_committed_manifest(root)
+    committed_test_ids = {}
+    if committed is not None:
+        for row in committed:
+            if row["owner_id"] >= test_block:
+                committed_test_ids[row["owner"]] = row["owner_id"]
 
+    # A renamed owner keeps its committed id (no test id is renumbered).
+    reverse_rename = {new: old for old, new in TEST_OWNER_RENAMES.items()}
+    test_owners = sorted({o for (o, _n) in test_pairs})
+    known = []
+    for o in test_owners:
+        cid = committed_test_ids.get(o)
+        if cid is None:
+            cid = committed_test_ids.get(reverse_rename.get(o, ""))
+        if cid is not None:
+            known.append((o, cid))
+    next_id = max([test_block] + [i + 1 for (_o, i) in known])
+    for owner in test_owners:
+        if owner in committed_test_ids:
+            owner_id[owner] = committed_test_ids[owner]
+        elif reverse_rename.get(owner, "") in committed_test_ids:
+            owner_id[owner] = committed_test_ids[reverse_rename[owner]]
+        else:
+            owner_id[owner] = next_id
+            next_id += 1
 
-def prove_injective(manifest, product, test, n_vaml, test_block):
-    """Prove pair<->raw is a bijection (the sort|uniq -d-empty proof)."""
-    raws = [row[4] for row in manifest]
-    pairs = [(row[0], row[1]) for row in manifest]
+    # --- rows ---------------------------------------------------------------
+    rows = []
+    for owner, name in sorted(product_pairs):
+        rows.append({"owner": owner, "name": name, "owner_id": owner_id[owner],
+                     "slot_id": 0, "raw": 0, "product": True})
+    for (t_owner, name) in sorted(test_pairs):
+        rows.append({"owner": t_owner, "name": name, "owner_id": owner_id[t_owner],
+                     "slot_id": 0, "raw": 0, "product": False})
 
-    dup_raw = sorted({r for r in raws if raws.count(r) > 1})
-    if dup_raw:
-        raise SystemExit(
-            "INJECTIVITY FAIL: raw id(s) alias multiple pairs: %r" % (dup_raw,)
-        )
-    dup_pair = sorted({p for p in pairs if pairs.count(p) > 1})
-    if dup_pair:
-        raise SystemExit(
-            "INJECTIVITY FAIL: pair(s) alias multiple rows: %r" % (dup_pair,)
-        )
-    if len(set(raws)) != len(pairs):
-        raise SystemExit(
-            "INJECTIVITY FAIL: %d raws vs %d pairs" % (len(set(raws)), len(pairs))
-        )
-    # 16-bit field bound (the S1574 space proof).
-    for owner, name, oid, slot_id, _raw in manifest:
-        if oid >= 65536:
-            raise SystemExit("SPACE FAIL: owner_id %d overflow (owner=%r)" % (oid, owner))
-        if slot_id >= 65536:
-            raise SystemExit("SPACE FAIL: slot_id %d overflow (owner=%r)" % (slot_id, owner))
+    # slots: PRESERVED from the committed manifest for every pair that already
+    # has one (product raw ids must not move; test ids are preserved too), and
+    # appended after the owner's current maximum for a newly-homed pair.
+    committed_slot = {}
+    if committed is not None:
+        for row in committed:
+            committed_slot[(row["owner"], row["name"])] = row["slot_id"]
+    by_owner = {}
+    for row in rows:
+        by_owner.setdefault(row["owner"], []).append(row)
+    for owner, orows in by_owner.items():
+        used = {}
+        for row in orows:
+            slot = committed_slot.get((row["owner"], row["name"]))
+            if slot is None:
+                slot = committed_slot.get((reverse_rename.get(owner, ""), row["name"]))
+            if slot is not None:
+                used[row["name"]] = slot
+        next_slot = max(used.values()) + 1 if used else 0
+        for row in sorted(orows, key=lambda r: r["name"]):
+            if row["name"] in used:
+                row["slot_id"] = used[row["name"]]
+            else:
+                row["slot_id"] = next_slot
+                next_slot += 1
+            row["raw"] = (row["owner_id"] << 16) | row["slot_id"]
 
-    # --- D1a provenance-split proofs -------------------------------------
-    if test_block != next_pow2(n_vaml):
-        raise SystemExit(
-            "SPLIT FAIL: TEST_BLOCK %d != next_pow2(N_vaml=%d)=%d"
-            % (test_block, n_vaml, next_pow2(n_vaml))
-        )
-    owner_id_of = {}
-    for owner, _name, oid, _sid, _raw in manifest:
-        owner_id_of.setdefault(owner, oid)
-
-    product_set = set(product)
-    test_set = set(test)
-    for owner in product:
-        if owner_id_of[owner] >= n_vaml:
-            raise SystemExit(
-                "SPLIT FAIL: product owner %r id %d not < VAML_LIMIT %d"
-                % (owner, owner_id_of[owner], n_vaml)
-            )
-    for owner in test:
-        if owner_id_of[owner] < test_block:
-            raise SystemExit(
-                "SPLIT FAIL: test owner %r id %d not >= TEST_BLOCK %d"
-                % (owner, owner_id_of[owner], test_block)
-            )
-    # The block [0, N_vaml) must be EXACTLY the product set -- no test/phantom
-    # owner may appear in the product block (the roadmap's phantom-owner ban).
-    block_owners = {
-        owner for owner, oid in owner_id_of.items() if 0 <= oid < n_vaml
+    rows.sort(key=lambda r: (r["owner_id"], r["slot_id"]))
+    return {
+        "rows": rows,
+        "product_owners": product_owners,
+        "n_vaml": n_vaml,
+        "test_block": test_block,
+        "max_owner_id": max(owner_id.values()) if owner_id else 0,
+        "literal_sites": literal_sites,
+        "product_pairs": product_pairs,
+        "test_pairs": test_pairs,
+        "report_rows": report_rows,
+        "parsed": parsed,
+        "nonlit": nonlit,
+        "product_owner_ids": owner_id,
     }
-    if block_owners != product_set:
-        raise SystemExit(
-            "SPLIT FAIL: [0,VAML_LIMIT) owners != product set; leaked/absent: %r"
-            % (sorted(block_owners ^ product_set),)
-        )
-    stray_test_in_block = {o for o in test_set if 0 <= owner_id_of[o] < n_vaml}
-    if stray_test_in_block:
-        raise SystemExit(
-            "SPLIT FAIL: test owner(s) in product block: %r"
-            % (sorted(stray_test_in_block),)
-        )
+
+
+def read_committed_manifest(root):
+    path = os.path.join(root, MANIFEST_REL)
+    if not os.path.isfile(path):
+        return None
+    rows = []
+    with open(path, "r", encoding="utf-8") as fh:
+        head = fh.readline()
+        if not head.startswith("owner\t"):
+            return None
+        for line in fh:
+            line = line.rstrip("\n")
+            if not line:
+                continue
+            parts = line.split("\t")
+            if len(parts) != 5:
+                continue
+            rows.append({"owner": parts[0], "name": parts[1],
+                         "owner_id": int(parts[2]), "slot_id": int(parts[3]),
+                         "raw": int(parts[4])})
+    return rows
 
 
 # --------------------------------------------------------------------------
-# Render helpers (deterministic).
+# C++ name sanitisation.
 # --------------------------------------------------------------------------
-def render_manifest(manifest):
+CPP_KEYWORDS = {
+    "alignas", "alignof", "and", "asm", "auto", "bool", "break", "case", "catch",
+    "char", "class", "const", "constexpr", "continue", "default", "delete", "do",
+    "double", "else", "enum", "explicit", "export", "extern", "false", "float",
+    "for", "friend", "goto", "if", "inline", "int", "long", "mutable", "namespace",
+    "new", "noexcept", "not", "nullptr", "operator", "or", "private", "protected",
+    "public", "register", "return", "short", "signed", "sizeof", "static",
+    "struct", "switch", "template", "this", "throw", "true", "try", "typedef",
+    "typename", "union", "unsigned", "using", "virtual", "void", "volatile",
+    "while", "xor",
+}
+
+
+def cpp_identifier(name):
+    """Sanitise a property name into a C++ identifier (documented, deterministic)."""
+    if name.endswith("[]"):
+        name = name[:-2] + "Indexer"
+    out = []
+    for ch in name:
+        if ch.isalnum() or ch == "_":
+            out.append(ch)
+        else:
+            out.append("_")
+    ident = "".join(out)
+    if not ident or ident[0].isdigit():
+        ident = "_" + ident
+    if ident in CPP_KEYWORDS:
+        ident = ident + "_"
+    return ident
+
+
+def test_struct_name(owner):
+    """The C++ struct name for a TEST owner in `vaml_test_ids`.
+
+    `vaml_test::Button` -> `Button`; a global-namespace owner keeps its distinct
+    identity (`::vaml_test::Foo` -> `GlobalFoo`) so the two spellings can never
+    collide into one struct (they are DISTINCT ids).
+    """
+    if owner.startswith("::"):
+        return "Global" + owner[2:].replace("vaml_test::", "").replace("::", "_")
+    return owner.replace("vaml_test::", "").replace("::", "_")
+
+
+def member_ident(owner_struct, name):
+    """The C++ identifier a property constant is emitted under INSIDE its owner.
+
+    A member may not share its class's name (C++ forbids a member named like the
+    enclosing class), so an owner whose property name equals the struct name gets
+    a trailing underscore. Applied identically by the emitter, the rewrite and the
+    manifest check, so the three can never disagree.
+    """
+    ident = cpp_identifier(name)
+    if ident == owner_struct:
+        ident += "_"
+    return ident
+
+
+VAML_TYPE_NAMES = None
+
+
+def vaml_type_names(root):
+    """Every top-level `class/struct/enum (class) <Name>` declared under src/.
+
+    An emitted constant whose identifier is one of these would SHADOW that type
+    inside the owning class scope (e.g. `UIElement::Visibility` shadows the
+    `Visibility` enum, breaking `Visibility visibility() const;`). Such ids are
+    anchored in `vaml::ids::` only and referenced qualified — never injected.
+    """
+    global VAML_TYPE_NAMES
+    if VAML_TYPE_NAMES is not None:
+        return VAML_TYPE_NAMES
+    names = set()
+    pat = re.compile(
+        r"^[ \t]*(?:class|struct|enum(?:\s+class)?)[ \t]+"
+        r"(?:VAML_CORE_EXPORT[ \t]+)?([A-Za-z_]\w*)",
+        re.MULTILINE)
+    for path in iter_source_files(root):
+        if scope_of(relpath(root, path)) != "product":
+            continue
+        for m in pat.finditer(strip_comments(read_text(path))):
+            names.add(m.group(1))
+    VAML_TYPE_NAMES = names
+    return names
+
+
+def owner_header_map(root):
+    """owner -> repo-relative header declaring `class/struct VAML_CORE_EXPORT <owner>`."""
+    pat = re.compile(r"^[ \t]*(?:class|struct)[ \t]+VAML_CORE_EXPORT[ \t]+([A-Za-z_]\w*)",
+                     re.MULTILINE)
+    out = {}
+    for path in iter_source_files(root):
+        rp = relpath(root, path)
+        if scope_of(rp) != "product" or not rp.startswith("src/"):
+            continue
+        st = strip_comments(read_text(path))
+        for m in pat.finditer(st):
+            out.setdefault(m.group(1), rp)
+    return out
+
+
+# --------------------------------------------------------------------------
+# Emitters.
+# --------------------------------------------------------------------------
+def render_manifest(rows):
     lines = [MANIFEST_HEADER]
-    for owner, name, oid, slot_id, raw in manifest:
-        lines.append("%s\t%s\t%d\t%d\t%d\n" % (owner, name, oid, slot_id, raw))
+    for r in rows:
+        lines.append("%s\t%s\t%d\t%d\t%d\n" % (r["owner"], r["name"], r["owner_id"],
+                                               r["slot_id"], r["raw"]))
     return "".join(lines)
 
 
-def render_report(report_rows):
+def render_report(rows):
     lines = [REPORT_HEADER]
-    for rp, scope, line, a0, a1, reason in report_rows:
+    for rp, scope, line, a0, a1, reason in rows:
         lines.append("%s\t%s\t%d\t%s\t%s\t%s\n" % (rp, scope, line, a0, a1, reason))
     return "".join(lines)
 
 
-def render_rewrite(root, literal_sites):
-    """`of("X","Y") -> Owner::Name` transforms, staging only (un-applied)."""
+def render_rewrite(root, info):
     rows = []
-    for rp, line, original, owner, name in literal_sites:
-        override = "%s::%s" % (owner, name)
-        rows.append((rp, line, _clean(original), _clean(override)))
+    for (rp, line, _s, _e, owner, name) in info["literal_sites"]:
+        rows.append((rp, line, "PropertyId::of(\"%s\", \"%s\")" % (name, owner),
+                     constant_expr(root, info, owner, name)))
     rows.sort(key=lambda r: (r[0], r[1]))
     lines = [REWRITE_HEADER]
     for rp, line, original, override in rows:
-        lines.append("%s\t%d\t%s\t%s\n" % (rp, line, original, override))
+        lines.append("%s\t%d\t%s\t%s\n" % (rp, line, _clean(original), _clean(override)))
     return "".join(lines)
 
 
-def collect_literal_sites(root):
-    """All literal<->literal call sites (for the rewrite staging file)."""
-    sites = []
-    for path in iter_source_files(root):
-        with open(path, "r", encoding="utf-8", errors="replace") as fh:
-            text = fh.read()
-        rp = relpath(root, path)
-        stripped = strip_comments(text)
-        for start, args_str in find_calls(stripped):
-            parts = split_top_commas(args_str)
-            if len(parts) < 2:
-                continue
-            v0 = literal_value(parts[0])
-            v1 = literal_value(parts[1])
-            if v0 is not None and v1 is not None:
-                line = line_of(stripped, start)
-                # Exact source span of the call (compact whitespace to one line).
-                original = stripped[start:].split(")", 1)[0]
-                original = "PropertyId::of(" + args_str + ")"
-                sites.append((rp, line, original, v1, v0))
-    return sites
+def constant_expr(root, info, owner, name):
+    """The C++ spelling of a pair's constant at a call site."""
+    if (owner, name) in info["product_pairs"]:
+        ident = member_ident(owner, name)
+        if ident in vaml_type_names(root):
+            return "::vaml::ids::%s::%s" % (owner, ident)
+        return "%s::%s" % (owner, ident)
+    t_owner = owner if owner not in set(info["product_owners"]) else renamed_test_owner(owner)
+    t_owner = TEST_OWNER_RENAMES.get(t_owner, t_owner)
+    struct = test_struct_name(t_owner)
+    return "::vaml_test_ids::%s::%s" % (struct, member_ident(struct, name))
 
 
-# --------------------------------------------------------------------------
-# Self-test (mis-bucketing guard).
-# --------------------------------------------------------------------------
-# Owners that MUST be classified `test` (the forbidden phantom/product-leak
-# class the roadmap names: test-local + `::`-scoped + `vaml::`-fake owners).
-PHANTOM_MUST_BE_TEST = [
-    "TestOwner", "ownerA", "ownerB", "S091_Owner", "S092_Owner", "S142Owner",
-    "StringMaker", "LocalOwner_B", "::Foo", "vaml::Button", "vaml::Controls",
-    "vaml::Foo", "vaml::Panel", "vaml::Slider", "vaml::StackPanel",
-]
-# Owners that MUST be classified `product` (real vaml classes named under src/,
-# incl. ObservableObject whose only literal<->literal pairs are test-side).
-PRODUCT_GUARD = [
-    "FrameworkElement", "UIElement", "ObservableObject", "Control", "Window",
-    "Button", "Grid", "Panel", "TextBlock", "Shape", "Border", "Canvas",
-    "Application", "AutomationProperties",
-]
+def render_owner_ids(info):
+    product_owners = info["product_owners"]
+    n_vaml = info["n_vaml"]
+    test_block = info["test_block"]
+    dynamic_base = next_pow2(info["max_owner_id"] + 1)
+    if dynamic_base <= test_block:
+        dynamic_base = test_block * 2
+    out = []
+    out.append("// GENERATED by tools/property_id_gen.py --emit from")
+    out.append("// src/core/generated/property_id_manifest.tsv. DO NOT EDIT.")
+    out.append("//")
+    out.append("// S1574 (dep:S1573_1) -- the owner-id registry. One owner string <=> one")
+    out.append("// OwnerID (the bijection rule): a pair's owner string and its OwnerID are")
+    out.append("// the SAME fact. Product owners occupy the dense block [0, VAML_LIMIT);")
+    out.append("// every test owner sits at >= TEST_BLOCK.")
+    out.append("#pragma once")
+    out.append("")
+    out.append("#include <cstdint>")
+    out.append("")
+    out.append("namespace vaml {")
+    out.append("")
+    out.append("// Auto-numbered in the manifest's owner order (dense, [0, Count)).")
+    out.append("enum class OwnerIDS : std::uint16_t")
+    out.append("{")
+    for idx, owner in enumerate(product_owners):
+        out.append("    %s = %d," % (owner, idx))
+    out.append("    Count = %d," % n_vaml)
+    out.append("};")
+    out.append("")
+    out.append("// VAML_LIMIT == the product-owner count == OwnerIDS::Count.")
+    out.append("inline constexpr std::uint16_t VAML_LIMIT = %d;" % n_vaml)
+    out.append("// TEST_BLOCK = next_pow2(max vaml owner id + 1): the test-owner band base.")
+    out.append("// PRESUMPTIVE / NOT PRESCRIPTIVE -- the base + rounding depend on the")
+    out.append("// deferred 11h `S520` allocation shape (see the S520 contract below).")
+    out.append("inline constexpr std::uint16_t TEST_BLOCK = %d;" % test_block)
+    out.append("// The dynamic-mint / 11h band base: next_pow2(max manifest owner id + 1).")
+    out.append("inline constexpr std::uint16_t DYNAMIC_BASE = %d;" % dynamic_base)
+    out.append("// The 16-bit owner sentinel (never a live owner).")
+    out.append("inline constexpr std::uint16_t SENTINEL_OWNER = 0xFFFFu;")
+    out.append("inline constexpr std::uint16_t MAX_MANIFEST_OWNER_ID = %d;" % info["max_owner_id"])
+    out.append("")
+    out.append("static_assert(static_cast<std::uint16_t>(OwnerIDS::Count) <= VAML_LIMIT,")
+    out.append("              \"OwnerIDS::Count must not exceed VAML_LIMIT\");")
+    out.append("static_assert(TEST_BLOCK >= VAML_LIMIT,")
+    out.append("              \"TEST_BLOCK must not overlap the product block\");")
+    out.append("static_assert(DYNAMIC_BASE > MAX_MANIFEST_OWNER_ID,")
+    out.append("              \"the dynamic/11h band must start above every manifest owner id\");")
+    out.append("static_assert(DYNAMIC_BASE >= TEST_BLOCK,")
+    out.append("              \"the dynamic/11h band must not overlap the test band\");")
+    out.append("static_assert(SENTINEL_OWNER > DYNAMIC_BASE,")
+    out.append("              \"the sentinel must sit above the dynamic/11h band\");")
+    out.append("")
+    out.append("// ---------------------------------------------------------------------------")
+    out.append("// S520 ONBOARDING CONTRACT (binding, test-pinned -- do not delete)")
+    out.append("// ---------------------------------------------------------------------------")
+    out.append("// DYNAMIC_BASE = next_pow2(max manifest owner id + 1) is re-derived PER BUILD")
+    out.append("// from the committed manifest. That resolves the dynamic-mint-vs-11h region")
+    out.append("// collision IFF S520's static 11h owners are added AS MANIFEST PAIRS (so")
+    out.append("// DYNAMIC_BASE re-derives ABOVE them). A manifest-bypassing S520 reintroduces")
+    out.append("// the overlap; the static_asserts above convert that into a red build.")
+    out.append("//")
+    out.append("// Count-sum onboarding skeleton (the open 16-bit space):")
+    out.append("//   [0, VAML_LIMIT)                 product owners (dense, this enum)")
+    out.append("//   [TEST_BLOCK, DYNAMIC_BASE)      test owners  (vaml_test::*)")
+    out.append("//   [DYNAMIC_BASE, SENTINEL_OWNER)  the open band: S520 11h owners + the")
+    out.append("//                                   runtime dynamic-mint region")
+    out.append("//   SENTINEL_OWNER                  never a live owner")
+    out.append("// Onboarding an 11h owner: add its pairs to the manifest, re-run")
+    out.append("// `python tools/property_id_gen.py --manifest --emit`, and let the asserts")
+    out.append("// re-derive the band. Never hand-write an owner id.")
+    out.append("")
+    out.append("} // namespace vaml")
+    out.append("")
+    return "\n".join(out)
 
 
-def self_test(root, manifest, report_rows, parsed_sites, nonliteral_sites,
-              n_vaml, test_block):
-    problems = []
+def render_constants(root, info):
+    """The canonical anchor: vaml::ids::<Owner>::<Name> for every product pair."""
+    type_names = vaml_type_names(root)
+    rows = [r for r in info["rows"] if r["product"]]
+    by_owner = {}
+    for r in rows:
+        by_owner.setdefault(r["owner"], []).append(r)
+    out = []
+    out.append("// GENERATED by tools/property_id_gen.py --emit. DO NOT EDIT.")
+    out.append("//")
+    out.append("// S1574 -- the CANONICAL anchor for every product-placed property id.")
+    out.append("//")
+    out.append("// Why an anchor namespace in addition to the real-class statics: the")
+    out.append("// accessor/owner split (`Width`'s accessor lives on UIElement but its OWNER")
+    out.append("// is FrameworkElement) means a BASE header's implementation must name a")
+    out.append("// DERIVED owner's constant -- which cannot include the derived header. The")
+    out.append("// anchor is a leaf header includable from anywhere, so the reference is")
+    out.append("// `::vaml::ids::FrameworkElement::Width` with NO diamond and NO cycle. The")
+    out.append("// real class's static is a constexpr ALIAS of the anchor (proven equal by a")
+    out.append("// static_assert TU), so there is exactly ONE value authority.")
+    out.append("#pragma once")
+    out.append("")
+    out.append("#include \"vaml/core/PropertyId.h\"")
+    out.append("")
+    out.append("namespace vaml::ids {")
+    out.append("")
+    for owner in sorted(by_owner):
+        out.append("// %s" % owner)
+        out.append("struct %s" % owner)
+        out.append("{")
+        for r in sorted(by_owner[owner], key=lambda x: x["slot_id"]):
+            ident = member_ident(test_struct_name(r["owner"]), r["name"])
+            out.append("    static constexpr ::vaml::PropertyId %s ="
+                       " ::vaml::PropertyId::make(::vaml::ObjectID{%d}, ::vaml::OwnerID{%d});"
+                       "%s" % (ident, r["slot_id"], r["owner_id"],
+                               "" if ident == r["name"] else " // %r" % r["name"]))
+        out.append("};")
+        out.append("")
+    out.append("} // namespace vaml::ids")
+    out.append("")
+    return "\n".join(out)
 
-    # (a) every parsed site is bucketed exactly once.
-    literal_rows = len(manifest)
-    # parsed_sites counts call sites; literal_rows counts DISTINCT pairs, so
-    # literal sites >= literal_rows.  We assert the bucket equation on SITES.
-    literal_sites = collect_literal_sites(root)
-    if parsed_sites != len(literal_sites) + nonliteral_sites:
-        problems.append(
-            "bucket mismatch: parsed=%d literal_sites=%d nonliteral=%d"
-            % (parsed_sites, len(literal_sites), nonliteral_sites)
-        )
 
-    # (b) manifest tokens are plain string-literal values (no code tokens leaked).
-    for owner, name, _oid, _sid, _raw in manifest:
-        for tok in (owner, name):
-            if not tok:
-                problems.append("empty literal token in manifest")
-            for bad in ("(", ")", "->", "#", '"', ","):
-                if bad in tok:
-                    problems.append(
-                        "manifest token %r from %r looks non-literal (%r)"
-                        % (tok, (owner, name), bad)
-                    )
+_CLASS_BODY_CACHE = {}
 
-    # (c) the known non-literal sites are present in the report.
-    report_keys = {(rp, line) for rp, scope, line, *_ in report_rows}
-    for rp, line, note in KNOWN_NONLITERAL:
-        if (rp, line) not in report_keys:
-            problems.append("known non-literal MISSING from report: %s:%d (%s)" % (rp, line, note))
 
-    # (d) the doc-comment traps are NOT parsed as sites.
-    parsed_keys = {(rp, line) for rp, scope, line, *_ in report_rows}
-    for rp, line, note in COMMENT_TRAPS:
-        if (rp, line) in parsed_keys:
-            problems.append("COMMENT TRAP parsed as site: %s:%d (%s)" % (rp, line, note))
+def class_body_ids(root, owner):
+    """Identifiers used as a FUNCTION (`Name(`) inside the declaring class body.
 
-    # (e) ADDITIVE: this step emits TSV only - NO generated header leaked.
-    gen_dir = os.path.join(root, "src", "core", "generated")
-    if os.path.isdir(gen_dir):
-        for fn in os.listdir(gen_dir):
-            if fn.endswith((".h", ".hpp", ".cpp", ".cc", ".cxx", ".inl")):
-                problems.append("ADDITIVE FAIL: generated source header leaked: %s" % fn)
+    A constant injected under one of these names would collide with the class's
+    own member function (`CollectionView::Count()` vs a `Count` data member), so
+    such ids are anchored in `vaml::ids::` only — the same treatment a name that
+    shadows a TYPE name gets. The rule is mechanical and safe: the anchor form is
+    always available, so excluding an identifier never loses functionality.
+    """
+    if owner in _CLASS_BODY_CACHE:
+        return _CLASS_BODY_CACHE[owner]
+    rel = owner_header_map(root).get(owner)
+    ids = set()
+    if rel is not None:
+        text = strip_comments(read_text(os.path.join(root, *rel.split("/"))))
+        decl = re.search(r"^[ \t]*(?:class|struct)[ \t]+VAML_CORE_EXPORT[ \t]+%s\b"
+                         % re.escape(owner), text, re.MULTILINE)
+        if decl is not None:
+            brace = text.find("{", decl.end())
+            depth = 0
+            end = brace
+            for i in range(brace, len(text)):
+                if text[i] == "{":
+                    depth += 1
+                elif text[i] == "}":
+                    depth -= 1
+                    if depth == 0:
+                        end = i
+                        break
+            body = text[brace:end]
+            for m in re.finditer(r"(?<![\w.>:])([A-Za-z_]\w*)\s*\(", body):
+                ids.add(m.group(1))
+    _CLASS_BODY_CACHE[owner] = ids
+    return ids
 
-    def _read(rel):
-        with open(os.path.join(root, *rel.split("/")), "r", encoding="utf-8",
-                  errors="replace") as fh:
-            return fh.read()
 
-    # (f) ADDITIVE: PropertyId.h is STILL the string-pair of(name, owner).
-    propid = _read("src/core/include/vaml/core/PropertyId.h")
-    if "of(std::string_view name" not in propid:
-        problems.append("ADDITIVE FAIL: PropertyId.h no longer the string-pair of(name,owner)")
-    for numeric in ("uint32_t", "OwnerID", "ObjectID", "OwnerIDS"):
-        if numeric in propid:
-            problems.append("ADDITIVE FAIL: numeric token %r leaked into PropertyId.h" % numeric)
-
-    # (g) The --rewrite staging output is UN-APPLIED: live call sites remain.
-    fe = _read("src/core/src/FrameworkElement.cpp")
-    if "PropertyId::of(" not in fe:
-        problems.append("ADDITIVE FAIL: FrameworkElement.cpp live call sites rewritten (staging applied?)")
-
-    # (h) the explicit manual reserved-id list (product scope) is present + short.
-    product_rows = [r for r in report_rows if r[1] == "product"]
-    if not product_rows:
-        problems.append("REPORT FAIL: no product reserved-id rows")
-
-    # (i) D1a PROVENANCE SPLIT: TEST_BLOCK == next_pow2(N_vaml).
-    if test_block != next_pow2(n_vaml):
-        problems.append(
-            "SPLIT FAIL: TEST_BLOCK %d != next_pow2(N_vaml=%d)" % (test_block, n_vaml)
-        )
-
-    owner_id_of = {}
-    for owner, _name, oid, _sid, _raw in manifest:
-        owner_id_of.setdefault(owner, oid)
-
-    # (j) the phantom/test owners MUST NOT appear in the product block, and any
-    # phantom preset present in the manifest must sit at >= TEST_BLOCK.
-    for owner in PHANTOM_MUST_BE_TEST:
-        oid = owner_id_of.get(owner)
-        if oid is None:
+def shadow_idents(root, info):
+    """The (owner, identifier) pairs that must NOT be injected into the class."""
+    types = vaml_type_names(root)
+    out = set()
+    for r in info["rows"]:
+        if not r["product"]:
             continue
-        if 0 <= oid < n_vaml:
-            problems.append(
-                "PHANTOM LEAK: test owner %r sits in product block (id %d < %d)"
-                % (owner, oid, n_vaml)
-            )
-        if oid < test_block:
-            problems.append(
-                "PHANTOM LEAK: test owner %r id %d < TEST_BLOCK %d"
-                % (owner, oid, test_block)
-            )
+        ident = member_ident(test_struct_name(r["owner"]), r["name"])
+        if ident in types or ident in class_body_ids(root, r["owner"]):
+            out.add((r["owner"], ident))
+    return out
 
-    # (k) the product guards MUST be in the product block.
-    for owner in PRODUCT_GUARD:
-        oid = owner_id_of.get(owner)
-        if oid is None:
-            problems.append("PROVENANCE FAIL: expected product owner %r absent" % owner)
-        elif oid >= n_vaml:
-            problems.append(
-                "PROVENANCE FAIL: %r id %d not in product block [0,%d)"
-                % (owner, oid, n_vaml)
-            )
 
-    if problems:
-        for p in problems:
-            sys.stderr.write("SELFTEST FAIL: %s\n" % p)
-        raise SystemExit(3)
+def render_fragment(root, info, owner):
+    type_names = vaml_type_names(root) | {"Slot", "SlotCount"}
+    reserved = class_body_ids(root, owner) | type_names
+    rows = sorted([r for r in info["rows"] if r["product"] and r["owner"] == owner],
+                  key=lambda x: x["slot_id"])
+    out = []
+    out.append("// [GENERATED by tools/property_id_gen.py --emit from property_id_manifest.tsv]")
+    out.append("// S1574: the %s-owned dependency properties as real-class statics." % owner)
+    out.append("// Slot ordinals are the manifest slot ids (never reordered).")
+    out.append("enum class Slot : std::uint16_t")
+    out.append("{")
+    for r in rows:
+        out.append("    %s = %d," % (member_ident(owner, r["name"]), r["slot_id"]))
+    out.append("    SlotCount = %d," % len(rows))
+    out.append("};")
+    for r in rows:
+        ident = member_ident(test_struct_name(r["owner"]), r["name"])
+        if ident in reserved:
+            out.append("// %s: the identifier shadows a TYPE or a member FUNCTION of this"
+                       % ident)
+            out.append("// class, so it is NOT injected here -- reference")
+            out.append("// ::vaml::ids::%s::%s instead." % (owner, ident))
+            continue
+        out.append("static constexpr ::vaml::PropertyId %s = ::vaml::ids::%s::%s;"
+                   % (ident, owner, ident))
+    return "\n".join(out) + "\n"
+
+
+def render_name_table(info):
+    rows = sorted(info["rows"], key=lambda r: (r["name"], r["owner"]))
+    out = []
+    for r in rows:
+        out.append("    { %s, %s, 0x%08Xu }," % (_cpp_str(r["name"]), _cpp_str(r["owner"]), r["raw"]))
+    return "\n".join(out) + "\n"
+
+
+def render_info_table(info):
+    rows = sorted(info["rows"], key=lambda r: r["raw"])
+    out = []
+    for r in rows:
+        out.append("    { 0x%08Xu, %s, %s }," % (r["raw"], _cpp_str(r["owner"]), _cpp_str(r["name"])))
+    return "\n".join(out) + "\n"
+
+
+def _cpp_str(s):
+    return '"%s"' % s.replace("\\", "\\\\").replace('"', '\\"')
+
+
+def render_test_ids(root, info):
+    type_names = vaml_type_names(root)
+    rows = [r for r in info["rows"] if not r["product"]]
+    by_owner = {}
+    for r in rows:
+        by_owner.setdefault(r["owner"], []).append(r)
+    out = []
+    out.append("// GENERATED by tools/property_id_gen.py --emit. DO NOT EDIT.")
+    out.append("//")
+    out.append("// S1574 -- the TEST-block property ids. Every test-scope pair lives under a")
+    out.append("// `vaml_test::` owner (the bijection rule: a test pair may never carry a")
+    out.append("// PRODUCT owner string), at an owner id >= TEST_BLOCK. Constants are")
+    out.append("// constexpr and equal the manifest raw ids (static_assert-proven in")
+    out.append("// PropertyIdNumeric_s1574_test.cpp).")
+    out.append("#pragma once")
+    out.append("")
+    out.append("#include \"vaml/core/PropertyId.h\"")
+    out.append("")
+    out.append("namespace vaml_test_ids {")
+    out.append("")
+    for owner in sorted(by_owner):
+        struct = test_struct_name(owner)
+        out.append("// %s" % owner)
+        out.append("struct %s" % struct)
+        out.append("{")
+        out.append("    static constexpr std::uint16_t owner_id = %d;"
+                   % by_owner[owner][0]["owner_id"])
+        for r in sorted(by_owner[owner], key=lambda x: x["slot_id"]):
+            ident = member_ident(test_struct_name(r["owner"]), r["name"])
+            out.append("    static constexpr ::vaml::PropertyId %s ="
+                       " ::vaml::PropertyId::make(::vaml::ObjectID{%d}, ::vaml::OwnerID{%d});"
+                       "%s" % (ident, r["slot_id"], r["owner_id"],
+                               "" if ident == r["name"] else " // %r" % r["name"]))
+        out.append("};")
+        out.append("")
+    out.append("} // namespace vaml_test_ids")
+    out.append("")
+    return "\n".join(out)
+
+
+def render_manifest_check(info):
+    out = []
+    out.append("// GENERATED by tools/property_id_gen.py --emit. DO NOT EDIT.")
+    out.append("// S1574: one static_assert per manifest pair -- the emitted id EQUALS the")
+    out.append("// S1573 manifest raw. This is the compile-time proof that the emitter and")
+    out.append("// the assignment cannot drift.")
+    for r in info["rows"]:
+        if r["product"]:
+            struct = r["owner"]
+            ident = member_ident(r["owner"], r["name"])
+            expr = "::vaml::ids::%s::%s" % (struct, ident)
+        else:
+            struct = test_struct_name(r["owner"])
+            ident = member_ident(struct, r["name"])
+            expr = "::vaml_test_ids::%s::%s" % (struct, ident)
+        out.append("static_assert(%s.raw() == 0x%08Xu, \"%s.%s != manifest raw\");"
+                   % (expr, r["raw"], r["owner"], r["name"]))
+    return "\n".join(out) + "\n"
 
 
 # --------------------------------------------------------------------------
 # Modes.
 # --------------------------------------------------------------------------
-def write_artifact(root, rel, content):
-    dst = os.path.join(root, rel)
-    os.makedirs(os.path.dirname(dst), exist_ok=True)
-    with open(dst, "w", encoding="utf-8", newline="\n") as fh:
-        fh.write(content)
+def do_manifest(root):
+    info = build_assignment(root)
+    write_text(root, MANIFEST_REL, render_manifest(info["rows"]))
+    return info
 
 
-def diff_artifact(root, rel, content):
-    dst = os.path.join(root, rel)
-    if not os.path.isfile(dst):
+def do_report(root):
+    info = build_assignment(root)
+    write_text(root, REPORT_REL, render_report(info["report_rows"]))
+    print("report: %d non-literal sites" % len(info["report_rows"]))
+    return info
+
+
+def emit_all(root, info=None):
+    if info is None:
+        info = manifest_to_info(root)
+    write_text(root, OWNER_IDS_REL, render_owner_ids(info))
+    write_text(root, CONSTANTS_REL, render_constants(root, info))
+    write_text(root, NAME_TABLE_REL, render_name_table(info))
+    write_text(root, INFO_TABLE_REL, render_info_table(info))
+    write_text(root, TEST_IDS_REL, render_test_ids(root, info))
+    write_text(root, MANIFEST_CHECK_REL, render_manifest_check(info))
+
+    fragd = os.path.join(root, FRAGMENT_DIR_REL)
+    os.makedirs(fragd, exist_ok=True)
+    wanted = set()
+    for r in info["rows"]:
+        if r["product"]:
+            fn = "ids_%s.inc" % r["owner"]
+            wanted.add(fn)
+            write_text(root, os.path.join(FRAGMENT_DIR_REL, fn),
+                       render_fragment(root, info, r["owner"]))
+    for fn in sorted(os.listdir(fragd)):
+        if fn.endswith(".inc") and fn not in wanted:
+            os.remove(os.path.join(fragd, fn))
+    return info
+
+
+def manifest_to_info(root):
+    rows = read_committed_manifest(root)
+    if rows is None:
+        raise SystemExit("manifest missing: %s" % MANIFEST_REL)
+    for r in rows:
+        r["product"] = r["owner_id"] < 128
+    product_owners = []
+    seen = set()
+    for r in sorted(rows, key=lambda x: x["owner_id"]):
+        if r["owner_id"] < 128 and r["owner"] not in seen:
+            seen.add(r["owner"])
+            product_owners.append(r["owner"])
+    n_vaml = len(product_owners)
+    test_block = next_pow2(n_vaml)
+    info = {
+        "rows": rows,
+        "product_owners": product_owners,
+        "n_vaml": n_vaml,
+        "test_block": test_block,
+        "max_owner_id": max(r["owner_id"] for r in rows),
+        "literal_sites": [],
+        "product_pairs": {(r["owner"], r["name"]) for r in rows if r["owner_id"] < 128},
+        "test_pairs": {(r["owner"], r["name"]): None for r in rows if r["owner_id"] >= 128},
+        "report_rows": [],
+        "parsed": 0,
+        "nonlit": 0,
+        "product_owner_ids": {r["owner"]: r["owner_id"] for r in rows},
+    }
+    return info
+
+
+def do_apply(root):
+    """Rewrite every literal `PropertyId::of("X","Y")` call site."""
+    info = manifest_to_info(root)
+    # exact (owner,name) -> constant text, from the manifest
+    table = {}
+    for r in info["rows"]:
+        if r["owner_id"] < 128:
+            ident = member_ident(test_struct_name(r["owner"]), r["name"])
+            if ident in vaml_type_names(root):
+                table[(r["owner"], r["name"])] = "::vaml::ids::%s::%s" % (r["owner"], ident)
+            else:
+                table[(r["owner"], r["name"])] = "%s::%s" % (r["owner"], ident)
+        else:
+            table[(r["owner"], r["name"])] = "::vaml_test_ids::%s::%s" % (
+                test_struct_name(r["owner"]), member_ident(test_struct_name(r["owner"]), r["name"]))
+    # test-owner renames: a source literal naming the OLD owner maps to the new one
+    for old, new in TEST_OWNER_RENAMES.items():
+        for (owner, name), expr in list(table.items()):
+            if owner == new:
+                table[(old, name)] = expr
+    # re-homed product-owner pairs: (product owner, name) with NO product row
+    product_rows = {(r["owner"], r["name"]) for r in info["rows"] if r["owner_id"] < 128}
+    for r in info["rows"]:
+        if r["owner_id"] >= 128:
+            struct = test_struct_name(r["owner"])
+            if struct in info["product_owners"] and (struct, r["name"]) not in product_rows:
+                table[(struct, r["name"])] = "::vaml_test_ids::%s::%s" % (
+                    struct, member_ident(struct, r["name"]))
+
+    replaced = 0
+    missing = []
+    for path in iter_source_files(root):
+        text = read_text(path)
+        stripped = strip_comments(text)
+        spans = []
+        for start, end, args in find_calls(stripped):
+            parts = split_top_commas(args)
+            if len(parts) < 2:
+                continue
+            v0, v1 = literal_value(parts[0]), literal_value(parts[1])
+            if v0 is None or v1 is None:
+                continue
+            expr = table.get((v1, v0))
+            if expr is None:
+                missing.append((relpath(root, path), line_of(stripped, start), v1, v0))
+                continue
+            spans.append((start, end, expr))
+        if not spans:
+            continue
+        out = text
+        for start, end, expr in reversed(spans):
+            out = out[:start] + expr + out[end:]
+        with open(path, "w", encoding="utf-8", newline="") as fh:
+            fh.write(out)
+        replaced += len(spans)
+    print("apply: %d literal sites rewritten" % replaced)
+    fixed = fix_shadow_refs(root)
+    print("apply: %d shadowed references qualified into ::vaml::ids::" % fixed)
+    moved = fix_wrong_placement(root, info)
+    print("apply: %d misplaced test references re-homed to product constants" % moved)
+    stray = fix_stray_qualifiers(root, info)
+    print("apply: %d stray `vaml::` qualifiers repaired" % stray)
+    renamed = fix_member_renames(root, info)
+    print("apply: %d member-name-sanitised references repaired" % renamed)
+    anchored = fix_unqualified_owners(root, info)
+    print("apply: %d files anchored to ::vaml::ids:: (owner class not visible)" % anchored)
+    reg = fix_rehomed_registrations(root, info)
+    print("apply: %d files with re-homed registration owner literals renamed" % reg)
+    if missing:
+        for m in missing:
+            sys.stderr.write("UNMAPPED SITE %s:%d %r/%r\n" % m)
+        return 1
+    return 0
+
+
+def fix_member_renames(root, info):
+    """Repair a reference whose identifier was member-name sanitised
+    (`Foo::Foo` -> `Foo::Foo_`): C++ forbids a member named like its class."""
+    pairs = []
+    for r in info["rows"]:
+        struct = test_struct_name(r["owner"])
+        old = cpp_identifier(r["name"])
+        new = member_ident(struct, r["name"])
+        if old == new:
+            continue
+        if r["product"]:
+            pairs.append(("::vaml::ids::%s::%s" % (r["owner"], old),
+                          "::vaml::ids::%s::%s" % (r["owner"], new)))
+            pairs.append(("%s::%s" % (r["owner"], old), "%s::%s" % (r["owner"], new)))
+        else:
+            pairs.append(("::vaml_test_ids::%s::%s" % (struct, old),
+                          "::vaml_test_ids::%s::%s" % (struct, new)))
+    total = 0
+    for path in iter_source_files(root):
+        rp = relpath(root, path)
+        if scope_of(rp) == "product":
+            # NEVER touch a product registration: a `vaml_test::` owner string in
+            # src/ is a defect (the bijection rule), so this pass is test-scope
+            # only — the reverse direction (what to do with a stray one) is the
+            # repair below, not a rewrite.
+            continue
+        text = read_text(path)
+        new_text = text
+        for a, b in pairs:
+            # `(?![\w])` so an already-sanitised `Foo_` is not re-prefixed to
+            # `Foo__` (a prefix match would otherwise compound on every run).
+            new_text = re.sub(re.escape(a) + r"(?![\w])", b, new_text)
+        if new_text != text:
+            total += 1
+            with open(path, "w", encoding="utf-8", newline="") as fh:
+                fh.write(new_text)
+    return total
+
+
+def fix_rehomed_registrations(root, info):
+    """Rename the OWNER LITERAL at a registration site whose pair was re-homed.
+
+    A test that registers `DependencyProperty::Register("S452Fill", T, "StackPanel", md)`
+    (or `PropertyKey(...)`) still names the ORIGINAL product owner string after the
+    pair moved to `vaml_test::StackPanel`. Without this the registration and the
+    reference resolve to different ids (the reference is the emitted test constant,
+    the registration would mint a fresh dynamic id) — so the pair is renamed at the
+    registration too, keeping ONE identity.
+    """
+    owners = set(info["product_owners"])
+    plan = []
+    for r in info["rows"]:
+        if not r["owner"].startswith("vaml_test::"):
+            continue
+        original = r["owner"][len("vaml_test::"):]
+        if original in owners:
+            plan.append((r["name"], original, r["owner"]))
+    if not plan:
+        return 0
+    total = 0
+    for path in iter_source_files(root):
+        # TEST-SCOPE ONLY. A `vaml_test::` owner string in src/ would be a defect
+        # (the bijection rule: a product registration names the REAL class), so a
+        # product-scope registration is never touched by this pass.
+        if scope_of(relpath(root, path)) == "product":
+            continue
+        text = read_text(path)
+        orig = text
+        for name, original, renamed in plan:
+            pat = re.compile(
+                r'("%s"\s*,\s*[^,()]+,\s*)"%s"' % (re.escape(name), re.escape(original)))
+            text = pat.sub(r'\1"%s"' % renamed, text)
+        # owner-as-last-argument call sites whose NAME is a runtime EXPRESSION
+        # (Register(var, type, "Owner", md), Get(var, "Owner"), TryGet(var, "Owner"),
+        #  id_of(var, "Owner"), try_id(var, "Owner")). The `[^",()]` class keeps the
+        # pattern off a literal name (those are handled above, per pair).
+        for original, renamed in sorted({(o[1], o[2]) for o in plan}):
+            text = re.sub(r'(DependencyProperty\s*::\s*Register\(\s*[^",()]+,\s*[^",()]+,\s*)"%s"(\s*,)'
+                          % re.escape(original), r'\1"%s"\2' % renamed, text)
+            for fn in ("Get", "TryGet", "id_of", "try_id"):
+                text = re.sub(r'(%s\(\s*[^",()]+,\s*)"%s"(\))' % (fn, re.escape(original)),
+                              r'\1"%s"\2' % renamed, text)
+        if text != orig:
+            total += 1
+            with open(path, "w", encoding="utf-8", newline="") as fh:
+                fh.write(text)
+    return total
+
+
+def fix_unqualified_owners(root, info):
+    """Use the ANCHOR spelling when the owning class is not visible in the TU.
+
+    A call site is rewritten to `<Owner>::<Name>` (the plan's canonical spelling).
+    That only compiles where `<Owner>` is actually declared/imported. The anchor
+    `::vaml::ids::<Owner>::<Name>` is ALWAYS available (PropertyId.h pulls in the
+    anchor header), so a TU that neither includes the owner's header nor imports
+    the name gets the anchor spelling instead. Semantically identical: the class
+    member is a constexpr alias of the anchor.
+    """
+    hdrs = owner_header_map(root)
+    shadow = shadow_idents(root, info)
+    by_owner = {}
+    for r in info["rows"]:
+        if not r["product"]:
+            continue
+        ident = member_ident(r["owner"], r["name"])
+        if (r["owner"], ident) in shadow:
+            continue  # already emitted/referenced via the anchor
+        by_owner.setdefault(r["owner"], []).append(ident)
+    total = 0
+    for path in iter_source_files(root):
+        text = read_text(path)
+        orig = text
+        for owner, idents in by_owner.items():
+            hdr = hdrs.get(owner)
+            visible = False
+            if hdr is not None:
+                base = os.path.basename(hdr)
+                if ('#include "vaml/core/%s"' % base) in text or \
+                   ("#include <vaml/core/%s>" % base) in text:
+                    visible = True
+            # The class form needs BOTH the header and the NAME to be in scope
+            # (`using namespace vaml;` or `using vaml::<Owner>;`), otherwise the
+            # unqualified `Owner::Name` would not resolve.
+            imported = ("using namespace vaml;" in text) or \
+                       ("using vaml::%s;" % owner) in text
+            if visible and imported:
+                continue
+            for ident in idents:
+                pat = re.compile(r"(?<![\w:.])%s::%s\b(?!\s*\()"
+                                 % (re.escape(owner), re.escape(ident)))
+                text = pat.sub("::vaml::ids::%s::%s" % (owner, ident), text)
+        if text != orig:
+            total += 1
+            with open(path, "w", encoding="utf-8", newline="") as fh:
+                fh.write(text)
+    return total
+
+
+def fix_stray_qualifiers(root, info):
+    """Repair the `vaml::` prefix left behind when a site spelled
+    `vaml::PropertyId::of(...)` — the call span starts at `PropertyId`, so the
+    qualifier survives the substitution and yields `vaml::Owner::Name`,
+    `vaml::::vaml_test_ids::...` or `vaml::::vaml::ids::...`."""
+    exprs = set()
+    for r in info["rows"]:
+        ident = member_ident(test_struct_name(r["owner"]), r["name"])
+        if r["product"]:
+            exprs.add("::vaml::ids::%s::%s" % (r["owner"], ident))
+            exprs.add("%s::%s" % (r["owner"], ident))
+        else:
+            exprs.add("::vaml_test_ids::%s::%s" % (test_struct_name(r["owner"]), ident))
+    total = 0
+    for path in iter_source_files(root):
+        text = read_text(path)
+        new = text
+        new = new.replace("vaml::::", "::")
+        for expr in exprs:
+            new = new.replace("vaml::" + expr, expr)
+        if new != text:
+            total += 1
+            with open(path, "w", encoding="utf-8", newline="") as fh:
+                fh.write(new)
+    return total
+
+
+def fix_wrong_placement(root, info):
+    """Repair a `::vaml_test_ids::<Struct>::<Name>` reference whose pair is in
+    fact PRODUCT-placed (the struct name coincides with a product owner)."""
+    product_rows = {(r["owner"], r["name"]) for r in info["rows"] if r["product"]}
+    shadow = shadow_idents(root, info)
+    total = 0
+    for owner, name in sorted(product_rows):
+        ident = member_ident(owner, name)
+        wrong = "::vaml_test_ids::%s::%s" % (owner, ident)
+        right = ("::vaml::ids::%s::%s" % (owner, ident)) if (owner, ident) in shadow \
+            else ("%s::%s" % (owner, ident))
+        pat = re.compile(re.escape(wrong) + r"\b")
+        for path in iter_source_files(root):
+            text = read_text(path)
+            new, n = pat.subn(right, text)
+            if n:
+                total += n
+                with open(path, "w", encoding="utf-8", newline="") as fh:
+                    fh.write(new)
+    return total
+
+
+def fix_shadow_refs(root):
+    """Qualify an already-applied `Owner::Name` reference whose `Name` shadows a
+    TYPE name into `::vaml::ids::Owner::Name`.
+
+    Needed because an id whose identifier equals a declared type name (class,
+    struct or enum — e.g. `UIElement::Visibility`) must never be injected into
+    the owning class scope; it lives in the anchor namespace only. The rewrite is
+    exact-spelling so it cannot touch a lowercase accessor.
+    """
+    info = manifest_to_info(root)
+    shadow = sorted(shadow_idents(root, info))
+    if not shadow:
+        return 0
+    pats = []
+    for owner, ident in shadow:
+        # A member FUNCTION definition/call (`Owner::Name(`) is never a constant
+        # reference — the negative lookahead for `(` keeps it untouched.
+        pats.append((re.compile(r"(?<![\w:])%s::%s\b(?!\s*\()"
+                                % (re.escape(owner), re.escape(ident))),
+                     "::vaml::ids::%s::%s" % (owner, ident)))
+    total = 0
+    for path in iter_source_files(root):
+        text = read_text(path)
+        orig = text
+        new = text
+        for pat, repl in pats:
+            new, n = pat.subn(repl, new)
+            total += n
+        if new != orig:
+            with open(path, "w", encoding="utf-8", newline="") as fh:
+                fh.write(new)
+    return total
+
+
+def do_wire_includes(root):
+    info = manifest_to_info(root)
+    hdrs = owner_header_map(root)
+    missing = []
+    wired = 0
+    for owner in info["product_owners"]:
+        rel = hdrs.get(owner)
+        if rel is None:
+            missing.append(owner)
+            continue
+        path = os.path.join(root, *rel.split("/"))
+        text = read_text(path)
+        inc = '#include "vaml/core/generated/property/ids_%s.inc"' % owner
+        if inc in text:
+            continue
+        decl = re.search(r"^[ \t]*(?:class|struct)[ \t]+VAML_CORE_EXPORT[ \t]+%s\b"
+                         % re.escape(owner), text, re.MULTILINE)
+        if decl is None:
+            missing.append(owner)
+            continue
+        brace = text.find("{", decl.end())
+        # find the first `public:` line at class scope (depth 1) after the brace
+        depth = 0
+        i = brace
+        insert_at = None
+        line_start = None
+        n = len(text)
+        while i < n:
+            c = text[i]
+            if c == "{":
+                depth += 1
+            elif c == "}":
+                depth -= 1
+                if depth == 0:
+                    break
+            elif depth == 1 and c == "p" and text.startswith("public:", i) and \
+                    (i == 0 or text[i - 1] in "\n\t "):
+                nl = text.find("\n", i)
+                insert_at = nl + 1 if nl != -1 else n
+                break
+            elif c == "\n" and insert_at is None:
+                line_start = i + 1
+            i += 1
+        if insert_at is None:
+            # no `public:` -- insert right after the opening brace's line
+            nl = text.find("\n", brace)
+            insert_at = nl + 1 if nl != -1 else n
+        text = text[:insert_at] + "    " + inc + "\n" + text[insert_at:]
+        with open(path, "w", encoding="utf-8", newline="") as fh:
+            fh.write(text)
+        wired += 1
+    print("wire-includes: %d headers wired" % wired)
+    if missing:
+        sys.stderr.write("NO HEADER for owners: %s\n" % ", ".join(sorted(missing)))
+        return 1
+    return 0
+
+
+# --------------------------------------------------------------------------
+# --check (RE-BASED: manifest -> artifacts + the no-literal-site guard).
+# --------------------------------------------------------------------------
+def diff_text(root, rel, content):
+    path = os.path.join(root, *rel.split("/"))
+    if not os.path.isfile(path):
         return "MISSING committed artifact: %s" % rel
-    with open(dst, "r", encoding="utf-8", newline="") as fh:
+    with open(path, "r", encoding="utf-8", newline="") as fh:
         on_disk = fh.read()
-    if on_disk != content:
-        # Show first differing line for diagnosis.
-        a = on_disk.splitlines()
-        b = content.splitlines()
-        for idx in range(max(len(a), len(b))):
-            la = a[idx] if idx < len(a) else "<eof>"
-            lb = b[idx] if idx < len(b) else "<eof>"
-            if la != lb:
-                return (
-                    "DRIFT in %s at line %d:\n  committed: %r\n  generated: %r"
-                    % (rel, idx + 1, la, lb)
-                )
-        return "DRIFT in %s (length differs)" % rel
-    return None
+    if on_disk == content:
+        return None
+    a = on_disk.splitlines()
+    b = content.splitlines()
+    for idx in range(max(len(a), len(b))):
+        la = a[idx] if idx < len(a) else "<eof>"
+        lb = b[idx] if idx < len(b) else "<eof>"
+        if la != lb:
+            return "DRIFT in %s at line %d:\n  committed: %r\n  generated: %r" % (
+                rel, idx + 1, la, lb)
+    return "DRIFT in %s (length differs)" % rel
 
 
-def build_all(root):
-    (
-        literal_pairs,
-        report_rows,
-        parsed_sites,
-        nonliteral_sites,
-        _raw,
-        owner_scope,
-    ) = scan(root)
-    product, test, n_vaml, test_block = classify_owners(literal_pairs, owner_scope)
-    manifest = assign_ids(literal_pairs, product, test, test_block)
-    prove_injective(manifest, product, test, n_vaml, test_block)
-    literal_sites = collect_literal_sites(root)
-    return (
-        manifest,
-        report_rows,
-        literal_sites,
-        parsed_sites,
-        nonliteral_sites,
-        product,
-        test,
-        n_vaml,
-        test_block,
-    )
+def check_manifest_invariants(root, problems):
+    rows = read_committed_manifest(root)
+    if rows is None:
+        problems.append("manifest missing/unreadable: %s" % MANIFEST_REL)
+        return None
+    product_owners = sorted({r["owner"] for r in rows if r["owner_id"] < 128},
+                            key=lambda o: [r["owner_id"] for r in rows if r["owner"] == o][0])
+    n_vaml = len(product_owners)
+    test_block = next_pow2(n_vaml)
+    if test_block != 128:
+        problems.append("TEST_BLOCK drift: next_pow2(%d)=%d" % (n_vaml, test_block))
+    for idx, owner in enumerate(product_owners):
+        if idx >= n_vaml:
+            break
+    ids = {}
+    for r in rows:
+        ids.setdefault(r["owner"], set()).add(r["owner_id"])
+    for owner, s in ids.items():
+        if len(s) != 1:
+            problems.append("owner %r has multiple ids %r" % (owner, sorted(s)))
+    raws = [r["raw"] for r in rows]
+    if len(set(raws)) != len(raws):
+        problems.append("raw ids are not injective")
+    for r in rows:
+        if r["raw"] != (r["owner_id"] << 16 | r["slot_id"]):
+            problems.append("raw != (owner<<16)|slot for %s.%s" % (r["owner"], r["name"]))
+        if r["owner_id"] < 128 and r["owner"] not in product_owners:
+            problems.append("product-block owner %r missing from the product set" % r["owner"])
+        if r["owner_id"] >= 128 and r["owner"] in product_owners:
+            problems.append("PHANTOM LEAK: product owner %r in the test band" % r["owner"])
+    for owner in PHANTOM_MUST_BE_TEST:
+        for r in rows:
+            if r["owner"] == owner and r["owner_id"] < test_block:
+                problems.append("PHANTOM: %r below TEST_BLOCK" % owner)
+    for owner in PRODUCT_GUARD:
+        if owner not in product_owners:
+            problems.append("PROVENANCE: product owner %r absent" % owner)
+    if len(set(raws)) != len(rows):
+        problems.append("row count vs distinct raws mismatch")
+    return rows
 
 
-def main(argv):
-    ap = argparse.ArgumentParser(description="S1573 name<->id codegen")
-    ap.add_argument("--root", default=None, help="repo root (default: parent of this script)")
-    g = ap.add_mutually_exclusive_group(required=True)
-    g.add_argument("--manifest", action="store_true")
-    g.add_argument("--report", action="store_true")
-    g.add_argument("--rewrite", action="store_true")
-    g.add_argument("--classify", action="store_true")
-    g.add_argument("--check", action="store_true")
-    args = ap.parse_args(argv)
-
-    root = args.root or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    root = os.path.abspath(root)
-
-    (
-        manifest,
-        report_rows,
-        literal_sites,
-        parsed_sites,
-        nonliteral_sites,
-        product,
-        test,
-        n_vaml,
-        test_block,
-    ) = build_all(root)
-
-    if args.classify:
-        sys.stdout.write(
-            "classify: N_vaml=%d (VAML_LIMIT), TEST_BLOCK=%d (next_pow2), "
-            "product=%d, test=%d\n" % (n_vaml, test_block, len(product), len(test))
-        )
-        sys.stdout.write("PRODUCT owners (id < %d):\n" % n_vaml)
-        for idx, owner in enumerate(product):
-            sys.stdout.write("  %3d  %s\n" % (idx, owner))
-        sys.stdout.write("TEST owners (id >= %d):\n" % test_block)
-        for k, owner in enumerate(test):
-            sys.stdout.write("  %3d  %s\n" % (test_block + k, owner))
-        return 0
-
-    if args.manifest:
-        write_artifact(root, MANIFEST_REL, render_manifest(manifest))
-        sys.stdout.write("manifest: %d pairs, %d owners\n" % (len(manifest), len({r[0] for r in manifest})))
-        return 0
-
-    if args.report:
-        write_artifact(root, REPORT_REL, render_report(report_rows))
-        sys.stdout.write("report: %d non-literal sites\n" % len(report_rows))
-        return 0
-
-    if args.rewrite:
-        write_artifact(root, REWRITE_REL, render_rewrite(root, literal_sites))
-        sys.stdout.write("rewrite staging: %d auto-rewritable sites\n" % len(literal_sites))
-        return 0
-
-    # --check : determinism diff + self-test.
-    self_test(root, manifest, report_rows, parsed_sites, nonliteral_sites,
-              n_vaml, test_block)
+def do_check(root):
     problems = []
-    problems.append(diff_artifact(root, MANIFEST_REL, render_manifest(manifest)))
-    problems.append(diff_artifact(root, REPORT_REL, render_report(report_rows)))
-    problems.append(diff_artifact(root, REWRITE_REL, render_rewrite(root, literal_sites)))
+    rows = check_manifest_invariants(root, problems)
+    info = manifest_to_info(root)
+
+    problems.append(diff_text(root, OWNER_IDS_REL, render_owner_ids(info)))
+    problems.append(diff_text(root, CONSTANTS_REL, render_constants(root, info)))
+    problems.append(diff_text(root, NAME_TABLE_REL, render_name_table(info)))
+    problems.append(diff_text(root, INFO_TABLE_REL, render_info_table(info)))
+    problems.append(diff_text(root, TEST_IDS_REL, render_test_ids(root, info)))
+    problems.append(diff_text(root, MANIFEST_CHECK_REL, render_manifest_check(info)))
+    for r in info["rows"]:
+        if r["product"]:
+            problems.append(diff_text(
+                root, os.path.join(FRAGMENT_DIR_REL, "ids_%s.inc" % r["owner"]),
+                render_fragment(root, info, r["owner"])))
+
+    # zero surviving literal `of("X","Y")` sites (cold_of is the only string seam)
+    surviving = []
+    for path in iter_source_files(root):
+        stripped = strip_comments(read_text(path))
+        for start, _end, args in find_calls(stripped):
+            parts = split_top_commas(args)
+            if len(parts) >= 2 and literal_value(parts[0]) and literal_value(parts[1]):
+                surviving.append((relpath(root, path), line_of(stripped, start)))
+    if surviving:
+        for rp, line in surviving[:20]:
+            problems.append("LITERAL SITE SURVIVES: %s:%d" % (rp, line))
+
     problems = [p for p in problems if p]
     if problems:
         for p in problems:
             sys.stderr.write(p + "\n")
         return 4
-    sys.stdout.write(
-        "check OK: %d pairs, %d non-literal sites, %d rewritable sites "
-        "(deterministic); N_vaml=%d TEST_BLOCK=%d product=%d test=%d\n"
-        % (len(manifest), len(report_rows), len(literal_sites),
-           n_vaml, test_block, len(product), len(test))
-    )
+    print("check OK: %d pairs (%d product / %d test), N_vaml=%d TEST_BLOCK=%d "
+          "DYNAMIC_BASE=%d; artifacts == manifest; no literal sites"
+          % (len(info["rows"]),
+             sum(1 for r in info["rows"] if r["product"]),
+             sum(1 for r in info["rows"] if not r["product"]),
+             info["n_vaml"], info["test_block"],
+             next_pow2(info["max_owner_id"] + 1)))
+    return 0
+
+
+def do_audit_owners(root):
+    """Every PRODUCT-placed pair must actually be used: registered under src/ (the
+    real declaring owner) OR referenced by its emitted constant somewhere in the
+    tree. A pair that is neither is a phantom (an invented property) and fails."""
+    info = manifest_to_info(root)
+    src_text = []
+    all_text = []
+    for path in iter_source_files(root):
+        text = strip_comments(read_text(path))
+        all_text.append(text)
+        if scope_of(relpath(root, path)) == "product":
+            src_text.append(text)
+    src_blob = "\n".join(src_text)
+    blob = "\n".join(all_text)
+    missing = []
+    for r in info["rows"]:
+        if not r["product"]:
+            continue
+        ident = member_ident(test_struct_name(r["owner"]), r["name"])
+        referenced = ("%s::%s" % (r["owner"], ident)) in blob
+        registered = re.search(r'"%s"\s*,\s*[^,()]*,\s*"%s"'
+                               % (re.escape(r["name"]), re.escape(r["owner"])), src_blob)
+        if not referenced and registered is None:
+            missing.append((r["owner"], r["name"]))
+    if missing:
+        for owner, name in missing:
+            sys.stderr.write("ORPHAN OWNER-PLACED PAIR (neither registered under src/ "
+                             "nor referenced by its constant): %s.%s\n" % (owner, name))
+        return 5
+    print("audit-owners OK: every product-placed pair is registered under src/ or "
+          "referenced by its emitted constant")
+    return 0
+
+
+def do_audit_sites(root):
+    bad = 0
+    for path in iter_source_files(root):
+        stripped = strip_comments(read_text(path))
+        for start, _end, args in find_calls(stripped):
+            parts = split_top_commas(args)
+            if len(parts) >= 2 and literal_value(parts[0]) and literal_value(parts[1]):
+                sys.stderr.write("LITERAL PropertyId::of SITE: %s:%d\n"
+                                 % (relpath(root, path), line_of(stripped, start)))
+                bad += 1
+    if bad:
+        return 5
+    print("audit-sites OK: no literal PropertyId::of(name, owner) call site remains")
+    return 0
+
+
+def main(argv):
+    ap = argparse.ArgumentParser(description="S1573/S1574 name<->id codegen")
+    ap.add_argument("--root", default=None, help="repo root (default: parent of this script)")
+    g = ap.add_mutually_exclusive_group(required=True)
+    g.add_argument("--manifest", action="store_true")
+    g.add_argument("--report", action="store_true")
+    g.add_argument("--rewrite", action="store_true")
+    g.add_argument("--emit", action="store_true")
+    g.add_argument("--wire-includes", action="store_true")
+    g.add_argument("--apply", action="store_true")
+    g.add_argument("--classify", action="store_true")
+    g.add_argument("--check", action="store_true")
+    g.add_argument("--audit-owners", action="store_true")
+    g.add_argument("--audit-sites", action="store_true")
+    args = ap.parse_args(argv)
+
+    root = args.root or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    root = os.path.abspath(root)
+
+    if args.classify:
+        # S1574: sourced from the COMMITTED manifest (post-rewrite there are no
+        # literal `of()` sites left to re-derive from; the manifest IS the
+        # assignment authority, and `--check` proves the artifacts match it).
+        info = manifest_to_info(root)
+        print("classify: N_vaml=%d (VAML_LIMIT), TEST_BLOCK=%d (next_pow2), "
+              "max_owner_id=%d DYNAMIC_BASE=%d"
+              % (info["n_vaml"], info["test_block"], info["max_owner_id"],
+                 next_pow2(info["max_owner_id"] + 1)))
+        print("pairs: %d (product %d / test %d)"
+              % (len(info["rows"]), len(info["product_pairs"]), len(info["test_pairs"])))
+        for idx, owner in enumerate(info["product_owners"]):
+            print("  P %3d  %s" % (idx, owner))
+        for owner in sorted({o for (o, _n) in info["test_pairs"]}):
+            print("  T %3d  %s" % (info["product_owner_ids"][owner], owner))
+        return 0
+
+    if args.manifest:
+        info = do_manifest(root)
+        print("manifest: %d pairs (%d product / %d test), %d owners"
+              % (len(info["rows"]), len(info["product_pairs"]), len(info["test_pairs"]),
+                 len(info["product_owner_ids"])))
+        got = {(r["owner"], r["name"]) for r in info["rows"]}
+        rehomed = {(r["owner"], r["name"]) for r in info["rows"] if not r["product"]}
+        # assert the witness set: every listed synthetic is now a test row whose
+        # owner is not the product owner string, and no product owner owns it.
+        for (owner, name) in sorted(SYNTHETIC_MUST_BE_REHOMED):
+            if (owner, name) in got:
+                sys.stderr.write("REHOME FAIL: %s.%s still a product row\n" % (owner, name))
+                return 6
+        print("rehome-OK: %d synthetic/phatom pairs moved off product owners"
+              % len(SYNTHETIC_MUST_BE_REHOMED))
+        return 0
+
+    if args.report:
+        do_report(root)
+        return 0
+
+    if args.rewrite:
+        info = build_assignment(root)
+        write_text(root, REWRITE_REL, render_rewrite(root, info))
+        print("rewrite staging: %d literal sites" % len(info["literal_sites"]))
+        return 0
+
+    if args.emit:
+        info = emit_all(root)
+        print("emit: %d pairs, %d product owner fragments"
+              % (len(info["rows"]), sum(1 for r in info["rows"] if r["product"])))
+        return 0
+
+    if args.wire_includes:
+        return do_wire_includes(root)
+
+    if args.apply:
+        return do_apply(root)
+
+    if args.check:
+        return do_check(root)
+
+    if args.audit_owners:
+        return do_audit_owners(root)
+
+    if args.audit_sites:
+        return do_audit_sites(root)
+
     return 0
 
 

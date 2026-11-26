@@ -25,6 +25,7 @@ namespace vaml {
 class VAML_CORE_EXPORT TabControl final : public Selector
 {
 public:
+    #include "vaml/core/generated/property/ids_TabControl.inc"
     TabControl();
 
     // --- SelectedIndex / SelectedItem (REAL DPs; Int32 / String) ----------

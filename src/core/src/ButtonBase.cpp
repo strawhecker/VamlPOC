@@ -20,18 +20,18 @@ ButtonBase::~ButtonBase() = default;
 
 vaml::ICommand* ButtonBase::source_command() const noexcept
 {
-    const Value v = Get(PropertyId::of("Command", "ButtonBase"));
+    const Value v = Get(::vaml::ids::ButtonBase::Command);
     return v.isNull() ? nullptr : static_cast<vaml::ICommand*>(v.get<void*>());
 }
 
 vaml::Value ButtonBase::source_command_parameter() const
 {
-    return Get(PropertyId::of("CommandParameter", "ButtonBase"));
+    return Get(::vaml::ids::ButtonBase::CommandParameter);
 }
 
 DependencyObject* ButtonBase::source_command_target() const noexcept
 {
-    const Value v = Get(PropertyId::of("CommandTarget", "ButtonBase"));
+    const Value v = Get(::vaml::ids::ButtonBase::CommandTarget);
     return v.isNull() ? nullptr : static_cast<DependencyObject*>(v.get<void*>());
 }
 

@@ -28,6 +28,7 @@ namespace vaml {
 class VAML_CORE_EXPORT GridSplitter final : public FrameworkElement
 {
 public:
+    #include "vaml/core/generated/property/ids_GridSplitter.inc"
     GridSplitter();
 
     // --- ResizeDirection / ResizeBehavior (REAL DPs; Int32) -----------------

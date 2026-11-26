@@ -96,7 +96,7 @@ TEST_CASE("S443: {Binding Status} — one-way first-transfer lands the VM status
     // The VM's initial Status is empty; the S242 first-transfer landed it onto
     // the bound StatusText.Text target DP.
     SHOULD(ShouldlyString(plan.vm->Status()).ShouldBe(std::string("")));
-    SHOULD(ShouldlyString(statusText->Get(vaml::PropertyId::of("Text", "TextBlock")))
+    SHOULD(ShouldlyString(statusText->Get(::vaml::ids::TextBlock::Text))
                .ShouldBe(vaml::Value::String("")));
 }
 
@@ -114,11 +114,11 @@ TEST_CASE("S443: a later VM set_Status re-pushes the bound StatusText (live one-
     // The retained reader keeps the {Binding Status} live binding armed; a real
     // VM change re-pushes through the S243 one-way wire to the target DP.
     (void)plan.vm->set_Status("S443 live");
-    SHOULD(ShouldlyString(statusText->Get(vaml::PropertyId::of("Text", "TextBlock")))
+    SHOULD(ShouldlyString(statusText->Get(::vaml::ids::TextBlock::Text))
                .ShouldBe(vaml::Value::String("S443 live")));
 
     (void)plan.vm->set_Status("S443 live 2");
-    SHOULD(ShouldlyString(statusText->Get(vaml::PropertyId::of("Text", "TextBlock")))
+    SHOULD(ShouldlyString(statusText->Get(::vaml::ids::TextBlock::Text))
                .ShouldBe(vaml::Value::String("S443 live 2")));
 }
 
@@ -138,9 +138,9 @@ TEST_CASE("S443: TextBox.Text two-way — a target edit writes back to the VM Te
     // binding reads/writes — the S247_1 bindable-store sync contract). The FIRST
     // transfer then pushes that value onto the TextBox.Text target DP.
     (void)plan.vm->set_Text("Hello, VAML");
-    SHOULD(ShouldlyString(plan.vm->Get(vaml::PropertyId::of("Text", "ObservableObject")))
+    SHOULD(ShouldlyString(plan.vm->Get(::vaml::ids::ObservableObject::Text))
                .ShouldBe(vaml::Value::String("Hello, VAML")));
-    SHOULD(ShouldlyString(inputBox->Get(vaml::PropertyId::of("Text", "TextBox")))
+    SHOULD(ShouldlyString(inputBox->Get(::vaml::ids::TextBox::Text))
                .ShouldBe(vaml::Value::String("Hello, VAML")));
 
     // A TARGET EDIT: simulate a user typing into the TextBox — the edit lands on
@@ -149,7 +149,7 @@ TEST_CASE("S443: TextBox.Text two-way — a target edit writes back to the VM Te
     // observable Value store (the S240/S241 store the S242 binding writes via the
     // base ObservableObject::Set — the S252-markup two-way contract).
     (void)inputBox->set_text("typed by the user");
-    SHOULD(ShouldlyString(plan.vm->Get(vaml::PropertyId::of("Text", "ObservableObject")))
+    SHOULD(ShouldlyString(plan.vm->Get(::vaml::ids::ObservableObject::Text))
                .ShouldBe(vaml::Value::String("typed by the user")));
 }
 
@@ -196,7 +196,7 @@ TEST_CASE("S443: a Click on the RunButton runs handler → VM RunCommand → Sta
     SHOULD(ShouldlyIntegral(plan.vm->service().counter()).ShouldBe(1));
     SHOULD(ShouldlyString(plan.vm->Status()).ShouldBe(std::string("ran #1")));
     // The one-way binding repainted the target DP.
-    SHOULD(ShouldlyString(statusText->Get(vaml::PropertyId::of("Text", "TextBlock")))
+    SHOULD(ShouldlyString(statusText->Get(::vaml::ids::TextBlock::Text))
                .ShouldBe(vaml::Value::String("ran #1")));
 }
 

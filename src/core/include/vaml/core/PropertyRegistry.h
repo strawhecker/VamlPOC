@@ -37,6 +37,7 @@
 
 #include "vaml/core/PropertyId.h"
 #include "vaml/core/PropertyKey.h"
+#include "vaml/core/detail/IdTable.h"   // S1574: the numeric-id index
 #include "vaml/core/detail/NameTable.h" // S146: promoted to public detail tree so the pimpl can collapse
 
 #include <cstddef>
@@ -88,8 +89,8 @@ public:
     [[nodiscard]] const PropertyKey& find(std::string_view name,
                                           std::string_view owner) const;
 
-    // Static id bridge (S800/S801): returns the composite PropertyId::of(name,
-    // owner) for a registered pair. Throws PropertyNotFound if the pair is not
+    // Static id bridge (S800/S801): returns the registered key's NUMERIC
+    // PropertyId (S1574) for a (name, owner) pair. Throws PropertyNotFound if the pair is not
     // registered (never returns an id for an unregistered pair).
     [[nodiscard]] PropertyId id_of(std::string_view name, std::string_view owner) const;
 
@@ -97,6 +98,11 @@ public:
     // composite PropertyId, or an invalid (empty) id if the pair is not
     // registered. Never throws — the noexcept counterpart to id_of.
     [[nodiscard]] PropertyId try_id(std::string_view name, std::string_view owner) const noexcept;
+
+    // S1574: NUMERIC lookup — the stored key for `id`, or nullptr. This is the
+    // id-keyed read path (the cold string pair is only needed at registration
+    // and at the parse seam). Never throws, never materializes a string.
+    [[nodiscard]] const PropertyKey* try_find(PropertyId id) const noexcept;
 
     [[nodiscard]] std::size_t size() const noexcept;
     [[nodiscard]] bool empty() const noexcept { return size() == 0; }
@@ -111,6 +117,9 @@ private:
     // re-keyed S801 onto the (name, owner) composite. NameTable is move-only
     // (the registry is move-only; copy stays deleted).
     vaml::detail::NameTable<PropertyKey, vaml::detail::CompositeKey> table_;
+    // S1574: the numeric-id index over the SAME stored keys (pointer to the
+    // NameTable's stable node value — the key's address never moves).
+    vaml::detail::IdTable<const PropertyKey*> byId_;
 };
 
 } // namespace vaml

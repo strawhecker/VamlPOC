@@ -48,6 +48,7 @@ namespace vaml {
 class VAML_CORE_EXPORT ComboBox final : public Selector
 {
 public:
+    #include "vaml/core/generated/property/ids_ComboBox.inc"
     ComboBox();
 
     // --- Items / ItemsSource (REAL DPs; String) ---------------------------

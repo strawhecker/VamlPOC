@@ -52,39 +52,39 @@ Label::Label()
 VAML_CORE_EXPORT
 SetResult Label::set_content(std::string value)
 {
-    return Set(PropertyId::of("Content","Label"), Value::String(std::move(value)));
+    return Set(::vaml::ids::Label::Content, Value::String(std::move(value)));
 }
 
 VAML_CORE_EXPORT
 std::string Label::content() const
 {
-    return Get(PropertyId::of("Content","Label")).get<std::string>();
+    return Get(::vaml::ids::Label::Content).get<std::string>();
 }
 
 VAML_CORE_EXPORT
 SetResult Label::set_font_size(double value)
 {
     // 11j-5: FontSize is the shared Control base DP (bare name, owner "Control").
-    return Set(PropertyId::of("FontSize", "Control"), Value::Double(value));
+    return Set(::vaml::ids::Control::FontSize, Value::Double(value));
 }
 
 VAML_CORE_EXPORT
 double Label::font_size() const
 {
-    return Get(PropertyId::of("FontSize", "Control")).get<double>();
+    return Get(::vaml::ids::Control::FontSize).get<double>();
 }
 
 VAML_CORE_EXPORT
 SetResult Label::set_font_family(std::string value)
 {
     // 11j-5: FontFamily is the shared Control base DP (bare name, owner "Control").
-    return Set(PropertyId::of("FontFamily", "Control"), Value::String(std::move(value)));
+    return Set(::vaml::ids::Control::FontFamily, Value::String(std::move(value)));
 }
 
 VAML_CORE_EXPORT
 std::string Label::font_family() const
 {
-    return Get(PropertyId::of("FontFamily", "Control")).get<std::string>();
+    return Get(::vaml::ids::Control::FontFamily).get<std::string>();
 }
 
 VAML_CORE_EXPORT
@@ -92,13 +92,13 @@ SetResult Label::set_foreground(std::shared_ptr<Brush> brush)
 {
     if (!brush)
         brush = default_black_brush();
-    return Set(PropertyId::of("Foreground","Label"), Value::Brush(std::move(brush)));
+    return Set(::vaml::ids::Label::Foreground, Value::Brush(std::move(brush)));
 }
 
 VAML_CORE_EXPORT
 std::shared_ptr<Brush> Label::foreground() const
 {
-    const Value v = Get(PropertyId::of("Foreground","Label"));
+    const Value v = Get(::vaml::ids::Label::Foreground);
     if (v.type() == ValueType::Brush)
         return v.get<std::shared_ptr<::vaml::Brush>>();
     return default_black_brush();
@@ -108,13 +108,13 @@ VAML_CORE_EXPORT
 SetResult Label::set_horizontal_content_alignment(std::int32_t value)
 {
     // 11j-5: HorizontalContentAlignment is the shared Control base DP (bare).
-    return Set(PropertyId::of("HorizontalContentAlignment", "Control"), Value::Int32(value));
+    return Set(::vaml::ids::Control::HorizontalContentAlignment, Value::Int32(value));
 }
 
 VAML_CORE_EXPORT
 std::int32_t Label::horizontal_content_alignment() const
 {
-    return Get(PropertyId::of("HorizontalContentAlignment", "Control")).get<std::int32_t>();
+    return Get(::vaml::ids::Control::HorizontalContentAlignment).get<std::int32_t>();
 }
 
 VAML_CORE_EXPORT

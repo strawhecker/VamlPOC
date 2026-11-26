@@ -52,37 +52,37 @@ PasswordBox::PasswordBox()
 VAML_CORE_EXPORT
 SetResult PasswordBox::set_password(std::string value)
 {
-    return Set(PropertyId::of("Password","PasswordBox"), Value::String(std::move(value)));
+    return Set(::vaml::ids::PasswordBox::Password, Value::String(std::move(value)));
 }
 
 VAML_CORE_EXPORT
 std::string PasswordBox::password() const
 {
-    return Get(PropertyId::of("Password","PasswordBox")).get<std::string>();
+    return Get(::vaml::ids::PasswordBox::Password).get<std::string>();
 }
 
 VAML_CORE_EXPORT
 SetResult PasswordBox::set_max_length(std::int32_t value)
 {
-    return Set(PropertyId::of("MaxLength","PasswordBox"), Value::Int32(value));
+    return Set(::vaml::ids::PasswordBox::MaxLength, Value::Int32(value));
 }
 
 VAML_CORE_EXPORT
 std::int32_t PasswordBox::max_length() const
 {
-    return Get(PropertyId::of("MaxLength","PasswordBox")).get<std::int32_t>();
+    return Get(::vaml::ids::PasswordBox::MaxLength).get<std::int32_t>();
 }
 
 VAML_CORE_EXPORT
 SetResult PasswordBox::set_password_char(std::string value)
 {
-    return Set(PropertyId::of("PasswordChar","PasswordBox"), Value::String(std::move(value)));
+    return Set(::vaml::ids::PasswordBox::PasswordChar, Value::String(std::move(value)));
 }
 
 VAML_CORE_EXPORT
 std::string PasswordBox::password_char() const
 {
-    return Get(PropertyId::of("PasswordChar","PasswordBox")).get<std::string>();
+    return Get(::vaml::ids::PasswordBox::PasswordChar).get<std::string>();
 }
 
 VAML_CORE_EXPORT
@@ -154,7 +154,7 @@ bool PasswordBox::handle_key(vaml::KeyCode key, bool isDown, bool shift)
         return false; // an unhandled key is not an edit
     }
 
-    (void)Set(PropertyId::of("Password","PasswordBox"), Value::String(s));
+    (void)Set(::vaml::ids::PasswordBox::Password, Value::String(s));
     if (password() != before)
         raise_password_changed();
     return true;

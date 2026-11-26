@@ -30,6 +30,7 @@ namespace vaml {
 class VAML_CORE_EXPORT Viewbox final : public FrameworkElement
 {
 public:
+    #include "vaml/core/generated/property/ids_Viewbox.inc"
     Viewbox();
 
     // --- Stretch / StretchDirection (REAL DPs; Int32, reuse IconStretch) --

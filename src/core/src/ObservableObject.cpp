@@ -32,8 +32,9 @@ void ObservableObject::remove_property_changed(PropertyChangedToken token)
 
 bool ObservableObject::Set(PropertyId id, const Value& value)
 {
-    const auto key   = std::string(id.name());
-    const auto found = store_.find(key);
+    // S1574: the store is keyed by the property's NUMERIC id (identity hash) —
+    // the ViewModel's value map holds no property-name strings at all.
+    const auto found = store_.find(id);
 
     if (found != store_.end() && found->second == value)
     {
@@ -43,20 +44,20 @@ bool ObservableObject::Set(PropertyId id, const Value& value)
     }
 
     const Value oldValue = (found != store_.end()) ? found->second : Value::Null();
-    store_.insert_or_assign(key, value);
+    store_.insert_or_assign(id, value);
     notify(id, oldValue, value);
     return true;
 }
 
 Value ObservableObject::Get(PropertyId id) const
 {
-    const auto it = store_.find(std::string(id.name()));
+    const auto it = store_.find(id);
     return (it != store_.end()) ? it->second : Value::Null();
 }
 
 bool ObservableObject::has(PropertyId id) const
 {
-    return store_.find(std::string(id.name())) != store_.end();
+    return store_.find(id) != store_.end();
 }
 
 void ObservableObject::notify(PropertyId id, const Value& oldValue, const Value& newValue) const
@@ -101,7 +102,7 @@ PropertyReader observable_object_reader()
         // analog: PropertyChangedEventArgs.PropertyName has no owner Type), so
         // the composite id carries the owning type here as the source axis'
         // faithful S800 owner — the read (has/Get) resolves on name alone.
-        const PropertyId id = PropertyId::of(segment.name, "ObservableObject");
+        const PropertyId id = PropertyId::cold_of(segment.name, "ObservableObject");
         if (!obj->has(id))
         {
             // Absent name -> Class B MissingProperty (NEVER a raw throw, per

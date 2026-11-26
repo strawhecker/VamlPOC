@@ -28,6 +28,7 @@ namespace vaml {
 class VAML_CORE_EXPORT MenuItem final : public FrameworkElement, public ICommandSource
 {
 public:
+    #include "vaml/core/generated/property/ids_MenuItem.inc"
     MenuItem();
 
     // --- Header (REAL DP; String, default "") -------------------------------

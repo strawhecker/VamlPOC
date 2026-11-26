@@ -66,6 +66,7 @@ namespace vaml {
 class VAML_CORE_EXPORT TextBox final : public FrameworkElement
 {
 public:
+    #include "vaml/core/generated/property/ids_TextBox.inc"
     TextBox();
 
     // --- Text (REAL DP; String, default "") -------------------------------

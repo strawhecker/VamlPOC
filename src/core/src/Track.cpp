@@ -52,37 +52,37 @@ Track::Track()
 VAML_CORE_EXPORT
 SetResult Track::set_minimum(double value)
 {
-    return Set(PropertyId::of("Minimum","Track"), Value::Double(value));
+    return Set(::vaml::ids::Track::Minimum, Value::Double(value));
 }
 
 VAML_CORE_EXPORT
 double Track::minimum() const
 {
-    return Get(PropertyId::of("Minimum","Track")).get<double>();
+    return Get(::vaml::ids::Track::Minimum).get<double>();
 }
 
 VAML_CORE_EXPORT
 SetResult Track::set_maximum(double value)
 {
-    return Set(PropertyId::of("Maximum","Track"), Value::Double(value));
+    return Set(::vaml::ids::Track::Maximum, Value::Double(value));
 }
 
 VAML_CORE_EXPORT
 double Track::maximum() const
 {
-    return Get(PropertyId::of("Maximum","Track")).get<double>();
+    return Get(::vaml::ids::Track::Maximum).get<double>();
 }
 
 VAML_CORE_EXPORT
 SetResult Track::set_value(double value)
 {
-    return Set(PropertyId::of("Value","Track"), Value::Double(value));
+    return Set(::vaml::ids::Track::Value, Value::Double(value));
 }
 
 VAML_CORE_EXPORT
 double Track::value() const
 {
-    return Get(PropertyId::of("Value","Track")).get<double>();
+    return Get(::vaml::ids::Track::Value).get<double>();
 }
 
 VAML_CORE_EXPORT

@@ -25,6 +25,7 @@
 
 #include "vaml/core/DependencyObject.h"
 #include "vaml/core/DependencyProperty.h"
+#include "vaml/core/FrameworkElement.h" // S1574: the FrameworkElement-owned property ids
 #include "vaml/core/Geometry.h"
 #include "vaml/core/LayoutSlot.h"
 #include "vaml/core/PropertyFlags.h"
@@ -256,14 +257,14 @@ TEST_CASE("S122: layout DPs resolve on a plain DependencyObject too (S043 attach
     // S043 attached-aware global resolution.
     DependencyObject plain;
 
-    (void)plain.Set(vaml::PropertyId::of("Margin", "FrameworkElement"), Value::Thickness(Thickness{ 1.0f, 1.0f, 1.0f, 1.0f }));
-    SHOULD(ShouldlyString(plain.Get(vaml::PropertyId::of("Margin", "FrameworkElement")).get<Thickness>().left).ShouldBe(1.0f));
+    (void)plain.Set(::vaml::ids::FrameworkElement::Margin, Value::Thickness(Thickness{ 1.0f, 1.0f, 1.0f, 1.0f }));
+    SHOULD(ShouldlyString(plain.Get(::vaml::ids::FrameworkElement::Margin).get<Thickness>().left).ShouldBe(1.0f));
 
-    (void)plain.Set(vaml::PropertyId::of("HorizontalAlignment", "FrameworkElement"), Value::Int32(1));
-    SHOULD(ShouldlyString(plain.Get(vaml::PropertyId::of("HorizontalAlignment", "FrameworkElement")).get<std::int32_t>()).ShouldBe(1));
+    (void)plain.Set(::vaml::ids::FrameworkElement::HorizontalAlignment, Value::Int32(1));
+    SHOULD(ShouldlyString(plain.Get(::vaml::ids::FrameworkElement::HorizontalAlignment).get<std::int32_t>()).ShouldBe(1));
 
-    (void)plain.Set(vaml::PropertyId::of("VerticalAlignment", "FrameworkElement"), Value::Int32(2));
-    SHOULD(ShouldlyString(plain.Get(vaml::PropertyId::of("VerticalAlignment", "FrameworkElement")).get<std::int32_t>()).ShouldBe(2));
+    (void)plain.Set(::vaml::ids::FrameworkElement::VerticalAlignment, Value::Int32(2));
+    SHOULD(ShouldlyString(plain.Get(::vaml::ids::FrameworkElement::VerticalAlignment).get<std::int32_t>()).ShouldBe(2));
 }
 
 TEST_CASE("S122: layout DP wrong-tag write throws ValueTypeMismatch")
@@ -272,13 +273,13 @@ TEST_CASE("S122: layout DP wrong-tag write throws ValueTypeMismatch")
     // Margin is a Thickness; writing an Int32 payload to it is a wrong-tag
     // write -> ValueTypeMismatch, store unchanged (still 0).
     SHOULD(ShouldThrow<ValueTypeMismatch>([&] {
-        (void)el.Set(vaml::PropertyId::of("Margin", "FrameworkElement"), Value::Int32(7));
+        (void)el.Set(::vaml::ids::FrameworkElement::Margin, Value::Int32(7));
     }));
     SHOULD(ShouldlyString(el.margin().left).ShouldBe(0.0f));
 
     // HorizontalAlignment is an Int32; a Double payload is wrong-tag.
     SHOULD(ShouldThrow<ValueTypeMismatch>([&] {
-        (void)el.Set(vaml::PropertyId::of("HorizontalAlignment", "FrameworkElement"), Value::Double(1.0));
+        (void)el.Set(::vaml::ids::FrameworkElement::HorizontalAlignment, Value::Double(1.0));
     }));
     // Store unchanged = the SYMBOLIC default Stretch=3 (S11p re-pointing).
     SHOULD(ShouldlyString(static_cast<std::int32_t>(el.horizontal_alignment())).ShouldBe(3));
@@ -287,8 +288,8 @@ TEST_CASE("S122: layout DP wrong-tag write throws ValueTypeMismatch")
 TEST_CASE("S824a: alignment DPs — WPF boundary gate (0/1/2/3 resolve; 4/-1 throw; store unchanged)")
 {
     UIElement el;
-    const auto hId = vaml::PropertyId::of("HorizontalAlignment", "FrameworkElement");
-    const auto vId = vaml::PropertyId::of("VerticalAlignment", "FrameworkElement");
+    const auto hId = ::vaml::ids::FrameworkElement::HorizontalAlignment;
+    const auto vId = ::vaml::ids::FrameworkElement::VerticalAlignment;
 
     // Start from a non-default state so every in-domain Set below is a REAL
     // change (Set to the already-effective default Stretch=3 returns NO_CHANGE,

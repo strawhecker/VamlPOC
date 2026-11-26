@@ -43,6 +43,7 @@ namespace vaml {
 class VAML_CORE_EXPORT RichTextBox final : public FrameworkElement
 {
 public:
+    #include "vaml/core/generated/property/ids_RichTextBox.inc"
     RichTextBox();
 
     // --- Document (the single content slot, S440/S649 generalized) ----------

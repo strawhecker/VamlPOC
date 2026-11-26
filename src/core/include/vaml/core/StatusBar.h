@@ -26,6 +26,7 @@ namespace vaml {
 class VAML_CORE_EXPORT StatusBar final : public FrameworkElement
 {
 public:
+    #include "vaml/core/generated/property/ids_StatusBar.inc"
     StatusBar();
 
     // --- Attached StatusBar.Dock (REAL DP, S485) --------------------------

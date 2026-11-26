@@ -56,6 +56,7 @@ namespace vaml {
 class VAML_CORE_EXPORT Adorner : public FrameworkElement
 {
 public:
+    #include "vaml/core/generated/property/ids_Adorner.inc"
     // Constructs an adorner wired to `adornedElement` (the NON-OWNING
     // decorated element — must outlive this adorner; the layer/owner keeps it
     // alive, so the pointer may be nullptr only transiently before attach).

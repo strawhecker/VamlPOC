@@ -47,10 +47,10 @@ VAML_CORE_EXPORT
 SinglePageViewer::SinglePageViewer() { ensure_singlepageviewer_properties_registered(); }
 
 VAML_CORE_EXPORT
-SetResult SinglePageViewer::set_document(std::string v) { return Set(PropertyId::of("Document","SinglePageViewer"), Value::String(std::move(v))); }
+SetResult SinglePageViewer::set_document(std::string v) { return Set(::vaml::ids::SinglePageViewer::Document, Value::String(std::move(v))); }
 
 VAML_CORE_EXPORT
-std::string SinglePageViewer::document() const { return Get(PropertyId::of("Document","SinglePageViewer")).get<std::string>(); }
+std::string SinglePageViewer::document() const { return Get(::vaml::ids::SinglePageViewer::Document).get<std::string>(); }
 
 VAML_CORE_EXPORT
 Size SinglePageViewer::MeasureOverride(const Size& available)

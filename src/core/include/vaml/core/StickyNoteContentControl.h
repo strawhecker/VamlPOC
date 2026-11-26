@@ -72,6 +72,7 @@ protected:
 class VAML_CORE_EXPORT StickyNoteRichTextBox final : public StickyNoteContentControl
 {
 public:
+    #include "vaml/core/generated/property/ids_StickyNoteRichTextBox.inc"
     StickyNoteRichTextBox();
 
     // --- The body content (S402 surface) --------------------------------
@@ -109,6 +110,7 @@ private:
 class VAML_CORE_EXPORT StickyNoteInkCanvas final : public StickyNoteContentControl
 {
 public:
+    #include "vaml/core/generated/property/ids_StickyNoteInkCanvas.inc"
     StickyNoteInkCanvas();
 
     // --- The body content (the S554 InkCanvas Strokes surface) ----------

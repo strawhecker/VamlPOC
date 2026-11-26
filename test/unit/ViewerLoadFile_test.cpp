@@ -1,3 +1,4 @@
+#include "generated/TestPropertyIds.h"
 // S221 (dep:S220) — Viewer CLI entry, HEADLESS golden-fixture suite.
 //
 // Proves the viewer's file→tree entry path (the `load_file`/`load_text` seam)
@@ -128,13 +129,13 @@ TEST_CASE("S221: load_text(golden) builds a live tree and maps a typed SUCCESS")
     {
         // Root is a real Window carrying the converted literal properties.
         SHOULD(ShouldlyIntegral(dynamic_cast<Window*>(r.root.get()) != nullptr).ShouldBe(1));
-        SHOULD(ShouldlyString(r.root->Get(PropertyId::of("S221Title", "S221_Owner")))
+        SHOULD(ShouldlyString(r.root->Get(::vaml_test_ids::S221_Owner::S221Title))
                    .ShouldBe(Value::String("Viewer")));
-        SHOULD(ShouldlyString(r.root->Get(PropertyId::of("S221Width", "S221_Owner")))
+        SHOULD(ShouldlyString(r.root->Get(::vaml_test_ids::S221_Owner::S221Width))
                    .ShouldBe(Value::Int32(800)));
-        SHOULD(ShouldlyString(r.root->Get(PropertyId::of("S221Margin", "S221_Owner")))
+        SHOULD(ShouldlyString(r.root->Get(::vaml_test_ids::S221_Owner::S221Margin))
                    .ShouldBe(Value::Thickness(Thickness{2, 3, 4, 5})));
-        SHOULD(ShouldlyString(r.root->Get(PropertyId::of("S221Fill", "S221_Owner")))
+        SHOULD(ShouldlyString(r.root->Get(::vaml_test_ids::S221_Owner::S221Fill))
                    .ShouldBe(Value::Color(Color{255, 0, 0, 255})));
     }
 }
@@ -197,7 +198,7 @@ TEST_CASE("11d-DEBUG: Width=\"Auto\" resolves to the auto-size NaN sentinel end-
     if (r.root)
     {
         SHOULD(ShouldlyIntegral(static_cast<int>(
-            std::isnan(r.root->Get(PropertyId::of("Width", "FrameworkElement")).get<double>()))).ShouldBe(1));
+            std::isnan(r.root->Get(::vaml::ids::FrameworkElement::Width).get<double>()))).ShouldBe(1));
     }
 }
 
@@ -247,9 +248,9 @@ TEST_CASE("S221: load_file(temp real .vaml with golden) builds the live tree (pa
     if (r.root)
     {
         SHOULD(ShouldlyIntegral(dynamic_cast<Window*>(r.root.get()) != nullptr).ShouldBe(1));
-        SHOULD(ShouldlyString(r.root->Get(PropertyId::of("S221Title", "S221_Owner")))
+        SHOULD(ShouldlyString(r.root->Get(::vaml_test_ids::S221_Owner::S221Title))
                    .ShouldBe(Value::String("Viewer")));
-        SHOULD(ShouldlyString(r.root->Get(PropertyId::of("S221Margin", "S221_Owner")))
+        SHOULD(ShouldlyString(r.root->Get(::vaml_test_ids::S221_Owner::S221Margin))
                    .ShouldBe(Value::Thickness(Thickness{2, 3, 4, 5})));
     }
 
@@ -286,7 +287,7 @@ TEST_CASE("S450_1: a real .xaml golden loads through the text path (the .xaml ac
     {
         // Root resolves by local_name "Window" (the presentation root); title set.
         SHOULD(ShouldlyIntegral(dynamic_cast<Window*>(r.root.get()) != nullptr).ShouldBe(1));
-        SHOULD(ShouldlyString(r.root->Get(PropertyId::of("S221Title", "S221_Owner")))
+        SHOULD(ShouldlyString(r.root->Get(::vaml_test_ids::S221_Owner::S221Title))
                    .ShouldBe(Value::String("Xaml")));
         // x:Class consumed on the root (root_class decodes "Demo.MainWindow");
         // the nested Button resolves + sets content through the same machinery.
@@ -314,7 +315,7 @@ TEST_CASE("S450_1: a real .xaml FILE loads through the I/O path (parity with .va
     if (r.root)
     {
         SHOULD(ShouldlyIntegral(dynamic_cast<Window*>(r.root.get()) != nullptr).ShouldBe(1));
-        SHOULD(ShouldlyString(r.root->Get(PropertyId::of("S221Title", "S221_Owner")))
+        SHOULD(ShouldlyString(r.root->Get(::vaml_test_ids::S221_Owner::S221Title))
                    .ShouldBe(Value::String("Xaml")));
     }
     std::remove(kTmp);

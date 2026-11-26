@@ -1,3 +1,4 @@
+#include "generated/TestPropertyIds.h"
 // S143 — mutex relocation + token re-key tests (dep:S142).
 //
 // S811 RETRACTS S143's Part A (the ChangeQueue value-write/notification
@@ -63,7 +64,7 @@ TEST_CASE("S143/S801 PartB: PropertyRegistry content lookup — no transient std
     // Lookup by (name, owner) string_view content — no transient std::string.
     SHOULD(ShouldlyString(reg.try_find(std::string_view("S143_Width"), std::string_view("S143Owner"))).ShouldBe(&w));
     SHOULD(ShouldlyString(reg.find(std::string_view("S143_Margin"), std::string_view("S143Owner")).name()).ShouldBe(std::string("S143_Margin")));
-    SHOULD(ShouldlyString(reg.id_of("S143_Width", "S143Owner")).ShouldBe(PropertyId::of("S143_Width", "S143Owner")));
+    SHOULD(ShouldlyString(reg.id_of("S143_Width", "S143Owner")).ShouldBe(::vaml_test_ids::S143Owner::S143_Width));
     SHOULD(ShouldlyString(reg.try_id("S143_Width", "S143Owner").valid()).ShouldBe(true));
     SHOULD(ShouldlyString(reg.try_id("S143_Missing", "S143Owner").valid()).ShouldBe(false));
 
@@ -103,7 +104,9 @@ TEST_CASE("S143/S801 PartB: DependencyProperty content lookup — Register/TryGe
         name, ValueType::Int32, "S143Owner",
         PropertyMetadata::WithDefault(Value::Int32(3), PropertyFlags::Inherits));
 
-    SHOULD(ShouldlyString(dp.property_id().name()).ShouldBe(name));
+    // S1574: the id carries no string; the name comes from the COLD diagnostics
+    // seam. property_id()/owner_type_id() stay valid after content lookup.
+    SHOULD(ShouldlyString(vaml::PropertyId::diagnostic_name(dp.property_id())).ShouldBe(name));
     // property_id()/owner_type_id() views remain valid after content lookup.
     const std::string& owner = dp.owner_type_id();
     SHOULD(ShouldlyString(owner).ShouldBe(std::string("S143Owner")));
@@ -115,7 +118,8 @@ TEST_CASE("S143/S801 PartB: DependencyProperty content lookup — Register/TryGe
     {
         SHOULD(ShouldlyString(got->metadata().defaultValue()).ShouldBe(Value::Int32(3)));
     }
-    SHOULD(ShouldlyString(DependencyProperty::Get(name, "S143Owner").property_id().name()).ShouldBe(name));
+    SHOULD(ShouldlyString(vaml::PropertyId::diagnostic_name(
+               DependencyProperty::Get(name, "S143Owner").property_id())).ShouldBe(name));
 
     // Duplicate (name, owner) PAIR Register throws + stores nothing (existing kept).
     SHOULD(ShouldThrow<PropertyAlreadyRegistered>([&] {

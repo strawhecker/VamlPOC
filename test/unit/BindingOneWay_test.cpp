@@ -1,3 +1,4 @@
+#include "generated/TestPropertyIds.h"
 // S243 — BindingExpression live ONE-WAY (dep:S242). Sprint 6.
 //
 // Proves the S243 headline against the REAL vaml::BindingExpression:
@@ -147,7 +148,7 @@ std::unique_ptr<BindingExpression> make_oneway(ObservableObject& vm, DependencyO
 TEST_CASE("S243 OneWay: create + TransferSourceToTarget APPLIES String source -> String target")
 {
     ObservableObject vm;
-    (void)vm.Set(PropertyId::of("S243Text", "ObservableObject"), Value::String("Hello"));
+    (void)vm.Set(ObservableObject::S243Text, Value::String("Hello"));
     CountingTarget target;
 
     auto expr = make_oneway(vm, target.obj);
@@ -156,7 +157,7 @@ TEST_CASE("S243 OneWay: create + TransferSourceToTarget APPLIES String source ->
 
     TransferResult r = expr->TransferSourceToTarget();
     SHOULD(ShouldlyIntegral(tr_int(r)).ShouldBe(tr_int(TransferResult::Applied)));
-    SHOULD(ShouldlyString(target.obj.Get(PropertyId::of("S243Text", "S243Test"))).ShouldBe(Value::String("Hello")));
+    SHOULD(ShouldlyString(target.obj.Get(::vaml_test_ids::S243Test::S243Text)).ShouldBe(Value::String("Hello")));
 }
 
 // ===========================================================================
@@ -166,16 +167,16 @@ TEST_CASE("S243 OneWay: create + TransferSourceToTarget APPLIES String source ->
 TEST_CASE("S243 OneWay LIVE: a source mutation auto-updates the target (no manual call)")
 {
     ObservableObject vm;
-    (void)vm.Set(PropertyId::of("S243Text", "ObservableObject"), Value::String("first"));
+    (void)vm.Set(ObservableObject::S243Text, Value::String("first"));
     CountingTarget target;
 
     auto expr = make_oneway(vm, target.obj);
     (void)expr->TransferSourceToTarget();
-    SHOULD(ShouldlyString(target.obj.Get(PropertyId::of("S243Text", "S243Test"))).ShouldBe(Value::String("first")));
+    SHOULD(ShouldlyString(target.obj.Get(::vaml_test_ids::S243Test::S243Text)).ShouldBe(Value::String("first")));
 
     // Mutate the source; the LIVE subscription re-pushes — no manual call.
-    (void)vm.Set(PropertyId::of("S243Text", "ObservableObject"), Value::String("second"));
-    SHOULD(ShouldlyString(target.obj.Get(PropertyId::of("S243Text", "S243Test"))).ShouldBe(Value::String("second")));
+    (void)vm.Set(ObservableObject::S243Text, Value::String("second"));
+    SHOULD(ShouldlyString(target.obj.Get(::vaml_test_ids::S243Test::S243Text)).ShouldBe(Value::String("second")));
 }
 
 // ===========================================================================
@@ -185,16 +186,16 @@ TEST_CASE("S243 OneWay LIVE: a source mutation auto-updates the target (no manua
 TEST_CASE("S243 OneWay: 3 distinct source values -> target tracks 1->2->3")
 {
     ObservableObject vm;
-    (void)vm.Set(PropertyId::of("S243Text", "ObservableObject"), Value::String("v1"));
+    (void)vm.Set(ObservableObject::S243Text, Value::String("v1"));
     CountingTarget target;
 
     auto expr = make_oneway(vm, target.obj);
     (void)expr->TransferSourceToTarget();
-    SHOULD(ShouldlyString(target.obj.Get(PropertyId::of("S243Text", "S243Test"))).ShouldBe(Value::String("v1")));
+    SHOULD(ShouldlyString(target.obj.Get(::vaml_test_ids::S243Test::S243Text)).ShouldBe(Value::String("v1")));
 
-    (void)vm.Set(PropertyId::of("S243Text", "ObservableObject"), Value::String("v2"));
-    (void)vm.Set(PropertyId::of("S243Text", "ObservableObject"), Value::String("v3"));
-    SHOULD(ShouldlyString(target.obj.Get(PropertyId::of("S243Text", "S243Test"))).ShouldBe(Value::String("v3")));
+    (void)vm.Set(ObservableObject::S243Text, Value::String("v2"));
+    (void)vm.Set(ObservableObject::S243Text, Value::String("v3"));
+    SHOULD(ShouldlyString(target.obj.Get(::vaml_test_ids::S243Test::S243Text)).ShouldBe(Value::String("v3")));
 }
 
 // ===========================================================================
@@ -204,7 +205,7 @@ TEST_CASE("S243 OneWay: 3 distinct source values -> target tracks 1->2->3")
 TEST_CASE("S243 source-side coalescing: an equal source re-set fires NO handler -> 0 target writes")
 {
     ObservableObject vm;
-    (void)vm.Set(PropertyId::of("S243Text", "ObservableObject"), Value::String("same"));
+    (void)vm.Set(ObservableObject::S243Text, Value::String("same"));
     CountingTarget target;
 
     auto expr = make_oneway(vm, target.obj);
@@ -213,7 +214,7 @@ TEST_CASE("S243 source-side coalescing: an equal source re-set fires NO handler 
 
     // Re-set the SAME value: S241 returns false (real-change discipline) => the
     // subscription handler is NOT invoked => no target write.
-    bool fired = vm.Set(PropertyId::of("S243Text", "ObservableObject"), Value::String("same"));
+    bool fired = vm.Set(ObservableObject::S243Text, Value::String("same"));
     SHOULD(ShouldlyIntegral(fired ? 1 : 0).ShouldBe(0));
     SHOULD(ShouldlyIntegral(target.stringWrites).ShouldBe(writesAfterFirst));
 }
@@ -225,22 +226,22 @@ TEST_CASE("S243 source-side coalescing: an equal source re-set fires NO handler 
 TEST_CASE("S243 target-side coalescing: change to a value the target already holds -> NoChange -> 0 writes")
 {
     ObservableObject vm;
-    (void)vm.Set(PropertyId::of("S243Text", "ObservableObject"), Value::String("A"));
+    (void)vm.Set(ObservableObject::S243Text, Value::String("A"));
     CountingTarget target;
 
     auto expr = make_oneway(vm, target.obj);
     (void)expr->TransferSourceToTarget(); // target now A (write #1)
 
     // Pre-set the TARGET directly to B so it already holds B.
-    (void)target.obj.Set(PropertyId::of("S243Text", "S243Test"), Value::String("B")); // write #2
-    SHOULD(ShouldlyString(target.obj.Get(PropertyId::of("S243Text", "S243Test"))).ShouldBe(Value::String("B")));
+    (void)target.obj.Set(::vaml_test_ids::S243Test::S243Text, Value::String("B")); // write #2
+    SHOULD(ShouldlyString(target.obj.Get(::vaml_test_ids::S243Test::S243Text)).ShouldBe(Value::String("B")));
 
     // Move the SOURCE A -> B: this IS a real source change (A != B), so the
     // live subscription fires and re-resolves to B — but the target ALREADY
     // holds B, so the target Set is NO_CHANGE -> ZERO redundant target writes.
     const int writesBefore = target.stringWrites; // == 2
-    (void)vm.Set(PropertyId::of("S243Text", "ObservableObject"), Value::String("B"));
-    SHOULD(ShouldlyString(target.obj.Get(PropertyId::of("S243Text", "S243Test"))).ShouldBe(Value::String("B")));
+    (void)vm.Set(ObservableObject::S243Text, Value::String("B"));
+    SHOULD(ShouldlyString(target.obj.Get(::vaml_test_ids::S243Test::S243Text)).ShouldBe(Value::String("B")));
     SHOULD(ShouldlyIntegral(target.stringWrites).ShouldBe(writesBefore));
 }
 
@@ -251,7 +252,7 @@ TEST_CASE("S243 target-side coalescing: change to a value the target already hol
 TEST_CASE("S243 HEADLINE: interleaved burst A,A,B,B,C -> EXACTLY 3 target writes")
 {
     ObservableObject vm;
-    (void)vm.Set(PropertyId::of("S243Text", "ObservableObject"), Value::String("A"));
+    (void)vm.Set(ObservableObject::S243Text, Value::String("A"));
     CountingTarget target;
 
     auto expr = make_oneway(vm, target.obj);
@@ -260,16 +261,16 @@ TEST_CASE("S243 HEADLINE: interleaved burst A,A,B,B,C -> EXACTLY 3 target writes
     const int writesAfterFirst = target.stringWrites; // == 1
 
     // Burst: A,A,B,B,C  (the equal repeats must NOT write)
-    (void)vm.Set(PropertyId::of("S243Text", "ObservableObject"), Value::String("A")); // source-equal: no handler
-    (void)vm.Set(PropertyId::of("S243Text", "ObservableObject"), Value::String("B")); // real: write #2
-    (void)vm.Set(PropertyId::of("S243Text", "ObservableObject"), Value::String("B")); // source-equal: no handler
-    (void)vm.Set(PropertyId::of("S243Text", "ObservableObject"), Value::String("C")); // real: write #3
+    (void)vm.Set(ObservableObject::S243Text, Value::String("A")); // source-equal: no handler
+    (void)vm.Set(ObservableObject::S243Text, Value::String("B")); // real: write #2
+    (void)vm.Set(ObservableObject::S243Text, Value::String("B")); // source-equal: no handler
+    (void)vm.Set(ObservableObject::S243Text, Value::String("C")); // real: write #3
 
     // Exactly 3 effective writes total (initial A + B + C); the equal repeats
     // contributed 0.
     SHOULD(ShouldlyIntegral(target.stringWrites).ShouldBe(3));
     SHOULD(ShouldlyIntegral(writesAfterFirst).ShouldBe(1));
-    SHOULD(ShouldlyString(target.obj.Get(PropertyId::of("S243Text", "S243Test"))).ShouldBe(Value::String("C")));
+    SHOULD(ShouldlyString(target.obj.Get(::vaml_test_ids::S243Test::S243Text)).ShouldBe(Value::String("C")));
 }
 
 // ===========================================================================
@@ -281,7 +282,7 @@ TEST_CASE("S243 mode: subscription armed only for OneWay; OneTime has none")
     // OneTime -> not subscribed.
     {
         ObservableObject vm;
-        (void)vm.Set(PropertyId::of("S243Text", "ObservableObject"), Value::String("x"));
+        (void)vm.Set(ObservableObject::S243Text, Value::String("x"));
         CountingTarget target;
         BindingExpressionSpec spec;
         spec.source = &vm;
@@ -297,7 +298,7 @@ TEST_CASE("S243 mode: subscription armed only for OneWay; OneTime has none")
     // OneWay -> subscribed on create.
     {
         ObservableObject vm;
-        (void)vm.Set(PropertyId::of("S243Text", "ObservableObject"), Value::String("x"));
+        (void)vm.Set(ObservableObject::S243Text, Value::String("x"));
         CountingTarget target;
         auto e = make_oneway(vm, target.obj);
         SHOULD(ShouldlyIntegral(e->live_subscribed() ? 1 : 0).ShouldBe(1));
@@ -308,7 +309,7 @@ TEST_CASE("S243 mode: subscription armed only for OneWay; OneTime has none")
 TEST_CASE("S243 OneTime unchanged: mutating the source does NOT auto-update")
 {
     ObservableObject vm;
-    (void)vm.Set(PropertyId::of("S243Text", "ObservableObject"), Value::String("first"));
+    (void)vm.Set(ObservableObject::S243Text, Value::String("first"));
     CountingTarget target;
     BindingExpressionSpec spec;
     spec.source = &vm;
@@ -319,10 +320,10 @@ TEST_CASE("S243 OneTime unchanged: mutating the source does NOT auto-update")
     spec.mode = BindingMode::OneTime;
     auto expr = BindingExpression::create(spec);
     (void)expr->TransferSourceToTarget();
-    SHOULD(ShouldlyString(target.obj.Get(PropertyId::of("S243Text", "S243Test"))).ShouldBe(Value::String("first")));
+    SHOULD(ShouldlyString(target.obj.Get(::vaml_test_ids::S243Test::S243Text)).ShouldBe(Value::String("first")));
 
-    (void)vm.Set(PropertyId::of("S243Text", "ObservableObject"), Value::String("second"));
-    SHOULD(ShouldlyString(target.obj.Get(PropertyId::of("S243Text", "S243Test"))).ShouldBe(Value::String("first")));
+    (void)vm.Set(ObservableObject::S243Text, Value::String("second"));
+    SHOULD(ShouldlyString(target.obj.Get(::vaml_test_ids::S243Test::S243Text)).ShouldBe(Value::String("first")));
 }
 
 // ===========================================================================
@@ -332,7 +333,7 @@ TEST_CASE("S243 OneTime unchanged: mutating the source does NOT auto-update")
 TEST_CASE("S243 converter: a source change re-runs the converter and the converted value reaches the target live")
 {
     ObservableObject vm;
-    (void)vm.Set(PropertyId::of("S243Text", "ObservableObject"), Value::String("1"));
+    (void)vm.Set(ObservableObject::S243Text, Value::String("1"));
     CountingTarget target;
 
     BindingExpressionSpec spec;
@@ -349,15 +350,15 @@ TEST_CASE("S243 converter: a source change re-runs the converter and the convert
     auto expr = BindingExpression::create(spec);
     SHOULD(ShouldlyIntegral(expr != nullptr).ShouldBe(true));
     (void)expr->TransferSourceToTarget();
-    SHOULD(ShouldlyIntegral(target.obj.Get(PropertyId::of("S243Number", "S243Test")).get<std::int32_t>()).ShouldBe(1));
+    SHOULD(ShouldlyIntegral(target.obj.Get(::vaml_test_ids::S243Test::S243Number).get<std::int32_t>()).ShouldBe(1));
 
     // "Hello" -> 5; the live subscription re-runs the converter.
-    (void)vm.Set(PropertyId::of("S243Text", "ObservableObject"), Value::String("Hello"));
-    SHOULD(ShouldlyIntegral(target.obj.Get(PropertyId::of("S243Number", "S243Test")).get<std::int32_t>()).ShouldBe(5));
+    (void)vm.Set(ObservableObject::S243Text, Value::String("Hello"));
+    SHOULD(ShouldlyIntegral(target.obj.Get(::vaml_test_ids::S243Test::S243Number).get<std::int32_t>()).ShouldBe(5));
 
     // "World!" -> 6.
-    (void)vm.Set(PropertyId::of("S243Text", "ObservableObject"), Value::String("World!"));
-    SHOULD(ShouldlyIntegral(target.obj.Get(PropertyId::of("S243Number", "S243Test")).get<std::int32_t>()).ShouldBe(6));
+    (void)vm.Set(ObservableObject::S243Text, Value::String("World!"));
+    SHOULD(ShouldlyIntegral(target.obj.Get(::vaml_test_ids::S243Test::S243Number).get<std::int32_t>()).ShouldBe(6));
 }
 
 // ===========================================================================
@@ -385,7 +386,7 @@ TEST_CASE("S243 fallback: a source resolving to a missing path -> FallbackApplie
 
     TransferResult r = expr->TransferSourceToTarget();
     SHOULD(ShouldlyIntegral(tr_int(r)).ShouldBe(tr_int(TransferResult::FallbackApplied)));
-    SHOULD(ShouldlyString(target.obj.Get(PropertyId::of("S243Text", "S243Test"))).ShouldBe(Value::String("FB")));
+    SHOULD(ShouldlyString(target.obj.Get(::vaml_test_ids::S243Test::S243Text)).ShouldBe(Value::String("FB")));
     // MissingProperty + FallbackApplied emitted.
     SHOULD(ShouldlyIntegral(sink.reasons.size()).ShouldBe(std::size_t{2}));
     SHOULD(ShouldlyIntegral(rc_int(sink.reasons[0])).ShouldBe(rc_int(BindingReasonCode::MissingProperty)));
@@ -395,8 +396,8 @@ TEST_CASE("S243 fallback: a source resolving to a missing path -> FallbackApplie
     // real value. The live subscription (keyed on kNope) fires; the re-resolve
     // succeeds -> the real value reaches the target (no fallback this time).
     sink.reasons.clear();
-    (void)vm.Set(PropertyId::of("S243Nope", "ObservableObject"), Value::String("restored"));
-    SHOULD(ShouldlyString(target.obj.Get(PropertyId::of("S243Text", "S243Test"))).ShouldBe(Value::String("restored")));
+    (void)vm.Set(ObservableObject::S243Nope, Value::String("restored"));
+    SHOULD(ShouldlyString(target.obj.Get(::vaml_test_ids::S243Test::S243Text)).ShouldBe(Value::String("restored")));
     // No MissingProperty / FallbackApplied on the successful restore.
     SHOULD(ShouldlyIntegral(sink.reasons.empty()).ShouldBe(true));
 }
@@ -408,7 +409,7 @@ TEST_CASE("S243 fallback: a source resolving to a missing path -> FallbackApplie
 TEST_CASE("S243 SetTargetFailed: a OneWay target Set rejection emits SetTargetFailed once per live re-push")
 {
     ObservableObject vm;
-    (void)vm.Set(PropertyId::of("S243Text", "ObservableObject"), Value::String("str"));
+    (void)vm.Set(ObservableObject::S243Text, Value::String("str"));
     // Int32 target property; a String source pushed into it is wrong-typed.
     DependencyObject target;
     target.register_property(key(kNumber, ValueType::Int32),
@@ -436,12 +437,12 @@ TEST_CASE("S243 SetTargetFailed: a OneWay target Set rejection emits SetTargetFa
     // A LIVE OneWay re-push (a real source change) is rejected -> emits
     // SetTargetFailed EXACTLY once.
     sink.reasons.clear();
-    (void)vm.Set(PropertyId::of("S243Text", "ObservableObject"), Value::String("second"));
+    (void)vm.Set(ObservableObject::S243Text, Value::String("second"));
     SHOULD(ShouldlyIntegral(sink.reasons.size()).ShouldBe(std::size_t{1}));
     SHOULD(ShouldlyIntegral(rc_int(sink.reasons[0])).ShouldBe(rc_int(BindingReasonCode::SetTargetFailed)));
 
     // A second live rejection emits a second SetTargetFailed.
-    (void)vm.Set(PropertyId::of("S243Text", "ObservableObject"), Value::String("third"));
+    (void)vm.Set(ObservableObject::S243Text, Value::String("third"));
     SHOULD(ShouldlyIntegral(sink.reasons.size()).ShouldBe(std::size_t{2}));
     SHOULD(ShouldlyIntegral(rc_int(sink.reasons[1])).ShouldBe(rc_int(BindingReasonCode::SetTargetFailed)));
 }
@@ -449,7 +450,7 @@ TEST_CASE("S243 SetTargetFailed: a OneWay target Set rejection emits SetTargetFa
 TEST_CASE("S243 SetTargetFailed: the OneTime wrong-typed path still emits NOTHING (S242 re-proof)")
 {
     ObservableObject vm;
-    (void)vm.Set(PropertyId::of("S243Text", "ObservableObject"), Value::String("str"));
+    (void)vm.Set(ObservableObject::S243Text, Value::String("str"));
     DependencyObject target;
     target.register_property(key(kNumber, ValueType::Int32),
         PropertyMetadata::WithDefault(Value::Int32(-1), PropertyFlags::None));
@@ -468,7 +469,7 @@ TEST_CASE("S243 SetTargetFailed: the OneTime wrong-typed path still emits NOTHIN
     SHOULD(ShouldlyIntegral(tr_int(TransferResult::TargetRejected)).ShouldBe(tr_int(TransferResult::TargetRejected)));
     SHOULD(ShouldlyIntegral(sink.reasons.empty()).ShouldBe(true)); // no SetTargetFailed
     // OneTime never subscribes, so even a later mutation stays silent.
-    (void)vm.Set(PropertyId::of("S243Text", "ObservableObject"), Value::String("x"));
+    (void)vm.Set(ObservableObject::S243Text, Value::String("x"));
     SHOULD(ShouldlyIntegral(sink.reasons.empty()).ShouldBe(true));
 }
 
@@ -479,7 +480,7 @@ TEST_CASE("S243 SetTargetFailed: the OneTime wrong-typed path still emits NOTHIN
 TEST_CASE("S243 SetTargetFailed != fallback: a target rejection is never masked by a bound fallback")
 {
     ObservableObject vm;
-    (void)vm.Set(PropertyId::of("S243Text", "ObservableObject"), Value::String("str"));
+    (void)vm.Set(ObservableObject::S243Text, Value::String("str"));
     // Int32 target with a bound fallback. The live push of a String into the
     // Int32 target is a TARGET rejection — NOT a Class B resolve/converter
     // failure — so the fallback must NOT mask it (no FallbackApplied emitted).
@@ -501,14 +502,14 @@ TEST_CASE("S243 SetTargetFailed != fallback: a target rejection is never masked 
     (void)expr->TransferSourceToTarget(); // first push: rejected, NO emission, NO fallback
 
     sink.reasons.clear();
-    (void)vm.Set(PropertyId::of("S243Text", "ObservableObject"), Value::String("live"));
+    (void)vm.Set(ObservableObject::S243Text, Value::String("live"));
     // The live rejection emits SetTargetFailed ONLY — FallbackApplied must NOT
     // appear (fallback is for Class B resolve/converter failures, never a
     // target-assignment rejection).
     SHOULD(ShouldlyIntegral(sink.reasons.size()).ShouldBe(std::size_t{1}));
     SHOULD(ShouldlyIntegral(rc_int(sink.reasons[0])).ShouldBe(rc_int(BindingReasonCode::SetTargetFailed)));
     // Target untouched (still -1 default; the fallback was NOT applied).
-    SHOULD(ShouldlyIntegral(target.Get(PropertyId::of("S243Number", "S243Test")).get<std::int32_t>()).ShouldBe(-1));
+    SHOULD(ShouldlyIntegral(target.Get(::vaml_test_ids::S243Test::S243Number).get<std::int32_t>()).ShouldBe(-1));
 }
 
 // ===========================================================================
@@ -518,22 +519,22 @@ TEST_CASE("S243 SetTargetFailed != fallback: a target rejection is never masked 
 TEST_CASE("S243 lifetime: after the expression is destroyed, a source mutation does NOT fire the handler")
 {
     ObservableObject vm;
-    (void)vm.Set(PropertyId::of("S243Text", "ObservableObject"), Value::String("first"));
+    (void)vm.Set(ObservableObject::S243Text, Value::String("first"));
     CountingTarget target;
 
     {
         auto expr = make_oneway(vm, target.obj);
         (void)expr->TransferSourceToTarget();
         SHOULD(ShouldlyIntegral(expr->live_subscribed() ? 1 : 0).ShouldBe(1));
-        (void)vm.Set(PropertyId::of("S243Text", "ObservableObject"), Value::String("live"));
-        SHOULD(ShouldlyString(target.obj.Get(PropertyId::of("S243Text", "S243Test"))).ShouldBe(Value::String("live")));
+        (void)vm.Set(ObservableObject::S243Text, Value::String("live"));
+        SHOULD(ShouldlyString(target.obj.Get(::vaml_test_ids::S243Test::S243Text)).ShouldBe(Value::String("live")));
     } // expr destroyed -> unsubscribe
 
     const int writesAfterDestroy = target.stringWrites;
-    (void)vm.Set(PropertyId::of("S243Text", "ObservableObject"), Value::String("after"));
+    (void)vm.Set(ObservableObject::S243Text, Value::String("after"));
     // No handler any more: no new target write, no dangling callback.
     SHOULD(ShouldlyIntegral(target.stringWrites).ShouldBe(writesAfterDestroy));
-    SHOULD(ShouldlyString(target.obj.Get(PropertyId::of("S243Text", "S243Test"))).ShouldBe(Value::String("live")));
+    SHOULD(ShouldlyString(target.obj.Get(::vaml_test_ids::S243Test::S243Text)).ShouldBe(Value::String("live")));
 }
 
 // ===========================================================================
@@ -543,7 +544,7 @@ TEST_CASE("S243 lifetime: after the expression is destroyed, a source mutation d
 TEST_CASE("S243 move: a moved one-way expression re-arms its live subscription; mutation after the move still updates the target")
 {
     ObservableObject vm;
-    (void)vm.Set(PropertyId::of("S243Text", "ObservableObject"), Value::String("first"));
+    (void)vm.Set(ObservableObject::S243Text, Value::String("first"));
     CountingTarget target;
 
     auto expr = make_oneway(vm, target.obj);
@@ -555,8 +556,8 @@ TEST_CASE("S243 move: a moved one-way expression re-arms its live subscription; 
 
     // The moved-to binding's handler captures the moved-to `this`; a mutation
     // still re-pushes.
-    (void)vm.Set(PropertyId::of("S243Text", "ObservableObject"), Value::String("after-move"));
-    SHOULD(ShouldlyString(target.obj.Get(PropertyId::of("S243Text", "S243Test"))).ShouldBe(Value::String("after-move")));
+    (void)vm.Set(ObservableObject::S243Text, Value::String("after-move"));
+    SHOULD(ShouldlyString(target.obj.Get(::vaml_test_ids::S243Test::S243Text)).ShouldBe(Value::String("after-move")));
 
     // The moved-from is inert (its subscription was transferred; its dtor must
     // not double-remove or touch a dangling `this`). Destroying it is safe.

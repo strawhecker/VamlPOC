@@ -399,26 +399,24 @@ private:
     //     metadata. Safe (never dangles).
     // md() returns whichever is active (exactly one set for a live entry).
     //
-    // S802 (dep:S801) — the per-object store identity is the COMPOSITE
+    // S802 established the per-object store identity as the COMPOSITE
     // (name, owner) pair (WPF ground truth: DependencyProperty.cs
-    // `FromNameKey(name, ownerType)`). `name` AND `owner` are both INTERNED
-    // canonical views (S140/ADR-018, content-equal, stable for the affinity
-    // thread's life). Two same-name/different-owner DPs are DISTINCT store
-    // entries that resolve independently.
+    // `FromNameKey(name, ownerType)`). **S1574 (dep:S1573_1) re-keys the slot to
+    // the assigned NUMERIC `PropertyId`** — one u32 per slot, NO `string_view`
+    // on the hot slot. The (name, owner) pair is still the identity; the id IS
+    // that pair, assigned by the manifest and proven injective by the S1573
+    // tool. Two same-name/different-owner DPs therefore remain DISTINCT slots
+    // (distinct ids), with no string compare anywhere on the hot path.
     struct PD
     {
-        std::string_view         name;       // interned canonical key (S140, content-equal)
-        std::string_view         owner;      // S802: interned canonical DECLARING-TYPE identity (empty ONLY on a legacy bridge entry)
+        std::uint32_t            key = PropertyId::kInvalid; // S1574: the numeric identity
         Value                    local = Value::Null(); // Value::Null == no local override
         PropertyMetadata*        owned  = nullptr; // object-scoped owned metadata (heap-stable)
         const PropertyMetadata*  borrowed = nullptr; // attached/global borrowed metadata
         PropertyKey*             stableKey = nullptr; // stable heap key copy (register_property returned ref)
 
-        // Composite identity helper — equal IFF name AND owner are equal.
-        [[nodiscard]] bool matches(std::string_view n, std::string_view o) const noexcept
-        {
-            return owner == o && name == n;
-        }
+        // Identity helper — the slot is the property IFF the ids are equal.
+        [[nodiscard]] bool matches(std::uint32_t k) const noexcept { return key == k; }
 
         // Returns whichever provider is active (exactly one for a live entry).
         const PropertyMetadata& md() const noexcept { return owned != nullptr ? *owned : *borrowed; }
@@ -428,14 +426,19 @@ private:
     // Lives at a fixed offset in the same allocation as the object (NO per-object
     // heap hop). Typical objects (0..kInline-1 stored props) touch zero heap; only
     // when count_ exceeds kInline is an append-only overflow array allocated (and
-    // never shrunk). Lookup is a small linear scan (per-object props are few) by
-    // the interned NAME — cache-friendly and insertion-ordered. See S142.
+    // never shrunk). See S142.
+    //
+    // S1574: the slot key is the NUMERIC PropertyId, and the inline probe is ONE
+    // SIMD compare of all kInline u32 keys (see find below). Unused inline slots
+    // are SENTINEL-PADDED with `PropertyId::kInvalid`, so a movemask hit beyond
+    // `count_` can never be mistaken for a match — that padding is what makes the
+    // single-instruction probe correct without a length precheck.
     class Store
     {
     public:
         static constexpr std::size_t kInline = 8;
 
-        Store() = default;
+        Store() noexcept;
         ~Store();
         Store(const Store&) = delete;
         Store& operator=(const Store&) = delete;
@@ -445,24 +448,21 @@ private:
         [[nodiscard]] std::size_t size() const noexcept { return count_; }
         [[nodiscard]] bool empty() const noexcept { return count_ == 0; }
 
-        // S802 composite lookup: linear scan over inline-then-overflow by the
-        // interned (name, owner) PAIR (content-equal). Two same-name/
-        // different-owner entries are distinct.
-        [[nodiscard]] PD* find(std::string_view name, std::string_view owner) noexcept
+        // S1574 numeric lookup. The INLINE arm is one vector compare over all
+        // kInline keys (sentinel-padded), then a bit-scan for the first match;
+        // the OVERFLOW arm is a u32-keyed linear scan (overflow entries are
+        // stored in a raw malloc'd array, and stay insertion-ordered).
+        [[nodiscard]] PD* find(std::uint32_t key) noexcept
         {
-            const std::size_t inlineN = (count_ < kInline) ? count_ : kInline;
-            for (std::size_t i = 0; i < inlineN; ++i)
+            if (const std::size_t idx = inline_index(key); idx != npos)
             {
-                if (slots_[i].matches(name, owner))
-                {
-                    return &slots_[i];
-                }
+                return &slots_[idx];
             }
             if (count_ > kInline)
             {
                 for (std::size_t i = 0; i < count_ - kInline; ++i)
                 {
-                    if (overflow_[i].matches(name, owner))
+                    if (overflow_[i].matches(key))
                     {
                         return &overflow_[i];
                     }
@@ -470,21 +470,17 @@ private:
             }
             return nullptr;
         }
-        [[nodiscard]] const PD* find(std::string_view name, std::string_view owner) const noexcept
+        [[nodiscard]] const PD* find(std::uint32_t key) const noexcept
         {
-            const std::size_t inlineN = (count_ < kInline) ? count_ : kInline;
-            for (std::size_t i = 0; i < inlineN; ++i)
+            if (const std::size_t idx = inline_index(key); idx != npos)
             {
-                if (slots_[i].matches(name, owner))
-                {
-                    return &slots_[i];
-                }
+                return &slots_[idx];
             }
             if (count_ > kInline)
             {
                 for (std::size_t i = 0; i < count_ - kInline; ++i)
                 {
-                    if (overflow_[i].matches(name, owner))
+                    if (overflow_[i].matches(key))
                     {
                         return &overflow_[i];
                     }
@@ -498,21 +494,37 @@ private:
         PD* emplace(PD pd);
 
     private:
+        static constexpr std::size_t npos = static_cast<std::size_t>(-1);
+
+        // The single-instruction inline probe. Defined in DependencyObject.cpp
+        // so the vector intrinsic stays out of every consumer's translation unit
+        // (and so the SSE2/scalar fallbacks live in one place).
+        [[nodiscard]] std::size_t inline_index(std::uint32_t key) const noexcept;
+
         // Frees the two OWNED heap nodes of a live PD slot (owned + stableKey).
         // Never touches `borrowed` (non-owning). Safe on a default (all-null) PD.
         static void release_slot(PD& pd) noexcept;
 
         PD          slots_[kInline];
+        // S1574: the CONTIGUOUS key array the SIMD probe reads. A PD slot is not
+        // PACKED (it carries a Value + three pointers), so the keys cannot be
+        // gathered with one vector load from the PD array itself. This array
+        // mirrors `slots_[i].key` for i < count_ and is SENTINEL-PADDED with
+        // `PropertyId::kInvalid` beyond count_ — that padding is what makes the
+        // single wide compare correct without a length precheck. Kept in
+        // lock-step with slots_ by emplace()/the move operations.
+        std::uint32_t inlineKeys_[kInline];
         std::size_t count_    = 0;
         PD*         overflow_ = nullptr;
         std::size_t overflowCap_ = 0;
     };
 
     // S039 tolerant ancestor walk: returns the NEAREST ancestor of `self` with a
-    // non-null LOCAL override for the (name, owner) PAIR, else Value::Null. Never
-    // throws (an ancestor that does not register the property, or has no local,
-    // contributes nothing). A same-class member so it may read the private store
-    // of any instance on the parent chain.
+    // non-null LOCAL override for `id`, else Value::Null. Never throws (an
+    // ancestor that does not register the property, or has no local, contributes
+    // nothing). A same-class member so it may read the private store of any
+    // instance on the parent chain. S1574: keyed by the numeric id — the walk
+    // compares u32s, never names.
     //
     // S819(c): `overridesInheritance` is the property's `OverridesInheritanceBehavior`
     // flag (FPM.cs:18-55), consumed by the S039 resolution above and threaded here
@@ -522,19 +534,13 @@ private:
     // recorded later concern); the flag is READ + threaded so the future barrier
     // step consumes it — represented in the resolution, not silent.
     static Value nearest_ancestor_local(
-        const DependencyObject& self, std::string_view name, std::string_view owner,
+        const DependencyObject& self, PropertyId id,
         bool overridesInheritance = false);
 
-    // S802 resolution helpers. Chosen so a legacy owner-less id (PropertyId::of
-    // (name)) still resolves through the GUARDED unique-name store bridge while
-    // a composite id resolves on its (name, owner) pair.
-    //   - resolve_entry(id): the per-object store entry for `id`, or nullptr —
-    //     composite pair when id.owner() != "", else find_unique_name (guarded:
-    //     nullptr on an ambiguous same-name/different-owner coexist pair).
-    //   - resolve_global(id): the global DependencyProperty for `id`, or
-    //     nullptr — DependencyProperty::TryGet(name, owner) when the id carries
-    //     an owner, else the GUARDED TryGetByName (unique-name bridge,
-    //     MINIMAL REAL, S803-resolved).
+    // S1574 resolution helpers — strictly numeric.
+    //   - resolve_entry(id): the per-object store entry for `id`, or nullptr.
+    //   - resolve_global(id): the global DependencyProperty for `id`, or nullptr
+    //     (DependencyProperty::TryGet(PropertyId): one binary search, no string).
     [[nodiscard]] const PD* resolve_entry(PropertyId id) const noexcept;
     [[nodiscard]] PD* resolve_entry(PropertyId id) noexcept;
     [[nodiscard]] const DependencyProperty* resolve_global(PropertyId id) const noexcept;

@@ -47,16 +47,16 @@ VAML_CORE_EXPORT
 CalendarItem::CalendarItem() { ensure_calendaritem_properties_registered(); }
 
 VAML_CORE_EXPORT
-SetResult CalendarItem::set_display_mode(std::int32_t v) { return Set(PropertyId::of("DisplayMode","CalendarItem"), Value::Int32(v)); }
+SetResult CalendarItem::set_display_mode(std::int32_t v) { return Set(::vaml::ids::CalendarItem::DisplayMode, Value::Int32(v)); }
 
 VAML_CORE_EXPORT
-std::int32_t CalendarItem::display_mode() const { return Get(PropertyId::of("DisplayMode","CalendarItem")).get<int>(); }
+std::int32_t CalendarItem::display_mode() const { return Get(::vaml::ids::CalendarItem::DisplayMode).get<int>(); }
 
 VAML_CORE_EXPORT
-SetResult CalendarItem::set_display_date(std::int64_t v) { return Set(PropertyId::of("DisplayDate","CalendarItem"), Value::Int64(v)); }
+SetResult CalendarItem::set_display_date(std::int64_t v) { return Set(::vaml::ids::CalendarItem::DisplayDate, Value::Int64(v)); }
 
 VAML_CORE_EXPORT
-std::int64_t CalendarItem::display_date() const { return Get(PropertyId::of("DisplayDate","CalendarItem")).get<std::int64_t>(); }
+std::int64_t CalendarItem::display_date() const { return Get(::vaml::ids::CalendarItem::DisplayDate).get<std::int64_t>(); }
 
 VAML_CORE_EXPORT
 Size CalendarItem::MeasureOverride(const Size& available)

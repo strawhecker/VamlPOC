@@ -1,3 +1,4 @@
+#include "generated/TestPropertyIds.h"
 // S093 (dep:S092) — Integration gate: load a realistic StackPanel+Button document
 // from PURE TEXT (no event hooks, no markup extensions), with a property set from
 // a plain literal, and verify the resulting tree on BOTH axes:
@@ -147,13 +148,13 @@ TEST_CASE("S093: properties are set on the Button from pure text")
         assertConcrete<Button>(retained[0]);
 
         // All four pure-text properties read back with their converted values.
-        SHOULD(ShouldlyString(retained[0]->Get(PropertyId::of("S093Content", "S093_Owner")))
+        SHOULD(ShouldlyString(retained[0]->Get(::vaml_test_ids::S093_Owner::S093Content))
                    .ShouldBe(Value::String("Click me")));
-        SHOULD(ShouldlyString(retained[0]->Get(PropertyId::of("S093Width", "S093_Owner")))
+        SHOULD(ShouldlyString(retained[0]->Get(::vaml_test_ids::S093_Owner::S093Width))
                    .ShouldBe(Value::Int32(100)));
-        SHOULD(ShouldlyString(retained[0]->Get(PropertyId::of("S093Height", "S093_Owner")))
+        SHOULD(ShouldlyString(retained[0]->Get(::vaml_test_ids::S093_Owner::S093Height))
                    .ShouldBe(Value::Int32(40)));
-        SHOULD(ShouldlyString(retained[0]->Get(PropertyId::of("S093IsEnabled", "S093_Owner")))
+        SHOULD(ShouldlyString(retained[0]->Get(::vaml_test_ids::S093_Owner::S093IsEnabled))
                    .ShouldBe(Value::Bool(true)));
     }
 }

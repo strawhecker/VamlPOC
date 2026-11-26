@@ -170,11 +170,11 @@ TEST_CASE("S1502: accessors round-trip THROUGH the base-owner pair")
     CHECK(b.set_command(&cmd) == SetResult::APPLIED);
     CHECK(b.source_command() == static_cast<ICommand*>(&cmd));
     // The stored (Command, ButtonBase) pair holds the pointer.
-    CHECK(b.Get(PropertyId::of("Command", "ButtonBase")).get<void*>() ==
+    CHECK(b.Get(::vaml::ids::ButtonBase::Command).get<void*>() ==
           static_cast<void*>(&cmd));
 
     CHECK(b.set_command_parameter(Value::String("P")) == SetResult::APPLIED);
-    CHECK(b.Get(PropertyId::of("CommandParameter", "ButtonBase")).get<std::string>() ==
+    CHECK(b.Get(::vaml::ids::ButtonBase::CommandParameter).get<std::string>() ==
           std::string("P"));
 
     (void)b.raise_click();
@@ -184,24 +184,24 @@ TEST_CASE("S1502: accessors round-trip THROUGH the base-owner pair")
     // RepeatButton shares the SAME ButtonBase pair.
     RepeatButton rb;
     CHECK(rb.set_command(&cmd) == SetResult::APPLIED);
-    CHECK(rb.Get(PropertyId::of("Command", "ButtonBase")).get<void*>() ==
+    CHECK(rb.Get(::vaml::ids::ButtonBase::Command).get<void*>() ==
           static_cast<void*>(&cmd));
     CHECK(rb.set_is_pressed(true) == SetResult::APPLIED);
     CHECK(rb.is_pressed());
-    CHECK(rb.Get(PropertyId::of("IsPressed", "ButtonBase")).get<int>() == 1);
+    CHECK(rb.Get(::vaml::ids::ButtonBase::IsPressed).get<int>() == 1);
 
     // CheckBox / RadioButton store through the ToggleButton pair.
     CheckBox cb;
     CHECK(cb.set_checked(2) == SetResult::APPLIED); // indeterminate
     CHECK(cb.checked() == 2);
-    CHECK(cb.Get(PropertyId::of("IsChecked", "ToggleButton")).get<int>() == 2);
+    CHECK(cb.Get(::vaml::ids::ToggleButton::IsChecked).get<int>() == 2);
     CHECK(cb.set_is_three_state(true) == SetResult::APPLIED);
-    CHECK(cb.Get(PropertyId::of("IsThreeState", "ToggleButton")).get<int>() == 1);
+    CHECK(cb.Get(::vaml::ids::ToggleButton::IsThreeState).get<int>() == 1);
 
     RadioButton radio;
     CHECK(radio.set_checked(true) == SetResult::APPLIED);
     CHECK(radio.is_checked());
-    CHECK(radio.Get(PropertyId::of("IsChecked", "ToggleButton")).get<int>() == 1);
+    CHECK(radio.Get(::vaml::ids::ToggleButton::IsChecked).get<int>() == 1);
 }
 
 TEST_CASE("S1502: authored base-owner DPs load + read back through the base pair")
@@ -224,15 +224,15 @@ TEST_CASE("S1502: authored base-owner DPs load + read back through the base pair
     auto* cb = dynamic_cast<CheckBox*>(reader.named("cb"));
     REQUIRE(cb != nullptr);
     CHECK(cb->checked() == 2);
-    CHECK(cb->Get(PropertyId::of("IsChecked", "ToggleButton")).get<int>() == 2);
+    CHECK(cb->Get(::vaml::ids::ToggleButton::IsChecked).get<int>() == 2);
 
     auto* rb = dynamic_cast<RadioButton*>(reader.named("rb"));
     REQUIRE(rb != nullptr);
     CHECK(rb->is_checked());
-    CHECK(rb->Get(PropertyId::of("IsChecked", "ToggleButton")).get<int>() == 1);
+    CHECK(rb->Get(::vaml::ids::ToggleButton::IsChecked).get<int>() == 1);
 
     auto* rp = dynamic_cast<RepeatButton*>(reader.named("rp"));
     REQUIRE(rp != nullptr);
-    CHECK(rp->Get(PropertyId::of("CommandParameter", "ButtonBase")).get<std::string>() ==
+    CHECK(rp->Get(::vaml::ids::ButtonBase::CommandParameter).get<std::string>() ==
           std::string("doc1"));
 }

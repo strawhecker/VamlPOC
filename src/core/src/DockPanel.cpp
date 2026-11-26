@@ -54,13 +54,13 @@ SetResult DockPanel::set_dock(DependencyObject& obj, std::int32_t value)
 {
     // Value rides the Int32 path on the attached name (S043 attached-aware:
     // the key is owned by DockPanel, stored on `obj`).
-    return obj.Set(PropertyId::of("Dock","DockPanel"), Value::Int32(value));
+    return obj.Set(::vaml::ids::DockPanel::Dock, Value::Int32(value));
 }
 
 VAML_CORE_EXPORT
 std::int32_t DockPanel::dock(const DependencyObject& obj)
 {
-    return obj.Get(PropertyId::of("Dock","DockPanel")).get<std::int32_t>();
+    return obj.Get(::vaml::ids::DockPanel::Dock).get<std::int32_t>();
 }
 
 VAML_CORE_EXPORT

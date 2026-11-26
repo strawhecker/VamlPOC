@@ -31,6 +31,7 @@ class ContentPresenter;
 class VAML_CORE_EXPORT ItemsControl : public Control
 {
 public:
+    #include "vaml/core/generated/property/ids_ItemsControl.inc"
     ItemsControl();
     ~ItemsControl() override;
 

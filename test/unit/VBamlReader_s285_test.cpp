@@ -1,3 +1,4 @@
+#include "generated/TestPropertyIds.h"
 // S285 (dep:S284) — Runtime VBamlReader: bytes → DependencyObject tree
 // (InitializeComponent-style).
 //
@@ -76,10 +77,10 @@ const DependencyProperty& registerS285Global(const std::string& name, ValueType 
 {
     if (s285_seen().insert(name).second)
     {
-        return DependencyProperty::Register(name, type, "FrameworkElement",
+        return DependencyProperty::Register(name, type, "vaml_test::FrameworkElement",
                                             PropertyMetadata::WithDefault(def, flags));
     }
-    return DependencyProperty::Get(name, "FrameworkElement");
+    return DependencyProperty::Get(name, "vaml_test::FrameworkElement");
 }
 
 void registerS285Properties()
@@ -159,28 +160,28 @@ TEST_CASE("S285: compiled golden — every literal prop converted + set (incl. a
     }
 
     // Root Window: numeric + comma-list Thickness.
-    SHOULD(ShouldlyString(root->Get(PropertyId::of("S285Width", "FrameworkElement")))
+    SHOULD(ShouldlyString(root->Get(::vaml_test_ids::FrameworkElement::S285Width))
                .ShouldBe(Value::Int32(1024)));
-    SHOULD(ShouldlyString(root->Get(PropertyId::of("S285Margin", "FrameworkElement")))
+    SHOULD(ShouldlyString(root->Get(::vaml_test_ids::FrameworkElement::S285Margin))
                .ShouldBe(Value::Thickness(Thickness{10, 10, 10, 10})));
 
     // StackPanel (retained[2].get()): Bool.
-    SHOULD(ShouldlyString(retained[2].get()->Get(PropertyId::of("S285Enabled", "FrameworkElement")))
+    SHOULD(ShouldlyString(retained[2].get()->Get(::vaml_test_ids::FrameworkElement::S285Enabled))
                .ShouldBe(Value::Bool(true)));
 
     // search Button (retained[0].get()): String + numeric + attached Int32 + Color.
     const auto& btn = retained[0].get();
-    SHOULD(ShouldlyString(btn->Get(PropertyId::of("S285Content", "FrameworkElement")))
+    SHOULD(ShouldlyString(btn->Get(::vaml_test_ids::FrameworkElement::S285Content))
                .ShouldBe(Value::String("Search")));
-    SHOULD(ShouldlyString(btn->Get(PropertyId::of("S285Width", "FrameworkElement")))
+    SHOULD(ShouldlyString(btn->Get(::vaml_test_ids::FrameworkElement::S285Width))
                .ShouldBe(Value::Int32(200)));
-    SHOULD(ShouldlyString(btn->Get(PropertyId::of("S285Row", "FrameworkElement")))
+    SHOULD(ShouldlyString(btn->Get(::vaml_test_ids::FrameworkElement::S285Row))
                .ShouldBe(Value::Int32(1)));
-    SHOULD(ShouldlyString(btn->Get(PropertyId::of("S285Fill", "FrameworkElement")))
+    SHOULD(ShouldlyString(btn->Get(::vaml_test_ids::FrameworkElement::S285Fill))
                .ShouldBe(Value::Color(Color{255, 0, 0, 255})));
 
     // Text (retained[1].get()): attached dotted String.
-    SHOULD(ShouldlyString(retained[1].get()->Get(PropertyId::of("S285Dock", "FrameworkElement")))
+    SHOULD(ShouldlyString(retained[1].get()->Get(::vaml_test_ids::FrameworkElement::S285Dock))
                .ShouldBe(Value::String("Top")));
 }
 
@@ -304,7 +305,7 @@ TEST_CASE("S451: a BOM+prolog+comment golden compiles and loads via VBamlReader 
 
     // Root Window with the BOM+prolog stripped cleanly.
     SHOULD(ShouldlyIntegral(dynamic_cast<vaml::Window*>(root.get()) != nullptr).ShouldBe(true));
-    SHOULD(ShouldlyString(root->Get(PropertyId::of("S285Width", "FrameworkElement")))
+    SHOULD(ShouldlyString(root->Get(::vaml_test_ids::FrameworkElement::S285Width))
                .ShouldBe(Value::Int32(1024)));
 
     // Exactly the declared tree survives — the comments added NOTHING. The
@@ -315,7 +316,7 @@ TEST_CASE("S451: a BOM+prolog+comment golden compiles and loads via VBamlReader 
     if (retained.size() == 2)
     {
         SHOULD(ShouldlyIntegral(dynamic_cast<vaml::Button*>(retained[0].get()) != nullptr).ShouldBe(true));
-        SHOULD(ShouldlyString(retained[0].get()->Get(PropertyId::of("S285Content", "FrameworkElement")))
+        SHOULD(ShouldlyString(retained[0].get()->Get(::vaml_test_ids::FrameworkElement::S285Content))
                    .ShouldBe(Value::String("Go")));
         SHOULD(ShouldlyIntegral(dynamic_cast<vaml::StackPanel*>(retained[1].get()) != nullptr).ShouldBe(true));
     }

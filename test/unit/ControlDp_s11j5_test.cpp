@@ -38,24 +38,24 @@ void expectInt32(DependencyObject& o, const char* name, std::int32_t want)
 {
     const DependencyProperty* dp = DependencyProperty::TryGet(name, "Control");
     REQUIRE(dp != nullptr);
-    (void)o.Set(PropertyId::of(name, "Control"), Value::Int32(want));
-    CHECK(o.Get(PropertyId::of(name, "Control")).get<std::int32_t>() == want);
+    (void)o.Set(PropertyId::cold_of(name, "Control"), Value::Int32(want));
+    CHECK(o.Get(PropertyId::cold_of(name, "Control")).get<std::int32_t>() == want);
 }
 
 void expectDouble(DependencyObject& o, const char* name, double want)
 {
     const DependencyProperty* dp = DependencyProperty::TryGet(name, "Control");
     REQUIRE(dp != nullptr);
-    (void)o.Set(PropertyId::of(name, "Control"), Value::Double(want));
-    CHECK(o.Get(PropertyId::of(name, "Control")).get<double>() == want);
+    (void)o.Set(PropertyId::cold_of(name, "Control"), Value::Double(want));
+    CHECK(o.Get(PropertyId::cold_of(name, "Control")).get<double>() == want);
 }
 
 void expectString(DependencyObject& o, const char* name, const std::string& want)
 {
     const DependencyProperty* dp = DependencyProperty::TryGet(name, "Control");
     REQUIRE(dp != nullptr);
-    (void)o.Set(PropertyId::of(name, "Control"), Value::String(want));
-    CHECK(o.Get(PropertyId::of(name, "Control")).get<std::string>() == want);
+    (void)o.Set(PropertyId::cold_of(name, "Control"), Value::String(want));
+    CHECK(o.Get(PropertyId::cold_of(name, "Control")).get<std::string>() == want);
 }
 
 } // namespace
@@ -73,8 +73,8 @@ TEST_CASE("11j-5: the shared Control base names resolve UNPREFIXED COMPOSITE on 
     const DependencyProperty* pPadding = DependencyProperty::TryGet("Padding", "Control");
     REQUIRE(pPadding != nullptr);
     CHECK(pPadding->metadata().boundType() == ValueType::Thickness);
-    (void)o.Set(PropertyId::of("Padding", "Control"), Value::Thickness(vaml::Thickness{1, 2, 3, 4}));
-    CHECK(o.Get(PropertyId::of("Padding", "Control")).get<vaml::Thickness>() == vaml::Thickness{1, 2, 3, 4});
+    (void)o.Set(::vaml::ids::Control::Padding, Value::Thickness(vaml::Thickness{1, 2, 3, 4}));
+    CHECK(o.Get(::vaml::ids::Control::Padding).get<vaml::Thickness>() == vaml::Thickness{1, 2, 3, 4});
 
     expectInt32(o, "HorizontalContentAlignment", 2); // Center
     expectInt32(o, "VerticalContentAlignment", 1);   // Top
@@ -118,10 +118,10 @@ TEST_CASE("11j-5: the control DEFAULT for FontSize/Padding/HAlignment is the Con
     // HorizontalContentAlignment Left (0); VerticalContentAlignment Top (0).
     TextBlock text; // also forces the bundle to exist
     DependencyObject o;
-    CHECK(o.Get(PropertyId::of("FontSize", "Control")).get<double>() == 12.0);
-    CHECK(o.Get(PropertyId::of("Padding", "Control")).get<vaml::Thickness>() == vaml::Thickness{});
-    CHECK(o.Get(PropertyId::of("HorizontalContentAlignment", "Control")).get<std::int32_t>() == 0);
-    CHECK(o.Get(PropertyId::of("VerticalContentAlignment", "Control")).get<std::int32_t>() == 0);
+    CHECK(o.Get(::vaml::ids::Control::FontSize).get<double>() == 12.0);
+    CHECK(o.Get(::vaml::ids::Control::Padding).get<vaml::Thickness>() == vaml::Thickness{});
+    CHECK(o.Get(::vaml::ids::Control::HorizontalContentAlignment).get<std::int32_t>() == 0);
+    CHECK(o.Get(::vaml::ids::Control::VerticalContentAlignment).get<std::int32_t>() == 0);
 }
 
 TEST_CASE("11j-5/11s: the Control bundle COEXISTS with the per-owner re-additions")
@@ -143,7 +143,7 @@ TEST_CASE("11j-5/11s: the Control bundle COEXISTS with the per-owner re-addition
     // A plain DependencyObject still reads the Control-bundle default (12.0) —
     // the two owners are physically separate slots.
     DependencyObject o;
-    CHECK(o.Get(PropertyId::of("FontSize", "Control")).get<double>() == 12.0);
+    CHECK(o.Get(::vaml::ids::Control::FontSize).get<double>() == 12.0);
 
     // Border owns ITS Padding (Border.cs:142) — distinct from Control's.
     CHECK(DependencyProperty::TryGet("Padding", "Border") != nullptr);
@@ -153,7 +153,7 @@ TEST_CASE("11j-5/11s: the Control bundle COEXISTS with the per-owner re-addition
     (void)border.set_padding(vaml::Thickness{2, 3, 4, 5});
     CHECK(border.padding() == vaml::Thickness{2, 3, 4, 5});
     // Control's own Padding default (0) is independent of Border's.
-    CHECK(o.Get(PropertyId::of("Padding", "Control")).get<vaml::Thickness>() == vaml::Thickness{});
+    CHECK(o.Get(::vaml::ids::Control::Padding).get<vaml::Thickness>() == vaml::Thickness{});
 
     // Label (ContentControl-derived, NO own Font* DPs in WPF) still inherits
     // the Control bundle — the WPF-faithful read (Label.cs:30 : ContentControl
@@ -165,6 +165,6 @@ TEST_CASE("11j-5/11s: the Control bundle COEXISTS with the per-owner re-addition
     // DependencyObject reads the Control FontSize DEFAULT (12.0), unaffected by
     // Label's write; and TextBlock's FontSize is a DIFFERENT owner (33.0 above)
     // — the coexistence proof: two controls, two FontSize owners, no cross-talk.
-    CHECK(o.Get(PropertyId::of("FontSize", "Control")).get<double>() == 12.0);
+    CHECK(o.Get(::vaml::ids::Control::FontSize).get<double>() == 12.0);
     CHECK(text.font_size() == 33.0);   // TextBlock's own owner, unaffected
 }

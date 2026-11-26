@@ -24,6 +24,7 @@ namespace vaml {
 class VAML_CORE_EXPORT Separator final : public FrameworkElement
 {
 public:
+    #include "vaml/core/generated/property/ids_Separator.inc"
     Separator();
 
     [[nodiscard]] SetResult set_thickness(double value);

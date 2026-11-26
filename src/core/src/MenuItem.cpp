@@ -53,37 +53,37 @@ MenuItem::MenuItem()
 VAML_CORE_EXPORT
 SetResult MenuItem::set_header(std::string value)
 {
-    return Set(PropertyId::of("Header","MenuItem"), Value::String(std::move(value)));
+    return Set(::vaml::ids::MenuItem::Header, Value::String(std::move(value)));
 }
 
 VAML_CORE_EXPORT
 std::string MenuItem::header() const
 {
-    return Get(PropertyId::of("Header","MenuItem")).get<std::string>();
+    return Get(::vaml::ids::MenuItem::Header).get<std::string>();
 }
 
 VAML_CORE_EXPORT
 SetResult MenuItem::set_command(std::string value)
 {
-    return Set(PropertyId::of("Command","MenuItem"), Value::String(std::move(value)));
+    return Set(::vaml::ids::MenuItem::Command, Value::String(std::move(value)));
 }
 
 VAML_CORE_EXPORT
 std::string MenuItem::command() const
 {
-    return Get(PropertyId::of("Command","MenuItem")).get<std::string>();
+    return Get(::vaml::ids::MenuItem::Command).get<std::string>();
 }
 
 VAML_CORE_EXPORT
 SetResult MenuItem::set_command_parameter(std::string value)
 {
-    return Set(PropertyId::of("CommandParameter","MenuItem"), Value::String(std::move(value)));
+    return Set(::vaml::ids::MenuItem::CommandParameter, Value::String(std::move(value)));
 }
 
 VAML_CORE_EXPORT
 std::string MenuItem::command_parameter() const
 {
-    return Get(PropertyId::of("CommandParameter","MenuItem")).get<std::string>();
+    return Get(::vaml::ids::MenuItem::CommandParameter).get<std::string>();
 }
 
 VAML_CORE_EXPORT
@@ -92,26 +92,26 @@ vaml::ICommand* MenuItem::source_command() const noexcept { return command_objec
 VAML_CORE_EXPORT
 vaml::Value MenuItem::source_command_parameter() const
 {
-    return Get(PropertyId::of("CommandParameterObject","MenuItem"));
+    return Get(::vaml::ids::MenuItem::CommandParameterObject);
 }
 
 VAML_CORE_EXPORT
 DependencyObject* MenuItem::source_command_target() const noexcept
 {
-    const Value v = Get(PropertyId::of("CommandTarget","MenuItem"));
+    const Value v = Get(::vaml::ids::MenuItem::CommandTarget);
     return v.isNull() ? nullptr : static_cast<DependencyObject*>(v.get<void*>());
 }
 
 VAML_CORE_EXPORT
 SetResult MenuItem::set_command_object(vaml::ICommand* cmd)
 {
-    return Set(PropertyId::of("CommandObject","MenuItem"), Value::UntypedPtr(cmd));
+    return Set(::vaml::ids::MenuItem::CommandObject, Value::UntypedPtr(cmd));
 }
 
 VAML_CORE_EXPORT
 vaml::ICommand* MenuItem::command_object() const noexcept
 {
-    const Value v = Get(PropertyId::of("CommandObject","MenuItem"));
+    const Value v = Get(::vaml::ids::MenuItem::CommandObject);
     return v.isNull() ? nullptr : static_cast<vaml::ICommand*>(v.get<void*>());
 }
 
@@ -119,57 +119,57 @@ VAML_CORE_EXPORT
 SetResult MenuItem::set_command_parameter_object(vaml::Value value)
 {
     if (value.type() == vaml::ValueType::String)
-        return Set(PropertyId::of("CommandParameterObject","MenuItem"), value);
-    return Set(PropertyId::of("CommandParameterObject","MenuItem"),
+        return Set(::vaml::ids::MenuItem::CommandParameterObject, value);
+    return Set(::vaml::ids::MenuItem::CommandParameterObject,
                vaml::Value::String(std::string{}));
 }
 
 VAML_CORE_EXPORT
 SetResult MenuItem::set_is_checkable(bool value)
 {
-    return Set(PropertyId::of("IsCheckable","MenuItem"), Value::Int32(value ? 1 : 0));
+    return Set(::vaml::ids::MenuItem::IsCheckable, Value::Int32(value ? 1 : 0));
 }
 
 VAML_CORE_EXPORT
 bool MenuItem::is_checkable() const
 {
-    return Get(PropertyId::of("IsCheckable","MenuItem")).get<int>() != 0;
+    return Get(::vaml::ids::MenuItem::IsCheckable).get<int>() != 0;
 }
 
 VAML_CORE_EXPORT
 SetResult MenuItem::set_is_checked(bool value)
 {
-    return Set(PropertyId::of("IsChecked","MenuItem"), Value::Int32(value ? 1 : 0));
+    return Set(::vaml::ids::MenuItem::IsChecked, Value::Int32(value ? 1 : 0));
 }
 
 VAML_CORE_EXPORT
 bool MenuItem::is_checked() const
 {
-    return Get(PropertyId::of("IsChecked","MenuItem")).get<int>() != 0;
+    return Get(::vaml::ids::MenuItem::IsChecked).get<int>() != 0;
 }
 
 VAML_CORE_EXPORT
 SetResult MenuItem::set_is_submenu_open(bool value)
 {
-    return Set(PropertyId::of("IsSubmenuOpen","MenuItem"), Value::Int32(value ? 1 : 0));
+    return Set(::vaml::ids::MenuItem::IsSubmenuOpen, Value::Int32(value ? 1 : 0));
 }
 
 VAML_CORE_EXPORT
 bool MenuItem::is_submenu_open() const
 {
-    return Get(PropertyId::of("IsSubmenuOpen","MenuItem")).get<int>() != 0;
+    return Get(::vaml::ids::MenuItem::IsSubmenuOpen).get<int>() != 0;
 }
 
 VAML_CORE_EXPORT
 SetResult MenuItem::set_role(std::int32_t value)
 {
-    return Set(PropertyId::of("Role","MenuItem"), Value::Int32(value));
+    return Set(::vaml::ids::MenuItem::Role, Value::Int32(value));
 }
 
 VAML_CORE_EXPORT
 std::int32_t MenuItem::role() const
 {
-    return Get(PropertyId::of("Role","MenuItem")).get<int>();
+    return Get(::vaml::ids::MenuItem::Role).get<int>();
 }
 
 VAML_CORE_EXPORT

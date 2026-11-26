@@ -220,7 +220,7 @@ TEST_CASE("S400: TextBlock is a real UIElement (S087 seed re-based) + DPs round-
     vaml::DependencyObject plain;
     const auto dp = vaml::DependencyProperty::TryGet("Text", "TextBlock");
     SHOULD(ShouldlyIntegral(dp != nullptr).ShouldBe(true));
-    const vaml::Value v = plain.Get(vaml::PropertyId::of("Text", "TextBlock"));
+    const vaml::Value v = plain.Get(::vaml::ids::TextBlock::Text);
     SHOULD(ShouldlyString(v.type() == vaml::ValueType::String).ShouldBe(true));
     SHOULD(ShouldlyString(v.get<std::string>()).ShouldBe(std::string("")));
 }

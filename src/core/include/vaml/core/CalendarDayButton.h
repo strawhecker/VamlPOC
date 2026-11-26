@@ -24,6 +24,7 @@ namespace vaml {
 class VAML_CORE_EXPORT CalendarDayButton final : public FrameworkElement
 {
 public:
+    #include "vaml/core/generated/property/ids_CalendarDayButton.inc"
     CalendarDayButton();
     [[nodiscard]] SetResult set_is_today(bool value);
     [[nodiscard]] bool is_today() const;

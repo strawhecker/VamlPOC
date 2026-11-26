@@ -28,6 +28,7 @@ namespace vaml {
 class VAML_CORE_EXPORT Polygon : public Shape
 {
 public:
+    #include "vaml/core/generated/property/ids_Polygon.inc"
     Polygon();
 
     // `Points` — authored "x1,y1 x2,y2 ..." (WPF PointsConverter); parsed

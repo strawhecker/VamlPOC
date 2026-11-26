@@ -80,13 +80,13 @@ bool Polygon::parsed() const noexcept
 VAML_CORE_EXPORT
 SetResult Polygon::set_fill_rule(std::int32_t rule)
 {
-    return Set(PropertyId::of("FillRule","Polygon"), Value::Int32(rule));
+    return Set(::vaml::ids::Polygon::FillRule, Value::Int32(rule));
 }
 
 VAML_CORE_EXPORT
 std::int32_t Polygon::fill_rule() const
 {
-    return Get(PropertyId::of("FillRule","Polygon")).get<int>();
+    return Get(::vaml::ids::Polygon::FillRule).get<int>();
 }
 
 VAML_CORE_EXPORT

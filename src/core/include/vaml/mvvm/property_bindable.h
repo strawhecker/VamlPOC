@@ -86,7 +86,7 @@ template <typename T>
 //   - `private TYPE Name_field_ = TYPE{};`  - the typed backing field
 //   - `const TYPE& Name() const noexcept`   - the getter
 //   - `bool set_Name(const TYPE&)`          - the setter (wires set_property)
-// The property NAME is registered via PropertyId::of(#Name) — a string literal
+// The property NAME is registered via PropertyId::cold_of(#Name) — a string literal
 // (compile-time, no registry, no collision class). Accessor naming matches the
 // repo convention (orientation()/set_orientation()).
 #define PROPERTY_BINDABLE(TYPE, NAME)                                        \
@@ -97,6 +97,6 @@ public:                                                                      \
     [[nodiscard]] const TYPE& NAME() const noexcept { return NAME##_field_; } \
     [[nodiscard]] bool set_##NAME(const TYPE& v)                            \
     {                                                                        \
-        return vaml::mvvm::set_property(*this, vaml::PropertyId::of(#NAME, "ObservableObject"),   \
+        return vaml::mvvm::set_property(*this, vaml::PropertyId::cold_of(#NAME, "ObservableObject"),   \
                                         NAME##_field_, v);                    \
     }

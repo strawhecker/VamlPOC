@@ -34,61 +34,61 @@ SetResult RangeBase::set_value(double v)
     const double lo = std::min(minimum(), maximum());
     const double hi = std::max(minimum(), maximum());
     const double clamped = std::clamp(v, lo, hi);
-    return Set(PropertyId::of("Value", "RangeBase"), Value::Double(clamped));
+    return Set(::vaml::ids::RangeBase::Value, Value::Double(clamped));
 }
 
 VAML_CORE_EXPORT
 double RangeBase::value() const
 {
-    return Get(PropertyId::of("Value", "RangeBase")).get<double>();
+    return Get(::vaml::ids::RangeBase::Value).get<double>();
 }
 
 VAML_CORE_EXPORT
 SetResult RangeBase::set_minimum(double v)
 {
-    return Set(PropertyId::of("Minimum", "RangeBase"), Value::Double(v));
+    return Set(::vaml::ids::RangeBase::Minimum, Value::Double(v));
 }
 
 VAML_CORE_EXPORT
 double RangeBase::minimum() const
 {
-    return Get(PropertyId::of("Minimum", "RangeBase")).get<double>();
+    return Get(::vaml::ids::RangeBase::Minimum).get<double>();
 }
 
 VAML_CORE_EXPORT
 SetResult RangeBase::set_maximum(double v)
 {
-    return Set(PropertyId::of("Maximum", "RangeBase"), Value::Double(v));
+    return Set(::vaml::ids::RangeBase::Maximum, Value::Double(v));
 }
 
 VAML_CORE_EXPORT
 double RangeBase::maximum() const
 {
-    return Get(PropertyId::of("Maximum", "RangeBase")).get<double>();
+    return Get(::vaml::ids::RangeBase::Maximum).get<double>();
 }
 
 VAML_CORE_EXPORT
 SetResult RangeBase::set_small_change(double v)
 {
-    return Set(PropertyId::of("SmallChange", "RangeBase"), Value::Double(v));
+    return Set(::vaml::ids::RangeBase::SmallChange, Value::Double(v));
 }
 
 VAML_CORE_EXPORT
 double RangeBase::small_change() const
 {
-    return Get(PropertyId::of("SmallChange", "RangeBase")).get<double>();
+    return Get(::vaml::ids::RangeBase::SmallChange).get<double>();
 }
 
 VAML_CORE_EXPORT
 SetResult RangeBase::set_large_change(double v)
 {
-    return Set(PropertyId::of("LargeChange", "RangeBase"), Value::Double(v));
+    return Set(::vaml::ids::RangeBase::LargeChange, Value::Double(v));
 }
 
 VAML_CORE_EXPORT
 double RangeBase::large_change() const
 {
-    return Get(PropertyId::of("LargeChange", "RangeBase")).get<double>();
+    return Get(::vaml::ids::RangeBase::LargeChange).get<double>();
 }
 
 } // namespace vaml

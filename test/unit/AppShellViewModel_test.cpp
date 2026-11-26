@@ -89,7 +89,7 @@ TEST_CASE("S441: VM is a final ObservableObject with the markup-bound props")
     (void)vm.set_Status("ok");
 
     SHOULD(ShouldlyString(vm.Text()).ShouldBe(std::string("hello")));
-    SHOULD(ShouldlyString(vm.Get(vaml::PropertyId::of("Text", "ObservableObject"))).ShouldBe(Value::String("hello")));
+    SHOULD(ShouldlyString(vm.Get(::vaml::ids::ObservableObject::Text)).ShouldBe(Value::String("hello")));
     SHOULD(ShouldlyString(vm.Checked()).ShouldBe(true));
     SHOULD(ShouldlyString(vm.Dim()).ShouldBe(0.8));
     SHOULD(ShouldlyString(vm.SliderValue()).ShouldBe(80.0));
@@ -115,7 +115,7 @@ TEST_CASE("S441: props are real-change-only (same-value set -> no store write, n
     // set_Text fired exactly one signal.
     std::size_t textSignals = 0;
     for (auto& e : rec.entries)
-        if (std::string(e.id.name()) == "Text") ++textSignals;
+        if (std::string(vaml::PropertyId::diagnostic_name(e.id)) == "Text") ++textSignals;
     SHOULD(ShouldlyIntegral(textSignals).ShouldBe(1u));
 }
 

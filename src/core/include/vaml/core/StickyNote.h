@@ -214,6 +214,7 @@ enum class StickyNoteType : std::uint8_t
 class VAML_CORE_EXPORT StickyNote final : public FrameworkElement, public IAttachedAnnotation
 {
 public:
+    #include "vaml/core/generated/property/ids_StickyNote.inc"
     StickyNote();
 
     // --- IsExpanded (REAL DP; Bool via Int32, default false) --------------

@@ -54,14 +54,14 @@ SetResult StackPanel::set_orientation(Orientation o)
 {
     // Rides the Int32 value path (the enum stores as Int32, same convention as
     // Visibility / alignment enums).
-    return Set(PropertyId::of("Orientation", "StackPanel"),
+    return Set(::vaml::ids::StackPanel::Orientation,
                Value::Int32(static_cast<std::int32_t>(o)));
 }
 
 VAML_CORE_EXPORT
 Orientation StackPanel::orientation() const
 {
-    return static_cast<Orientation>(Get(PropertyId::of("Orientation", "StackPanel")).get<std::int32_t>());
+    return static_cast<Orientation>(Get(::vaml::ids::StackPanel::Orientation).get<std::int32_t>());
 }
 
 VAML_CORE_EXPORT

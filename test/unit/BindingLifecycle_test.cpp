@@ -1,3 +1,4 @@
+#include "generated/TestPropertyIds.h"
 // S245 (dep:S244) — BindingExpression EXPRESSION LIFECYCLE: detach on element destroy.
 // Sprint 6.
 //
@@ -147,7 +148,7 @@ std::unique_ptr<BindingExpression> make_onetime(ObservableObject& vm, Dependency
 TEST_CASE("S245 fresh binding is not detached; wires armed")
 {
     ObservableObject vm;
-    (void)vm.Set(PropertyId::of("S245Text", "ObservableObject"), Value::String("Hello"));
+    (void)vm.Set(ObservableObject::S245Text, Value::String("Hello"));
     DependencyObject target;
     (void)target.register_property(key(kText, ValueType::String), string_default("DEFAULT"));
 
@@ -165,7 +166,7 @@ TEST_CASE("S245 fresh binding is not detached; wires armed")
 TEST_CASE("S245 explicit Detach() -> detached + both wires unsubscribed + no emission")
 {
     ObservableObject vm;
-    (void)vm.Set(PropertyId::of("S245Text", "ObservableObject"), Value::String("Hello"));
+    (void)vm.Set(ObservableObject::S245Text, Value::String("Hello"));
     DependencyObject target;
     (void)target.register_property(key(kText, ValueType::String), string_default("DEFAULT"));
 
@@ -194,7 +195,7 @@ TEST_CASE("S245 explicit Detach() -> detached + both wires unsubscribed + no emi
 TEST_CASE("S245 HEADLINE: destroying the target auto-detaches; later source change emits Detached once + no write")
 {
     ObservableObject vm;
-    (void)vm.Set(PropertyId::of("S245Text", "ObservableObject"), Value::String("initial"));
+    (void)vm.Set(ObservableObject::S245Text, Value::String("initial"));
     RecordingSink sink;
     SinkGuard guard(sink);
 
@@ -219,7 +220,7 @@ TEST_CASE("S245 HEADLINE: destroying the target auto-detaches; later source chan
     // suppressed + the lifecycle observed. We can't Set on the (destroyed)
     // source subscription (it fired into a detached handler), so drive the write
     // attempt via TransferSourceToTarget directly.
-    (void)vm.Set(PropertyId::of("S245Text", "ObservableObject"), Value::String("after-destroy"));
+    (void)vm.Set(ObservableObject::S245Text, Value::String("after-destroy"));
     (void)expr->TransferSourceToTarget();
     SHOULD(ShouldlyIntegral(rc_int(BindingReasonCode::Detached)).ShouldBe(rc(BindingReasonCode::Detached)));
     // Detached emitted exactly once.
@@ -235,7 +236,7 @@ TEST_CASE("S245 HEADLINE: destroying the target auto-detaches; later source chan
 TEST_CASE("S245 a source change after explicit Detach() emits Detached once + target untouched")
 {
     ObservableObject vm;
-    (void)vm.Set(PropertyId::of("S245Text", "ObservableObject"), Value::String("before"));
+    (void)vm.Set(ObservableObject::S245Text, Value::String("before"));
     DependencyObject target;
     (void)target.register_property(key(kText, ValueType::String), string_default("DEFAULT"));
     RecordingSink sink;
@@ -243,14 +244,14 @@ TEST_CASE("S245 a source change after explicit Detach() emits Detached once + ta
 
     auto expr = make_twoway(vm, target);
     (void)expr->TransferSourceToTarget();
-    SHOULD(ShouldlyString(target.Get(PropertyId::of("S245Text", "S245Test"))).ShouldBe(Value::String("before")));
+    SHOULD(ShouldlyString(target.Get(::vaml_test_ids::S245Test::S245Text)).ShouldBe(Value::String("before")));
 
     expr->Detach();
-    (void)vm.Set(PropertyId::of("S245Text", "ObservableObject"), Value::String("after"));
+    (void)vm.Set(ObservableObject::S245Text, Value::String("after"));
     (void)expr->TransferSourceToTarget();
 
     // Target is NOT written (still the pre-detach value).
-    SHOULD(ShouldlyString(target.Get(PropertyId::of("S245Text", "S245Test"))).ShouldBe(Value::String("before")));
+    SHOULD(ShouldlyString(target.Get(::vaml_test_ids::S245Test::S245Text)).ShouldBe(Value::String("before")));
     int detachedCount = 0;
     for (auto r : sink.reasons) if (r == BindingReasonCode::Detached) ++detachedCount;
     SHOULD(ShouldlyIntegral(detachedCount).ShouldBe(1));
@@ -263,7 +264,7 @@ TEST_CASE("S245 a source change after explicit Detach() emits Detached once + ta
 TEST_CASE("S245 a target edit after Detach() emits Detached once + source untouched")
 {
     ObservableObject vm;
-    (void)vm.Set(PropertyId::of("S245Text", "ObservableObject"), Value::String("before"));
+    (void)vm.Set(ObservableObject::S245Text, Value::String("before"));
     DependencyObject target;
     (void)target.register_property(key(kText, ValueType::String), string_default("DEFAULT"));
     RecordingSink sink;
@@ -277,8 +278,8 @@ TEST_CASE("S245 a target edit after Detach() emits Detached once + source untouc
     // is gone, so nothing writes to the source; the (still-live) target Set
     // cannot reach the detached binding's write-back — Detached is not emitted
     // from a target edit because the write-back wire was already unsubscribed.
-    (void)target.Set(PropertyId::of("S245Text", "S245Test"), Value::String("edited"));
-    SHOULD(ShouldlyString(vm.Get(PropertyId::of("S245Text", "ObservableObject"))).ShouldBe(Value::String("before")));
+    (void)target.Set(::vaml_test_ids::S245Test::S245Text, Value::String("edited"));
+    SHOULD(ShouldlyString(vm.Get(ObservableObject::S245Text)).ShouldBe(Value::String("before")));
 
     // The Detached lifecycle arm is bound to the FORWARD write path (a target
     // binding's own write-back wire is gone on detach) — assert the source is
@@ -293,7 +294,7 @@ TEST_CASE("S245 a target edit after Detach() emits Detached once + source untouc
 TEST_CASE("S245 OneWay parity: source change after Detach() emits Detached once + target untouched")
 {
     ObservableObject vm;
-    (void)vm.Set(PropertyId::of("S245Text", "ObservableObject"), Value::String("keep"));
+    (void)vm.Set(ObservableObject::S245Text, Value::String("keep"));
     DependencyObject target;
     (void)target.register_property(key(kText, ValueType::String), string_default("DEFAULT"));
     RecordingSink sink;
@@ -303,9 +304,9 @@ TEST_CASE("S245 OneWay parity: source change after Detach() emits Detached once 
     (void)expr->TransferSourceToTarget();
     expr->Detach();
 
-    (void)vm.Set(PropertyId::of("S245Text", "ObservableObject"), Value::String("new"));
+    (void)vm.Set(ObservableObject::S245Text, Value::String("new"));
     (void)expr->TransferSourceToTarget();
-    SHOULD(ShouldlyString(target.Get(PropertyId::of("S245Text", "S245Test"))).ShouldBe(Value::String("keep")));
+    SHOULD(ShouldlyString(target.Get(::vaml_test_ids::S245Test::S245Text)).ShouldBe(Value::String("keep")));
     int detachedCount = 0;
     for (auto r : sink.reasons) if (r == BindingReasonCode::Detached) ++detachedCount;
     SHOULD(ShouldlyIntegral(detachedCount).ShouldBe(1));
@@ -318,7 +319,7 @@ TEST_CASE("S245 OneWay parity: source change after Detach() emits Detached once 
 TEST_CASE("S245 OneTime parity: transfer after Detach() emits Detached once + target untouched")
 {
     ObservableObject vm;
-    (void)vm.Set(PropertyId::of("S245Text", "ObservableObject"), Value::String("keep"));
+    (void)vm.Set(ObservableObject::S245Text, Value::String("keep"));
     DependencyObject target;
     (void)target.register_property(key(kText, ValueType::String), string_default("DEFAULT"));
     RecordingSink sink;
@@ -328,9 +329,9 @@ TEST_CASE("S245 OneTime parity: transfer after Detach() emits Detached once + ta
     (void)expr->TransferSourceToTarget();
     expr->Detach();
 
-    (void)vm.Set(PropertyId::of("S245Text", "ObservableObject"), Value::String("changed"));
+    (void)vm.Set(ObservableObject::S245Text, Value::String("changed"));
     (void)expr->TransferSourceToTarget();
-    SHOULD(ShouldlyString(target.Get(PropertyId::of("S245Text", "S245Test"))).ShouldBe(Value::String("keep")));
+    SHOULD(ShouldlyString(target.Get(::vaml_test_ids::S245Test::S245Text)).ShouldBe(Value::String("keep")));
     int detachedCount = 0;
     for (auto r : sink.reasons) if (r == BindingReasonCode::Detached) ++detachedCount;
     SHOULD(ShouldlyIntegral(detachedCount).ShouldBe(1));
@@ -359,7 +360,7 @@ TEST_CASE("S245 Detached reason is Class B (silenced non-error) via binding_clas
 TEST_CASE("S245 a moved binding keeps auto-detaching on element destroy")
 {
     ObservableObject vm;
-    (void)vm.Set(PropertyId::of("S245Text", "ObservableObject"), Value::String("initial"));
+    (void)vm.Set(ObservableObject::S245Text, Value::String("initial"));
     RecordingSink sink;
     SinkGuard guard(sink);
 
@@ -378,7 +379,7 @@ TEST_CASE("S245 a moved binding keeps auto-detaching on element destroy")
     SHOULD(ShouldlyIntegral(moved->detached() ? 1 : 0).ShouldBe(1));
     SHOULD(ShouldlyIntegral(static_cast<int>(sink.reasons.size())).ShouldBe(0));
 
-    (void)vm.Set(PropertyId::of("S245Text", "ObservableObject"), Value::String("after"));
+    (void)vm.Set(ObservableObject::S245Text, Value::String("after"));
     (void)moved->TransferSourceToTarget();
     int detachedCount = 0;
     for (auto r : sink.reasons) if (r == BindingReasonCode::Detached) ++detachedCount;
@@ -392,7 +393,7 @@ TEST_CASE("S245 a moved binding keeps auto-detaching on element destroy")
 TEST_CASE("S245 destruction of the expression leaves no dangling callback (no crash)")
 {
     ObservableObject vm;
-    (void)vm.Set(PropertyId::of("S245Text", "ObservableObject"), Value::String("x"));
+    (void)vm.Set(ObservableObject::S245Text, Value::String("x"));
     {
         DependencyObject target;
         (void)target.register_property(key(kText, ValueType::String), string_default("DEFAULT"));
@@ -401,6 +402,6 @@ TEST_CASE("S245 destruction of the expression leaves no dangling callback (no cr
         // expr destroyed here: unsubscribes the forward/write-back/destroyed wires.
     }
     // target still alive, vm still alive — no dangling callback invoked.
-    (void)vm.Set(PropertyId::of("S245Text", "ObservableObject"), Value::String("y"));
-    SHOULD(ShouldlyString(vm.Get(PropertyId::of("S245Text", "ObservableObject"))).ShouldBe(Value::String("y")));
+    (void)vm.Set(ObservableObject::S245Text, Value::String("y"));
+    SHOULD(ShouldlyString(vm.Get(ObservableObject::S245Text)).ShouldBe(Value::String("y")));
 }

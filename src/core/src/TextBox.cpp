@@ -52,25 +52,25 @@ TextBox::TextBox()
 VAML_CORE_EXPORT
 SetResult TextBox::set_text(std::string value)
 {
-    return Set(PropertyId::of("Text","TextBox"), Value::String(std::move(value)));
+    return Set(::vaml::ids::TextBox::Text, Value::String(std::move(value)));
 }
 
 VAML_CORE_EXPORT
 std::string TextBox::text() const
 {
-    return Get(PropertyId::of("Text","TextBox")).get<std::string>();
+    return Get(::vaml::ids::TextBox::Text).get<std::string>();
 }
 
 VAML_CORE_EXPORT
 SetResult TextBox::set_accepts_return(bool value)
 {
-    return Set(PropertyId::of("AcceptsReturn","TextBox"), Value::Int32(value ? 1 : 0));
+    return Set(::vaml::ids::TextBox::AcceptsReturn, Value::Int32(value ? 1 : 0));
 }
 
 VAML_CORE_EXPORT
 bool TextBox::accepts_return() const
 {
-    return Get(PropertyId::of("AcceptsReturn","TextBox")).get<int>() != 0;
+    return Get(::vaml::ids::TextBox::AcceptsReturn).get<int>() != 0;
 }
 
 VAML_CORE_EXPORT
@@ -156,7 +156,7 @@ bool TextBox::handle_key(vaml::KeyCode key, bool isDown, bool shift)
     // `TextChanged="..."` markup fires on a keystroke.
     const auto commit = [&]() {
         const std::string before = text();
-        (void)Set(PropertyId::of("Text","TextBox"), Value::String(s));
+        (void)Set(::vaml::ids::TextBox::Text, Value::String(s));
         if (text() != before)
         {
             raise_text_changed();
@@ -301,7 +301,7 @@ Size TextBox::MeasureOverride(const Size& available)
     // the S123 stretch-vs-wrap rule.
     // FontSize reads the shared Control-bundle DP (default 12.0 — the WPF
     // theme-message-font size @96 DPI), NOT a hardcoded literal.
-    const float fs = static_cast<float>(Get(PropertyId::of("FontSize", "Control")).get<double>());
+    const float fs = static_cast<float>(Get(::vaml::ids::Control::FontSize).get<double>());
     const float lineH = 1.2f * fs;
     const TextLayoutPlan plan = text_layout_plan(
         text(), fs, available.width,

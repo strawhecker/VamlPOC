@@ -50,6 +50,7 @@ namespace vaml {
 class VAML_CORE_EXPORT Canvas : public Panel
 {
 public:
+    #include "vaml/core/generated/property/ids_Canvas.inc"
     Canvas();
 
     // --- ATTACHED Canvas.Left / Canvas.Top (REAL DPs, S136) --------------

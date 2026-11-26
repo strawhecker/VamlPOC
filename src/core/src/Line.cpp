@@ -54,13 +54,13 @@ SetResult Line::set_fill(std::shared_ptr<Brush> brush)
 {
     if (!brush)
         brush = default_black_brush();
-    return Set(PropertyId::of("Fill","Line"), Value::Brush(std::move(brush)));
+    return Set(::vaml::ids::Line::Fill, Value::Brush(std::move(brush)));
 }
 
 VAML_CORE_EXPORT
 std::shared_ptr<Brush> Line::fill() const
 {
-    const Value v = Get(PropertyId::of("Fill","Line"));
+    const Value v = Get(::vaml::ids::Line::Fill);
     if (v.type() == ValueType::Brush)
         return v.get<std::shared_ptr<::vaml::Brush>>();
     return default_black_brush();
@@ -71,13 +71,13 @@ SetResult Line::set_stroke(std::shared_ptr<Brush> brush)
 {
     if (!brush)
         brush = default_black_brush();
-    return Set(PropertyId::of("Stroke","Line"), Value::Brush(std::move(brush)));
+    return Set(::vaml::ids::Line::Stroke, Value::Brush(std::move(brush)));
 }
 
 VAML_CORE_EXPORT
 std::shared_ptr<Brush> Line::stroke() const
 {
-    const Value v = Get(PropertyId::of("Stroke","Line"));
+    const Value v = Get(::vaml::ids::Line::Stroke);
     if (v.type() == ValueType::Brush)
         return v.get<std::shared_ptr<::vaml::Brush>>();
     return default_black_brush();
@@ -86,13 +86,13 @@ std::shared_ptr<Brush> Line::stroke() const
 VAML_CORE_EXPORT
 SetResult Line::set_stroke_thickness(double value)
 {
-    return Set(PropertyId::of("StrokeThickness","Line"), Value::Double(value));
+    return Set(::vaml::ids::Line::StrokeThickness, Value::Double(value));
 }
 
 VAML_CORE_EXPORT
 double Line::stroke_thickness() const
 {
-    return Get(PropertyId::of("StrokeThickness","Line")).get<double>();
+    return Get(::vaml::ids::Line::StrokeThickness).get<double>();
 }
 
 VAML_CORE_EXPORT

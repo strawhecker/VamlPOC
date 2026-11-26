@@ -47,13 +47,13 @@ vaml::Matrix2D Adorner::GetDesiredTransform(const vaml::Matrix2D& offered) const
 VAML_CORE_EXPORT
 SetResult Adorner::set_is_clip_enabled(bool value)
 {
-    return Set(PropertyId::of("IsClipEnabled","Adorner"), Value::Int32(value ? 1 : 0));
+    return Set(::vaml::ids::Adorner::IsClipEnabled, Value::Int32(value ? 1 : 0));
 }
 
 VAML_CORE_EXPORT
 bool Adorner::is_clip_enabled() const
 {
-    return Get(PropertyId::of("IsClipEnabled","Adorner")).get<int>() != 0;
+    return Get(::vaml::ids::Adorner::IsClipEnabled).get<int>() != 0;
 }
 
 VAML_CORE_EXPORT

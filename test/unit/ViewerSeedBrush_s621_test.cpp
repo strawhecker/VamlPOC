@@ -70,14 +70,14 @@ vaml::Color background_of(vaml::UIElement& el)
 
 double opacity_of(vaml::UIElement& el)
 {
-    return el.Get(vaml::PropertyId::of("Opacity", "UIElement")).get<double>();
+    return el.Get(::vaml::ids::UIElement::Opacity).get<double>();
 }
 
 // S643b-1: Foreground is a Brush OBJECT — report its color (or alpha-0 black
 // if somehow not a brush).
 vaml::Color foreground_of(vaml::UIElement& el)
 {
-    const vaml::Value v = el.Get(vaml::PropertyId::of("Foreground", "TextBlock"));
+    const vaml::Value v = el.Get(::vaml::ids::TextBlock::Foreground);
     if (v.type() == vaml::ValueType::Brush)
     {
         return v.get<std::shared_ptr<vaml::Brush>>()->color();
@@ -121,12 +121,12 @@ TEST_CASE("S621: seed_typed_bindings seeds a Color-typed Background opaque non-b
     SHOULD(ShouldlyIntegral(n == 2u).ShouldBe(1));
     // Bg (a Brush-typed target — Background is the WPF-faithful Brush OBJECT
     // paint DP, S643b-1 D1) -> a non-null Brush OBJECT seed.
-    const vaml::Value bv = vm.Get(vaml::PropertyId::of("Bg", "ObservableObject"));
+    const vaml::Value bv = vm.Get(::vaml::ids::ObservableObject::Bg);
     SHOULD(ShouldlyIntegral(bv.type() == vaml::ValueType::Brush).ShouldBe(1));
     // Non-null — never a null/black placeholder.
     SHOULD(ShouldlyIntegral(bv.get<std::shared_ptr<vaml::Brush>>() != nullptr).ShouldBe(1));
     // Op (a Double-typed target) -> a Double seed.
-    SHOULD(ShouldlyIntegral(vm.Get(vaml::PropertyId::of("Op", "ObservableObject")).type() == vaml::ValueType::Double)
+    SHOULD(ShouldlyIntegral(vm.Get(::vaml::ids::ObservableObject::Op).type() == vaml::ValueType::Double)
                .ShouldBe(1));
 }
 
@@ -139,7 +139,7 @@ TEST_CASE("S621: a Brush-typed target (Foreground) seeds a non-null Brush OBJECT
     const std::size_t n = seed_typed_bindings(reader, vm);
     // Txt (String) + Fg (Brush) -> two seeds.
     SHOULD(ShouldlyIntegral(n == 2u).ShouldBe(1));
-    const vaml::Value fv = vm.Get(vaml::PropertyId::of("Fg", "ObservableObject"));
+    const vaml::Value fv = vm.Get(::vaml::ids::ObservableObject::Fg);
     // S643b-1: Foreground is a Brush OBJECT (D1).
     SHOULD(ShouldlyIntegral(fv.type() == vaml::ValueType::Brush).ShouldBe(1));
     SHOULD(ShouldlyIntegral(fv.get<std::shared_ptr<vaml::Brush>>() != nullptr).ShouldBe(1));
@@ -198,7 +198,7 @@ TEST_CASE("S621: a Foreground {Binding} seeds an opaque non-black Brush OBJECT v
     // The Text target (String-typed) got the property-name text (S620), and the
     // Foreground target (Brush-typed, S643b-1) got an OPAQUE NON-BLACK Brush
     // OBJECT — never the default black.
-    SHOULD(ShouldlyString(uiRoot->Get(vaml::PropertyId::of("Text", "TextBlock")).get<std::string>())
+    SHOULD(ShouldlyString(uiRoot->Get(::vaml::ids::TextBlock::Text).get<std::string>())
                .ShouldBe(std::string("Txt")));
     const vaml::Color fg = foreground_of(*uiRoot);
     SHOULD(ShouldlyIntegral(static_cast<int>(fg.a) == 255).ShouldBe(1));

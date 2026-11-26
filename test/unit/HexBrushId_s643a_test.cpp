@@ -104,7 +104,7 @@ const char* const kS643MalformedDoc = R"(
 [[nodiscard]] Color brushColorOf(const DependencyObject& obj, const char* dpName,
                                  const char* owner)
 {
-    const Value v = obj.Get(PropertyId::of(dpName, owner));
+    const Value v = obj.Get(PropertyId::cold_of(dpName, owner));
     SHOULD(ShouldlyString(v.type()).ShouldBe(ValueType::Brush));
     const std::shared_ptr<Brush> b = v.get<std::shared_ptr<::vaml::Brush>>();
     SHOULD(ShouldlyIntegral(b != nullptr).ShouldBe(true));
@@ -133,7 +133,7 @@ TEST_CASE("S643b: S2 text reader — color literals on paint DPs become Brush OB
     // TextBlock.Foreground="#FFE8E8E8" -> (E8,E8,E8,FF)=(232,232,232,255).
     auto* tb = dynamic_cast<TextBlock*>(retained[0].get());
     REQUIRE(tb != nullptr);
-    const vaml::Value fgv = tb->Get(vaml::PropertyId::of("Foreground", "TextBlock"));
+    const vaml::Value fgv = tb->Get(::vaml::ids::TextBlock::Foreground);
     SHOULD(ShouldlyString(fgv.type()).ShouldBe(vaml::ValueType::Brush));
     const Color fg = fgv.get<std::shared_ptr<::vaml::Brush>>()->color();
     SHOULD(ShouldlyString(fg.r).ShouldBe(232));

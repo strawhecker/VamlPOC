@@ -23,6 +23,7 @@ namespace vaml {
 class VAML_CORE_EXPORT Popup final : public FrameworkElement
 {
 public:
+    #include "vaml/core/generated/property/ids_Popup.inc"
     Popup();
 
     [[nodiscard]] SetResult set_is_open(bool value);

@@ -1,3 +1,4 @@
+#include "generated/TestPropertyIds.h"
 // S461 (dep:S460) — MARKUP EXTENSIONS {x:Static} + {x:Type}.
 //
 // The S2 text reader resolves the remaining attribute surface:
@@ -67,11 +68,11 @@ const DependencyProperty& registerS461Global(const std::string& name)
 {
     if (s461_seen().insert(name).second)
     {
-        return DependencyProperty::Register(name, ValueType::String, "FrameworkElement",
+        return DependencyProperty::Register(name, ValueType::String, "vaml_test::FrameworkElement",
                                             PropertyMetadata::WithDefault(
                                                 Value::String(std::string{}), PropertyFlags::None));
     }
-    return DependencyProperty::Get(name, "FrameworkElement");
+    return DependencyProperty::Get(name, "vaml_test::FrameworkElement");
 }
 
 } // namespace
@@ -133,7 +134,7 @@ TEST_CASE("S461: {x:Static local:Constants.AppName} resolves a registered static
     SHOULD(ShouldlyIntegral(inner != nullptr).ShouldBe(1));
     if (inner)
     {
-        SHOULD(ShouldlyString(std::string(inner->Get(PropertyId::of("S461Text", "FrameworkElement")).get<std::string>()))
+        SHOULD(ShouldlyString(std::string(inner->Get(::vaml_test_ids::FrameworkElement::S461Text).get<std::string>()))
                    .ShouldBe(std::string("VAML Viewer")));
     }
 }

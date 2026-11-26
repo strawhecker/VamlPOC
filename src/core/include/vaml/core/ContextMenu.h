@@ -23,6 +23,7 @@ namespace vaml {
 class VAML_CORE_EXPORT ContextMenu final : public FrameworkElement
 {
 public:
+    #include "vaml/core/generated/property/ids_ContextMenu.inc"
     ContextMenu();
 
     // --- IsOpen / Placement / PlacementTarget (REAL DPs) --------------------

@@ -50,23 +50,23 @@ VAML_CORE_EXPORT
 SetResult DatePicker::set_selected_date(std::int64_t v)
 {
     InvalidateMeasure();
-    return Set(PropertyId::of("SelectedDate","DatePicker"), Value::Int64(v));
+    return Set(::vaml::ids::DatePicker::SelectedDate, Value::Int64(v));
 }
 
 VAML_CORE_EXPORT
-std::int64_t DatePicker::selected_date() const { return Get(PropertyId::of("SelectedDate","DatePicker")).get<std::int64_t>(); }
+std::int64_t DatePicker::selected_date() const { return Get(::vaml::ids::DatePicker::SelectedDate).get<std::int64_t>(); }
 
 VAML_CORE_EXPORT
-SetResult DatePicker::set_display_date(std::int64_t v) { return Set(PropertyId::of("DisplayDate","DatePicker"), Value::Int64(v)); }
+SetResult DatePicker::set_display_date(std::int64_t v) { return Set(::vaml::ids::DatePicker::DisplayDate, Value::Int64(v)); }
 
 VAML_CORE_EXPORT
-std::int64_t DatePicker::display_date() const { return Get(PropertyId::of("DisplayDate","DatePicker")).get<std::int64_t>(); }
+std::int64_t DatePicker::display_date() const { return Get(::vaml::ids::DatePicker::DisplayDate).get<std::int64_t>(); }
 
 VAML_CORE_EXPORT
-SetResult DatePicker::set_is_drop_down_open(bool v) { return Set(PropertyId::of("IsDropDownOpen","DatePicker"), Value::Int32(v ? 1 : 0)); }
+SetResult DatePicker::set_is_drop_down_open(bool v) { return Set(::vaml::ids::DatePicker::IsDropDownOpen, Value::Int32(v ? 1 : 0)); }
 
 VAML_CORE_EXPORT
-bool DatePicker::is_drop_down_open() const { return Get(PropertyId::of("IsDropDownOpen","DatePicker")).get<int>() != 0; }
+bool DatePicker::is_drop_down_open() const { return Get(::vaml::ids::DatePicker::IsDropDownOpen).get<int>() != 0; }
 
 VAML_CORE_EXPORT
 Size DatePicker::MeasureOverride(const Size& available)

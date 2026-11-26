@@ -54,38 +54,38 @@ SetResult TreeViewItem::set_is_expanded(bool value)
 {
     InvalidateMeasure();
     InvalidateArrange();
-    return Set(PropertyId::of("IsExpanded","TreeViewItem"), Value::Int32(value ? 1 : 0));
+    return Set(::vaml::ids::TreeViewItem::IsExpanded, Value::Int32(value ? 1 : 0));
 }
 
 VAML_CORE_EXPORT
 bool TreeViewItem::is_expanded() const
 {
-    return Get(PropertyId::of("IsExpanded","TreeViewItem")).get<int>() != 0;
+    return Get(::vaml::ids::TreeViewItem::IsExpanded).get<int>() != 0;
 }
 
 VAML_CORE_EXPORT
 SetResult TreeViewItem::set_is_selected(bool value)
 {
     InvalidateMeasure();
-    return Set(PropertyId::of("IsSelected","TreeViewItem"), Value::Int32(value ? 1 : 0));
+    return Set(::vaml::ids::TreeViewItem::IsSelected, Value::Int32(value ? 1 : 0));
 }
 
 VAML_CORE_EXPORT
 bool TreeViewItem::is_selected() const
 {
-    return Get(PropertyId::of("IsSelected","TreeViewItem")).get<int>() != 0;
+    return Get(::vaml::ids::TreeViewItem::IsSelected).get<int>() != 0;
 }
 
 VAML_CORE_EXPORT
 SetResult TreeViewItem::set_header(std::string value)
 {
-    return Set(PropertyId::of("Header","TreeViewItem"), Value::String(std::move(value)));
+    return Set(::vaml::ids::TreeViewItem::Header, Value::String(std::move(value)));
 }
 
 VAML_CORE_EXPORT
 std::string TreeViewItem::header() const
 {
-    return Get(PropertyId::of("Header","TreeViewItem")).get<std::string>();
+    return Get(::vaml::ids::TreeViewItem::Header).get<std::string>();
 }
 
 VAML_CORE_EXPORT

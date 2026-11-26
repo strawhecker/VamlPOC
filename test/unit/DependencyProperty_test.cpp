@@ -47,7 +47,7 @@ TEST_CASE("S039/S801: DependencyProperty::Register installs a global property; G
         name, ValueType::Int32, "TestOwner",
         PropertyMetadata::WithDefault(Value::Int32(3), PropertyFlags::Inherits));
 
-    SHOULD(ShouldlyString(dp.property_id().name()).ShouldBe(name));
+    SHOULD(ShouldlyString(vaml::PropertyId::diagnostic_name(dp.property_id())).ShouldBe(name));
     SHOULD(ShouldlyString(dp.flags() == PropertyFlags::Inherits).ShouldBe(true));
     SHOULD(ShouldlyString(dp.metadata().defaultValue()).ShouldBe(Value::Int32(3)));
 
@@ -59,7 +59,7 @@ TEST_CASE("S039/S801: DependencyProperty::Register installs a global property; G
         SHOULD(ShouldlyString(got->metadata().defaultValue()).ShouldBe(Value::Int32(3)));
     }
     const DependencyProperty& viaGet = DependencyProperty::Get(name, "TestOwner");
-    SHOULD(ShouldlyString(viaGet.property_id().name()).ShouldBe(name));
+    SHOULD(ShouldlyString(vaml::PropertyId::diagnostic_name(viaGet.property_id())).ShouldBe(name));
 }
 
 TEST_CASE("S039/S801: Register is (name, owner)-unique — same-pair throws, coexistence holds")

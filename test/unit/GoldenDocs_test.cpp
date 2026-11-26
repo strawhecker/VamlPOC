@@ -1,3 +1,4 @@
+#include "generated/TestPropertyIds.h"
 // S095 (dep:S094) — Parser + reader FULL TEST SUITE over GOLDEN VAML documents.
 //
 // The Sprint-2 capstone: prove the ENTIRE S2 pipe on realistic golden documents
@@ -331,39 +332,39 @@ TEST_CASE("S095: golden A reader axis — every literal property is converted + 
     }
 
     // Root Window: numeric Int32, quoted String, comma-list Thickness.
-    SHOULD(ShouldlyString(root->Get(PropertyId::of("S095Width", "S095_Owner")))
+    SHOULD(ShouldlyString(root->Get(::vaml_test_ids::S095_Owner::S095Width))
                .ShouldBe(Value::Int32(1024)));
-    SHOULD(ShouldlyString(root->Get(PropertyId::of("S095Title", "S095_Owner")))
+    SHOULD(ShouldlyString(root->Get(::vaml_test_ids::S095_Owner::S095Title))
                .ShouldBe(Value::String("Contact Manager")));
-    SHOULD(ShouldlyString(root->Get(PropertyId::of("S095Margin", "S095_Owner")))
+    SHOULD(ShouldlyString(root->Get(::vaml_test_ids::S095_Owner::S095Margin))
                .ShouldBe(Value::Thickness(Thickness{10, 10, 10, 10})));
 
     // StackPanel: Bool.
-    SHOULD(ShouldlyString(retained[4]->Get(PropertyId::of("S095IsEnabled", "S095_Owner")))
+    SHOULD(ShouldlyString(retained[4]->Get(::vaml_test_ids::S095_Owner::S095IsEnabled))
                .ShouldBe(Value::Bool(true)));
 
     // search Button (retained[0]): String/Int32 + attached + Color.
     const auto& btn = retained[0];
-    SHOULD(ShouldlyString(btn->Get(PropertyId::of("S095Content", "S095_Owner")))
+    SHOULD(ShouldlyString(btn->Get(::vaml_test_ids::S095_Owner::S095Content))
                .ShouldBe(Value::String("Search")));
-    SHOULD(ShouldlyString(btn->Get(PropertyId::of("S095Width", "S095_Owner")))
+    SHOULD(ShouldlyString(btn->Get(::vaml_test_ids::S095_Owner::S095Width))
                .ShouldBe(Value::Int32(200)));
-    SHOULD(ShouldlyString(btn->Get(PropertyId::of("S095Height", "S095_Owner")))
+    SHOULD(ShouldlyString(btn->Get(::vaml_test_ids::S095_Owner::S095Height))
                .ShouldBe(Value::Int32(40)));
-    SHOULD(ShouldlyString(btn->Get(PropertyId::of("Dock", "S095Dock")))
+    SHOULD(ShouldlyString(btn->Get(::vaml_test_ids::S095Dock::Dock))
                .ShouldBe(Value::String("Top")));
-    SHOULD(ShouldlyString(btn->Get(PropertyId::of("Row", "S095Grid")))
+    SHOULD(ShouldlyString(btn->Get(::vaml_test_ids::S095Grid::Row))
                .ShouldBe(Value::Int32(1)));
-    SHOULD(ShouldlyString(btn->Get(PropertyId::of("Column", "S095Grid")))
+    SHOULD(ShouldlyString(btn->Get(::vaml_test_ids::S095Grid::Column))
                .ShouldBe(Value::Int32(0)));
-    SHOULD(ShouldlyString(btn->Get(PropertyId::of("S095Fill", "S095_Owner")))
+    SHOULD(ShouldlyString(btn->Get(::vaml_test_ids::S095_Owner::S095Fill))
                .ShouldBe(Value::Color(Color{255, 0, 0, 255})));
 
     // nested Button (retained[2]): String + attached Int32.
     const auto& nested = retained[2];
-    SHOULD(ShouldlyString(nested->Get(PropertyId::of("S095Content", "S095_Owner")))
+    SHOULD(ShouldlyString(nested->Get(::vaml_test_ids::S095_Owner::S095Content))
                .ShouldBe(Value::String("Nested")));
-    SHOULD(ShouldlyString(nested->Get(PropertyId::of("Row", "S095Grid")))
+    SHOULD(ShouldlyString(nested->Get(::vaml_test_ids::S095Grid::Row))
                .ShouldBe(Value::Int32(2)));
 }
 
@@ -443,7 +444,7 @@ TEST_CASE("S095: golden A deferred axis — extensions + event handler captured,
     // x:Key on the Text stays DEFERRED (S361): never set as a property, but the
     // object is still built (not thrown). The Text's S095Text is an extension
     // (not set); x:Name is a Name directive (registered), never a property.
-    SHOULD(ShouldlyString(retained[1]->Get(PropertyId::of("S095Text", "S095_Owner")))
+    SHOULD(ShouldlyString(retained[1]->Get(::vaml_test_ids::S095_Owner::S095Text))
                .ShouldBe(Value::String("")));
 }
 
@@ -470,14 +471,14 @@ TEST_CASE("S095: golden A parity axis — Load(text) and Load(parse_vaml(doc)) a
     SHOULD(ShouldlyString(r1.retained_objects().size()).ShouldBe(5u));
 
     // Same converted values on the corresponding nodes.
-    SHOULD(ShouldlyString(root1->Get(PropertyId::of("S095Width", "S095_Owner")))
-               .ShouldBe(root2->Get(PropertyId::of("S095Width", "S095_Owner"))));
-    SHOULD(ShouldlyString(r1.retained_objects()[0]->Get(PropertyId::of("S095Content", "S095_Owner")))
-               .ShouldBe(r2.retained_objects()[0]->Get(PropertyId::of("S095Content", "S095_Owner"))));
-    SHOULD(ShouldlyString(r1.retained_objects()[0]->Get(PropertyId::of("Row", "S095Grid")))
-               .ShouldBe(r2.retained_objects()[0]->Get(PropertyId::of("Row", "S095Grid"))));
-    SHOULD(ShouldlyString(r1.retained_objects()[1]->Get(PropertyId::of("S095Text", "S095_Owner")))
-               .ShouldBe(r2.retained_objects()[1]->Get(PropertyId::of("S095Text", "S095_Owner"))));
+    SHOULD(ShouldlyString(root1->Get(::vaml_test_ids::S095_Owner::S095Width))
+               .ShouldBe(root2->Get(::vaml_test_ids::S095_Owner::S095Width)));
+    SHOULD(ShouldlyString(r1.retained_objects()[0]->Get(::vaml_test_ids::S095_Owner::S095Content))
+               .ShouldBe(r2.retained_objects()[0]->Get(::vaml_test_ids::S095_Owner::S095Content)));
+    SHOULD(ShouldlyString(r1.retained_objects()[0]->Get(::vaml_test_ids::S095Grid::Row))
+               .ShouldBe(r2.retained_objects()[0]->Get(::vaml_test_ids::S095Grid::Row)));
+    SHOULD(ShouldlyString(r1.retained_objects()[1]->Get(::vaml_test_ids::S095_Owner::S095Text))
+               .ShouldBe(r2.retained_objects()[1]->Get(::vaml_test_ids::S095_Owner::S095Text)));
 
     // Same name registry (document order) + root_class.
     SHOULD(ShouldlyString(r1.name_count()).ShouldBe(r2.name_count()));
@@ -612,7 +613,7 @@ TEST_CASE("S095: clean-minimal golden loads with no extensions and no event hand
         SHOULD(ShouldlyIntegral(reader.deferred_extensions().size()).ShouldBe(0u));
         SHOULD(ShouldlyIntegral(reader.deferred_event_handlers().size()).ShouldBe(0u));
         // The plain-literal property still converted + set.
-        SHOULD(ShouldlyString(retained[0]->Get(PropertyId::of("S095Content", "S095_Owner")))
+        SHOULD(ShouldlyString(retained[0]->Get(::vaml_test_ids::S095_Owner::S095Content))
                    .ShouldBe(Value::String("Go")));
     }
 }

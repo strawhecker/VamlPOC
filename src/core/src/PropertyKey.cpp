@@ -15,6 +15,7 @@ PropertyKey::PropertyKey(std::string name, ValueType type, std::string ownerType
     , type_(type)
     , ownerTypeId_(std::move(ownerTypeId))
     , flags_(flags)
+    , id_(PropertyId::cold_of(name_, ownerTypeId_))
 {
 }
 

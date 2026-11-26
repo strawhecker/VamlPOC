@@ -161,7 +161,7 @@ TEST_CASE("S1504-B: DependencyObject::CoerceValue is callable + idempotent")
     (void)rb->set_value(10.0);
     // Direct re-coercion against the current effective value is a no-op (already
     // in range) and never throws.
-    CHECK_NOTHROW(rb->CoerceValue(PropertyId::of("Value", "RangeBase")));
+    CHECK_NOTHROW(rb->CoerceValue(::vaml::ids::RangeBase::Value));
     CHECK(rb->value() == doctest::Approx(10.0));
 }
 

@@ -124,8 +124,9 @@ TEST_CASE("S146: public API accepts string_view literals and intern() views (reg
     (void)reg.id_of("Opacity", opOwner);      // Compilation proof.
     (void)reg.try_id("Opacity", opOwner);     // Compilation proof.
 
-    // PropertyId's .name() round-trips a string_view without owning it.
-    SHOULD(ShouldlyString(std::string(reg.id_of("Opacity", opOwner).name())).ShouldBe(std::string("Opacity")));
+    // S1574: the id is numeric; its NAME comes from the COLD diagnostics seam
+    // (a table lookup, no runtime string -> id on the hot path).
+    SHOULD(ShouldlyString(std::string(vaml::PropertyId::diagnostic_name(reg.id_of("Opacity", opOwner)))).ShouldBe(std::string("Opacity")));
 
     // VamlReader::Load takes a string_view (this kMarkup is exactly that) and
     // named()/names() take string_view. Compilation + runtime proof.

@@ -114,6 +114,83 @@ void DependencyObject::Store::release_slot(PD& pd) noexcept
     pd.stableKey = nullptr;
 }
 
+// S1574 — the inline slot probe: ONE vector compare over the kInline u32 keys
+// (sentinel-padded with PropertyId::kInvalid in the ctor), then a bit-scan for
+// the FIRST set match. Three lanes, all behaviourally identical:
+//   * AVX2   : _mm256_cmpeq_epi32 + _mm256_movemask_ps + a count-trailing-zeros;
+//   * SSE2   : two _mm_cmpeq_epi32 (the x86-64 baseline — MSVC x64 always has
+//              it, and no /arch:AVX2 is required, so portability is preserved);
+//   * scalar : a plain scan (non-x86 builds).
+// The padding is what makes the wide compare legal with count_ < kInline: a slot
+// beyond count_ holds kInvalid, which can never equal a live id.
+#if defined(__AVX2__)
+#define VAML_STORE_PROBE_AVX2 1
+#include <immintrin.h>
+#elif defined(__SSE2__) || defined(_M_X64) || (defined(_M_IX86_FP) && _M_IX86_FP >= 2)
+#define VAML_STORE_PROBE_SSE2 1
+#include <emmintrin.h>
+#endif
+
+std::size_t DependencyObject::Store::inline_index(std::uint32_t key) const noexcept
+{
+#if defined(VAML_STORE_PROBE_AVX2)
+    const __m256i keys =
+        _mm256_loadu_si256(reinterpret_cast<const __m256i*>(&inlineKeys_[0]));
+    const __m256i needle = _mm256_set1_epi32(static_cast<int>(key));
+    const __m256i eq = _mm256_cmpeq_epi32(keys, needle);
+    const unsigned mask =
+        static_cast<unsigned>(_mm256_movemask_ps(_mm256_castsi256_ps(eq)));
+    if (mask == 0u)
+    {
+        return npos;
+    }
+    return static_cast<std::size_t>(__builtin_ctz(mask));
+#elif defined(VAML_STORE_PROBE_SSE2)
+    const __m128i needle = _mm_set1_epi32(static_cast<int>(key));
+    const __m128i lo =
+        _mm_loadu_si128(reinterpret_cast<const __m128i*>(&inlineKeys_[0]));
+    const __m128i hi =
+        _mm_loadu_si128(reinterpret_cast<const __m128i*>(&inlineKeys_[4]));
+    const unsigned maskLo = static_cast<unsigned>(
+        _mm_movemask_ps(_mm_castsi128_ps(_mm_cmpeq_epi32(lo, needle))));
+    const unsigned maskHi = static_cast<unsigned>(
+        _mm_movemask_ps(_mm_castsi128_ps(_mm_cmpeq_epi32(hi, needle))));
+    const unsigned mask = maskLo | (maskHi << 4);
+    if (mask == 0u)
+    {
+        return npos;
+    }
+#if defined(_MSC_VER)
+    unsigned long first = 0;
+    _BitScanForward(&first, mask);
+    return static_cast<std::size_t>(first);
+#else
+    return static_cast<std::size_t>(__builtin_ctz(mask));
+#endif
+#else
+    for (std::size_t i = 0; i < kInline; ++i)
+    {
+        if (inlineKeys_[i] == key)
+        {
+            return i;
+        }
+    }
+    return npos;
+#endif
+}
+
+DependencyObject::Store::Store() noexcept
+{
+    // SENTINEL PADDING: every inline key starts at PropertyId::kInvalid, so the
+    // wide compare over all kInline keys is correct for any count_ (see
+    // inline_index). This is the wall that makes the SIMD probe legal.
+    for (std::size_t i = 0; i < kInline; ++i)
+    {
+        inlineKeys_[i] = PropertyId::kInvalid;
+        slots_[i].key = PropertyId::kInvalid;
+    }
+}
+
 DependencyObject::Store::~Store()
 {
     // Release every live PD's OWNED heap nodes, then the overflow POD array.
@@ -143,6 +220,8 @@ DependencyObject::Store::Store(Store&& other) noexcept
     {
         slots_[i] = other.slots_[i];
         other.slots_[i] = PD{};
+        inlineKeys_[i] = other.inlineKeys_[i];
+        other.inlineKeys_[i] = PropertyId::kInvalid;
     }
     other.count_ = 0;
     other.overflow_ = nullptr;
@@ -172,6 +251,8 @@ DependencyObject::Store& DependencyObject::Store::operator=(Store&& other) noexc
     {
         slots_[i] = other.slots_[i];
         other.slots_[i] = PD{};
+        inlineKeys_[i] = other.inlineKeys_[i];
+        other.inlineKeys_[i] = PropertyId::kInvalid;
     }
     other.count_ = 0;
     other.overflow_ = nullptr;
@@ -184,6 +265,8 @@ DependencyObject::PD* DependencyObject::Store::emplace(PD pd)
     if (count_ < kInline)
     {
         PD& slot = slots_[count_];
+        // S1574: keep the contiguous SIMD probe array in lock-step with the slot.
+        inlineKeys_[count_] = pd.key;
         slot = std::move(pd);
         ++count_;
         return &slot;
@@ -302,17 +385,16 @@ const PropertyKey& DependencyObject::register_property(PropertyKey key, Property
     }
 
     // The canonical interned name + owner (composite store key, S802) NEXT —
-    // before the duplicate-pair check. The thread-local intern views are stable
-    // for the life of this object's affinity thread (S140, ADR-018) — a safe
-    // store key. The owner comes from the key's OWNER-TYPE identity (the
-    // declaring type), exactly WPF's (name, ownerType) pair.
-    const std::string_view name  = vaml::intern(key.name());
-    const std::string_view owner = vaml::intern(key.ownerTypeId());
+    // The numeric identity of the key (resolved at construction through the cold
+    // seam) is the store key (S1574) — no string, no interning, no content
+    // compare. The owner comes from the key's OWNER-TYPE identity (the declaring
+    // type), exactly WPF's (name, ownerType) pair, encoded in the id.
+    const std::uint32_t keyId = key.id().raw();
 
-    // S802: duplicate-detection is by the composite PAIR. A same-name/
-    // different-owner key is a DISTINCT property (coexistence) and registers a
-    // new entry; only a same-pair re-register throws (never overwrite).
-    if (store_.find(name, owner) != nullptr)
+    // S802: duplicate-detection is by identity. A same-name/different-owner key
+    // is a DISTINCT property (coexistence) and registers a new entry; only a
+    // same-id re-register throws (never overwrite).
+    if (store_.find(keyId) != nullptr)
     {
         throw PropertyAlreadyRegistered(
             "DependencyObject::register_property: a property with this (name, owner) pair is already registered");
@@ -353,8 +435,7 @@ const PropertyKey& DependencyObject::register_property(PropertyKey key, Property
     PropertyKey* stableKey = new PropertyKey(std::move(key));
 
     PD* entry = store_.emplace(PD{
-        name,
-        owner,
+        keyId,
         Value::Null(),
         owned,
         nullptr, // borrowed
@@ -406,11 +487,6 @@ Value DependencyObject::GetEffectiveValue(PropertyId id) const
     const PD* entry = resolve_entry(id);
     const bool inStore = (entry != nullptr);
 
-    // The effective owner used for the ancestor walk + subscriber keying: the
-    // store entry's canonical owner when present.
-    const std::string_view effectiveOwner =
-        (entry != nullptr) ? entry->owner : id.owner();
-
     // The property's metadata provider + this object's local override.
     //
     // Three cases (S043 — attached-aware global resolution):
@@ -444,7 +520,13 @@ Value DependencyObject::GetEffectiveValue(PropertyId id) const
     }
     else
     {
-        throw PropertyNotFound("DependencyObject::GetEffectiveValue: no property registered with this id");
+        // S1574: name the offending id through the COLD diagnostic seam (this is
+        // an error path, never a hot one) so a missing registration is
+        // immediately identifiable.
+        throw PropertyNotFound(("DependencyObject::GetEffectiveValue: no property registered with id " +
+                                PropertyId::diagnostic_owner(id) + "." +
+                                PropertyId::diagnostic_name(id) + " (0x" +
+                                std::to_string(id.raw()) + ")").c_str());
     }
     const PropertyMetadata& md = *mdPtr;
 
@@ -486,9 +568,9 @@ Value DependencyObject::GetEffectiveValue(PropertyId id) const
 
     // Inheriting property: resolve the inherited value from the ancestor chain
     // (tolerant — never throws for an ancestor lacking the property) keyed on
-    // the composite pair (S802).
+    // the numeric id (S1574).
     const Value inherited =
-        nearest_ancestor_local(*this, id.name(), effectiveOwner, overridesInheritance);
+        nearest_ancestor_local(*this, id, overridesInheritance);
 
     // S814: InheritOnly is retired. Every inheriting property resolves
     // local ?? inherited ?? default — a local override on the object WINS,
@@ -515,27 +597,27 @@ DependencyObject* DependencyObject::parent() const noexcept
     return parent_;
 }
 
-// S802 resolution helper: the per-object store entry for `id` on the composite
-// (name, owner) pair. S803: owner-less ids are GONE (total removal) — the owner
-// is always carried, so the per-object store is reached strictly by the pair.
+// S1574 resolution helper: the per-object store entry for `id` — one numeric
+// probe (see Store::inline_index). The owner is always carried by the id, so a
+// same-name/different-owner pair can never resolve to the wrong entry.
 const DependencyObject::PD* DependencyObject::resolve_entry(PropertyId id) const noexcept
 {
-    return store_.find(vaml::intern(id.name()), vaml::intern(id.owner()));
+    return store_.find(id.raw());
 }
 
 DependencyObject::PD* DependencyObject::resolve_entry(PropertyId id) noexcept
 {
-    return store_.find(vaml::intern(id.name()), vaml::intern(id.owner()));
+    return store_.find(id.raw());
 }
 
 const DependencyProperty* DependencyObject::resolve_global(PropertyId id) const noexcept
 {
-    return DependencyProperty::TryGet(id.name(), id.owner());
+    return DependencyProperty::TryGet(id);
 }
 
 VAML_CORE_EXPORT
 Value DependencyObject::nearest_ancestor_local(
-    const DependencyObject& self, std::string_view name, std::string_view owner,
+    const DependencyObject& self, PropertyId id,
     bool overridesInheritance)
 {
     // Straight upward scan for the nearest ancestor with a LOCAL override for
@@ -559,14 +641,14 @@ Value DependencyObject::nearest_ancestor_local(
     // resolution, NOT silent. (Kept as a [[maybe_unused]] parameter today so the
     // future barrier half has its authority seat pre-wired.)
     //
-    // The INTERNED canonical view is used for lookup: ancestors are affinity-
-    // thread objects, so their stores hold THIS thread's interned views
-    // (content-equal; string_view equality is by content — S140).
+    // S1574: the walk compares the NUMERIC id — no interned view, no content
+    // compare. `id` already carries its owner, so a same-name/different-owner
+    // ancestor local does not leak in.
     (void)overridesInheritance;
     const DependencyObject* cur = self.parent();
     while (cur != nullptr)
     {
-        const PD* entry = cur->store_.find(intern(name), intern(owner));
+        const PD* entry = cur->store_.find(id.raw());
         if (entry != nullptr && !entry->local.isNull())
         {
             return entry->local;
@@ -590,25 +672,8 @@ SetResult DependencyObject::Set(PropertyId id, const Value& input)
         throw WrongThreadException("DependencyObject::Set: cannot Set from a thread other than the object's affinity thread");
     }
 
-    // The canonical interned name + owner views (thread-local, content-equal —
-    // S140). Used against this object's affinity-thread store and the interned-
-    // global DependencyProperty read path. NO transient std::string is
-    // materialized. S802: the pair is the per-object store identity.
-    const std::string_view name  = id.name();
-    const std::string_view owner = id.owner();
-
-    // Resolve the metadata PROVIDER (non-owning) WITHOUT mutating the store
-    // (S043 attached-aware global resolution):
-    //   - in the local store: the stored entry's metadata (owned ODR or an
-    //     already-materialized borrowed attached entry);
-    //   - NOT in the store but globally registered: the GLOBAL metadata — an
-    //     ATTACHED property key owned by A, settable on this object B. The
-    //     move-only PropertyMetadata is NEVER copied; the global descriptor is
-    //     the single owner;
-    //   - NEITHER: PropertyNotFound (unchanged — an unregistered id throws).
-    //
-    // S802/S803: a composite (name, owner) id resolves by its pair (the id
-    // always carries its owner — WPF has no name-only lookup).
+    // The property identity is the NUMERIC id (S1574) — no string_view, no
+    // interning, no transient std::string on this path.
     const PropertyMetadata* mdPtr = nullptr;
     PD* entry = resolve_entry(id);
     if (entry != nullptr)
@@ -669,10 +734,11 @@ SetResult DependencyObject::Set(PropertyId id, const Value& input)
     // as the out-of-range disposition. Store unchanged, no cb.
     if (!md.validate(input))
     {
+        const std::string canonical =
+            PropertyId::diagnostic_owner(id) + "." + PropertyId::diagnostic_name(id);
         throw InvalidPropertyValueException(
-            "DependencyObject::Set: invalid value for property " +
-                std::string(id.owner()) + "." + std::string(id.name()),
-            std::string(id.owner()) + "." + std::string(id.name()),
+            "DependencyObject::Set: invalid value for property " + canonical,
+            canonical,
             render_value_for_diagnostic(input));
     }
 
@@ -687,11 +753,12 @@ SetResult DependencyObject::Set(PropertyId id, const Value& input)
     // `if (!dp.IsValidValue(coercedValue)) throw new ArgumentException(...)`).
     if (!md.validate(coerced))
     {
+        const std::string canonical =
+            PropertyId::diagnostic_owner(id) + "." + PropertyId::diagnostic_name(id);
         throw InvalidPropertyValueException(
-            "DependencyObject::Set: coerced value for property " +
-                std::string(id.owner()) + "." + std::string(id.name()) +
+            "DependencyObject::Set: coerced value for property " + canonical +
                 " failed validation",
-            std::string(id.owner()) + "." + std::string(id.name()),
+            canonical,
             render_value_for_diagnostic(coerced));
     }
 
@@ -701,20 +768,17 @@ SetResult DependencyObject::Set(PropertyId id, const Value& input)
     entry = resolve_entry(id);
     if (entry == nullptr)
     {
-        // Resolve the global descriptor by the composite pair (owner always
-        // carried — S803).
-        const DependencyProperty& globalDp = DependencyProperty::Get(name, owner);
-        const std::string_view canonicalOwner = vaml::intern(globalDp.owner_type_id());
-        // PropertyKey owns its name (std::string); the store KEY is the
-        // INTERNED string_view (canonical, stable for the affinity thread —
-        // S140). The caller's id.name() may point into transient parser
-        // storage, so we MUST intern before using it as a store key.
+        // Resolve the global descriptor by the NUMERIC id (S1574) — the same
+        // binary search the earlier resolution used; no string round-trip.
+        const DependencyProperty& globalDp = *resolve_global(id);
+        // The attached entry keeps a stable, OWNED PropertyKey node (the
+        // returned-reference contract), but its STORE KEY is the numeric id —
+        // nothing in the slot is a string_view (S1574).
         PropertyKey* attachedKey = new PropertyKey(
-            std::string(name), globalDp.metadata().boundType(),
-            globalDp.owner_type_id(), globalDp.flags());
+            std::string(PropertyId::diagnostic_name(id)), globalDp.metadata().boundType(),
+            std::string(PropertyId::diagnostic_owner(id)), globalDp.flags());
         entry = store_.emplace(PD{
-            vaml::intern(name),
-            canonicalOwner,
+            id.raw(),
             Value::Null(),
             nullptr, // owned
             &globalDp.metadata(), // borrowed

@@ -25,6 +25,7 @@ namespace vaml {
 class VAML_CORE_EXPORT CalendarItem final : public FrameworkElement
 {
 public:
+    #include "vaml/core/generated/property/ids_CalendarItem.inc"
     CalendarItem();
     [[nodiscard]] SetResult set_display_mode(std::int32_t value);
     [[nodiscard]] std::int32_t display_mode() const;

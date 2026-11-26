@@ -25,6 +25,7 @@ namespace vaml {
 class VAML_CORE_EXPORT DatePicker final : public FrameworkElement
 {
 public:
+    #include "vaml/core/generated/property/ids_DatePicker.inc"
     DatePicker();
     [[nodiscard]] SetResult set_selected_date(std::int64_t value);
     [[nodiscard]] std::int64_t selected_date() const;

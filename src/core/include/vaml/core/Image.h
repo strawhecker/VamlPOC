@@ -38,6 +38,7 @@ namespace vaml {
 class VAML_CORE_EXPORT Image final : public FrameworkElement
 {
 public:
+    #include "vaml/core/generated/property/ids_Image.inc"
     Image();
 
     [[nodiscard]] SetResult set_source(std::string value);

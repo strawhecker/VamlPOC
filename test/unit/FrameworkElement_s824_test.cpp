@@ -92,7 +92,7 @@ TEST_CASE("S824: typed slot + FE-surface accessors read the FE-owner DPs on a re
     // FE-surface accessors (FrameworkElement) resolve under the FE owner.
     (void)b.set_tag("ghostBrush");
     CHECK(b.tag() == std::string("ghostBrush"));
-    CHECK(b.Get(PropertyId::of("Tag", "FrameworkElement")).get<std::string>() ==
+    CHECK(b.Get(FrameworkElement::Tag).get<std::string>() ==
           std::string("ghostBrush"));
 }
 

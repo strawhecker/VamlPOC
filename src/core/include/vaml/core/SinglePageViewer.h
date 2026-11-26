@@ -23,6 +23,7 @@ namespace vaml {
 class VAML_CORE_EXPORT SinglePageViewer final : public FrameworkElement
 {
 public:
+    #include "vaml/core/generated/property/ids_SinglePageViewer.inc"
     SinglePageViewer();
     [[nodiscard]] SetResult set_document(std::string value);
     [[nodiscard]] std::string document() const;

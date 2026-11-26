@@ -29,6 +29,7 @@ namespace vaml {
 class VAML_CORE_EXPORT Track : public FrameworkElement
 {
 public:
+    #include "vaml/core/generated/property/ids_Track.inc"
     Track();
 
     // `Minimum`/`Maximum`/`Value` (Double) — the spanned range the track

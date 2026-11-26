@@ -24,6 +24,7 @@ namespace vaml {
 class VAML_CORE_EXPORT MediaElement final : public FrameworkElement
 {
 public:
+    #include "vaml/core/generated/property/ids_MediaElement.inc"
     MediaElement();
 
     [[nodiscard]] SetResult set_source(std::string value);

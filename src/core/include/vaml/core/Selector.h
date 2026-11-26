@@ -34,6 +34,7 @@ namespace vaml {
 class VAML_CORE_EXPORT Selector : public ItemsControl
 {
 public:
+    #include "vaml/core/generated/property/ids_Selector.inc"
     ~Selector() override;
 
 protected:

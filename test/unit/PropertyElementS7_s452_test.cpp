@@ -1,3 +1,4 @@
+#include "generated/TestPropertyIds.h"
 // S452 (dep:S451) — PROPERTY-ELEMENT authoring grammar, COMPILED-PATH (S7)
 // parity. The S7 vamlcc flat-property-element grammar must reproduce the SAME
 // DP-set outcome as the S2 text reader for BOTH value kinds:
@@ -65,10 +66,10 @@ const DependencyProperty& registerS7S452Global(const std::string& name, ValueTyp
 {
     if (s7s452_seen().insert(name).second)
     {
-        return DependencyProperty::Register(name, type, "FrameworkElement",
+        return DependencyProperty::Register(name, type, "vaml_test::FrameworkElement",
                                             PropertyMetadata::WithDefault(def, flags));
     }
-    return DependencyProperty::Get(name, "FrameworkElement");
+    return DependencyProperty::Get(name, "vaml_test::FrameworkElement");
 }
 
 // Same prop names as the S2 test (PropertyElement_s452_test.cpp) so the two
@@ -100,7 +101,7 @@ TEST_CASE("S452 (S7): a literal property-element compile+load Sets the parent's 
     std::unique_ptr<DependencyObject> root = reader.Load(bytes);
 
     // The folded literal (propertyElement flag) Set the parent StackPanel's DP.
-    SHOULD(ShouldlyString(root->Get(PropertyId::of("S452Fill", "FrameworkElement")))
+    SHOULD(ShouldlyString(root->Get(::vaml_test_ids::FrameworkElement::S452Fill))
                .ShouldBe(Value::Color(Color{0, 255, 0, 255})));
     // No extra retained children (the literal is NOT an object child).
     SHOULD(ShouldlyString(reader.retained_objects().size()).ShouldBe(0u));
@@ -132,7 +133,7 @@ TEST_CASE("S452 (S7): an object property-element Sets the parent DP, NOT a visua
         {
             // The TextBlock landed on the panel's S452Content DP as an
             // UntypedPtr...
-            void* contentPtr = panel->Get(PropertyId::of("S452Content", "FrameworkElement")).get<void*>();
+            void* contentPtr = panel->Get(::vaml_test_ids::FrameworkElement::S452Content).get<void*>();
             SHOULD(ShouldlyIntegral(contentPtr != nullptr).ShouldBe(true));
             // ...and IS the retained TextBlock object (the same reader-owned
             // instance).

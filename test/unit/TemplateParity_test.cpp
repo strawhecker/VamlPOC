@@ -1,3 +1,4 @@
+#include "generated/TestPropertyIds.h"
 // S366 (dep:S365) — Dual-path shared style/template resolution parity. Both the
 // S2 text reader (core VamlReader) and the S7 compiled reader (tools VBamlReader
 // over vamlcc→.vbaml bytes) produce trees that resolve styling through the
@@ -91,10 +92,10 @@ const DependencyProperty& registerS366Global(const std::string& name, ValueType 
 {
     if (s366_seen().insert(name).second)
     {
-        return DependencyProperty::Register(name, type, "FrameworkElement",
+        return DependencyProperty::Register(name, type, "vaml_test::FrameworkElement",
                                             PropertyMetadata::WithDefault(def, flags));
     }
-    return DependencyProperty::Get(name, "FrameworkElement");
+    return DependencyProperty::Get(name, "vaml_test::FrameworkElement");
 }
 
 void registerS366Properties()
@@ -139,8 +140,8 @@ TEST_CASE("S366: a styling document loads through BOTH readers with matching str
 
     // Literal-prop parity on a retained child (S366Height converted the same
     // on both — a named lookup into the doc's Button).
-    const Value v2 = s2.named("go")->Get(PropertyId::of("S366Height", "FrameworkElement"));
-    const Value v7 = s7.named("go")->Get(PropertyId::of("S366Height", "FrameworkElement"));
+    const Value v2 = s2.named("go")->Get(::vaml_test_ids::FrameworkElement::S366Height);
+    const Value v7 = s7.named("go")->Get(::vaml_test_ids::FrameworkElement::S366Height);
     SHOULD(ShouldlyString(v2).ShouldBe(Value::Int32(40)));
     SHOULD(ShouldlyString(v7).ShouldBe(Value::Int32(40)));
 }
@@ -155,7 +156,7 @@ TEST_CASE("S366: find_implicit_style + apply_implicit_style resolve through the 
     // scope (shared across both paths — the shared S360 three-scope lookup).
     auto styleRes = std::make_unique<Style>();
     styleRes->set_target_type("StackPanel");
-    styleRes->add_setter(Setter{ PropertyId::of("S366Width", "FrameworkElement"),
+    styleRes->add_setter(Setter{ ::vaml_test_ids::FrameworkElement::S366Width,
                                  SetterValue::Literal(Value::Int32(777)) });
     vaml::ReferenceDictionary::app_resources().set("Style:StackPanel", std::move(styleRes));
     // Teardown: release the pooled Style from the process-lifetime app scope so
@@ -181,7 +182,7 @@ TEST_CASE("S366: find_implicit_style + apply_implicit_style resolve through the 
             std::vector<DynamicResourceLink> links;
             const std::size_t applied = apply_implicit_style(*panel, links);
             SHOULD(ShouldlyString(applied).ShouldBe(1u));
-            SHOULD(ShouldlyString(panel->Get(PropertyId::of("S366Width", "FrameworkElement"))).
+            SHOULD(ShouldlyString(panel->Get(::vaml_test_ids::FrameworkElement::S366Width)).
                        ShouldBe(Value::Int32(777)));
         }
     }
@@ -202,7 +203,7 @@ TEST_CASE("S366: find_implicit_style + apply_implicit_style resolve through the 
             std::vector<DynamicResourceLink> links;
             const std::size_t applied = apply_implicit_style(*panel, links);
             SHOULD(ShouldlyString(applied).ShouldBe(1u));
-            SHOULD(ShouldlyString(panel->Get(PropertyId::of("S366Width", "FrameworkElement"))).
+            SHOULD(ShouldlyString(panel->Get(::vaml_test_ids::FrameworkElement::S366Width)).
                        ShouldBe(Value::Int32(777)));
         }
     }

@@ -52,49 +52,49 @@ TickBar::TickBar()
 VAML_CORE_EXPORT
 SetResult TickBar::set_minimum(double value)
 {
-    return Set(PropertyId::of("Minimum","TickBar"), Value::Double(value));
+    return Set(::vaml::ids::TickBar::Minimum, Value::Double(value));
 }
 
 VAML_CORE_EXPORT
 double TickBar::minimum() const
 {
-    return Get(PropertyId::of("Minimum","TickBar")).get<double>();
+    return Get(::vaml::ids::TickBar::Minimum).get<double>();
 }
 
 VAML_CORE_EXPORT
 SetResult TickBar::set_maximum(double value)
 {
-    return Set(PropertyId::of("Maximum","TickBar"), Value::Double(value));
+    return Set(::vaml::ids::TickBar::Maximum, Value::Double(value));
 }
 
 VAML_CORE_EXPORT
 double TickBar::maximum() const
 {
-    return Get(PropertyId::of("Maximum","TickBar")).get<double>();
+    return Get(::vaml::ids::TickBar::Maximum).get<double>();
 }
 
 VAML_CORE_EXPORT
 SetResult TickBar::set_frequency(double value)
 {
-    return Set(PropertyId::of("Frequency","TickBar"), Value::Double(value));
+    return Set(::vaml::ids::TickBar::Frequency, Value::Double(value));
 }
 
 VAML_CORE_EXPORT
 double TickBar::frequency() const
 {
-    return Get(PropertyId::of("Frequency","TickBar")).get<double>();
+    return Get(::vaml::ids::TickBar::Frequency).get<double>();
 }
 
 VAML_CORE_EXPORT
 SetResult TickBar::set_is_direction_reversed(bool value)
 {
-    return Set(PropertyId::of("IsDirectionReversed","TickBar"), Value::Int32(value ? 1 : 0));
+    return Set(::vaml::ids::TickBar::IsDirectionReversed, Value::Int32(value ? 1 : 0));
 }
 
 VAML_CORE_EXPORT
 bool TickBar::is_direction_reversed() const
 {
-    return Get(PropertyId::of("IsDirectionReversed","TickBar")).get<int>() != 0;
+    return Get(::vaml::ids::TickBar::IsDirectionReversed).get<int>() != 0;
 }
 
 VAML_CORE_EXPORT

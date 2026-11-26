@@ -35,6 +35,7 @@ namespace vaml {
 class VAML_CORE_EXPORT Icon final : public FrameworkElement
 {
 public:
+    #include "vaml/core/generated/property/ids_Icon.inc"
     Icon();
 
     // --- IconKey (REAL DP; String, default "") -----------------------------

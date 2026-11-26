@@ -1,3 +1,4 @@
+#include "generated/TestPropertyIds.h"
 // S242 — BindingExpression (dep:S241). Sprint 6.
 //
 // Proves the S242 headline against the REAL vaml::BindingExpression:
@@ -138,7 +139,7 @@ int mode_int(BindingMode m) { return static_cast<int>(m); }
 TEST_CASE("S242 OneTime: create + initial transfer APPLIES String source -> String target")
 {
     ObservableObject vm;
-    (void)vm.Set(PropertyId::of("S242Text", "ObservableObject"), Value::String("Hello"));
+    (void)vm.Set(ObservableObject::S242Text, Value::String("Hello"));
     DependencyObject target = make_target();
 
     BindingExpressionSpec spec;
@@ -154,7 +155,7 @@ TEST_CASE("S242 OneTime: create + initial transfer APPLIES String source -> Stri
 
     TransferResult r = expr->TransferSourceToTarget();
     SHOULD(ShouldlyIntegral(tr_int(r)).ShouldBe(tr_int(TransferResult::Applied)));
-    SHOULD(ShouldlyString(target.Get(PropertyId::of("S242Text", "S242Test"))).ShouldBe(Value::String("Hello")));
+    SHOULD(ShouldlyString(target.Get(::vaml_test_ids::S242Test::S242Text)).ShouldBe(Value::String("Hello")));
 }
 
 // ===========================================================================
@@ -164,7 +165,7 @@ TEST_CASE("S242 OneTime: create + initial transfer APPLIES String source -> Stri
 TEST_CASE("S242 OneTime: mutating the source after transfer does NOT re-push (no live subscription)")
 {
     ObservableObject vm;
-    (void)vm.Set(PropertyId::of("S242Text", "ObservableObject"), Value::String("first"));
+    (void)vm.Set(ObservableObject::S242Text, Value::String("first"));
     DependencyObject target = make_target();
 
     BindingExpressionSpec spec;
@@ -177,11 +178,11 @@ TEST_CASE("S242 OneTime: mutating the source after transfer does NOT re-push (no
 
     auto expr = BindingExpression::create(spec);
     (void)expr->TransferSourceToTarget();
-    SHOULD(ShouldlyString(target.Get(PropertyId::of("S242Text", "S242Test"))).ShouldBe(Value::String("first")));
+    SHOULD(ShouldlyString(target.Get(::vaml_test_ids::S242Test::S242Text)).ShouldBe(Value::String("first")));
 
     // Poke the source; OneTime must NOT re-transfer on its own (S243/S244 wire it).
-    (void)vm.Set(PropertyId::of("S242Text", "ObservableObject"), Value::String("second"));
-    SHOULD(ShouldlyString(target.Get(PropertyId::of("S242Text", "S242Test"))).ShouldBe(Value::String("first")));
+    (void)vm.Set(ObservableObject::S242Text, Value::String("second"));
+    SHOULD(ShouldlyString(target.Get(::vaml_test_ids::S242Test::S242Text)).ShouldBe(Value::String("first")));
 }
 
 // ===========================================================================
@@ -195,7 +196,7 @@ TEST_CASE("S242 mode: create carries the mode; to_binding_direction maps correct
     SHOULD(ShouldlyIntegral(dir_int(to_binding_direction(BindingMode::TwoWay))).ShouldBe(dir_int(BindingDirection::TwoWay)));
 
     ObservableObject vm;
-    (void)vm.Set(PropertyId::of("S242Text", "ObservableObject"), Value::String("x"));
+    (void)vm.Set(ObservableObject::S242Text, Value::String("x"));
     DependencyObject target = make_target();
 
     BindingExpressionSpec spec;
@@ -211,7 +212,7 @@ TEST_CASE("S242 mode: create carries the mode; to_binding_direction maps correct
     SHOULD(ShouldlyIntegral(mode_int(expr->mode())).ShouldBe(mode_int(BindingMode::TwoWay)));
     // The first push reuses the same OneTime-compatible transfer (S243/S244 build on it).
     (void)expr->TransferSourceToTarget();
-    SHOULD(ShouldlyString(target.Get(PropertyId::of("S242Text", "S242Test"))).ShouldBe(Value::String("x")));
+    SHOULD(ShouldlyString(target.Get(::vaml_test_ids::S242Test::S242Text)).ShouldBe(Value::String("x")));
 }
 
 // ===========================================================================
@@ -239,7 +240,7 @@ TEST_CASE("S242 fallback: MissingProperty source -> FallbackApplied, target gets
 
     TransferResult r = expr->TransferSourceToTarget();
     SHOULD(ShouldlyIntegral(tr_int(r)).ShouldBe(tr_int(TransferResult::FallbackApplied)));
-    SHOULD(ShouldlyString(target.Get(PropertyId::of("S242Text", "S242Test"))).ShouldBe(Value::String("FALLBACK")));
+    SHOULD(ShouldlyString(target.Get(::vaml_test_ids::S242Test::S242Text)).ShouldBe(Value::String("FALLBACK")));
 }
 
 TEST_CASE("S242 fallback: NullIntermediate source -> FallbackApplied")
@@ -247,7 +248,7 @@ TEST_CASE("S242 fallback: NullIntermediate source -> FallbackApplied")
     // Outer holds a null-valued property, and we bind to "<empty>.<text>" so
     // the chain hits an intermediate null.
     ObservableObject vm;
-    (void)vm.Set(PropertyId::of("S242Empty", "ObservableObject"), Value::Null());
+    (void)vm.Set(ObservableObject::S242Empty, Value::Null());
     DependencyObject target = make_target();
     RecordingSink sink;
     SinkGuard guard(sink);
@@ -266,7 +267,7 @@ TEST_CASE("S242 fallback: NullIntermediate source -> FallbackApplied")
 
     TransferResult r = expr->TransferSourceToTarget();
     SHOULD(ShouldlyIntegral(tr_int(r)).ShouldBe(tr_int(TransferResult::FallbackApplied)));
-    SHOULD(ShouldlyString(target.Get(PropertyId::of("S242Text", "S242Test"))).ShouldBe(Value::String("FB")));
+    SHOULD(ShouldlyString(target.Get(::vaml_test_ids::S242Test::S242Text)).ShouldBe(Value::String("FB")));
 }
 
 TEST_CASE("S242 fallback: MissingProperty WITHOUT a fallback -> ResolveFailed, target untouched, no FallbackApplied")
@@ -290,7 +291,7 @@ TEST_CASE("S242 fallback: MissingProperty WITHOUT a fallback -> ResolveFailed, t
     TransferResult r = expr->TransferSourceToTarget();
     SHOULD(ShouldlyIntegral(tr_int(r)).ShouldBe(tr_int(TransferResult::ResolveFailed)));
     // Target untouched: still the default.
-    SHOULD(ShouldlyString(target.Get(PropertyId::of("S242Text", "S242Test"))).ShouldBe(Value::String("DEFAULT_TEXT")));
+    SHOULD(ShouldlyString(target.Get(::vaml_test_ids::S242Test::S242Text)).ShouldBe(Value::String("DEFAULT_TEXT")));
 }
 
 // ===========================================================================
@@ -300,7 +301,7 @@ TEST_CASE("S242 fallback: MissingProperty WITHOUT a fallback -> ResolveFailed, t
 TEST_CASE("S242 converter: converts String source -> Int32 target, APPLIED")
 {
     ObservableObject vm;
-    (void)vm.Set(PropertyId::of("S242Text", "ObservableObject"), Value::String("42"));
+    (void)vm.Set(ObservableObject::S242Text, Value::String("42"));
     DependencyObject target = make_target();
 
     BindingExpressionSpec spec;
@@ -321,13 +322,13 @@ TEST_CASE("S242 converter: converts String source -> Int32 target, APPLIED")
 
     TransferResult r = expr->TransferSourceToTarget();
     SHOULD(ShouldlyIntegral(tr_int(r)).ShouldBe(tr_int(TransferResult::Applied)));
-    SHOULD(ShouldlyIntegral(target.Get(PropertyId::of("S242Number", "S242Test")).get<std::int32_t>()).ShouldBe(7));
+    SHOULD(ShouldlyIntegral(target.Get(::vaml_test_ids::S242Test::S242Number).get<std::int32_t>()).ShouldBe(7));
 }
 
 TEST_CASE("S242 converter: failure (ok=false) -> ConverterFailed; with fallback -> FallbackApplied")
 {
     ObservableObject vm;
-    (void)vm.Set(PropertyId::of("S242Text", "ObservableObject"), Value::String("x"));
+    (void)vm.Set(ObservableObject::S242Text, Value::String("x"));
     DependencyObject target = make_target();
     RecordingSink sink;
     SinkGuard guard(sink);
@@ -350,7 +351,7 @@ TEST_CASE("S242 converter: failure (ok=false) -> ConverterFailed; with fallback 
 
     TransferResult r = expr->TransferSourceToTarget();
     SHOULD(ShouldlyIntegral(tr_int(r)).ShouldBe(tr_int(TransferResult::FallbackApplied)));
-    SHOULD(ShouldlyIntegral(target.Get(PropertyId::of("S242Number", "S242Test")).get<std::int32_t>()).ShouldBe(99));
+    SHOULD(ShouldlyIntegral(target.Get(::vaml_test_ids::S242Test::S242Number).get<std::int32_t>()).ShouldBe(99));
 }
 
 // ===========================================================================
@@ -376,7 +377,7 @@ TEST_CASE("S242 Class A: malformed path -> create returns nullptr, emits Malform
     auto expr = BindingExpression::create(spec);
     SHOULD(ShouldlyIntegral(expr == nullptr).ShouldBe(true));
     // Target untouched — nothing bound, nothing applied.
-    SHOULD(ShouldlyString(target.Get(PropertyId::of("S242Text", "S242Test"))).ShouldBe(Value::String("DEFAULT_TEXT")));
+    SHOULD(ShouldlyString(target.Get(::vaml_test_ids::S242Test::S242Text)).ShouldBe(Value::String("DEFAULT_TEXT")));
 }
 
 // ===========================================================================
@@ -386,9 +387,9 @@ TEST_CASE("S242 Class A: malformed path -> create returns nullptr, emits Malform
 TEST_CASE("S242 transfer: target already == value -> NoChange")
 {
     ObservableObject vm;
-    (void)vm.Set(PropertyId::of("S242Text", "ObservableObject"), Value::String("same"));
+    (void)vm.Set(ObservableObject::S242Text, Value::String("same"));
     DependencyObject target = make_target();
-    (void)target.Set(PropertyId::of("S242Text", "S242Test"), Value::String("same")); // pre-set equal
+    (void)target.Set(::vaml_test_ids::S242Test::S242Text, Value::String("same")); // pre-set equal
 
     BindingExpressionSpec spec;
     spec.source = &vm;
@@ -408,7 +409,7 @@ TEST_CASE("S242 transfer: target already == value -> NoChange")
 TEST_CASE("S242 transfer: wrong-typed push -> TargetRejected (returned + recorded, NOT emitted SetTargetFailed)")
 {
     ObservableObject vm;
-    (void)vm.Set(PropertyId::of("S242Text", "ObservableObject"), Value::String("str"));
+    (void)vm.Set(ObservableObject::S242Text, Value::String("str"));
     DependencyObject target = make_target();
     RecordingSink sink;
     SinkGuard guard(sink);
@@ -441,7 +442,7 @@ TEST_CASE("S810_1: out-of-range VALIDATE throw -> TargetRejected at the binding 
     // boundary), never by suppressing the throw in the core. The push must NOT
     // escape the core throw, and the target must be left unchanged.
     ObservableObject vm;
-    (void)vm.Set(PropertyId::of("S242Validated", "ObservableObject"), Value::Int32(99)); // source 99 out of target's [0,10]
+    (void)vm.Set(ObservableObject::S242Validated, Value::Int32(99)); // source 99 out of target's [0,10]
     DependencyObject target = make_target();
     RecordingSink sink;
     SinkGuard guard(sink);
@@ -462,7 +463,7 @@ TEST_CASE("S810_1: out-of-range VALIDATE throw -> TargetRejected at the binding 
     TransferResult r = expr->TransferSourceToTarget();
     SHOULD(ShouldlyIntegral(tr_int(r)).ShouldBe(tr_int(TransferResult::TargetRejected)));
     // The target stays at its default (2) — the refused value is not applied.
-    SHOULD(ShouldlyIntegral(target.Get(PropertyId::of("S242Validated", "S242Test")).get<std::int32_t>()).ShouldBe(2));
+    SHOULD(ShouldlyIntegral(target.Get(::vaml_test_ids::S242Test::S242Validated).get<std::int32_t>()).ShouldBe(2));
     // No SetTargetFailed emission (S243's arm stays untouched).
     SHOULD(ShouldlyIntegral(sink.reasons.empty()).ShouldBe(true));
 }
@@ -491,7 +492,7 @@ TEST_CASE("S242 resolve: null source (no ObservableObject) -> NotReadable + fall
 
     TransferResult r = expr->TransferSourceToTarget();
     SHOULD(ShouldlyIntegral(tr_int(r)).ShouldBe(tr_int(TransferResult::FallbackApplied)));
-    SHOULD(ShouldlyString(target.Get(PropertyId::of("S242Text", "S242Test"))).ShouldBe(Value::String("NULL_FB")));
+    SHOULD(ShouldlyString(target.Get(::vaml_test_ids::S242Test::S242Text)).ShouldBe(Value::String("NULL_FB")));
 }
 
 TEST_CASE("S242 resolve: null source WITHOUT fallback -> ResolveFailed, target untouched")
@@ -513,7 +514,7 @@ TEST_CASE("S242 resolve: null source WITHOUT fallback -> ResolveFailed, target u
 
     TransferResult r = expr->TransferSourceToTarget();
     SHOULD(ShouldlyIntegral(tr_int(r)).ShouldBe(tr_int(TransferResult::ResolveFailed)));
-    SHOULD(ShouldlyString(target.Get(PropertyId::of("S242Text", "S242Test"))).ShouldBe(Value::String("DEFAULT_TEXT")));
+    SHOULD(ShouldlyString(target.Get(::vaml_test_ids::S242Test::S242Text)).ShouldBe(Value::String("DEFAULT_TEXT")));
 }
 
 // ===========================================================================
@@ -523,7 +524,7 @@ TEST_CASE("S242 resolve: null source WITHOUT fallback -> ResolveFailed, target u
 TEST_CASE("S242 id: bindingId is monotonic and distinct across create() calls")
 {
     ObservableObject vm;
-    (void)vm.Set(PropertyId::of("S242Text", "ObservableObject"), Value::String("a"));
+    (void)vm.Set(ObservableObject::S242Text, Value::String("a"));
     DependencyObject t1 = make_target();
     DependencyObject t2 = make_target();
 
@@ -572,7 +573,7 @@ TEST_CASE("S242 diagnostics: exact reason codes per failure arm")
     // NullIntermediate (no fallback).
     {
         ObservableObject vm;
-        (void)vm.Set(PropertyId::of("S242Empty", "ObservableObject"), Value::Null());
+        (void)vm.Set(ObservableObject::S242Empty, Value::Null());
         DependencyObject target = make_target();
         RecordingSink sink;
         SinkGuard guard(sink);
@@ -608,7 +609,7 @@ TEST_CASE("S242 diagnostics: exact reason codes per failure arm")
     // ConverterFailed (no fallback).
     {
         ObservableObject vm;
-        (void)vm.Set(PropertyId::of("S242Text", "ObservableObject"), Value::String("x"));
+        (void)vm.Set(ObservableObject::S242Text, Value::String("x"));
         DependencyObject target = make_target();
         RecordingSink sink;
         SinkGuard guard(sink);
@@ -680,7 +681,7 @@ TEST_CASE("S242 Class A: empty path is a valid Direct binding (no longer EmptyPa
     // (NOT nullptr, NOT EmptyPath). A genuinely-malformed path is separate
     // (asserted below): UnterminatedIndexer maps to MalformedPath.
     ObservableObject vm;
-    (void)vm.Set(PropertyId::of("S242Text", "ObservableObject"), Value::String("whole"));
+    (void)vm.Set(ObservableObject::S242Text, Value::String("whole"));
     DependencyObject target = make_target();
 
     BindingExpressionSpec spec;
@@ -729,7 +730,7 @@ TEST_CASE("S242 Class A: malformed path -> create nullptr + MalformedPath (no Em
 TEST_CASE("S242 converter fails AND fallback present -> FallbackApplied (never throws)")
 {
     ObservableObject vm;
-    (void)vm.Set(PropertyId::of("S242Text", "ObservableObject"), Value::String("x"));
+    (void)vm.Set(ObservableObject::S242Text, Value::String("x"));
     DependencyObject target = make_target();
     RecordingSink sink;
     SinkGuard guard(sink);
@@ -752,5 +753,5 @@ TEST_CASE("S242 converter fails AND fallback present -> FallbackApplied (never t
 
     TransferResult r = expr->TransferSourceToTarget();
     SHOULD(ShouldlyIntegral(tr_int(r)).ShouldBe(tr_int(TransferResult::FallbackApplied)));
-    SHOULD(ShouldlyIntegral(target.Get(PropertyId::of("S242Number", "S242Test")).get<std::int32_t>()).ShouldBe(5));
+    SHOULD(ShouldlyIntegral(target.Get(::vaml_test_ids::S242Test::S242Number).get<std::int32_t>()).ShouldBe(5));
 }

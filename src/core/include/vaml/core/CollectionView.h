@@ -88,6 +88,7 @@ class VAML_CORE_EXPORT CollectionView final
     , public std::enable_shared_from_this<CollectionView>
 {
 public:
+    #include "vaml/core/generated/property/ids_CollectionView.inc"
     // Creates the view over a source and subscribes to it WEAKLY (the
     // DECISION-2 weak bridge). Snapshots the source's current items into the
     // view's live read model, then tracks it as the source mutates. Takes a

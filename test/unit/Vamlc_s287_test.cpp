@@ -1,3 +1,4 @@
+#include "generated/TestPropertyIds.h"
 // S287 (dep:S286) — vamlcc integrated in CMake: custom command per .vaml →
 // .vbaml embedded or sidecar. RESOLVES the S003 tools MINIMAL REAL marker.
 //
@@ -85,10 +86,10 @@ const DependencyProperty& registerS287Global(const std::string& name, ValueType 
 {
     if (s287_seen().insert(name).second)
     {
-        return DependencyProperty::Register(name, type, "FrameworkElement",
+        return DependencyProperty::Register(name, type, "vaml_test::FrameworkElement",
                                             PropertyMetadata::WithDefault(def, flags));
     }
-    return DependencyProperty::Get(name, "FrameworkElement");
+    return DependencyProperty::Get(name, "vaml_test::FrameworkElement");
 }
 
 void registerS287Properties()
@@ -193,7 +194,7 @@ TEST_CASE("S287: the sidecar loads through the S285 reader into the demo tree")
         SHOULD(ShouldlyIntegral(dynamic_cast<Button*>(retained[0].get()) != nullptr).ShouldBe(true));
         SHOULD(ShouldlyIntegral(dynamic_cast<StackPanel*>(retained[1].get()) != nullptr).ShouldBe(true));
         // The demo's literal prop (S287Content="Search") is set by the reader.
-        SHOULD(ShouldlyString(retained[0].get()->Get(PropertyId::of("S287Content", "FrameworkElement")))
+        SHOULD(ShouldlyString(retained[0].get()->Get(::vaml_test_ids::FrameworkElement::S287Content))
                    .ShouldBe(Value::String("Search")));
     }
     // x:Class on the root records the demo's root class.

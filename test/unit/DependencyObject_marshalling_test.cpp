@@ -1,3 +1,4 @@
+#include "generated/TestPropertyIds.h"
 // S037 (corrected by S811) — DependencyObject wrong-thread access THROWS tests
 // (marshalling foundation, dep:S036_5). CONSUMES S036's thread-affinity marker
 // (thread_affinity_id / is_affine_to_current_thread) as the basis for
@@ -90,16 +91,16 @@ TEST_CASE("S037(S811): wrong-thread Set THROWS WrongThreadException, store uncha
     obj.register_property(int32Key("Width"), PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
 
     // Affine (this) thread Set still applies normally.
-    SHOULD(ShouldlyString(obj.Set(PropertyId::of("Width", "TestOwner"), Value::Int32(0))).ShouldBe(SetResult::NO_CHANGE));
+    SHOULD(ShouldlyString(obj.Set(::vaml_test_ids::TestOwner::Width, Value::Int32(0))).ShouldBe(SetResult::NO_CHANGE));
 
     // Wrong-thread write throws WrongThreadException.
     std::exception_ptr exc;
-    setFromOtherThread(obj, PropertyId::of("Width", "TestOwner"), Value::Int32(42), &exc);
+    setFromOtherThread(obj, ::vaml_test_ids::TestOwner::Width, Value::Int32(42), &exc);
     SHOULD(ShouldlyString(exc != nullptr).ShouldBe(true));
     SHOULD(ShouldThrow<WrongThreadException>([&] { std::rethrow_exception(exc); }));
 
     // Nothing applied: store unchanged.
-    SHOULD(ShouldlyString(obj.Get(PropertyId::of("Width", "TestOwner"))).ShouldBe(Value::Int32(0)));
+    SHOULD(ShouldlyString(obj.Get(::vaml_test_ids::TestOwner::Width)).ShouldBe(Value::Int32(0)));
 }
 
 TEST_CASE("S037(S811): wrong-thread Get THROWS WrongThreadException")
@@ -113,7 +114,7 @@ TEST_CASE("S037(S811): wrong-thread Get THROWS WrongThreadException")
     std::thread t([&] {
         try
         {
-            (void)obj.Get(PropertyId::of("W", "TestOwner"));
+            (void)obj.Get(::vaml_test_ids::TestOwner::W);
         }
         catch (WrongThreadException const&)
         {
@@ -124,7 +125,7 @@ TEST_CASE("S037(S811): wrong-thread Get THROWS WrongThreadException")
     SHOULD(ShouldlyString(caught).ShouldBe(true));
 
     // Affine read still works.
-    SHOULD(ShouldlyString(obj.Get(PropertyId::of("W", "TestOwner"))).ShouldBe(Value::Int32(7)));
+    SHOULD(ShouldlyString(obj.Get(::vaml_test_ids::TestOwner::W)).ShouldBe(Value::Int32(7)));
 }
 
 TEST_CASE("S037(S811): a WRONG-THREAD Set on a value equal to the current effective STILL THROWS (no no-op deferral)")
@@ -139,12 +140,12 @@ TEST_CASE("S037(S811): a WRONG-THREAD Set on a value equal to the current effect
     // A wrong-thread Set throws regardless of value equality — there is no
     // queued-not-applied judgement; the access itself is refused.
     std::exception_ptr exc;
-    setFromOtherThread(obj, PropertyId::of("W", "TestOwner"), Value::Int32(3), &exc);
+    setFromOtherThread(obj, ::vaml_test_ids::TestOwner::W, Value::Int32(3), &exc);
     SHOULD(ShouldlyString(exc != nullptr).ShouldBe(true));
     SHOULD(ShouldThrow<WrongThreadException>([&] { std::rethrow_exception(exc); }));
 
     SHOULD(ShouldlyString(fire).ShouldBe(0)); // no cb (nothing applied)
-    SHOULD(ShouldlyString(obj.Get(PropertyId::of("W", "TestOwner"))).ShouldBe(Value::Int32(3)));
+    SHOULD(ShouldlyString(obj.Get(::vaml_test_ids::TestOwner::W)).ShouldBe(Value::Int32(3)));
 }
 
 TEST_CASE("S037(S811): affine Set applies normally; wrong-thread Set never applies")
@@ -153,13 +154,13 @@ TEST_CASE("S037(S811): affine Set applies normally; wrong-thread Set never appli
     obj.register_property(int32Key("W"), PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
 
     // Affine Set is applied.
-    SHOULD(ShouldlyString(obj.Set(PropertyId::of("W", "TestOwner"), Value::Int32(1))).ShouldBe(SetResult::APPLIED));
-    SHOULD(ShouldlyString(obj.Get(PropertyId::of("W", "TestOwner"))).ShouldBe(Value::Int32(1)));
+    SHOULD(ShouldlyString(obj.Set(::vaml_test_ids::TestOwner::W, Value::Int32(1))).ShouldBe(SetResult::APPLIED));
+    SHOULD(ShouldlyString(obj.Get(::vaml_test_ids::TestOwner::W)).ShouldBe(Value::Int32(1)));
 
     // A wrong-thread write throws; nothing is applied.
     std::exception_ptr exc;
-    setFromOtherThread(obj, PropertyId::of("W", "TestOwner"), Value::Int32(7), &exc);
+    setFromOtherThread(obj, ::vaml_test_ids::TestOwner::W, Value::Int32(7), &exc);
     SHOULD(ShouldlyString(exc != nullptr).ShouldBe(true));
     SHOULD(ShouldThrow<WrongThreadException>([&] { std::rethrow_exception(exc); }));
-    SHOULD(ShouldlyString(obj.Get(PropertyId::of("W", "TestOwner"))).ShouldBe(Value::Int32(1)));
+    SHOULD(ShouldlyString(obj.Get(::vaml_test_ids::TestOwner::W)).ShouldBe(Value::Int32(1)));
 }

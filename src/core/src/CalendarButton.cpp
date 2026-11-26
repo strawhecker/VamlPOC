@@ -47,16 +47,16 @@ VAML_CORE_EXPORT
 CalendarButton::CalendarButton() { ensure_calendarbutton_properties_registered(); }
 
 VAML_CORE_EXPORT
-SetResult CalendarButton::set_display_date(std::int64_t v) { return Set(PropertyId::of("DisplayDate","CalendarButton"), Value::Int64(v)); }
+SetResult CalendarButton::set_display_date(std::int64_t v) { return Set(::vaml::ids::CalendarButton::DisplayDate, Value::Int64(v)); }
 
 VAML_CORE_EXPORT
-std::int64_t CalendarButton::display_date() const { return Get(PropertyId::of("DisplayDate","CalendarButton")).get<std::int64_t>(); }
+std::int64_t CalendarButton::display_date() const { return Get(::vaml::ids::CalendarButton::DisplayDate).get<std::int64_t>(); }
 
 VAML_CORE_EXPORT
-SetResult CalendarButton::set_is_selected(bool v) { return Set(PropertyId::of("IsSelected","CalendarButton"), Value::Int32(v ? 1 : 0)); }
+SetResult CalendarButton::set_is_selected(bool v) { return Set(::vaml::ids::CalendarButton::IsSelected, Value::Int32(v ? 1 : 0)); }
 
 VAML_CORE_EXPORT
-bool CalendarButton::is_selected() const { return Get(PropertyId::of("IsSelected","CalendarButton")).get<int>() != 0; }
+bool CalendarButton::is_selected() const { return Get(::vaml::ids::CalendarButton::IsSelected).get<int>() != 0; }
 
 VAML_CORE_EXPORT
 Size CalendarButton::MeasureOverride(const Size& available)

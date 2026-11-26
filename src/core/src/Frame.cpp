@@ -47,16 +47,16 @@ VAML_CORE_EXPORT
 Frame::Frame() { ensure_frame_properties_registered(); }
 
 VAML_CORE_EXPORT
-SetResult Frame::set_source(std::string v) { return Set(PropertyId::of("Source","Frame"), Value::String(std::move(v))); }
+SetResult Frame::set_source(std::string v) { return Set(::vaml::ids::Frame::Source, Value::String(std::move(v))); }
 
 VAML_CORE_EXPORT
-std::string Frame::source() const { return Get(PropertyId::of("Source","Frame")).get<std::string>(); }
+std::string Frame::source() const { return Get(::vaml::ids::Frame::Source).get<std::string>(); }
 
 VAML_CORE_EXPORT
-SetResult Frame::set_navigate_uri(std::string v) { return Set(PropertyId::of("NavigateUri","Frame"), Value::String(std::move(v))); }
+SetResult Frame::set_navigate_uri(std::string v) { return Set(::vaml::ids::Frame::NavigateUri, Value::String(std::move(v))); }
 
 VAML_CORE_EXPORT
-std::string Frame::navigate_uri() const { return Get(PropertyId::of("NavigateUri","Frame")).get<std::string>(); }
+std::string Frame::navigate_uri() const { return Get(::vaml::ids::Frame::NavigateUri).get<std::string>(); }
 
 VAML_CORE_EXPORT
 Size Frame::MeasureOverride(const Size& available)

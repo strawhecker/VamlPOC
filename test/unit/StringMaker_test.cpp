@@ -7,6 +7,7 @@
 // readability" scaffold the re-formulated Shouldly-for-doctest relies on.
 
 #include <doctest/doctest.h>
+#include "generated/TestPropertyIds.h"
 
 #include "vaml_test_stringmakers.h"
 
@@ -44,12 +45,15 @@ TEST_CASE("S036_2: StringMaker<SetResult> names the outcome")
           doctest::String{"SetResult::NO_CHANGE"});
 }
 
-// StringMaker<PropertyId> shows the name (and marks an empty id).
-TEST_CASE("S036_2: StringMaker<PropertyId> shows the name")
+// StringMaker<PropertyId> shows the raw id + the name (and marks an empty id).
+TEST_CASE("S036_2: StringMaker<PropertyId> shows the id and the name")
 {
-    PropertyId w = PropertyId::of("Width", "StringMaker");
+    PropertyId w = ::vaml_test_ids::StringMaker::Width;
+    // S1574: the id is numeric, so the readable form carries the raw id
+    // AND the name resolved through the COLD diagnostics seam.
+    const std::string expected = "PropertyId(0x" + std::to_string(w.raw()) + " Width)";
     CHECK(doctest::String{doctest::StringMaker<PropertyId>::convert(w)} ==
-          doctest::String{"PropertyId(Width)"});
+          doctest::String{expected.c_str()});
     CHECK(doctest::String{doctest::StringMaker<PropertyId>::convert(PropertyId{})} ==
           doctest::String{"PropertyId(empty)"});
 }

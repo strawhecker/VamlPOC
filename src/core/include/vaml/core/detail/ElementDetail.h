@@ -654,7 +654,7 @@ inline void ensure_icon_properties_registered()
 inline Value rb_coerce_maximum(DependencyObject* d, const Value& v)
 {
     // WPF CoerceMaximum (RangeBase.cs): Maximum never below Minimum.
-    const double lo = d->Get(PropertyId::of("Minimum", "RangeBase")).get<double>();
+    const double lo = d->Get(::vaml::ids::RangeBase::Minimum).get<double>();
     double m = v.get<double>();
     if (m < lo) m = lo;
     return Value::Double(m);
@@ -663,8 +663,8 @@ inline Value rb_coerce_maximum(DependencyObject* d, const Value& v)
 inline Value rb_constrain_to_range(DependencyObject* d, const Value& v)
 {
     // WPF ConstrainToRange (RangeBase.cs): Value clamped into [Minimum, Maximum].
-    const double lo = d->Get(PropertyId::of("Minimum", "RangeBase")).get<double>();
-    const double hi = d->Get(PropertyId::of("Maximum", "RangeBase")).get<double>();
+    const double lo = d->Get(::vaml::ids::RangeBase::Minimum).get<double>();
+    const double hi = d->Get(::vaml::ids::RangeBase::Maximum).get<double>();
     double x = v.get<double>();
     if (x < lo) x = lo;
     if (x > hi) x = hi;
@@ -688,14 +688,14 @@ inline void rb_on_minimum_changed(DependencyObject* d, const Value&, const Value
 {
     // WPF OnMinimumChanged (RangeBase.cs): re-coerce Maximum (>= Minimum), then
     // re-coerce Value into the new range.
-    d->CoerceValue(PropertyId::of("Maximum", "RangeBase"));
-    d->CoerceValue(PropertyId::of("Value", "RangeBase"));
+    d->CoerceValue(::vaml::ids::RangeBase::Maximum);
+    d->CoerceValue(::vaml::ids::RangeBase::Value);
 }
 
 inline void rb_on_maximum_changed(DependencyObject* d, const Value&, const Value&)
 {
     // WPF OnMaximumChanged (RangeBase.cs): re-coerce Value into the new range.
-    d->CoerceValue(PropertyId::of("Value", "RangeBase"));
+    d->CoerceValue(::vaml::ids::RangeBase::Value);
 }
 
 inline void rb_on_value_changed(DependencyObject* /*d*/, const Value&, const Value&)

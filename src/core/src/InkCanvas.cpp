@@ -47,29 +47,29 @@ VAML_CORE_EXPORT
 InkCanvas::InkCanvas() { ensure_inkcanvas_properties_registered(); }
 
 VAML_CORE_EXPORT
-SetResult InkCanvas::set_strokes(std::string v) { return Set(PropertyId::of("Strokes","InkCanvas"), Value::String(std::move(v))); }
+SetResult InkCanvas::set_strokes(std::string v) { return Set(::vaml::ids::InkCanvas::Strokes, Value::String(std::move(v))); }
 
 VAML_CORE_EXPORT
-std::string InkCanvas::strokes() const { return Get(PropertyId::of("Strokes","InkCanvas")).get<std::string>(); }
+std::string InkCanvas::strokes() const { return Get(::vaml::ids::InkCanvas::Strokes).get<std::string>(); }
 
 VAML_CORE_EXPORT
-SetResult InkCanvas::set_active_stroke(std::string v) { return Set(PropertyId::of("ActiveStroke","InkCanvas"), Value::String(std::move(v))); }
+SetResult InkCanvas::set_active_stroke(std::string v) { return Set(::vaml::ids::InkCanvas::ActiveStroke, Value::String(std::move(v))); }
 
 VAML_CORE_EXPORT
-std::string InkCanvas::active_stroke() const { return Get(PropertyId::of("ActiveStroke","InkCanvas")).get<std::string>(); }
+std::string InkCanvas::active_stroke() const { return Get(::vaml::ids::InkCanvas::ActiveStroke).get<std::string>(); }
 
 VAML_CORE_EXPORT
 SetResult InkCanvas::set_background(std::shared_ptr<Brush> b)
 {
     if (!b)
         b = default_black_brush();
-    return Set(PropertyId::of("Background","InkCanvas"), Value::Brush(std::move(b)));
+    return Set(::vaml::ids::InkCanvas::Background, Value::Brush(std::move(b)));
 }
 
 VAML_CORE_EXPORT
 std::shared_ptr<Brush> InkCanvas::background() const
 {
-    const Value v = Get(PropertyId::of("Background","InkCanvas"));
+    const Value v = Get(::vaml::ids::InkCanvas::Background);
     if (v.type() == ValueType::Brush)
         return v.get<std::shared_ptr<::vaml::Brush>>();
     return default_black_brush();

@@ -52,49 +52,49 @@ ToolTip::ToolTip()
 VAML_CORE_EXPORT
 SetResult ToolTip::set_is_open(bool value)
 {
-    return Set(PropertyId::of("IsOpen","ToolTip"), Value::Int32(value ? 1 : 0));
+    return Set(::vaml::ids::ToolTip::IsOpen, Value::Int32(value ? 1 : 0));
 }
 
 VAML_CORE_EXPORT
 bool ToolTip::is_open() const
 {
-    return Get(PropertyId::of("IsOpen","ToolTip")).get<int>() != 0;
+    return Get(::vaml::ids::ToolTip::IsOpen).get<int>() != 0;
 }
 
 VAML_CORE_EXPORT
 SetResult ToolTip::set_placement(std::int32_t value)
 {
-    return Set(PropertyId::of("Placement","ToolTip"), Value::Int32(value));
+    return Set(::vaml::ids::ToolTip::Placement, Value::Int32(value));
 }
 
 VAML_CORE_EXPORT
 std::int32_t ToolTip::placement() const
 {
-    return Get(PropertyId::of("Placement","ToolTip")).get<int>();
+    return Get(::vaml::ids::ToolTip::Placement).get<int>();
 }
 
 VAML_CORE_EXPORT
 SetResult ToolTip::set_horizontal_offset(double value)
 {
-    return Set(PropertyId::of("HorizontalOffset","ToolTip"), Value::Double(value));
+    return Set(::vaml::ids::ToolTip::HorizontalOffset, Value::Double(value));
 }
 
 VAML_CORE_EXPORT
 double ToolTip::horizontal_offset() const
 {
-    return Get(PropertyId::of("HorizontalOffset","ToolTip")).get<double>();
+    return Get(::vaml::ids::ToolTip::HorizontalOffset).get<double>();
 }
 
 VAML_CORE_EXPORT
 SetResult ToolTip::set_vertical_offset(double value)
 {
-    return Set(PropertyId::of("VerticalOffset","ToolTip"), Value::Double(value));
+    return Set(::vaml::ids::ToolTip::VerticalOffset, Value::Double(value));
 }
 
 VAML_CORE_EXPORT
 double ToolTip::vertical_offset() const
 {
-    return Get(PropertyId::of("VerticalOffset","ToolTip")).get<double>();
+    return Get(::vaml::ids::ToolTip::VerticalOffset).get<double>();
 }
 
 VAML_CORE_EXPORT

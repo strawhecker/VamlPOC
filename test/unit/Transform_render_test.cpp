@@ -265,7 +265,7 @@ TEST_CASE("S823 UIElement RenderTransform DP: S043 attached-aware global resolut
     CHECK(is_transform_identity(fresh.render_transform()->matrix()));
 
     // PropertyId path reads the effective value back (Transform-typed, additive).
-    const Value v = fresh.Get(PropertyId::of("RenderTransform", "UIElement"));
+    const Value v = fresh.Get(UIElement::RenderTransform);
     CHECK(v.type() == ValueType::Transform);
 }
 
@@ -292,7 +292,7 @@ TEST_CASE("S823 UIElement RenderTransformOrigin DP: PropertyId path is Point-typ
 {
     UIElement e;
     (void)e.set_render_transform_origin(vaml::Point{ 0.2f, 0.8f });
-    const Value v = e.Get(PropertyId::of("RenderTransformOrigin", "UIElement"));
+    const Value v = e.Get(UIElement::RenderTransformOrigin);
     CHECK(v.type() == ValueType::Point);
     CHECK(v.get<vaml::Point>() == vaml::Point{ 0.2f, 0.8f });
 }

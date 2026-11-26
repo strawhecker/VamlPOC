@@ -52,37 +52,37 @@ TextBlock::TextBlock()
 VAML_CORE_EXPORT
 SetResult TextBlock::set_text(std::string value)
 {
-    return Set(PropertyId::of("Text", "TextBlock"), Value::String(std::move(value)));
+    return Set(::vaml::ids::TextBlock::Text, Value::String(std::move(value)));
 }
 
 VAML_CORE_EXPORT
 std::string TextBlock::text() const
 {
-    return Get(PropertyId::of("Text", "TextBlock")).get<std::string>();
+    return Get(::vaml::ids::TextBlock::Text).get<std::string>();
 }
 
 VAML_CORE_EXPORT
 SetResult TextBlock::set_font_size(double value)
 {
-    return Set(PropertyId::of("FontSize", "TextBlock"), Value::Double(value));
+    return Set(::vaml::ids::TextBlock::FontSize, Value::Double(value));
 }
 
 VAML_CORE_EXPORT
 double TextBlock::font_size() const
 {
-    return Get(PropertyId::of("FontSize", "TextBlock")).get<double>();
+    return Get(::vaml::ids::TextBlock::FontSize).get<double>();
 }
 
 VAML_CORE_EXPORT
 SetResult TextBlock::set_font_weight(std::int32_t value)
 {
-    return Set(PropertyId::of("FontWeight", "TextBlock"), Value::Int32(value));
+    return Set(::vaml::ids::TextBlock::FontWeight, Value::Int32(value));
 }
 
 VAML_CORE_EXPORT
 std::int32_t TextBlock::font_weight() const
 {
-    return Get(PropertyId::of("FontWeight", "TextBlock")).get<std::int32_t>();
+    return Get(::vaml::ids::TextBlock::FontWeight).get<std::int32_t>();
 }
 
 VAML_CORE_EXPORT
@@ -91,13 +91,13 @@ SetResult TextBlock::set_foreground(std::shared_ptr<Brush> brush)
     // A null brush is a degenerate write -> reset to the shared default black.
     if (!brush)
         brush = default_black_brush();
-    return Set(PropertyId::of("Foreground", "TextBlock"), Value::Brush(std::move(brush)));
+    return Set(::vaml::ids::TextBlock::Foreground, Value::Brush(std::move(brush)));
 }
 
 VAML_CORE_EXPORT
 std::shared_ptr<Brush> TextBlock::foreground() const
 {
-    const Value v = Get(PropertyId::of("Foreground", "TextBlock"));
+    const Value v = Get(::vaml::ids::TextBlock::Foreground);
     if (v.type() == ValueType::Brush)
         return v.get<std::shared_ptr<::vaml::Brush>>();
     return default_black_brush();

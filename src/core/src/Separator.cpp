@@ -52,13 +52,13 @@ Separator::Separator()
 VAML_CORE_EXPORT
 SetResult Separator::set_thickness(double value)
 {
-    return Set(PropertyId::of("Thickness","Separator"), Value::Double(value));
+    return Set(::vaml::ids::Separator::Thickness, Value::Double(value));
 }
 
 VAML_CORE_EXPORT
 double Separator::thickness() const
 {
-    return Get(PropertyId::of("Thickness","Separator")).get<double>();
+    return Get(::vaml::ids::Separator::Thickness).get<double>();
 }
 
 VAML_CORE_EXPORT

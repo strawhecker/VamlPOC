@@ -52,25 +52,25 @@ DataGrid::DataGrid()
 VAML_CORE_EXPORT
 SetResult DataGrid::set_items(std::string value)
 {
-    return Set(PropertyId::of("Items","DataGrid"), Value::String(std::move(value)));
+    return Set(::vaml::ids::DataGrid::Items, Value::String(std::move(value)));
 }
 
 VAML_CORE_EXPORT
 std::string DataGrid::items() const
 {
-    return Get(PropertyId::of("Items","DataGrid")).get<std::string>();
+    return Get(::vaml::ids::DataGrid::Items).get<std::string>();
 }
 
 VAML_CORE_EXPORT
 SetResult DataGrid::set_items_source(std::string value)
 {
-    return Set(PropertyId::of("ItemsSource","DataGrid"), Value::String(std::move(value)));
+    return Set(::vaml::ids::DataGrid::ItemsSource, Value::String(std::move(value)));
 }
 
 VAML_CORE_EXPORT
 std::string DataGrid::items_source() const
 {
-    return Get(PropertyId::of("ItemsSource","DataGrid")).get<std::string>();
+    return Get(::vaml::ids::DataGrid::ItemsSource).get<std::string>();
 }
 
 VAML_CORE_EXPORT
@@ -99,11 +99,11 @@ SetResult DataGrid::set_selected_index(std::int32_t index)
 {
     const std::string itemSource = items().empty() ? items_source() : items();
     const auto itemList = split_datagrid_items(itemSource);
-    const std::int32_t old = Get(PropertyId::of("SelectedIndex","DataGrid")).get<int>();
+    const std::int32_t old = Get(::vaml::ids::DataGrid::SelectedIndex).get<int>();
     const std::int32_t clamped =
         itemList.empty() ? -1 : std::clamp<std::int32_t>(index, -1, static_cast<std::int32_t>(itemList.size()) - 1);
-    const SetResult r = Set(PropertyId::of("SelectedIndex","DataGrid"), Value::Int32(clamped));
-    (void)Set(PropertyId::of("SelectedItem","DataGrid"),
+    const SetResult r = Set(::vaml::ids::DataGrid::SelectedIndex, Value::Int32(clamped));
+    (void)Set(::vaml::ids::DataGrid::SelectedItem,
               Value::String(clamped >= 0 && static_cast<std::size_t>(clamped) < itemList.size()
                                 ? itemList[static_cast<std::size_t>(clamped)]
                                 : std::string{}));
@@ -117,61 +117,61 @@ SetResult DataGrid::set_selected_index(std::int32_t index)
 VAML_CORE_EXPORT
 std::int32_t DataGrid::selected_index() const
 {
-    return Get(PropertyId::of("SelectedIndex","DataGrid")).get<int>();
+    return Get(::vaml::ids::DataGrid::SelectedIndex).get<int>();
 }
 
 VAML_CORE_EXPORT
 std::string DataGrid::selected_item() const
 {
-    return Get(PropertyId::of("SelectedItem","DataGrid")).get<std::string>();
+    return Get(::vaml::ids::DataGrid::SelectedItem).get<std::string>();
 }
 
 VAML_CORE_EXPORT
 SetResult DataGrid::set_selection_unit(std::int32_t value)
 {
-    return Set(PropertyId::of("SelectionUnit","DataGrid"), Value::Int32(value));
+    return Set(::vaml::ids::DataGrid::SelectionUnit, Value::Int32(value));
 }
 
 VAML_CORE_EXPORT
 std::int32_t DataGrid::selection_unit() const
 {
-    return Get(PropertyId::of("SelectionUnit","DataGrid")).get<int>();
+    return Get(::vaml::ids::DataGrid::SelectionUnit).get<int>();
 }
 
 VAML_CORE_EXPORT
 SetResult DataGrid::set_is_read_only(bool value)
 {
-    return Set(PropertyId::of("IsReadOnly","DataGrid"), Value::Int32(value ? 1 : 0));
+    return Set(::vaml::ids::DataGrid::IsReadOnly, Value::Int32(value ? 1 : 0));
 }
 
 VAML_CORE_EXPORT
 bool DataGrid::is_read_only() const
 {
-    return Get(PropertyId::of("IsReadOnly","DataGrid")).get<int>() != 0;
+    return Get(::vaml::ids::DataGrid::IsReadOnly).get<int>() != 0;
 }
 
 VAML_CORE_EXPORT
 SetResult DataGrid::set_headers_visibility(std::int32_t value)
 {
-    return Set(PropertyId::of("HeadersVisibility","DataGrid"), Value::Int32(value));
+    return Set(::vaml::ids::DataGrid::HeadersVisibility, Value::Int32(value));
 }
 
 VAML_CORE_EXPORT
 std::int32_t DataGrid::headers_visibility() const
 {
-    return Get(PropertyId::of("HeadersVisibility","DataGrid")).get<int>();
+    return Get(::vaml::ids::DataGrid::HeadersVisibility).get<int>();
 }
 
 VAML_CORE_EXPORT
 SetResult DataGrid::set_auto_generate_columns(bool value)
 {
-    return Set(PropertyId::of("AutoGenerateColumns","DataGrid"), Value::Int32(value ? 1 : 0));
+    return Set(::vaml::ids::DataGrid::AutoGenerateColumns, Value::Int32(value ? 1 : 0));
 }
 
 VAML_CORE_EXPORT
 bool DataGrid::auto_generate_columns() const
 {
-    return Get(PropertyId::of("AutoGenerateColumns","DataGrid")).get<int>() != 0;
+    return Get(::vaml::ids::DataGrid::AutoGenerateColumns).get<int>() != 0;
 }
 
 VAML_CORE_EXPORT

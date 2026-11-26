@@ -1,3 +1,4 @@
+#include "generated/TestPropertyIds.h"
 // S454 (dep:S453) — STYLE AUTHORING + TRIGGERS (the S362/S363 engine AUTHORED
 // from .vaml, was engine-only). The S2 text reader authors:
 //   * `<Style TargetType="Button" BasedOn="{StaticResource base}">` — the S362
@@ -135,12 +136,12 @@ TEST_CASE("S454: <Style TargetType Setter> is authored into the S362 model")
         if (s->setters().size() == 2)
         {
             // First setter: S454Size literal 42.
-            SHOULD(ShouldlyString(s->setters()[0].targetProperty.name()).ShouldBe(std::string("S454Size")));
+            SHOULD(ShouldlyString(vaml::PropertyId::diagnostic_name(s->setters()[0].targetProperty)).ShouldBe(std::string("S454Size")));
             SHOULD(ShouldlyIntegral(static_cast<int>(setter_value_kind(s->setters()[0].value)))
                        .ShouldBe(static_cast<int>(SetterValue::Kind::Literal)));
             SHOULD(ShouldlyString(s->setters()[0].value.literal()).ShouldBe(Value::Int32(42)));
             // Second setter: S454Hover literal 1.
-            SHOULD(ShouldlyString(s->setters()[1].targetProperty.name()).ShouldBe(std::string("S454Hover")));
+            SHOULD(ShouldlyString(vaml::PropertyId::diagnostic_name(s->setters()[1].targetProperty)).ShouldBe(std::string("S454Hover")));
             SHOULD(ShouldlyString(s->setters()[1].value.literal()).ShouldBe(Value::Int32(1)));
         }
     }
@@ -173,7 +174,7 @@ TEST_CASE("S454: apply_style applies the authored style's setters to a UIElement
         std::vector<vaml::DynamicResourceLink> links;
         const std::vector<StyleApply> applied = applier.apply_style(target, *s, links);
         SHOULD(ShouldlyString(applied.size()).ShouldBe(1u));
-        SHOULD(ShouldlyString(target.Get(PropertyId::of("S454Size", "S454_Owner"))).ShouldBe(Value::Int32(77)));
+        SHOULD(ShouldlyString(target.Get(::vaml_test_ids::S454_Owner::S454Size)).ShouldBe(Value::Int32(77)));
     }
 }
 
@@ -208,7 +209,7 @@ TEST_CASE("S454: authored BasedOn resolves; apply walks base-first then child ov
         std::vector<vaml::DynamicResourceLink> links;
         (void)applier.apply_style(target, *derived, links);
         // Base sets 10 then derived overrides to 99 (child wins).
-        SHOULD(ShouldlyString(target.Get(PropertyId::of("S454Size", "S454_Owner"))).ShouldBe(Value::Int32(99)));
+        SHOULD(ShouldlyString(target.Get(::vaml_test_ids::S454_Owner::S454Size)).ShouldBe(Value::Int32(99)));
     }
 }
 
@@ -243,7 +244,7 @@ TEST_CASE("S454: authored <Style.Triggers> produces PropertyTrigger + DataTrigge
         {
             SHOULD(ShouldlyIntegral(static_cast<int>(trigger_kind(s->triggers()[0])))
                        .ShouldBe(static_cast<int>(TriggerKind::Property)));
-            SHOULD(ShouldlyString(s->triggers()[0].property.property.name()).ShouldBe(std::string("S454Hover")));
+            SHOULD(ShouldlyString(vaml::PropertyId::diagnostic_name(s->triggers()[0].property.property)).ShouldBe(std::string("S454Hover")));
             SHOULD(ShouldlyString(s->triggers()[0].property.value).ShouldBe(Value::Int32(1)));
             if (!s->triggers()[0].property.setters.empty())
             {
@@ -289,7 +290,7 @@ TEST_CASE("S454: implicit <Style> (no x:Key) is registered under Style:{TargetTy
     std::vector<vaml::DynamicResourceLink> links;
     const std::size_t applied = apply_implicit_style(*panel, links);
     SHOULD(ShouldlyIntegral(static_cast<int>(applied > 0u)).ShouldBe(1));
-    SHOULD(ShouldlyString(panel->Get(PropertyId::of("S454Hover", "S454_Owner"))).ShouldBe(Value::Int32(3)));
+    SHOULD(ShouldlyString(panel->Get(::vaml_test_ids::S454_Owner::S454Hover)).ShouldBe(Value::Int32(3)));
 }
 
 TEST_CASE("S454: an explicitly-keyed style does NOT auto-apply (explicit only)")
@@ -310,5 +311,5 @@ TEST_CASE("S454: an explicitly-keyed style does NOT auto-apply (explicit only)")
     SHOULD(ShouldlyIntegral(find_implicit_style(*panel) == nullptr).ShouldBe(true));
     // And a plain build does NOT apply it (explicit styles apply only via
     // apply_style) — the panel's S454Hover keeps its default 0.
-    SHOULD(ShouldlyString(panel->Get(PropertyId::of("S454Hover", "S454_Owner"))).ShouldBe(Value::Int32(0)));
+    SHOULD(ShouldlyString(panel->Get(::vaml_test_ids::S454_Owner::S454Hover)).ShouldBe(Value::Int32(0)));
 }

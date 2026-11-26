@@ -39,6 +39,7 @@ namespace vaml {
 class VAML_CORE_EXPORT Rectangle final : public FrameworkElement
 {
 public:
+    #include "vaml/core/generated/property/ids_Rectangle.inc"
     Rectangle();
 
     // S643b-1 (closes D1): Fill/Stroke as Brush OBJECTs (Shape.Fill/Stroke are
