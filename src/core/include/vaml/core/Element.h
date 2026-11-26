@@ -49,6 +49,7 @@
 #include "vaml/core/TextBox.h"
 #include "vaml/core/CheckBox.h"
 #include "vaml/core/RadioButton.h"
+#include "vaml/core/RangeBase.h" // S1504 — the REAL RangeBase base (RangeBase : Control); Slider/ProgressBar/ScrollBar : RangeBase
 #include "vaml/core/Slider.h"
 #include "vaml/core/ScrollViewer.h"
 #include "vaml/core/ComboBox.h"

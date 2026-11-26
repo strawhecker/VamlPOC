@@ -28,6 +28,7 @@
 namespace vaml {
 
 class Brush; // forward — Value::Brush holds a shared_ptr<Brush> (D1 object payload)
+class ItemCollection; // forward — Value::ItemCollection holds a shared_ptr<ItemCollection> (S1503)
 
 // Discriminator tags — values follow the roadmap order exactly.
 // Underlying type is uint8_t (12 tags, room to grow). Matrix2D is APPENDED
@@ -57,6 +58,12 @@ enum class ValueType : std::uint8_t
                 // DP holds the Transform object" read (UIElement.cs:1335-1340, typeof
                 // (Transform), default Transform.Identity). APPENDED additive.
     Point,      // S823: RenderTransformOrigin (Point, default (0,0), NOT inherited).
+    Object,     // S1503: the WPF `object` payload (Selector.SelectedItem / SelectedValue,
+                // typeof(object)). Holds an owned shared_ptr<Value> (a boxed arbitrary
+                // value; null = no selection). APPENDED additive.
+    ItemCollection, // S1503: ItemsControl.Items / ItemsSource (WPF ItemCollection /
+                // IEnumerable). Holds an owned shared_ptr<vaml::ItemCollection>.
+                // APPENDED additive.
 };
 
 // Thrown by Value::get<T>() when T is not a valid payload type for the tag.
@@ -94,7 +101,7 @@ template <> struct ValueTypeOf<float>
 template <> struct ValueTypeOf<double>
 { static constexpr bool accepts(ValueType t) noexcept { return t == ValueType::Double; } };
 template <> struct ValueTypeOf<std::string>
-{ static constexpr bool accepts(ValueType t) noexcept { return t == ValueType::String; } };
+{ static constexpr bool accepts(ValueType t) noexcept { return t == ValueType::String || t == ValueType::Object; } };
 template <> struct ValueTypeOf<vaml::Color>
 { static constexpr bool accepts(ValueType t) noexcept { return t == ValueType::Color; } };
 template <> struct ValueTypeOf<vaml::Thickness>
@@ -109,6 +116,8 @@ template <> struct ValueTypeOf<std::shared_ptr<vaml::Transform>>
 { static constexpr bool accepts(ValueType t) noexcept { return t == ValueType::Transform; } };
 template <> struct ValueTypeOf<vaml::Point>
 { static constexpr bool accepts(ValueType t) noexcept { return t == ValueType::Point; } };
+template <> struct ValueTypeOf<std::shared_ptr<vaml::ItemCollection>>
+{ static constexpr bool accepts(ValueType t) noexcept { return t == ValueType::ItemCollection; } };
 template <> struct ValueTypeOf<void*>
 { static constexpr bool accepts(ValueType t) noexcept { return t == ValueType::UntypedPtr; } };
 
@@ -145,6 +154,13 @@ public:
     [[nodiscard]] static Value Transform(std::shared_ptr<::vaml::Transform> v) { return Value(ValueType::Transform, std::move(v)); }
     // S823 — RenderTransformOrigin: a Point (default (0,0), NOT inherited).
     [[nodiscard]] static Value Point(vaml::Point v) noexcept { return Value(ValueType::Point, v); }
+    // S1503 — the WPF `object` payload (Selector.SelectedItem / SelectedValue).
+    // The boxed runtime value is a string (the selected item literal — WPF's
+    // object for a string-backed item); stored in the string union storage under
+    // the Object tag (get<std::string>() accepts either tag).
+    [[nodiscard]] static Value Object(std::string v) { return Value(ValueType::Object, std::move(v)); }
+    // S1503 — ItemsControl.Items / ItemsSource (WPF ItemCollection).
+    [[nodiscard]] static Value ItemCollection(std::shared_ptr<::vaml::ItemCollection> v) { return Value(ValueType::ItemCollection, std::move(v)); }
 
     // --- Introspection -------------------------------------------------
     [[nodiscard]] ValueType type() const noexcept { return type_; }
@@ -201,6 +217,8 @@ private:
         std::shared_ptr<::vaml::Brush> asBrush; // S643b-1 Brush object payload
         std::shared_ptr<::vaml::Transform> asTransform; // S823 Transform object payload
         vaml::Point     asPoint; // S823 RenderTransformOrigin (Point)
+        // S1503 Object payload reuses asString (the boxed string value).
+        std::shared_ptr<::vaml::ItemCollection> asItemCollection; // S1503 ItemCollection payload
     } storage_;
 
     // Out-of-line throw (defined in Value.cpp).
@@ -285,6 +303,12 @@ template <>
 [[nodiscard]] inline vaml::Point Value::read<vaml::Point>() const
 {
     return storage_.asPoint;
+}
+
+template <>
+[[nodiscard]] inline std::shared_ptr<::vaml::ItemCollection> Value::read<std::shared_ptr<::vaml::ItemCollection>>() const
+{
+    return storage_.asItemCollection;
 }
 
 } // namespace vaml

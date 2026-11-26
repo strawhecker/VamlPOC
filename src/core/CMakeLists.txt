@@ -10,6 +10,7 @@ vaml_add_library(core
     src/ObjectPool.cpp
     src/HeapStats.cpp
     src/Value.cpp
+    src/ItemCollection.cpp
     src/PropertyFlags.cpp
     src/PropertyKey.cpp
     src/PropertyRegistry.cpp
@@ -105,9 +106,14 @@ vaml_add_library(core
     src/UIElement.cpp
     src/FrameworkElement.cpp   # S824 — the REAL FrameworkElement base (layout-slot + FE-surface owner)
     src/Control.cpp            # S1502 - the REAL Control base (WPF Control : FrameworkElement)
+    src/RangeBase.cpp          # S1504 - the REAL RangeBase base (WPF RangeBase : Control)
     src/ContentControl.cpp     # S1502 - the REAL ContentControl base (WPF ContentControl : Control)
     src/ButtonBase.cpp         # S1502 - the REAL ButtonBase base (WPF ButtonBase : ContentControl, ICommandSource)
     src/ToggleButton.cpp       # S1502 - the REAL ToggleButton base (WPF ToggleButton : ButtonBase)
+    src/Selector.cpp           # S1503 - the REAL Selector base (WPF Primitives Selector : ItemsControl)
+    src/MultiSelector.cpp      # S1503 - the REAL MultiSelector base (WPF MultiSelector : Selector)
+    src/HeaderedContentControl.cpp # S1503 - the REAL HeaderedContentControl base (WPF : ContentControl)
+    src/HeaderedItemsControl.cpp   # S1503 - the REAL HeaderedItemsControl base (WPF : ItemsControl)
     src/VamlReader.cpp
     src/ValueConverter.cpp
     src/EnumDomainRegistry.cpp    # S600 — per-DP enum-domain table (replaces the S440 cross-cut enum_name_to_int32)

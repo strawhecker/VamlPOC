@@ -677,7 +677,10 @@ SetResult DependencyObject::Set(PropertyId id, const Value& input)
     }
 
     // D1 (S810) pipeline step 2: coerce (WPF DO.cs:1692 coerces AFTER the raw validation).
-    const Value coerced = md.coerce(input);
+    // S1504-B: pass `this` so an object-aware coerce (WPF CoerceValueCallback,
+    // e.g. RangeBase.ConstrainToRange reading d.Minimum/d.Maximum) runs; the
+    // objectless coerce path is unchanged for every other property.
+    const Value coerced = md.coerce(this, input);
 
     // D1 (S810) pipeline step 3: re-validate ON THE COERCED value (WPF DO.cs:1692).
     // S810_1: same throwing disposition as the raw gate (WPF DO.cs:1692's
@@ -729,11 +732,24 @@ SetResult DependencyObject::Set(PropertyId id, const Value& input)
         return SetResult::NO_CHANGE;
     }
 
+    // D1 (S810) pipeline step 5: STORE the committed value FIRST. WPF commits
+    // the value entry and THEN raises PropertyChangedCallback (DO.cs
+    // SetValueCommon — the entry is updated, then the change is notified). The
+    // pre-S1504 ordering (notify-then-store) left a changed callback observing
+    // the OLD value via Get(). S1504-B REQUIRES commit-then-notify: an
+    // object-aware changed callback (RangeBase.OnMinimumChanged) re-coerces a
+    // SIBLING property (Maximum/Value) by reading THIS property's value with
+    // Get() — that read must see the newly committed bound, else CoerceMaximum
+    // would clamp against the stale Minimum.
+    entry->local = coerced;
+
     // S811: the changed notification is the SINGLE synchronous metadata
-    // PropertyChangedCallback (WPF DO.cs:2037) — `md.notifyChanged(old, new)`.
-    // There is NO subscriber registry, NO descendant-push postbox, NO deferred
-    // notification.
-    md.notifyChanged(currentEffective, coerced);
+    // PropertyChangedCallback (WPF DO.cs:2037) — `md.notifyChanged(d, old, new)`.
+    // S1504-B: pass `this` so an object-aware changed callback (WPF
+    // PropertyChangedCallback(DependencyObject, args), e.g. RangeBase.
+    // OnMinimumChanged calling d.CoerceValue(...)) runs; the objectless path is
+    // unchanged for every other property.
+    md.notifyChanged(this, currentEffective, coerced);
 
     // S818: the WPF `DependencyObject.OnPropertyChanged` change call-out
     // (DO.cs:2039) — fired ONLY on this real change, synchronous, on the
@@ -743,10 +759,28 @@ SetResult DependencyObject::Set(PropertyId id, const Value& input)
     // the RESOLVED property (the carrier of the Affects* arms).
     OnPropertyChanged(id, currentEffective, coerced, md.flags());
 
-    // D1 (S810) pipeline step 5: store.
-    entry->local = coerced;
-
     return SetResult::APPLIED;
+}
+
+VAML_CORE_EXPORT
+void DependencyObject::CoerceValue(PropertyId id)
+{
+    // S1504-B: WPF DependencyObject.CoerceValue — re-run the property's
+    // CoerceValueCallback against the current effective value and store the
+    // result. Affinity-guarded (no cross-thread coercion queue — S811/ADR-018).
+    if (affinity_ != std::this_thread::get_id())
+    {
+        throw WrongThreadException("DependencyObject::CoerceValue: cannot CoerceValue from a thread other than the object's affinity thread");
+    }
+    // Read the current effective value (throws PropertyNotFound for an
+    // unregistered id — every RangeBase DP is globally registered, so the
+    // effective read resolves even when the object has no local entry).
+    const Value current = GetEffectiveValue(id);
+    // Re-enter Set so validate -> coerce -> changed -> store runs; when the
+    // coerce yields the same effective value this is a NO_CHANGE (no cb fires),
+    // so the re-coercion converges (clamping is idempotent — no infinite loop
+    // across the RangeBase min/max/value re-clamp chain).
+    (void)Set(id, current);
 }
 
 VAML_CORE_EXPORT

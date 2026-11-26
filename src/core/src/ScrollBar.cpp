@@ -52,48 +52,42 @@ ScrollBar::ScrollBar()
 VAML_CORE_EXPORT
 SetResult ScrollBar::set_value(double v)
 {
-    // Clamp to [Minimum, Maximum], mirrored from the S403 Slider; a real change
-    // raises the "Scroll" change.
-    const double lo = std::min(minimum(), maximum());
-    const double hi = std::max(minimum(), maximum());
-    const double clamped = std::clamp(v, lo, hi);
-    const double old = Get(PropertyId::of("Value", "ScrollBar")).get<double>();
-    if (old == clamped)
-        return vaml::SetResult::NO_CHANGE;
-    const SetResult r = Set(PropertyId::of("Value", "ScrollBar"), Value::Double(clamped));
+    // S1504-D — COERCE IS THE SINGLE CLAMP AUTHORITY: pass the RAW value; the
+    // RangeBase Value CoerceValueCallback (ConstrainToRange) clamps inside Set().
+    const SetResult r = Set(PropertyId::of("Value", "RangeBase"), Value::Double(v));
     if (r == vaml::SetResult::APPLIED)
-        apply_change(clamped);
+        apply_change(value());
     return r;
 }
 
 VAML_CORE_EXPORT
 double ScrollBar::value() const
 {
-    return Get(PropertyId::of("Value", "ScrollBar")).get<double>();
+    return Get(PropertyId::of("Value", "RangeBase")).get<double>();
 }
 
 VAML_CORE_EXPORT
 SetResult ScrollBar::set_minimum(double v)
 {
-    return Set(PropertyId::of("Minimum", "ScrollBar"), Value::Double(v));
+    return Set(PropertyId::of("Minimum", "RangeBase"), Value::Double(v));
 }
 
 VAML_CORE_EXPORT
 double ScrollBar::minimum() const
 {
-    return Get(PropertyId::of("Minimum", "ScrollBar")).get<double>();
+    return Get(PropertyId::of("Minimum", "RangeBase")).get<double>();
 }
 
 VAML_CORE_EXPORT
 SetResult ScrollBar::set_maximum(double v)
 {
-    return Set(PropertyId::of("Maximum", "ScrollBar"), Value::Double(v));
+    return Set(PropertyId::of("Maximum", "RangeBase"), Value::Double(v));
 }
 
 VAML_CORE_EXPORT
 double ScrollBar::maximum() const
 {
-    return Get(PropertyId::of("Maximum", "ScrollBar")).get<double>();
+    return Get(PropertyId::of("Maximum", "RangeBase")).get<double>();
 }
 
 VAML_CORE_EXPORT

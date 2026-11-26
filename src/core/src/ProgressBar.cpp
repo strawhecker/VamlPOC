@@ -47,51 +47,49 @@ VAML_CORE_EXPORT
 ProgressBar::ProgressBar()
 {
     ensure_progressbar_properties_registered();
+    // S1504-C — per-TYPE Maximum default 100.0 (WPF ProgressBar.cs:40 OverrideMetadata).
+    override_rangebase_maximum(*this, 100.0);
 }
 
 VAML_CORE_EXPORT
 SetResult ProgressBar::set_value(double v)
 {
-    const double lo = std::min(minimum(), maximum());
-    const double hi = std::max(minimum(), maximum());
-    const double clamped = std::clamp(v, lo, hi);
-    const double old = Get(PropertyId::of("Value","ProgressBar")).get<double>();
-    if (old == clamped)
-        return vaml::SetResult::NO_CHANGE;
-    const SetResult r = Set(PropertyId::of("Value","ProgressBar"), Value::Double(clamped));
+    // S1504-D — COERCE IS THE SINGLE CLAMP AUTHORITY: pass the RAW value; the
+    // RangeBase Value CoerceValueCallback (ConstrainToRange) clamps inside Set().
+    const SetResult r = Set(PropertyId::of("Value","RangeBase"), Value::Double(v));
     if (r == vaml::SetResult::APPLIED)
-        apply_change(clamped);
+        apply_change(value());
     return r;
 }
 
 VAML_CORE_EXPORT
 double ProgressBar::value() const
 {
-    return Get(PropertyId::of("Value","ProgressBar")).get<double>();
+    return Get(PropertyId::of("Value","RangeBase")).get<double>();
 }
 
 VAML_CORE_EXPORT
 SetResult ProgressBar::set_minimum(double v)
 {
-    return Set(PropertyId::of("Minimum","ProgressBar"), Value::Double(v));
+    return Set(PropertyId::of("Minimum","RangeBase"), Value::Double(v));
 }
 
 VAML_CORE_EXPORT
 double ProgressBar::minimum() const
 {
-    return Get(PropertyId::of("Minimum","ProgressBar")).get<double>();
+    return Get(PropertyId::of("Minimum","RangeBase")).get<double>();
 }
 
 VAML_CORE_EXPORT
 SetResult ProgressBar::set_maximum(double v)
 {
-    return Set(PropertyId::of("Maximum","ProgressBar"), Value::Double(v));
+    return Set(PropertyId::of("Maximum","RangeBase"), Value::Double(v));
 }
 
 VAML_CORE_EXPORT
 double ProgressBar::maximum() const
 {
-    return Get(PropertyId::of("Maximum","ProgressBar")).get<double>();
+    return Get(PropertyId::of("Maximum","RangeBase")).get<double>();
 }
 
 VAML_CORE_EXPORT

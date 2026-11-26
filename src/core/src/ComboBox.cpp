@@ -1,5 +1,6 @@
 #include "vaml/core/Element.h"
 #include "vaml/core/detail/ElementDetail.h"
+#include "vaml/core/ItemCollection.h"    // S1503 — Items/ItemsSource ItemCollection payload
 #include "vaml/core/Element.h"
 #include "vaml/core/ControlTemplate.h"   // S364/S365 — the Button's default template + visual states
 #include "vaml/core/ContentPresenter.h"  // S500 — the per-item ContentPresenter host
@@ -49,61 +50,77 @@ ComboBox::ComboBox()
     ensure_combobox_properties_registered();
 }
 
+namespace {
+
+std::vector<std::string> combo_items_vec_from_dp(const DependencyObject& obj, const PropertyId& id)
+{
+    std::vector<std::string> out;
+    const Value v = obj.Get(id);
+    if (v.type() == ValueType::ItemCollection)
+    {
+        const auto coll = v.get<std::shared_ptr<ItemCollection>>();
+        if (coll)
+        {
+            for (const Value& item : coll->items())
+            {
+                out.push_back(item.type() == ValueType::String ? item.get<std::string>() : std::string{});
+            }
+        }
+    }
+    return out;
+}
+
+std::string combo_items_string_from_dp(const DependencyObject& obj, const PropertyId& id)
+{
+    const Value v = obj.Get(id);
+    if (v.type() == ValueType::ItemCollection)
+    {
+        if (const auto coll = v.get<std::shared_ptr<ItemCollection>>())
+        {
+            return item_collection_join(*coll);
+        }
+    }
+    return std::string{};
+}
+
+} // anonymous namespace
+
 VAML_CORE_EXPORT
 std::vector<std::string> ComboBox::split_items() const
 {
-    // The owned item list: the source is Items when explicitly set, else
-    // ItemsSource. Items are split on commas and whitespace (simple owned list —
-    // the WPF ItemCollection model is consumed at S649, recorded NO-GAP).
-    const std::string src = Get(PropertyId::of("Items","ComboBox")).get<std::string>().empty()
-                                ? Get(PropertyId::of("ItemsSource","ComboBox")).get<std::string>()
-                                : Get(PropertyId::of("Items","ComboBox")).get<std::string>();
-    std::vector<std::string> out;
-    std::string cur;
-    for (const char c : src)
+    // S1503 — Items / ItemsSource are ItemCollection-typed (WPF ItemsControl.cs:46).
+    const auto items = combo_items_vec_from_dp(*this, PropertyId::of("Items", "ItemsControl"));
+    if (!items.empty())
     {
-        if (c == ',' || c == ' ' || c == '\n' || c == '\t')
-        {
-            if (!cur.empty())
-            {
-                out.push_back(cur);
-                cur.clear();
-            }
-        }
-        else
-        {
-            cur.push_back(c);
-        }
+        return items;
     }
-    if (!cur.empty())
-    {
-        out.push_back(cur);
-    }
-    return out;
+    return combo_items_vec_from_dp(*this, PropertyId::of("ItemsSource", "ItemsControl"));
 }
 
 VAML_CORE_EXPORT
 SetResult ComboBox::set_items(std::string value)
 {
-    return Set(PropertyId::of("Items","ComboBox"), Value::String(std::move(value)));
+    return Set(PropertyId::of("Items","ItemsControl"),
+               Value::ItemCollection(std::make_shared<ItemCollection>(item_collection_from_string(value))));
 }
 
 VAML_CORE_EXPORT
 std::string ComboBox::items() const
 {
-    return Get(PropertyId::of("Items","ComboBox")).get<std::string>();
+    return combo_items_string_from_dp(*this, PropertyId::of("Items","ItemsControl"));
 }
 
 VAML_CORE_EXPORT
 SetResult ComboBox::set_items_source(std::string value)
 {
-    return Set(PropertyId::of("ItemsSource","ComboBox"), Value::String(std::move(value)));
+    return Set(PropertyId::of("ItemsSource","ItemsControl"),
+               Value::ItemCollection(std::make_shared<ItemCollection>(item_collection_from_string(value))));
 }
 
 VAML_CORE_EXPORT
 std::string ComboBox::items_source() const
 {
-    return Get(PropertyId::of("ItemsSource","ComboBox")).get<std::string>();
+    return combo_items_string_from_dp(*this, PropertyId::of("ItemsSource","ItemsControl"));
 }
 
 VAML_CORE_EXPORT
@@ -124,11 +141,11 @@ SetResult ComboBox::set_selected_index(std::int32_t index)
     const auto items = split_items();
     const std::int32_t clamped =
         items.empty() ? -1 : std::clamp<std::int32_t>(index, -1, static_cast<std::int32_t>(items.size()) - 1);
-    const std::int32_t old = Get(PropertyId::of("SelectedIndex","ComboBox")).get<int>();
-    const SetResult r = Set(PropertyId::of("SelectedIndex","ComboBox"), Value::Int32(clamped));
+    const std::int32_t old = Get(PropertyId::of("SelectedIndex","Selector")).get<int>();
+    const SetResult r = Set(PropertyId::of("SelectedIndex","Selector"), Value::Int32(clamped));
     // Keep SelectedItem in sync (a readable round-trip, never a throw).
-    (void)Set(PropertyId::of("SelectedItem","ComboBox"),
-              Value::String(clamped >= 0 && static_cast<std::size_t>(clamped) < items.size()
+    (void)Set(PropertyId::of("SelectedItem","Selector"),
+              Value::Object(clamped >= 0 && static_cast<std::size_t>(clamped) < items.size()
                                 ? items[static_cast<std::size_t>(clamped)]
                                 : std::string{}));
     if (r == vaml::SetResult::APPLIED && clamped != old)
@@ -141,13 +158,13 @@ SetResult ComboBox::set_selected_index(std::int32_t index)
 VAML_CORE_EXPORT
 std::int32_t ComboBox::selected_index() const
 {
-    return Get(PropertyId::of("SelectedIndex","ComboBox")).get<int>();
+    return Get(PropertyId::of("SelectedIndex","Selector")).get<int>();
 }
 
 VAML_CORE_EXPORT
 std::string ComboBox::selected_item() const
 {
-    return Get(PropertyId::of("SelectedItem","ComboBox")).get<std::string>();
+    return Get(PropertyId::of("SelectedItem","Selector")).get<std::string>();
 }
 
 VAML_CORE_EXPORT

@@ -12,6 +12,7 @@
 #include "vaml/core/ICommandSource.h"// 11n-2 — the command-invoking touchpoint anchor
 #include "vaml/core/Value.h"         // Value — the command-parameter domain
 #include "vaml/core/StickyNote.h"    // 11k-A — the StickyNote annotation control (+ CAF engine)
+#include "vaml/core/RangeBase.h" // S1504 — the REAL RangeBase base (Slider : RangeBase : Control : FrameworkElement)
 #include <cstdint>
 #include <memory>
 #include <string_view>
@@ -51,7 +52,7 @@ namespace vaml {
 // through the classifier are the S409_1 viewer growth; the S403 classifier
 // emits a Solid track box. The Value/range/change + two-way binding are the
 // S403 real algorithm (core, headless-tested).
-class VAML_CORE_EXPORT Slider final : public FrameworkElement
+class VAML_CORE_EXPORT Slider final : public RangeBase
 {
 public:
     Slider();

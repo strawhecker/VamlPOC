@@ -40,6 +40,7 @@
 #include "vaml/core/UIElement.h"
 #include "vaml/core/Panel.h"            // S1501 — the REAL abstract Panel base (extracted)
 #include "vaml/core/Grid.h"             // S1501 — SelectiveScrollingGrid : Grid (SelectiveScrollingGrid.cs:14)
+#include "vaml/core/ContentControl.h"   // S1503 — ListBoxItem : ContentControl (ListBoxItem.cs:24)
 #include "vaml/core/VirtualizationTypes.h" // S1501 — VirtualizingPanel policy value types
 #include "vaml/core/FrameworkElement.h" // S824 — the REAL FrameworkElement base (Control : FrameworkElement in WPF)
 #include "vaml/core/DependencyObject.h" // DependencyObject (GridView base)
@@ -87,38 +88,13 @@ private:
 };
 
 // ===========================================================================
-// ComboBoxItem — the per-item ComboBox container (ComboBoxItem.cs, a
-// ListBoxItem-adjacent item container). Single-content slot (the item's content
-// host) + an IsHighlighted/IsSelected DP set. classify -> Solid.
+// ListBoxItem — the per-item ListBox container (ListBoxItem.cs). WPF:
+// `public class ListBoxItem : ContentControl` (ListBoxItem.cs:24). Re-based onto
+// the real ContentControl (S1503) so it derives ContentControl : Control ->
+// 1:1. Carries the item's content (single-content slot) + IsSelected/IsHighlighted
+// DPs. classify -> Solid.
 // ===========================================================================
-class VAML_CORE_EXPORT ComboBoxItem final : public FrameworkElement
-{
-public:
-    ComboBoxItem();
-
-    [[nodiscard]] SetResult set_is_selected(bool value);
-    [[nodiscard]] bool is_selected() const;
-    [[nodiscard]] SetResult set_is_highlighted(bool value);
-    [[nodiscard]] bool is_highlighted() const;
-
-    void set_content(std::unique_ptr<UIElement> child);
-    [[nodiscard]] UIElement* content() const noexcept;
-
-protected:
-    vaml::Size MeasureOverride(const vaml::Size& available) override;
-    vaml::Size ArrangeOverride(vaml::Size finalSize) override;
-
-private:
-    UIElement* content_ = nullptr;
-};
-
-// ===========================================================================
-// ListBoxItem — the per-item ListBox container (ListBoxItem.cs). Carries the
-// item's content (single-content slot) + IsSelected/IsHighlighted DPs. The
-// list-selection visuals are the S473 ListBox chrome; the per-item container
-// is this real unit. classify -> Solid.
-// ===========================================================================
-class VAML_CORE_EXPORT ListBoxItem : public FrameworkElement
+class VAML_CORE_EXPORT ListBoxItem : public ContentControl
 {
 public:
     ListBoxItem();
@@ -137,6 +113,17 @@ protected:
 
 private:
     UIElement* content_ = nullptr;
+};
+
+// ===========================================================================
+// ComboBoxItem — the per-item ComboBox container (ComboBoxItem.cs). WPF:
+// `public class ComboBoxItem : ListBoxItem` (ComboBoxItem.cs:18). It derives the
+// real ListBoxItem (S1503) so it inherits the content host + selection DPs 1:1.
+// ===========================================================================
+class VAML_CORE_EXPORT ComboBoxItem final : public ListBoxItem
+{
+public:
+    ComboBoxItem();
 };
 
 // ===========================================================================
@@ -249,8 +236,10 @@ private:
 // Hosts the ItemsHost panel (the ItemsPanelTemplate instance) inside the
 // control's template. It carries a single child (the ItemsHost panel) which it
 // measures/arranges to fill. classify -> None (its child renders).
+// WPF: `public class ItemsPresenter : FrameworkElement` (ItemsPresenter.cs:22)
+// — NOT sealed, so no `final` (S1502 rule: sealed <=> final).
 // ===========================================================================
-class VAML_CORE_EXPORT ItemsPresenter final : public FrameworkElement
+class VAML_CORE_EXPORT ItemsPresenter : public FrameworkElement
 {
 public:
     ItemsPresenter();

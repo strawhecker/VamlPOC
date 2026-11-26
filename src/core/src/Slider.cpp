@@ -47,52 +47,50 @@ VAML_CORE_EXPORT
 Slider::Slider()
 {
     ensure_slider_properties_registered();
+    // S1504-C — per-TYPE Maximum default 10.0 (WPF Slider.cs:56 OverrideMetadata).
+    override_rangebase_maximum(*this, 10.0);
 }
 
 VAML_CORE_EXPORT
 SetResult Slider::set_value(double v)
 {
-    // Clamp to [Minimum, Maximum] then place; a real change raises the change.
-    const double lo = std::min(minimum(), maximum());
-    const double hi = std::max(minimum(), maximum());
-    const double clamped = std::clamp(v, lo, hi);
-    const double old = Get(PropertyId::of("Value","Slider")).get<double>();
-    if (old == clamped)
-        return vaml::SetResult::NO_CHANGE;
-    const SetResult r = Set(PropertyId::of("Value","Slider"), Value::Double(clamped));
+    // S1504-D — COERCE IS THE SINGLE CLAMP AUTHORITY: pass the RAW value; the
+    // RangeBase Value CoerceValueCallback (ConstrainToRange) clamps against the
+    // live [Minimum,Maximum] inside Set(). No second manual clamp path here.
+    const SetResult r = Set(PropertyId::of("Value","RangeBase"), Value::Double(v));
     if (r == vaml::SetResult::APPLIED)
-        apply_change(clamped);
+        apply_change(value());
     return r;
 }
 
 VAML_CORE_EXPORT
 double Slider::value() const
 {
-    return Get(PropertyId::of("Value","Slider")).get<double>();
+    return Get(PropertyId::of("Value","RangeBase")).get<double>();
 }
 
 VAML_CORE_EXPORT
 SetResult Slider::set_minimum(double v)
 {
-    return Set(PropertyId::of("Minimum","Slider"), Value::Double(v));
+    return Set(PropertyId::of("Minimum","RangeBase"), Value::Double(v));
 }
 
 VAML_CORE_EXPORT
 double Slider::minimum() const
 {
-    return Get(PropertyId::of("Minimum","Slider")).get<double>();
+    return Get(PropertyId::of("Minimum","RangeBase")).get<double>();
 }
 
 VAML_CORE_EXPORT
 SetResult Slider::set_maximum(double v)
 {
-    return Set(PropertyId::of("Maximum","Slider"), Value::Double(v));
+    return Set(PropertyId::of("Maximum","RangeBase"), Value::Double(v));
 }
 
 VAML_CORE_EXPORT
 double Slider::maximum() const
 {
-    return Get(PropertyId::of("Maximum","Slider")).get<double>();
+    return Get(PropertyId::of("Maximum","RangeBase")).get<double>();
 }
 
 VAML_CORE_EXPORT
@@ -107,7 +105,11 @@ void Slider::apply_change(double newValue)
     vaml::RoutedEventArgs args;
     args.source = this;
     args.originalSource = this;
-    RaiseEvent(vaml::RoutedEvent::registered("\1", vaml::RouteEventDirection::Bubble),
+    // S1504-D — the ROUTED event carries its WPF name "ValueChanged" (the original
+    // `"\1"` octet-escape literal was a defect: `AddHandler(RoutedEvent::registered(
+    // "ValueChanged",...))` on a Slider could never observe it). RangeBase.cs:44
+    // registered the BUBBLING "ValueChanged" routed event on the base owner.
+    RaiseEvent(vaml::RoutedEvent::registered("ValueChanged", vaml::RouteEventDirection::Bubble),
                args);
 }
 

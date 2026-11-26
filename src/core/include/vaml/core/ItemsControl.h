@@ -19,7 +19,7 @@
 
 #include "vaml/core/ObservableCollection.h" // the observable source (+ INotifyCollectionChanged)
 #include "vaml/core/UIElement.h"
-#include "vaml/core/FrameworkElement.h" // S824 — the REAL FrameworkElement base
+#include "vaml/core/Control.h" // S1503 — WPF: `public class ItemsControl : Control, IAddChild, IGeneratorHost, IContainItemStorage` (ItemsControl.cs:46)
 #include "vaml/core/export.h"
 
 #include <cstddef>
@@ -28,7 +28,7 @@ namespace vaml {
 
 class ContentPresenter;
 
-class VAML_CORE_EXPORT ItemsControl : public FrameworkElement
+class VAML_CORE_EXPORT ItemsControl : public Control
 {
 public:
     ItemsControl();

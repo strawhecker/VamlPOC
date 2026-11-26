@@ -12,6 +12,7 @@
 #include "vaml/core/ICommandSource.h"// 11n-2 — the command-invoking touchpoint anchor
 #include "vaml/core/Value.h"         // Value — the command-parameter domain
 #include "vaml/core/StickyNote.h"    // 11k-A — the StickyNote annotation control (+ CAF engine)
+#include "vaml/core/RangeBase.h" // S1504 — the REAL RangeBase base (ProgressBar : RangeBase : Control : FrameworkElement)
 #include <cstdint>
 #include <memory>
 #include <string_view>
@@ -35,7 +36,7 @@ namespace vaml {
 // fill fraction computed at the classifier from the range DPs). Indeterminate
 // (0% or undefined) = a track-only box (recorded NO-GAP not silent; segmented/
 //  marquee indeterminate chrome is the S649 continuation).
-class VAML_CORE_EXPORT ProgressBar final : public FrameworkElement
+class VAML_CORE_EXPORT ProgressBar final : public RangeBase
 {
 public:
     ProgressBar();

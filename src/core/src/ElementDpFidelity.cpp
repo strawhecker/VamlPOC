@@ -39,6 +39,7 @@
 #include "vaml/core/Value.h"
 
 #include <string>
+#include <cmath>
 
 namespace vaml {
 namespace detail {
@@ -205,10 +206,17 @@ void run_dp_fidelity_closure()
 
     // RangeBase (Value/Min/Max are per-control dotted; register the shared
     // change event + LargeChange/SmallChange ~ the value surface).
+    // S1504-B: carry the WPF IsValidChange validator (finite AND non-negative)
+    // so this never-lazy pin is behaviourally identical to the ctor path
+    // (detail::register_rangebase_properties) regardless of which registers
+    // first — the single "RangeBase" authority always rejects a negative /
+    // non-finite Small/LargeChange.
     dp_register_guard("LargeChange",         ValueType::Double, "RangeBase",
-        PropertyMetadata::WithDefault(Value::Double(1.0), PropertyFlags::None));
+        std::move(PropertyMetadata::WithDefault(Value::Double(1.0), PropertyFlags::None))
+            .with_validate([](const Value& v) { const double x = v.get<double>(); return std::isfinite(x) && x >= 0.0; }));
     dp_register_guard("SmallChange",         ValueType::Double, "RangeBase",
-        PropertyMetadata::WithDefault(Value::Double(0.1), PropertyFlags::None));
+        std::move(PropertyMetadata::WithDefault(Value::Double(0.1), PropertyFlags::None))
+            .with_validate([](const Value& v) { const double x = v.get<double>(); return std::isfinite(x) && x >= 0.0; }));
 
     // ButtonBase (the shared ICommandSource surface — ClickEvent already shared).
     // CORRECT value types (the pre-Rule-4 phantoms typed Command/CommandTarget
@@ -228,14 +236,23 @@ void run_dp_fidelity_closure()
             .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
 
     // Selector (per-control SelectedIndex/Item exist; the shared surface).
+    // S1503 — SelectedIndex / SelectedItem are OWNED by Selector (WPF
+    // Selector.cs:28); registered here (guarded) so the authored
+    // `ComboBox.SelectedIndex` / bare `SelectedIndex=` resolve to the true base
+    // owner WITHOUT constructing a selector (never-lazy pin), coexisting with
+    // ensure_selector_properties_registered by (name, owner) idempotence.
+    dp_register_guard("SelectedIndex",       ValueType::Int32,  "Selector",
+        PropertyMetadata::WithDefault(Value::Int32(-1), PropertyFlags::None));
+    dp_register_guard("SelectedItem",        ValueType::Object, "Selector",
+        PropertyMetadata::WithDefault(Value::Object(std::string{}), PropertyFlags::None));
     dp_register_guard("IsSelectionActive",   ValueType::Int32,  "Selector",
         std::move(PropertyMetadata::WithDefault(Value::Int32(1), PropertyFlags::None))
             .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
     dp_register_guard("IsSynchronizedWithCurrentItem", ValueType::Int32, "Selector",
         std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
             .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
-    dp_register_guard("SelectedValue",       ValueType::String, "Selector",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    dp_register_guard("SelectedValue",       ValueType::Object, "Selector",
+        PropertyMetadata::WithDefault(Value::Object(std::string{}), PropertyFlags::None));
     dp_register_guard("SelectedValuePath",   ValueType::String, "Selector",
         PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
 
@@ -275,6 +292,16 @@ void run_dp_fidelity_closure()
         PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
 
     // ItemsControl shared surface.
+    // S1503 — Items / ItemsSource / ItemTemplate are OWNED by ItemsControl (WPF
+    // ItemsControl.cs:46); registered here (guarded) so authored `ComboBox.Items`
+    // / bare `Items=` resolve to the true base owner without constructing a
+    // control (never-lazy pin).
+    dp_register_guard("Items",               ValueType::ItemCollection, "ItemsControl",
+        PropertyMetadata::WithDefault(Value::ItemCollection(nullptr), PropertyFlags::None));
+    dp_register_guard("ItemsSource",         ValueType::ItemCollection, "ItemsControl",
+        PropertyMetadata::WithDefault(Value::ItemCollection(nullptr), PropertyFlags::None));
+    dp_register_guard("ItemTemplate",        ValueType::UntypedPtr, "ItemsControl",
+        PropertyMetadata::WithDefault(Value::UntypedPtr(nullptr), PropertyFlags::None));
     dp_register_guard("HasItems",            ValueType::Int32,  "ItemsControl",
         std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
             .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));

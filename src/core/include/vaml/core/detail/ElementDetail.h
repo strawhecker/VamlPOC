@@ -368,20 +368,85 @@ inline void ensure_radiobutton_properties_registered()
     }
 }
 
+// =====================================================================
+// S1503 — REAL ItemsControl-owned surface. WPF ItemsControl.cs:46 declares
+// Items (read-only ItemCollection) / ItemsSource (IEnumerable) / ItemTemplate
+// (DataTemplate) with OWNER = the declaring type ItemsControl. The selection
+// controls (ListBox/ListView/ComboBox/TabControl/DataGrid) do NOT re-own them;
+// a bare `Items=`/`ItemTemplate=` on any of them resolves here through the
+// declared owner-chain (DependencyProperty.cpp collect_owner_chain). Registered
+// ONCE under "ItemsControl" (dp_register_guard-style idempotence is unnecessary
+// here because this ensure_* runs exactly once per process).
+// =====================================================================
+inline void register_itemscontrol_properties()
+{
+    // S1503 — WPF ItemsControl.cs:46: Items is a read-only ItemCollection
+    // (ObservableCollection<object>); ItemsSource is IEnumerable. Translated as
+    // ValueType::ItemCollection (shared_ptr<vaml::ItemCollection>) — the true
+    // payload type. Guarded (idempotent with the DP-fidelity closure which also
+    // registers the ItemsControl surface under the same "ItemsControl" owner).
+    if (DependencyProperty::TryGet("Items", "ItemsControl") == nullptr)
+        (void)DependencyProperty::Register(
+            "Items", ValueType::ItemCollection, "ItemsControl",
+            PropertyMetadata::WithDefault(Value::ItemCollection(nullptr), PropertyFlags::None));
+    if (DependencyProperty::TryGet("ItemsSource", "ItemsControl") == nullptr)
+        (void)DependencyProperty::Register(
+            "ItemsSource", ValueType::ItemCollection, "ItemsControl",
+            PropertyMetadata::WithDefault(Value::ItemCollection(nullptr), PropertyFlags::None));
+    if (DependencyProperty::TryGet("ItemTemplate", "ItemsControl") == nullptr)
+        (void)DependencyProperty::Register(
+            "ItemTemplate", ValueType::UntypedPtr, "ItemsControl",
+            PropertyMetadata::WithDefault(Value::UntypedPtr(nullptr), PropertyFlags::None));
+}
+
+inline void ensure_itemscontrol_properties_registered()
+{
+    static bool registered = false;
+    if (!registered)
+    {
+        registered = true;
+        register_itemscontrol_properties();
+    }
+}
+
+// =====================================================================
+// S1503 — REAL Selector-owned surface. WPF Selector.cs:28 declares
+// SelectedIndex (int, -1) / SelectedItem (object) with OWNER = Selector; the
+// concrete selectors inherit them (no concrete re-own). Registered ONCE under
+// "Selector". (SelectedValue / SelectedValuePath / IsSynchronizedWithCurrentItem
+// / IsSelectionActive are registered by the DP-fidelity closure under "Selector".)
+// =====================================================================
+inline void register_selector_properties()
+{
+    // Guarded (idempotent with the DP-fidelity closure). Never double-registers.
+    if (DependencyProperty::TryGet("SelectedIndex", "Selector") == nullptr)
+        (void)DependencyProperty::Register(
+            "SelectedIndex", ValueType::Int32, "Selector",
+            PropertyMetadata::WithDefault(Value::Int32(-1), PropertyFlags::None));
+    // S1503 — WPF Selector.cs `SelectedItemProperty` is typeof(object); translated
+    // as ValueType::Object (a boxed Value payload). Default null (no selection).
+    if (DependencyProperty::TryGet("SelectedItem", "Selector") == nullptr)
+        (void)DependencyProperty::Register(
+            "SelectedItem", ValueType::Object, "Selector",
+            PropertyMetadata::WithDefault(Value::Object(std::string{}), PropertyFlags::None));
+}
+
+inline void ensure_selector_properties_registered()
+{
+    static bool registered = false;
+    if (!registered)
+    {
+        registered = true;
+        register_selector_properties();
+    }
+}
+
 inline void register_combobox_properties()
 {
-    (void)DependencyProperty::Register(
-        "Items", ValueType::String, "ComboBox",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "ItemsSource", ValueType::String, "ComboBox",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "SelectedIndex", ValueType::Int32, "ComboBox",
-        PropertyMetadata::WithDefault(Value::Int32(-1), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "SelectedItem", ValueType::String, "ComboBox",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    // S1503: Items/ItemsSource/SelectedIndex/SelectedItem are OWNED by the base
+    // types ItemsControl / Selector (WPF source), NOT re-owned by ComboBox.
+    ensure_itemscontrol_properties_registered();
+    ensure_selector_properties_registered();
     (void)DependencyProperty::Register(
         "IsOpen", ValueType::Int32, "ComboBox",
         std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
@@ -401,30 +466,12 @@ inline void ensure_combobox_properties_registered()
 
 inline void register_listbox_properties()
 {
-    (void)DependencyProperty::Register(
-        "Items", ValueType::String, "ListBox",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "ItemsSource", ValueType::String, "ListBox",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "SelectedIndex", ValueType::Int32, "ListBox",
-        PropertyMetadata::WithDefault(Value::Int32(-1), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "SelectedItem", ValueType::String, "ListBox",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
-    // The S452 property-element grammar resolves `<ListBox.ItemTemplate>` /
-    // `<ListView.ItemTemplate>` against the GLOBAL name (VamlReader::TryGet uses
-    // the split `propName`, i.e. "ItemTemplate" — the bare name) and routes the
-    // authored template into the S364 engine. Register it as a bare global DP so
-    // the authored property-element resolves (S473). UNTYPEDPTR-bound: the
-    // authored `<Owner.ItemTemplate>` object child is a retained UIElement the
-    // reader stores as Value::UntypedPtr; render_items() instantiates per-item
-    // content FROM that authored template (the "items render authored content"
-    // headline — the S364 instantiate seam).
-    (void)DependencyProperty::Register(
-        "ItemTemplate", ValueType::UntypedPtr, "ListBox",
-        PropertyMetadata::WithDefault(Value::UntypedPtr(nullptr), PropertyFlags::None));
+    // S1503: Items / ItemsSource / ItemTemplate are OWNED by ItemsControl;
+    // SelectedIndex / SelectedItem are OWNED by Selector (WPF source). ListBox
+    // registers only its OWN surface (SelectionMode) + the shared SelectionChanged
+    // routed event. The base owners resolve through the declared owner-chain.
+    ensure_itemscontrol_properties_registered();
+    ensure_selector_properties_registered();
     (void)RoutedEvent::registered("SelectionChanged", RouteEventDirection::Bubble);
 }
 
@@ -598,19 +645,158 @@ inline void ensure_icon_properties_registered()
     }
 }
 
+// S1504-B — the WPF RangeBase callbacks (Primitives\RangeBase.cs), translated
+// object-aware (they receive the owning DependencyObject `d`, the WPF
+// CoerceValueCallback/PropertyChangedCallback signatures). These read/write the
+// SIBLING base-pair properties via d->Get / d->CoerceValue, exactly as WPF
+// CoerceMaximum reads ((RangeBase)d).Minimum and OnMinimumChanged calls
+// d.CoerceValue(ValueProperty). All operate on the ("...","RangeBase") pair.
+inline Value rb_coerce_maximum(DependencyObject* d, const Value& v)
+{
+    // WPF CoerceMaximum (RangeBase.cs): Maximum never below Minimum.
+    const double lo = d->Get(PropertyId::of("Minimum", "RangeBase")).get<double>();
+    double m = v.get<double>();
+    if (m < lo) m = lo;
+    return Value::Double(m);
+}
+
+inline Value rb_constrain_to_range(DependencyObject* d, const Value& v)
+{
+    // WPF ConstrainToRange (RangeBase.cs): Value clamped into [Minimum, Maximum].
+    const double lo = d->Get(PropertyId::of("Minimum", "RangeBase")).get<double>();
+    const double hi = d->Get(PropertyId::of("Maximum", "RangeBase")).get<double>();
+    double x = v.get<double>();
+    if (x < lo) x = lo;
+    if (x > hi) x = hi;
+    return Value::Double(x);
+}
+
+inline bool rb_is_valid_double(const Value& v)
+{
+    // WPF IsValidDoubleValue (RangeBase.cs): reject NaN / +/-Infinity.
+    return std::isfinite(v.get<double>());
+}
+
+inline bool rb_is_valid_change(const Value& v)
+{
+    // WPF IsValidChange (RangeBase.cs): finite AND non-negative (Small/Large).
+    const double x = v.get<double>();
+    return std::isfinite(x) && x >= 0.0;
+}
+
+inline void rb_on_minimum_changed(DependencyObject* d, const Value&, const Value&)
+{
+    // WPF OnMinimumChanged (RangeBase.cs): re-coerce Maximum (>= Minimum), then
+    // re-coerce Value into the new range.
+    d->CoerceValue(PropertyId::of("Maximum", "RangeBase"));
+    d->CoerceValue(PropertyId::of("Value", "RangeBase"));
+}
+
+inline void rb_on_maximum_changed(DependencyObject* d, const Value&, const Value&)
+{
+    // WPF OnMaximumChanged (RangeBase.cs): re-coerce Value into the new range.
+    d->CoerceValue(PropertyId::of("Value", "RangeBase"));
+}
+
+inline void rb_on_value_changed(DependencyObject* /*d*/, const Value&, const Value&)
+{
+    // WPF RangeBase.OnValueChanged raises the ValueChanged routed event. In the
+    // pre-S1504-C engine the CONCRETE controls own the live ValueChanged path
+    // (their own (name, owner) pair still carries the runtime value); the
+    // base-pair routed raise is wired at S1504-C when Value is re-homed onto
+    // "RangeBase". Explicit no-op here — a documented hand-off, not silent.
+}
+
+// S1504 (dep:S1503) — the REAL `RangeBase` shared range surface
+// (WPF Primitives\RangeBase.cs:19 `abstract class RangeBase : Control`).
+// Registered ONCE under the composite (name, owner="RangeBase") identity with
+// WPF-faithful RangeBase defaults: Value 0.0, Minimum 0.0, Maximum 1.0
+// (RangeBase.cs — the base default, NOT the per-control 100), SmallChange 0.1,
+// LargeChange 1.0 — AND the WPF coerce/validate/changed callbacks
+// (S1504-B): Value coerced by ConstrainToRange, Maximum by CoerceMaximum, both
+// validated by IsValidDoubleValue; SmallChange/LargeChange by IsValidChange;
+// Minimum/Maximum re-coerce Value (and Minimum re-coerces Maximum) on change.
+// The derived controls OVERRIDE the Maximum default (Slider 10.0 —
+// Slider.cs:56; ProgressBar 100.0 — ProgressBar.cs:40; ScrollBar inherits 1.0)
+// at S1504-C; until then their own (name, owner) pairs keep the live
+// per-control values. GUARDED (TryGet) so ElementDpFidelity's
+// LargeChange/SmallChange audit pin (dp_register_guard) and this ctor path
+// coexist regardless of construction order — never a duplicate-Register throw.
+inline void register_rangebase_properties()
+{
+    if (DependencyProperty::TryGet("Value", "RangeBase") == nullptr)
+        (void)DependencyProperty::Register(
+            "Value", ValueType::Double, "RangeBase",
+            std::move(PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None))
+                .with_object_coerce(rb_constrain_to_range)
+                .with_validate(rb_is_valid_double)
+                .with_object_changed(rb_on_value_changed));
+    if (DependencyProperty::TryGet("Minimum", "RangeBase") == nullptr)
+        (void)DependencyProperty::Register(
+            "Minimum", ValueType::Double, "RangeBase",
+            std::move(PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None))
+                .with_validate(rb_is_valid_double)
+                .with_object_changed(rb_on_minimum_changed));
+    if (DependencyProperty::TryGet("Maximum", "RangeBase") == nullptr)
+        (void)DependencyProperty::Register(
+            "Maximum", ValueType::Double, "RangeBase",
+            std::move(PropertyMetadata::WithDefault(Value::Double(1.0), PropertyFlags::None))
+                .with_object_coerce(rb_coerce_maximum)
+                .with_validate(rb_is_valid_double)
+                .with_object_changed(rb_on_maximum_changed));
+    if (DependencyProperty::TryGet("SmallChange", "RangeBase") == nullptr)
+        (void)DependencyProperty::Register(
+            "SmallChange", ValueType::Double, "RangeBase",
+            std::move(PropertyMetadata::WithDefault(Value::Double(0.1), PropertyFlags::None))
+                .with_validate(rb_is_valid_change));
+    if (DependencyProperty::TryGet("LargeChange", "RangeBase") == nullptr)
+        (void)DependencyProperty::Register(
+            "LargeChange", ValueType::Double, "RangeBase",
+            std::move(PropertyMetadata::WithDefault(Value::Double(1.0), PropertyFlags::None))
+                .with_validate(rb_is_valid_change));
+    // The RangeBase "ValueChanged" routed-event identity (Bubbling).
+    (void)RoutedEvent::registered("ValueChanged", RouteEventDirection::Bubble);
+}
+
+inline void ensure_rangebase_properties_registered()
+{
+    static bool reg = false;
+    if (!reg)
+    {
+        reg = true;
+        register_rangebase_properties();
+    }
+}
+
+// S1504-C — the WPF per-derived `OverrideMetadata` analogue (F4). WPF
+// `Slider.cs:56` overrides `Maximum`'s default to 10.0, `ProgressBar.cs:40` to
+// 100.0, and `ScrollBar` inherits the base 1.0. VAML's object-scoped
+// registration (DependencyObject::register_property) is the faithful seat: the
+// concrete control registers a per-instance store entry for the SHARED
+// `("Maximum","RangeBase")` id carrying the base coerce/validate/changed PLUS
+// the per-type default — so `Get` on an unauthored Maximum returns the per-type
+// default (non-local, exactly WPF's per-type metadata) while `HasLocalValue`
+// stays false, and the coercion chain still runs on `Set`. `Value`/`Minimum`
+// keep the base defaults (0.0), so only Maximum needs the override.
+inline void override_rangebase_maximum(DependencyObject& obj, double defaultMaximum)
+{
+    obj.register_property(
+        PropertyKey("Maximum", ValueType::Double, "RangeBase", PropertyFlags::None),
+        std::move(PropertyMetadata::WithDefault(Value::Double(defaultMaximum), PropertyFlags::None))
+            .with_object_coerce(rb_coerce_maximum)
+            .with_validate(rb_is_valid_double)
+            .with_object_changed(rb_on_maximum_changed));
+}
+
 inline void register_slider_properties()
 {
-    // Value: Double, default 0; the value_clamp is applied in apply_change
-    // (Set is validated >= min/max on read, see set_value).
-    (void)DependencyProperty::Register(
-        "Value", ValueType::Double, "Slider",
-        PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "Minimum", ValueType::Double, "Slider",
-        PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "Maximum", ValueType::Double, "Slider",
-        PropertyMetadata::WithDefault(Value::Double(100.0), PropertyFlags::None));
+    // S1504-C — `Value`/`Minimum`/`Maximum` are OWNED by the shared `RangeBase`
+    // base (WPF RangeBase.cs), NOT re-registered per-control here (the
+    // `("Value","Slider")` phantom is DEMOLISHED — single authority = RangeBase).
+    // The per-TYPE `Maximum` default (10.0 — Slider.cs:56) is applied by the
+    // Slider ctor via `override_rangebase_maximum` (the OverrideMetadata
+    // analogue).
+    ensure_rangebase_properties_registered();
     // 11s — Slider.Delay / Slider.Interval (each a SAME-NAME/different-OWNER
     // DP coexisting with RepeatButton.Delay / RepeatButton.Interval via the
     // composite (name, owner) key). WPF ground truth (E:\GitRepos\wpf):
@@ -1426,15 +1612,11 @@ inline void ensure_image_properties_registered()
 
 inline void register_progressbar_properties()
 {
-    (void)DependencyProperty::Register(
-        "Value", ValueType::Double, "ProgressBar",
-        PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "Minimum", ValueType::Double, "ProgressBar",
-        PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "Maximum", ValueType::Double, "ProgressBar",
-        PropertyMetadata::WithDefault(Value::Double(100.0), PropertyFlags::None));
+    // S1504-C — Value/Minimum/Maximum are OWNED by the shared `RangeBase` base
+    // (WPF RangeBase.cs); the `("Value","ProgressBar")` phantom is DEMOLISHED.
+    // The per-TYPE Maximum default (100.0 — ProgressBar.cs:40) is applied by the
+    // ProgressBar ctor via `override_rangebase_maximum`.
+    ensure_rangebase_properties_registered();
     (void)RoutedEvent::registered("ValueChanged", RouteEventDirection::Bubble);
 }
 
@@ -1556,21 +1738,15 @@ inline void ensure_statusbar_properties_registered()
 
 inline void register_scrollbar_properties()
 {
-    // The ScratchBar/RangeBase subset (Value/Minimum/Maximum/ViewportSize) is
-    // registered BARE so a corpus-shaped `<ScrollBar Value=... Minimum=... />`
-    // resolves (the reader resolves bare attribute keys by name). The global
-    // registry is name-unique but none of these names is taken (Slider/
-    // ProgressBar use owner-dotted names); Orientation reuses the SHARED bare
-    // "Orientation" (StackPanel owner) — see ensure_scrollbar_properties.
-    (void)DependencyProperty::Register(
-        "Value", ValueType::Double, "ScrollBar",
-        PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "Minimum", ValueType::Double, "ScrollBar",
-        PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "Maximum", ValueType::Double, "ScrollBar",
-        PropertyMetadata::WithDefault(Value::Double(100.0), PropertyFlags::None));
+    // S1504-C — Value/Minimum/Maximum are OWNED by the shared `RangeBase` base
+    // (WPF RangeBase.cs: `ScrollBar : RangeBase` inherits Maximum default 1.0 —
+    // NO per-type override, ScrollBar.cs:95). The `("Value","ScrollBar")`
+    // phantom is DEMOLISHED; a corpus `<ScrollBar Value=... Minimum=... />`
+    // resolves those bare keys through the owner-chain to `RangeBase`.
+    ensure_rangebase_properties_registered();
+    // ScrollBar's OWN `ViewportSize` DP (ViewportSize is ScrollBar-declared, not
+    // RangeBase). Orientation reuses the SHARED bare "Orientation" (StackPanel
+    // owner) — see ensure_scrollbar_properties.
     (void)DependencyProperty::Register(
         "ViewportSize", ValueType::Double, "ScrollBar",
         PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None));
@@ -1751,12 +1927,10 @@ inline void ensure_tabitem_properties_registered()
 
 inline void register_tabcontrol_properties()
 {
-    (void)DependencyProperty::Register(
-        "SelectedIndex", ValueType::Int32, "TabControl",
-        PropertyMetadata::WithDefault(Value::Int32(-1), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "SelectedItem", ValueType::String, "TabControl",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    // S1503: SelectedIndex / SelectedItem are OWNED by Selector (WPF TabControl
+    // : Selector). TabControl registers only its OWN surface (TabStripPlacement)
+    // + the shared SelectionChanged routed event.
+    ensure_selector_properties_registered();
     (void)DependencyProperty::Register(
         "TabStripPlacement", ValueType::Int32, "TabControl",
         PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));

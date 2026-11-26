@@ -307,6 +307,18 @@ public:
     // override is materialized for a refused read-only write.
     [[nodiscard]] SetResult Set(PropertyId id, const Value& input);
 
+    // S1504-B — WPF DependencyObject.CoerceValue analogue. Re-runs a property's
+    // object-aware CoerceValueCallback against the object's CURRENT effective
+    // value and stores the coerced result (a genuine change fires the changed
+    // callback). RangeBase.OnMinimumChanged / OnMaximumChanged call this to
+    // re-clamp `Value` (and `Maximum`) when a bound changes — the WPF
+    // `ctrl.CoerceValue(ValueProperty)` re-coercion (RangeBase.cs:88-158). The
+    // read runs the effective-value resolution; the write re-enters Set so the
+    // full validate -> coerce -> changed -> store pipeline applies. Affinity-
+    // guarded: a non-affine call throws WrongThreadException (no cross-thread
+    // coercion queue — ADR-018 / S811).
+    void CoerceValue(PropertyId id);
+
     // --- Thread-affinity marker (S036 records/exposes; S037 consumes) ----
     [[nodiscard]] std::thread::id thread_affinity_id() const noexcept;
     [[nodiscard]] bool is_affine_to_current_thread() const noexcept

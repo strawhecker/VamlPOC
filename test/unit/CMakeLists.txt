@@ -104,6 +104,8 @@ add_executable(vaml-core-tests
     # rows deferred; ZERO MINIMAL REAL.
     DpFidelity_s11k9_test.cpp
     ButtonFamilyHierarchy_s1502_test.cpp   # S1502 - proves Button/CheckBox/RadioButton derive the REAL Control/ContentControl/ButtonBase/ToggleButton chain
+    SelectorFamilyHierarchy_s1503_test.cpp  # S1503 - proves ListBox/ComboBox/TabControl derive the REAL Selector : ItemsControl : Control chain (+ TabItem/ListBoxItem/etc.)
+    RangeFamilyHierarchy_s1504_test.cpp      # S1504 - proves Slider/ProgressBar/ScrollBar derive the REAL RangeBase : Control chain + the RangeBase-owner DP identity (no phantom) + WPF-faithful base defaults
     # S1502 (Rule 3/4) — HONEST OWNER-CHAIN DP IDENTITY for the button family:
     # Command/CommandParameter/CommandTarget/ClickMode registered ONCE under
     # ButtonBase; IsChecked/IsThreeState ONCE under ToggleButton; Content/HasContent/

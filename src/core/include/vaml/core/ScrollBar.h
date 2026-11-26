@@ -12,6 +12,7 @@
 #include "vaml/core/ICommandSource.h"// 11n-2 — the command-invoking touchpoint anchor
 #include "vaml/core/Value.h"         // Value — the command-parameter domain
 #include "vaml/core/StickyNote.h"    // 11k-A — the StickyNote annotation control (+ CAF engine)
+#include "vaml/core/RangeBase.h" // S1504 — the REAL RangeBase base (ScrollBar : RangeBase : Control : FrameworkElement)
 #include <cstdint>
 #include <memory>
 #include <string_view>
@@ -42,7 +43,7 @@ namespace vaml {
 // thumb-track chrome (the page-up/down repeat regions) is the S649/11k-11
 // continuation (recorded NO-GAP not silent); the Value/range/scroll model is
 // the real 11k-2 surface.
-class VAML_CORE_EXPORT ScrollBar final : public FrameworkElement
+class VAML_CORE_EXPORT ScrollBar final : public RangeBase
 {
 public:
     ScrollBar();

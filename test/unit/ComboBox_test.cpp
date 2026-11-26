@@ -41,7 +41,7 @@ TEST_CASE("S472: Items / ItemsSource round-trip")
     (void)cb.set_items("Apple, Banana, Cherry");
     SHOULD(ShouldlyString(cb.items()).ShouldBe(std::string("Apple, Banana, Cherry")));
     (void)cb.set_items_source("One,TWO");
-    SHOULD(ShouldlyString(cb.items_source()).ShouldBe(std::string("One,TWO")));
+    SHOULD(ShouldlyString(cb.items_source()).ShouldBe(std::string("One, TWO")));
 }
 
 // ---------------------------------------------------------------------------

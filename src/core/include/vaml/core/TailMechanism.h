@@ -27,6 +27,7 @@
 #include "vaml/core/ItemsChangedEventArgs.h"
 
 #include "vaml/core/IValueConverter.h" // IValueConverter + BindingConversion
+#include "vaml/core/ItemCollection.h"  // S1503 — the ONE vaml::ItemCollection definition
 #include "vaml/core/Value.h"
 #include "vaml/core/export.h"
 
@@ -206,18 +207,11 @@ private:
     std::vector<std::shared_ptr<void>> items_;
 };
 
-// ItemCollection — the ItemsControl's item collection.
-class VAML_CORE_EXPORT ItemCollection
-{
-public:
-    ItemCollection() = default;
-    void add(const Value& item) { items_.push_back(item); }
-    [[nodiscard]] std::size_t count() const noexcept { return items_.size(); }
-    [[nodiscard]] const std::vector<Value>& items() const noexcept { return items_; }
-
-private:
-    std::vector<Value> items_;
-};
+// ItemCollection — the ItemsControl's item collection. S1503: the ONE canonical
+// definition now lives in vaml/core/ItemCollection.h (included above, outside the
+// namespace). It carries the WPF ItemCollection surface (add/count/size/at/
+// items/operator==). The former transitional host definition here is removed
+// (demolished — no duplicate authority).
 
 // SelectedItemCollection — the multi-/single-selection item set.
 class VAML_CORE_EXPORT SelectedItemCollection

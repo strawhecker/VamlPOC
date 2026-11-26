@@ -24,6 +24,7 @@
 #include "vaml/core/Transform.h"        // Matrix2D (S208)
 #include "vaml/core/GridLength.h"       // GridLength (11k-3)
 #include "vaml/core/Value.h"            // Value, ValueType
+#include "vaml/core/ItemCollection.h"   // S1503: ItemCollection value formatting
 
 #include <ostream>
 #include <sstream>
@@ -92,6 +93,8 @@ inline std::ostream& operator<<(std::ostream& os, ValueType t)
         case ValueType::Brush:     return os << "Brush";
         case ValueType::Transform: return os << "Transform";
         case ValueType::Point:     return os << "Point";
+        case ValueType::Object:    return os << "Object";
+        case ValueType::ItemCollection: return os << "ItemCollection";
     }
     return os << "Unknown";
 }
@@ -117,6 +120,13 @@ inline std::ostream& operator<<(std::ostream& os, Value const& v)
         case ValueType::Brush:      os << (v.get<std::shared_ptr<::vaml::Brush>>() ? "[Brush object]" : "[null-brush]"); break;
         case ValueType::Transform:  os << (v.get<std::shared_ptr<::vaml::Transform>>() ? "[Transform object]" : "[null-transform]"); break;
         case ValueType::Point:      os << "(" << v.get<::vaml::Point>().x << "," << v.get<::vaml::Point>().y << ")"; break;
+        case ValueType::Object:     os << "\"" << v.get<std::string>() << "\""; break;
+        case ValueType::ItemCollection:
+        {
+            const auto coll = v.get<std::shared_ptr<::vaml::ItemCollection>>();
+            os << (coll ? "[" + std::to_string(coll->size()) + " items]" : "[null-items]");
+            break;
+        }
     }
     return os << ">";
 }
@@ -173,6 +183,8 @@ inline const char* vaml_value_type_name(vaml::ValueType t)
         case vaml::ValueType::Brush:     return "Brush";
         case vaml::ValueType::Transform: return "Transform";
         case vaml::ValueType::Point:     return "Point";
+        case vaml::ValueType::Object:    return "Object";
+        case vaml::ValueType::ItemCollection: return "ItemCollection";
     }
     return "Unknown";
 }
@@ -205,6 +217,13 @@ struct StringMaker<vaml::Value>
             case vaml::ValueType::Brush:      os << (v.get<std::shared_ptr<::vaml::Brush>>() ? "[Brush object]" : "[null-brush]"); break;
             case vaml::ValueType::Transform:  os << (v.get<std::shared_ptr<::vaml::Transform>>() ? "[Transform object]" : "[null-transform]"); break;
             case vaml::ValueType::Point:      os << "(" << v.get<::vaml::Point>().x << "," << v.get<::vaml::Point>().y << ")"; break;
+            case vaml::ValueType::Object:     os << "\"" << v.get<std::string>() << "\""; break;
+            case vaml::ValueType::ItemCollection:
+            {
+                const auto coll = v.get<std::shared_ptr<::vaml::ItemCollection>>();
+                os << (coll ? "[" + std::to_string(coll->size()) + " items]" : "[null-items]");
+                break;
+            }
         }
         os << ">";
         return os.str().c_str(); // doctest::String(const char*)

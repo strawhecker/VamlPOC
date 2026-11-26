@@ -94,75 +94,13 @@ vaml::Size Decorator::ArrangeOverride(vaml::Size finalSize)
 
 // ---------------------------------------------------------------------------
 // ComboBoxItem
+// WPF: `public class ComboBoxItem : ListBoxItem` (ComboBoxItem.cs:18). It now
+// derives the real ListBoxItem (S1503), inheriting the content host +
+// IsSelected/IsHighlighted DPs. No own members — the ctor is the whole surface
+// (ListBoxItem's ctor arms the shared "ListBoxItem"-owner DPs).
 // ---------------------------------------------------------------------------
-namespace {
-void ensure_comboboxitem_properties_registered()
-{
-    static bool registered = false;
-    if (registered) return;
-    registered = true;
-    (void)DependencyProperty::Register(
-        "IsSelected", ValueType::Int32, "ComboBoxItem",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "IsHighlighted", ValueType::Int32, "ComboBoxItem",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
-}
-} // namespace
-
 VAML_CORE_EXPORT
-ComboBoxItem::ComboBoxItem() { ensure_comboboxitem_properties_registered(); }
-
-VAML_CORE_EXPORT
-SetResult ComboBoxItem::set_is_selected(bool value)
-{
-    return Set(PropertyId::of("IsSelected","ComboBoxItem"), Value::Int32(value ? 1 : 0));
-}
-VAML_CORE_EXPORT
-bool ComboBoxItem::is_selected() const
-{
-    return Get(PropertyId::of("IsSelected","ComboBoxItem")).get<int>() != 0;
-}
-VAML_CORE_EXPORT
-SetResult ComboBoxItem::set_is_highlighted(bool value)
-{
-    return Set(PropertyId::of("IsHighlighted","ComboBoxItem"), Value::Int32(value ? 1 : 0));
-}
-VAML_CORE_EXPORT
-bool ComboBoxItem::is_highlighted() const
-{
-    return Get(PropertyId::of("IsHighlighted","ComboBoxItem")).get<int>() != 0;
-}
-VAML_CORE_EXPORT
-void ComboBoxItem::set_content(std::unique_ptr<UIElement> child)
-{
-    while (child_count() > 0)
-    {
-        [[maybe_unused]] std::size_t remaining = remove_child(0);
-    }
-    content_ = nullptr;
-    if (!child) { InvalidateMeasure(); InvalidateArrange(); return; }
-    UIElement* raw = child.get();
-    add_child(std::move(child));
-    content_ = raw;
-    InvalidateMeasure();
-    InvalidateArrange();
-}
-VAML_CORE_EXPORT
-UIElement* ComboBoxItem::content() const noexcept { return content_; }
-VAML_CORE_EXPORT
-Size ComboBoxItem::MeasureOverride(const Size& available)
-{
-    if (content_) { content_->Measure(available); return content_->desired_size(); }
-    return Size{ 0.0f, 0.0f };
-}
-VAML_CORE_EXPORT
-vaml::Size ComboBoxItem::ArrangeOverride(vaml::Size finalSize)
-{
-    const vaml::Rect finalSlot{ layout_offset().x, layout_offset().y, finalSize.width, finalSize.height };
-    if (content_) content_->Arrange(finalSlot);
-    return finalSize; // ink == slot
-}
+ComboBoxItem::ComboBoxItem() = default;
 
 // ---------------------------------------------------------------------------
 // ListBoxItem

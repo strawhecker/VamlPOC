@@ -36,10 +36,13 @@ using vaml::Rect;
 TEST_CASE("S403: Slider Value/Min/Max DPs — Value clamps to the range")
 {
     Slider s;
-    // Defaults.
+    // Defaults (WPF-faithful: Slider.Maximum default 10.0 — Slider.cs:56).
     SHOULD(ShouldlyString(s.value()).ShouldBe(0.0));
     SHOULD(ShouldlyString(s.minimum()).ShouldBe(0.0));
-    SHOULD(ShouldlyString(s.maximum()).ShouldBe(100.0));
+    SHOULD(ShouldlyString(s.maximum()).ShouldBe(10.0));
+
+    // Widen to [0,100] so the clamp round-trip below reads the classic range.
+    (void)s.set_maximum(100.0);
 
     // Value round-trip.
     (void)s.set_value(50.0);
@@ -79,6 +82,7 @@ TEST_CASE("S403: Slider thumb-drag — set_value_from_ratio maps a drag ratio to
 TEST_CASE("S403: Slider fires the value-changed Signal on a real change")
 {
     Slider s;
+    (void)s.set_maximum(100.0); // WPF default Maximum is 10.0; widen for values 10/33.
     int fires = 0;
     (void)s.value_changed().add([&] { ++fires; }); // the subscription token is discarded
 

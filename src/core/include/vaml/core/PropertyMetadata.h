@@ -41,6 +41,14 @@
 
 namespace vaml {
 
+// Forward declaration (S1504-B): the object-aware callback variants below carry
+// the owning DependencyObject (the WPF CoerceValueCallback(DependencyObject,
+// object) / PropertyChangedCallback(DependencyObject, args) signatures — DO.cs).
+// A pointer to the incomplete type is all the std::function signature needs, so
+// PropertyMetadata.h stays free of a DependencyObject.h include (which would be
+// circular: DependencyObject.h already includes this header).
+class DependencyObject;
+
 class VAML_CORE_EXPORT PropertyMetadata
 {
 public:
@@ -48,6 +56,18 @@ public:
     using CoerceFunc   = std::function<Value(const Value&)>;        // input -> coerced
     using ValidateFunc = std::function<bool(const Value&)>;         // true accepted / false rejected
     using ChangedFunc  = std::function<void(const Value&, const Value&)>; // (old, new)
+
+    // S1504-B: OBJECT-AWARE (WPF-parity) callback variants. WPF's
+    // CoerceValueCallback / PropertyChangedCallback receive the owning
+    // DependencyObject `d` (DO.cs:125-134, 2037) — required for a coercion that
+    // reads a SIBLING property (e.g. RangeBase.CoerceMaximum reads `d.Minimum`)
+    // and a changed-callback that re-coerces (RangeBase.OnMinimumChanged calls
+    // `d.CoerceValue(...)`). These are ADDITIVE: the objectless CoerceFunc /
+    // ChangedFunc above stay valid (the pre-S1504 engine + its ~15 unit tests
+    // keep working); coerce(d,v)/notifyChanged(d,old,new) PREFER the object-aware
+    // callback when present and fall back to the objectless one otherwise.
+    using ObjectCoerceFunc  = std::function<Value(DependencyObject*, const Value&)>;
+    using ObjectChangedFunc = std::function<void(DependencyObject*, const Value&, const Value&)>;
 
     // --- Canonical factory (required; no default-constructible metadata) --
     // `defaultValue` both seeds S039's fallback AND fixes the metadata's
@@ -63,6 +83,9 @@ public:
     [[nodiscard]] PropertyMetadata with_coerce(CoerceFunc) &&;
     [[nodiscard]] PropertyMetadata with_validate(ValidateFunc) &&;
     [[nodiscard]] PropertyMetadata with_changed(ChangedFunc) &&;
+    // S1504-B: object-aware builder hooks (WPF-parity d-carrying callbacks).
+    [[nodiscard]] PropertyMetadata with_object_coerce(ObjectCoerceFunc) &&;
+    [[nodiscard]] PropertyMetadata with_object_changed(ObjectChangedFunc) &&;
 
     // --- Accessors (immutable) ------------------------------------------
     [[nodiscard]] const Value& defaultValue() const noexcept;
@@ -71,6 +94,8 @@ public:
     [[nodiscard]] bool has_coerce() const noexcept;
     [[nodiscard]] bool has_validate() const noexcept;
     [[nodiscard]] bool has_changed() const noexcept;
+    [[nodiscard]] bool has_object_coerce() const noexcept;
+    [[nodiscard]] bool has_object_changed() const noexcept;
 
     // --- Behavior (defined below; all throw ValueTypeMismatch on wrong tag) --
     // coerce(v): invokes the stored coerce if present, else returns v unchanged.
@@ -79,6 +104,12 @@ public:
     [[nodiscard]] bool validate(const Value& v) const;
     // notifyChanged(old, new): invokes the changed cb if present, else no-op.
     void notifyChanged(const Value& oldValue, const Value& newValue) const;
+
+    // S1504-B object-aware overloads (WPF-parity). coerce(d, v) PREFERS the
+    // object-aware callback (ObjectCoerceFunc), falling back to the objectless
+    // coerce(v); notifyChanged(d, old, new) likewise prefers ObjectChangedFunc.
+    [[nodiscard]] Value coerce(DependencyObject* d, const Value& v) const;
+    void notifyChanged(DependencyObject* d, const Value& oldValue, const Value& newValue) const;
 
     // --- Move-only (private ctor used by the factories; copy deleted) --------
     PropertyMetadata(PropertyMetadata&&) noexcept;
@@ -102,6 +133,8 @@ private:
     CoerceFunc       coerce_;
     ValidateFunc     validate_;
     ChangedFunc      changed_;
+    ObjectCoerceFunc  object_coerce_;   // S1504-B (WPF d-carrying coerce)
+    ObjectChangedFunc object_changed_;  // S1504-B (WPF d-carrying changed)
 };
 
 } // namespace vaml

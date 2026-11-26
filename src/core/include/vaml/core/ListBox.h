@@ -8,6 +8,7 @@
 #include "vaml/core/TextLayout.h" // S400 — text_layout_plan / default_text_metric (Measure basis)
 #include "vaml/core/UIElement.h"  // StackPanel/Grid's base (S129/S131 re-base — RESOLVED seeds)
 #include "vaml/core/FrameworkElement.h" // S824 — the REAL FrameworkElement base (Control : FrameworkElement in WPF, so every element class derives it)
+#include "vaml/core/Selector.h" // S1503 — WPF: `public class ListBox : Selector` (ListBox.cs:24)
 #include "vaml/core/ICommand.h"      // S246 — the ONE command interface (Button : ICommandSource)
 #include "vaml/core/ICommandSource.h"// 11n-2 — the command-invoking touchpoint anchor
 #include "vaml/core/Value.h"         // Value — the command-parameter domain
@@ -38,7 +39,7 @@ namespace vaml {
 //     honest headless seam: authored content -> real element children, not raw
 //     text.
 //   - classify_merge_element -> MaterialKind::Solid (list fill).
-class VAML_CORE_EXPORT ListBox : public FrameworkElement
+class VAML_CORE_EXPORT ListBox : public Selector
 {
 public:
     ListBox();

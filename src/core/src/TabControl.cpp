@@ -52,16 +52,16 @@ TabControl::TabControl()
 VAML_CORE_EXPORT
 SetResult TabControl::set_selected_index(std::int32_t index)
 {
-    const std::int32_t old = Get(PropertyId::of("SelectedIndex","TabControl")).get<int>();
+    const std::int32_t old = Get(PropertyId::of("SelectedIndex","Selector")).get<int>();
     const std::int32_t clamped = std::max<std::int32_t>(-1, index);
-    const SetResult r = Set(PropertyId::of("SelectedIndex","TabControl"), Value::Int32(clamped));
+    const SetResult r = Set(PropertyId::of("SelectedIndex","Selector"), Value::Int32(clamped));
     // Keep SelectedItem in sync (the selected TabItem's Header).
     std::string item;
     if (clamped >= 0 && static_cast<std::size_t>(clamped) < tab_count())
     {
         item = tab_at(static_cast<std::size_t>(clamped))->header();
     }
-    (void)Set(PropertyId::of("SelectedItem","TabControl"), Value::String(item));
+    (void)Set(PropertyId::of("SelectedItem","Selector"), Value::Object(item));
     // Mark each TabItem's IsSelected to reflect the selection.
     for (std::size_t i = 0; i < tab_count(); ++i)
     {
@@ -80,13 +80,13 @@ SetResult TabControl::set_selected_index(std::int32_t index)
 VAML_CORE_EXPORT
 std::int32_t TabControl::selected_index() const
 {
-    return Get(PropertyId::of("SelectedIndex","TabControl")).get<int>();
+    return Get(PropertyId::of("SelectedIndex","Selector")).get<int>();
 }
 
 VAML_CORE_EXPORT
 std::string TabControl::selected_item() const
 {
-    return Get(PropertyId::of("SelectedItem","TabControl")).get<std::string>();
+    return Get(PropertyId::of("SelectedItem","Selector")).get<std::string>();
 }
 
 VAML_CORE_EXPORT

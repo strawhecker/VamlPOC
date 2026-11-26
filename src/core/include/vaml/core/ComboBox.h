@@ -8,6 +8,7 @@
 #include "vaml/core/TextLayout.h" // S400 — text_layout_plan / default_text_metric (Measure basis)
 #include "vaml/core/UIElement.h"  // StackPanel/Grid's base (S129/S131 re-base — RESOLVED seeds)
 #include "vaml/core/FrameworkElement.h" // S824 — the REAL FrameworkElement base (Control : FrameworkElement in WPF, so every element class derives it)
+#include "vaml/core/Selector.h" // S1503 — WPF: `public class ComboBox : Selector` (ComboBox.cs:29)
 #include "vaml/core/ICommand.h"      // S246 — the ONE command interface (Button : ICommandSource)
 #include "vaml/core/ICommandSource.h"// 11n-2 — the command-invoking touchpoint anchor
 #include "vaml/core/Value.h"         // Value — the command-parameter domain
@@ -44,7 +45,7 @@ namespace vaml {
 //     box with a `→` arrow indicator via the S205 Solid path). The editable /
 //     fully-styled chrome is the S649-list continuation, RECORDED NO-GAP (not
 //     fabricated); the ComboBox DP surface + selection + change are REAL.
-class VAML_CORE_EXPORT ComboBox final : public FrameworkElement
+class VAML_CORE_EXPORT ComboBox final : public Selector
 {
 public:
     ComboBox();

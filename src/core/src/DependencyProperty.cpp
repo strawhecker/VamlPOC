@@ -335,7 +335,8 @@ void collect_owner_chain(std::string_view typeName, std::vector<std::string_view
     if (typeName == "ListBox" || typeName == "ListView" || typeName == "ComboBox" ||
         typeName == "TabControl" || typeName == "DataGrid")
     {
-        out.push_back("Selector"); // Selector / ItemsControl shared surface
+        out.push_back("Selector"); // Selector-declared SelectedIndex / SelectedItem / SelectedValue / SelectedValuePath
+        out.push_back("ItemsControl"); // ItemsControl-declared Items / ItemsSource / ItemTemplate / HasItems / ItemsPanel ...
     }
     // S803 (verified shared-owner reuse): ScrollBar / ToolBar / ToolBarTray
     // REUSE the single StackPanel-owned "Orientation" DP (their accessors Set/
@@ -364,6 +365,15 @@ void collect_owner_chain(std::string_view typeName, std::vector<std::string_view
         typeName == "VirtualizingStackPanel" || typeName == "SelectiveScrollingGrid")
     {
         out.push_back("Panel");
+    }
+    // S1504-C — Range family RE-BASE (Slider.cs:31 `Slider : RangeBase`,
+    // ProgressBar.cs:29 `ProgressBar : RangeBase`, ScrollBar.cs:95
+    // `ScrollBar : RangeBase`). A bare `Value=`/`Minimum=`/`Maximum=` authored
+    // on any of them resolves through the shared RangeBase owner (the WPF
+    // `Slider : RangeBase` chain) — never a per-control duplicate.
+    if (typeName == "Slider" || typeName == "ProgressBar" || typeName == "ScrollBar")
+    {
+        out.push_back("RangeBase");
     }
     // Universal base-owner labels last (shared Control/FrameworkElement/
     // UIElement DPs resolve on every UI element regardless of the authored

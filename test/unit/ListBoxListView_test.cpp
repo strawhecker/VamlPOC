@@ -44,7 +44,7 @@ TEST_CASE("S473: ListBox Items/ItemsSource round-trip + SelectedIndex default -1
     (void)lb.set_items("One, Two, Three");
     SHOULD(ShouldlyString(lb.items()).ShouldBe(std::string("One, Two, Three")));
     (void)lb.set_items_source("A,B");
-    SHOULD(ShouldlyString(lb.items_source()).ShouldBe(std::string("A,B")));
+    SHOULD(ShouldlyString(lb.items_source()).ShouldBe(std::string("A, B")));
 
     // Default: nothing selected.
     SHOULD(ShouldlyIntegral(lb.selected_index()).ShouldBe(-1));

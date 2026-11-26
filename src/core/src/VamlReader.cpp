@@ -16,6 +16,7 @@
 #include "vaml/core/Element.h"                 // register_builtin_elements
 #include "vaml/core/ElementResolver.h"         // resolve_element + exception
 #include "vaml/core/GridLength.h"              // 11j-9: GridLength (grid definition authoring) + 11k-3 parse_grid_length
+#include "vaml/core/ItemCollection.h"          // S1503: Items/ItemsSource (ItemCollection) + item_collection_from_string
 #include "vaml/core/Intern.h"                  // S140/S144: interned string_view keys for the x:Name registry
 #include "vaml/core/ParsedElement.h"           // ParsedElement/ParsedAttribute + parse_vaml
 #include "vaml/core/PropertyId.h"              // PropertyId
@@ -283,6 +284,23 @@ Value VamlReader::convertLiteral(const DependencyProperty& dp,
     if (bound == ValueType::String)
     {
         return Value::String(std::string(literal)); // value PAST the parser holds owned data
+    }
+
+    // S1503 — Items / ItemsSource are ItemCollection-typed (WPF ItemCollection /
+    // IEnumerable): an authored literal "a, b, c" builds an ItemCollection whose
+    // items are the split string literals (each a Value::String — the WPF object).
+    if (bound == ValueType::ItemCollection)
+    {
+        return Value::ItemCollection(
+            std::make_shared<ItemCollection>(item_collection_from_string(std::string(literal))));
+    }
+
+    // S1503 — Selector.SelectedItem / SelectedValue are object-typed: a literal
+    // attribute is boxed as a Value::Object holding the string value (the stored
+    // tag must equal the DP's object bound type — PropertyMetadata::ensureTag).
+    if (bound == ValueType::Object)
+    {
+        return Value::Object(std::string(literal));
     }
 
     // S600 (dep:S596) root A1 — TYPE-AWARE enum conversion. An Int32-typed DP

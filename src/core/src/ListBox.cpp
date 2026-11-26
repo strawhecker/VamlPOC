@@ -1,5 +1,6 @@
 #include "vaml/core/Element.h"
 #include "vaml/core/detail/ElementDetail.h"
+#include "vaml/core/ItemCollection.h"    // S1503 — Items/ItemsSource ItemCollection payload
 #include "vaml/core/Element.h"
 #include "vaml/core/ControlTemplate.h"   // S364/S365 — the Button's default template + visual states
 #include "vaml/core/ContentPresenter.h"  // S500 — the per-item ContentPresenter host
@@ -49,58 +50,79 @@ ListBox::ListBox()
     ensure_listbox_properties_registered();
 }
 
+namespace {
+
+// S1503 — read an ItemCollection-typed DP as a string-vector of item literals.
+std::vector<std::string> items_vec_from_dp(const DependencyObject& obj, const PropertyId& id)
+{
+    std::vector<std::string> out;
+    const Value v = obj.Get(id);
+    if (v.type() == ValueType::ItemCollection)
+    {
+        const auto coll = v.get<std::shared_ptr<ItemCollection>>();
+        if (coll)
+        {
+            for (const Value& item : coll->items())
+            {
+                out.push_back(item.type() == ValueType::String ? item.get<std::string>() : std::string{});
+            }
+        }
+    }
+    return out;
+}
+
+std::string items_string_from_dp(const DependencyObject& obj, const PropertyId& id)
+{
+    const Value v = obj.Get(id);
+    if (v.type() == ValueType::ItemCollection)
+    {
+        if (const auto coll = v.get<std::shared_ptr<ItemCollection>>())
+        {
+            return item_collection_join(*coll);
+        }
+    }
+    return std::string{};
+}
+
+} // anonymous namespace
+
 VAML_CORE_EXPORT
 std::vector<std::string> ListBox::split_items() const
 {
-    const std::string src = Get(PropertyId::of("Items","ListBox")).get<std::string>().empty()
-                                ? Get(PropertyId::of("ItemsSource","ListBox")).get<std::string>()
-                                : Get(PropertyId::of("Items","ListBox")).get<std::string>();
-    std::vector<std::string> out;
-    std::string cur;
-    for (const char c : src)
+    // S1503 — Items / ItemsSource are ItemCollection-typed (WPF ItemsControl.cs:46).
+    const auto items = items_vec_from_dp(*this, PropertyId::of("Items", "ItemsControl"));
+    if (!items.empty())
     {
-        if (c == ',' || c == ' ' || c == '\n' || c == '\t')
-        {
-            if (!cur.empty())
-            {
-                out.push_back(cur);
-                cur.clear();
-            }
-        }
-        else
-        {
-            cur.push_back(c);
-        }
+        return items;
     }
-    if (!cur.empty())
-    {
-        out.push_back(cur);
-    }
-    return out;
+    return items_vec_from_dp(*this, PropertyId::of("ItemsSource", "ItemsControl"));
 }
 
 VAML_CORE_EXPORT
 SetResult ListBox::set_items(std::string value)
 {
-    return Set(PropertyId::of("Items","ListBox"), Value::String(std::move(value)));
+    // S1503 — build an ItemCollection (WPF Items type) from the authored literal.
+    return Set(PropertyId::of("Items","ItemsControl"),
+               Value::ItemCollection(std::make_shared<ItemCollection>(item_collection_from_string(value))));
 }
 
 VAML_CORE_EXPORT
 std::string ListBox::items() const
 {
-    return Get(PropertyId::of("Items","ListBox")).get<std::string>();
+    return items_string_from_dp(*this, PropertyId::of("Items","ItemsControl"));
 }
 
 VAML_CORE_EXPORT
 SetResult ListBox::set_items_source(std::string value)
 {
-    return Set(PropertyId::of("ItemsSource","ListBox"), Value::String(std::move(value)));
+    return Set(PropertyId::of("ItemsSource","ItemsControl"),
+               Value::ItemCollection(std::make_shared<ItemCollection>(item_collection_from_string(value))));
 }
 
 VAML_CORE_EXPORT
 std::string ListBox::items_source() const
 {
-    return Get(PropertyId::of("ItemsSource","ListBox")).get<std::string>();
+    return items_string_from_dp(*this, PropertyId::of("ItemsSource","ItemsControl"));
 }
 
 VAML_CORE_EXPORT
@@ -121,10 +143,10 @@ SetResult ListBox::set_selected_index(std::int32_t index)
     const auto items = split_items();
     const std::int32_t clamped =
         items.empty() ? -1 : std::clamp<std::int32_t>(index, -1, static_cast<std::int32_t>(items.size()) - 1);
-    const std::int32_t old = Get(PropertyId::of("SelectedIndex","ListBox")).get<int>();
-    const SetResult r = Set(PropertyId::of("SelectedIndex","ListBox"), Value::Int32(clamped));
-    (void)Set(PropertyId::of("SelectedItem","ListBox"),
-              Value::String(clamped >= 0 && static_cast<std::size_t>(clamped) < items.size()
+    const std::int32_t old = Get(PropertyId::of("SelectedIndex","Selector")).get<int>();
+    const SetResult r = Set(PropertyId::of("SelectedIndex","Selector"), Value::Int32(clamped));
+    (void)Set(PropertyId::of("SelectedItem","Selector"),
+              Value::Object(clamped >= 0 && static_cast<std::size_t>(clamped) < items.size()
                                 ? items[static_cast<std::size_t>(clamped)]
                                 : std::string{}));
     if (r == vaml::SetResult::APPLIED && clamped != old)
@@ -137,13 +159,15 @@ SetResult ListBox::set_selected_index(std::int32_t index)
 VAML_CORE_EXPORT
 std::int32_t ListBox::selected_index() const
 {
-    return Get(PropertyId::of("SelectedIndex","ListBox")).get<int>();
+    return Get(PropertyId::of("SelectedIndex","Selector")).get<int>();
 }
 
 VAML_CORE_EXPORT
 std::string ListBox::selected_item() const
 {
-    return Get(PropertyId::of("SelectedItem","ListBox")).get<std::string>();
+    // S1503 — SelectedItem is object-typed; the item value is a string held
+    // under the Object tag (get<std::string> accepts String OR Object).
+    return Get(PropertyId::of("SelectedItem","Selector")).get<std::string>();
 }
 
 VAML_CORE_EXPORT
@@ -160,13 +184,13 @@ SetResult ListBox::set_item_template(std::string value)
     raw->set_parent(this);
     itemTemplateOwned_.push_back(std::move(tmpl));
     itemTemplateObject_ = nullptr; // a raw-text template is not a DataTemplate object
-    return Set(PropertyId::of("ItemTemplate", "ListBox"), Value::UntypedPtr(raw));
+    return Set(PropertyId::of("ItemTemplate", "ItemsControl"), Value::UntypedPtr(raw));
 }
 
 VAML_CORE_EXPORT
 std::string ListBox::item_template() const
 {
-    const Value v = Get(PropertyId::of("ItemTemplate", "ListBox"));
+    const Value v = Get(PropertyId::of("ItemTemplate", "ItemsControl"));
     // An authored object child (the S452 property-element / the programmatic
     // accessor) is stored as UntypedPtr; render it to its authored per-item
     // content text if it holds a Text template.
@@ -196,7 +220,7 @@ void ListBox::set_item_template_object(DataTemplate* templ)
     if (templ != nullptr)
     {
         // The authored DataTemplate is the DP's object value (UntypedPtr).
-        (void)Set(PropertyId::of("ItemTemplate", "ListBox"), Value::UntypedPtr(templ));
+        (void)Set(PropertyId::of("ItemTemplate", "ItemsControl"), Value::UntypedPtr(templ));
     }
 }
 

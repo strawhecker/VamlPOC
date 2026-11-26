@@ -5,6 +5,7 @@
 #include "vaml/core/Value.h"
 
 #include "vaml/core/Brush.h" // S643b-1: shared_ptr<Brush> payload (copy/move/destroy/compare)
+#include "vaml/core/ItemCollection.h" // S1503: shared_ptr<ItemCollection> payload (copy/destroy/compare)
 
 #include <cstdio>
 #include <cstring>
@@ -35,6 +36,8 @@ const char* type_name(ValueType t) noexcept
         case ValueType::Brush:      return "Brush";
         case ValueType::Transform:  return "Transform";
         case ValueType::Point:      return "Point";
+        case ValueType::Object:     return "Object";
+        case ValueType::ItemCollection: return "ItemCollection";
     }
     return "<invalid>";
 }
@@ -63,6 +66,8 @@ void Value::copy_union(Value::Storage& dst, const Value::Storage& src, ValueType
         case ValueType::Brush:      new (&dst) std::shared_ptr<::vaml::Brush>(src.asBrush); break;
         case ValueType::Transform:  new (&dst) std::shared_ptr<::vaml::Transform>(src.asTransform); break;
         case ValueType::Point:      new (&dst) vaml::Point(src.asPoint); break;
+        case ValueType::Object:     new (&dst) std::string(src.asString); break;
+        case ValueType::ItemCollection: new (&dst) std::shared_ptr<::vaml::ItemCollection>(src.asItemCollection); break;
         case ValueType::Null:       break; // no union member
     }
 }
@@ -70,7 +75,8 @@ void Value::copy_union(Value::Storage& dst, const Value::Storage& src, ValueType
 VAML_CORE_EXPORT
 Value::~Value()
 {
-    if (type_ == ValueType::String)
+    using SPIC = std::shared_ptr<::vaml::ItemCollection>;
+    if (type_ == ValueType::String || type_ == ValueType::Object)
     {
         storage_.asString.~basic_string();
     }
@@ -81,6 +87,10 @@ Value::~Value()
     else if (type_ == ValueType::Transform)
     {
         storage_.asTransform.~shared_ptr();
+    }
+    else if (type_ == ValueType::ItemCollection)
+    {
+        storage_.asItemCollection.~SPIC();
     }
 }
 
@@ -99,8 +109,9 @@ Value& Value::operator=(const Value& other)
         return *this;
     }
 
-    // Destroy current string/brush/transform payload, then rebuild from other.
-    if (type_ == ValueType::String)
+    // Destroy current string/brush/transform/itemcollection payload, then rebuild from other.
+    using SPIC = std::shared_ptr<::vaml::ItemCollection>;
+    if (type_ == ValueType::String || type_ == ValueType::Object)
     {
         storage_.asString.~basic_string();
     }
@@ -111,6 +122,10 @@ Value& Value::operator=(const Value& other)
     else if (type_ == ValueType::Transform)
     {
         storage_.asTransform.~shared_ptr();
+    }
+    else if (type_ == ValueType::ItemCollection)
+    {
+        storage_.asItemCollection.~SPIC();
     }
     type_ = other.type_;
     copy_union(storage_, other.storage_, type_);
@@ -148,7 +163,8 @@ Value& Value::operator=(Value&& other) noexcept
         return *this;
     }
 
-    if (type_ == ValueType::String)
+    using SPIC = std::shared_ptr<::vaml::ItemCollection>;
+    if (type_ == ValueType::String || type_ == ValueType::Object)
     {
         storage_.asString.~basic_string();
     }
@@ -159,6 +175,10 @@ Value& Value::operator=(Value&& other) noexcept
     else if (type_ == ValueType::Transform)
     {
         storage_.asTransform.~shared_ptr();
+    }
+    else if (type_ == ValueType::ItemCollection)
+    {
+        storage_.asItemCollection.~SPIC();
     }
 
     type_ = other.type_;
@@ -208,6 +228,13 @@ bool Value::operator==(const Value& other) const noexcept
         case ValueType::Brush:      return storage_.asBrush == other.storage_.asBrush; // shared ownership: same object
         case ValueType::Transform:  return storage_.asTransform == other.storage_.asTransform; // shared ownership: same object
         case ValueType::Point:      return storage_.asPoint == other.storage_.asPoint;
+        case ValueType::Object:     return storage_.asString == other.storage_.asString; // boxed string
+        case ValueType::ItemCollection:
+            if (!storage_.asItemCollection || !other.storage_.asItemCollection)
+            {
+                return storage_.asItemCollection == other.storage_.asItemCollection;
+            }
+            return *storage_.asItemCollection == *other.storage_.asItemCollection;
     }
     return false;
 }
