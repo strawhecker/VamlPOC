@@ -382,10 +382,13 @@
     no code may assume the enum enumerates all owners (no exhaustive switch, no unbounded owner-indexed table).
   - **The store compares one `uint32_t` per slot** — a single 256-bit `_mm256_cmpeq_epi32` + movemask for ≤8
     slots (sentinel-padded; SSE2/scalar fallback). No `string_view` on the hot slot.
-  - **NO runtime `string→id` and NO compatibility bridge.** The migration is a tool-driven big-bang landing; the
-    build-time name↔id codegen (XAML/APP + 11h reference resolution) is the ONLY `string→id`, run at BUILD.
-    Diagnostics keep a COLD, per-module, bounded `id→name` table (messages only; unknown id → placeholder,
-    never throws on the hot path).
+  - **NO runtime `string→id` on the hot path, and NO compatibility bridge.** The migration is a tool-driven
+    big-bang landing. The `name↔id` map is BUILT at build time (a static table, incl. XAML/APP + 11h reference
+    resolution) and CONSULTED COLD at the registration/parse seam — a table lookup against generated data, NOT
+    runtime hashing or interning; property NAMING is not deleted. `runtime string→id` is FORBIDDEN only on the
+    HOT store/Set/Get/cascade path; the cold registration/parse seam resolves names→ids once via that table.
+    Diagnostics keep a COLD, per-module, bounded `id→name` table (`diagnostic_name(PropertyId)`; unknown id →
+    placeholder, never throws on the hot path).
   - **Property-id constants are hierarchy-first** (self-contained struct static; a shared anchor inherited
     ONCE + referenced qualified for the accessor/owner-split anomaly; namespaces for attached/static/11h) with
     the qualify-by-declaring-owner rule (accessor host ≠ owner identity: the `Width` accessor lives on

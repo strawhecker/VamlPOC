@@ -180,8 +180,9 @@ the *slot* is the property's index within that owner. VAML encodes that pair in 
   subclass alias. Distinct same-named properties on different owners are genuinely different properties
   (`FrameworkElement::Width` ≠ `Icon::Width`), each stored per object.
 
-- **Names resolve to ids at build time — never at runtime.** You author `<MyControl Label="…"/>` exactly as
-  usual; the compiler maps the name to the numeric id. There is **no runtime string lookup**, so ids are
+- **Names resolve to ids through a build-time-generated table, consulted once at reader/registration — never
+  on the hot store path.** You author `<MyControl Label="…"/>` exactly as usual; the reader/registration maps
+  the name to the numeric id via the compiled-in `name↔id` table (a lookup, not runtime hashing). Ids are
   stable and collision-free (they are *assigned*, never hashed) and identical for vaml and third-party
   controls alike.
 

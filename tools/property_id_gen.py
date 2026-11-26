@@ -29,9 +29,11 @@ MODES
   --manifest   regenerate src/core/generated/property_id_manifest.tsv
   --report     regenerate src/core/generated/property_id_nonliteral_report.tsv
   --rewrite    regenerate src/core/generated/property_id_rewrite.staging.tsv
+  --classify   print the PROVENANCE split (N_vaml / TEST_BLOCK + the ordered
+               product and test owner->id maps) for audit (no file written)
   --check      regenerate all three into memory + byte-diff against the
                committed files (nonzero on drift = determinism guard) and
-               run the mis-bucketing self-test.
+               run the mis-bucketing + provenance/phantom self-test.
 
 Stdlib only; runs identically on Windows and Linux.
 """
@@ -322,7 +324,7 @@ def iter_source_files(root):
 
 
 # --------------------------------------------------------------------------
-# Scan -> (literal_pairs, report_rows, sites_count, raw_sites_count)
+# Scan -> (literal_pairs, report_rows, sites_count, raw_sites_count, owner_scope)
 # --------------------------------------------------------------------------
 def scan(root):
     literal_pairs = set()
@@ -330,11 +332,16 @@ def scan(root):
     parsed_sites = 0
     nonliteral_sites = 0
     raw_sites_count = 0
+    # owner -> set(scope) for every site whose OWNER arg (arg1) is a single
+    # string literal, REGARDLESS of whether the name arg is literal.  This is
+    # the PROVENANCE map: an owner named anywhere under `src/` is `product`.
+    owner_scope = {}
 
     for path in iter_source_files(root):
         with open(path, "r", encoding="utf-8", errors="replace") as fh:
             text = fh.read()
         rp = relpath(root, path)
+        scope = scope_of(rp)
         raw_sites_count += text.count("of(")  # loose upper-bound sanity only
 
         stripped = strip_comments(text)
@@ -346,12 +353,18 @@ def scan(root):
             if len(parts) < 2:
                 nonliteral_sites += 1
                 a0 = parts[0] if parts else ""
-                report_rows.append((rp, scope_of(rp), line, _clean(a0), "", "arg-count"))
+                report_rows.append((rp, scope, line, _clean(a0), "", "arg-count"))
                 continue
 
             a0, a1 = parts[0], parts[1]
             v0 = literal_value(a0)
             v1 = literal_value(a1)
+
+            # PROVENANCE: record the owner's scope whenever the owner is named
+            # by a string literal (works for literal<->literal AND
+            # nonliteral-name sites like of(#NAME, "ObservableObject")).
+            if v1 is not None:
+                owner_scope.setdefault(v1, set()).add(scope)
 
             if v0 is not None and v1 is not None:
                 # literal <-> literal : a real (owner=v1, name=v0) pair.
@@ -364,12 +377,17 @@ def scan(root):
                     reason = "nonliteral-name"
                 else:
                     reason = "nonliteral-owner"
-                report_rows.append(
-                    (rp, scope_of(rp), line, _clean(a0), _clean(a1), reason)
-                )
+                report_rows.append((rp, scope, line, _clean(a0), _clean(a1), reason))
 
     report_rows.sort(key=lambda r: (r[0], r[2]))
-    return literal_pairs, report_rows, parsed_sites, nonliteral_sites, raw_sites_count
+    return (
+        literal_pairs,
+        report_rows,
+        parsed_sites,
+        nonliteral_sites,
+        raw_sites_count,
+        owner_scope,
+    )
 
 
 def _clean(s):
@@ -378,14 +396,57 @@ def _clean(s):
 
 
 # --------------------------------------------------------------------------
+# Owner provenance classification (D1a).
+# --------------------------------------------------------------------------
+def next_pow2(n):
+    """Smallest power of two >= n (1 for n <= 1).  The TEST_BLOCK step."""
+    if n <= 1:
+        return 1
+    return 1 << (n - 1).bit_length()
+
+
+def classify_owners(literal_pairs, owner_scope):
+    """Split manifest owners into PROVENANCE classes (D1a).
+
+    An owner is `product` iff its owner-string literal is NAMED at any
+    `PropertyId::of(...)` site found under `src/` (literal<->literal OR a
+    nonliteral-name site whose OWNER arg is a literal, e.g.
+    `of(#NAME, "ObservableObject")` / `of(forwardKey, "ObservableObject")`).
+    Otherwise it is `test`.  Only owners that appear in a literal<->literal
+    pair get a manifest row, so classification is drawn from that universe.
+
+    Returns (product_sorted, test_sorted, n_vaml, test_block).
+    """
+    pair_owners = {owner for owner, _name in literal_pairs}
+    product = sorted(
+        o for o in pair_owners if "product" in owner_scope.get(o, set())
+    )
+    product_set = set(product)
+    test = sorted(o for o in pair_owners if o not in product_set)
+    n_vaml = len(product)
+    test_block = next_pow2(n_vaml)
+    return product, test, n_vaml, test_block
+
+
+# --------------------------------------------------------------------------
 # Assignment + injectivity proof.
 # --------------------------------------------------------------------------
-def assign_ids(literal_pairs):
-    owners = sorted({owner for owner, _name in literal_pairs})
-    owner_id_of = {owner: idx for idx, owner in enumerate(owners)}
+def assign_ids(literal_pairs, product, test, test_block):
+    """Assign owner ids by PROVENANCE (D1a).
+
+    PRODUCT owners -> dense [0, N_vaml) (alphabetical within the product set).
+    TEST    owners -> dense from TEST_BLOCK (= next_pow2(N_vaml)) upward.
+    Product owners occupy the full [0, N_vaml) block; test owners start at the
+    next power-of-two boundary so the two never alias (injectivity).
+    """
+    owner_id_of = {}
+    for idx, owner in enumerate(product):
+        owner_id_of[owner] = idx
+    for k, owner in enumerate(test):
+        owner_id_of[owner] = test_block + k
 
     manifest = []  # (owner, name, owner_id, slot_id, raw)
-    for owner in owners:
+    for owner in product + test:
         names = sorted({name for (o, name) in literal_pairs if o == owner})
         for slot_id, name in enumerate(names):
             oid = owner_id_of[owner]
@@ -395,7 +456,7 @@ def assign_ids(literal_pairs):
     return manifest
 
 
-def prove_injective(manifest):
+def prove_injective(manifest, product, test, n_vaml, test_block):
     """Prove pair<->raw is a bijection (the sort|uniq -d-empty proof)."""
     raws = [row[4] for row in manifest]
     pairs = [(row[0], row[1]) for row in manifest]
@@ -420,6 +481,47 @@ def prove_injective(manifest):
             raise SystemExit("SPACE FAIL: owner_id %d overflow (owner=%r)" % (oid, owner))
         if slot_id >= 65536:
             raise SystemExit("SPACE FAIL: slot_id %d overflow (owner=%r)" % (slot_id, owner))
+
+    # --- D1a provenance-split proofs -------------------------------------
+    if test_block != next_pow2(n_vaml):
+        raise SystemExit(
+            "SPLIT FAIL: TEST_BLOCK %d != next_pow2(N_vaml=%d)=%d"
+            % (test_block, n_vaml, next_pow2(n_vaml))
+        )
+    owner_id_of = {}
+    for owner, _name, oid, _sid, _raw in manifest:
+        owner_id_of.setdefault(owner, oid)
+
+    product_set = set(product)
+    test_set = set(test)
+    for owner in product:
+        if owner_id_of[owner] >= n_vaml:
+            raise SystemExit(
+                "SPLIT FAIL: product owner %r id %d not < VAML_LIMIT %d"
+                % (owner, owner_id_of[owner], n_vaml)
+            )
+    for owner in test:
+        if owner_id_of[owner] < test_block:
+            raise SystemExit(
+                "SPLIT FAIL: test owner %r id %d not >= TEST_BLOCK %d"
+                % (owner, owner_id_of[owner], test_block)
+            )
+    # The block [0, N_vaml) must be EXACTLY the product set -- no test/phantom
+    # owner may appear in the product block (the roadmap's phantom-owner ban).
+    block_owners = {
+        owner for owner, oid in owner_id_of.items() if 0 <= oid < n_vaml
+    }
+    if block_owners != product_set:
+        raise SystemExit(
+            "SPLIT FAIL: [0,VAML_LIMIT) owners != product set; leaked/absent: %r"
+            % (sorted(block_owners ^ product_set),)
+        )
+    stray_test_in_block = {o for o in test_set if 0 <= owner_id_of[o] < n_vaml}
+    if stray_test_in_block:
+        raise SystemExit(
+            "SPLIT FAIL: test owner(s) in product block: %r"
+            % (sorted(stray_test_in_block),)
+        )
 
 
 # --------------------------------------------------------------------------
@@ -478,7 +580,24 @@ def collect_literal_sites(root):
 # --------------------------------------------------------------------------
 # Self-test (mis-bucketing guard).
 # --------------------------------------------------------------------------
-def self_test(root, manifest, report_rows, parsed_sites, nonliteral_sites):
+# Owners that MUST be classified `test` (the forbidden phantom/product-leak
+# class the roadmap names: test-local + `::`-scoped + `vaml::`-fake owners).
+PHANTOM_MUST_BE_TEST = [
+    "TestOwner", "ownerA", "ownerB", "S091_Owner", "S092_Owner", "S142Owner",
+    "StringMaker", "LocalOwner_B", "::Foo", "vaml::Button", "vaml::Controls",
+    "vaml::Foo", "vaml::Panel", "vaml::Slider", "vaml::StackPanel",
+]
+# Owners that MUST be classified `product` (real vaml classes named under src/,
+# incl. ObservableObject whose only literal<->literal pairs are test-side).
+PRODUCT_GUARD = [
+    "FrameworkElement", "UIElement", "ObservableObject", "Control", "Window",
+    "Button", "Grid", "Panel", "TextBlock", "Shape", "Border", "Canvas",
+    "Application", "AutomationProperties",
+]
+
+
+def self_test(root, manifest, report_rows, parsed_sites, nonliteral_sites,
+              n_vaml, test_block):
     problems = []
 
     # (a) every parsed site is bucketed exactly once.
@@ -546,6 +665,44 @@ def self_test(root, manifest, report_rows, parsed_sites, nonliteral_sites):
     if not product_rows:
         problems.append("REPORT FAIL: no product reserved-id rows")
 
+    # (i) D1a PROVENANCE SPLIT: TEST_BLOCK == next_pow2(N_vaml).
+    if test_block != next_pow2(n_vaml):
+        problems.append(
+            "SPLIT FAIL: TEST_BLOCK %d != next_pow2(N_vaml=%d)" % (test_block, n_vaml)
+        )
+
+    owner_id_of = {}
+    for owner, _name, oid, _sid, _raw in manifest:
+        owner_id_of.setdefault(owner, oid)
+
+    # (j) the phantom/test owners MUST NOT appear in the product block, and any
+    # phantom preset present in the manifest must sit at >= TEST_BLOCK.
+    for owner in PHANTOM_MUST_BE_TEST:
+        oid = owner_id_of.get(owner)
+        if oid is None:
+            continue
+        if 0 <= oid < n_vaml:
+            problems.append(
+                "PHANTOM LEAK: test owner %r sits in product block (id %d < %d)"
+                % (owner, oid, n_vaml)
+            )
+        if oid < test_block:
+            problems.append(
+                "PHANTOM LEAK: test owner %r id %d < TEST_BLOCK %d"
+                % (owner, oid, test_block)
+            )
+
+    # (k) the product guards MUST be in the product block.
+    for owner in PRODUCT_GUARD:
+        oid = owner_id_of.get(owner)
+        if oid is None:
+            problems.append("PROVENANCE FAIL: expected product owner %r absent" % owner)
+        elif oid >= n_vaml:
+            problems.append(
+                "PROVENANCE FAIL: %r id %d not in product block [0,%d)"
+                % (owner, oid, n_vaml)
+            )
+
     if problems:
         for p in problems:
             sys.stderr.write("SELFTEST FAIL: %s\n" % p)
@@ -585,9 +742,17 @@ def diff_artifact(root, rel, content):
 
 
 def build_all(root):
-    literal_pairs, report_rows, parsed_sites, nonliteral_sites, _raw = scan(root)
-    manifest = assign_ids(literal_pairs)
-    prove_injective(manifest)
+    (
+        literal_pairs,
+        report_rows,
+        parsed_sites,
+        nonliteral_sites,
+        _raw,
+        owner_scope,
+    ) = scan(root)
+    product, test, n_vaml, test_block = classify_owners(literal_pairs, owner_scope)
+    manifest = assign_ids(literal_pairs, product, test, test_block)
+    prove_injective(manifest, product, test, n_vaml, test_block)
     literal_sites = collect_literal_sites(root)
     return (
         manifest,
@@ -595,6 +760,10 @@ def build_all(root):
         literal_sites,
         parsed_sites,
         nonliteral_sites,
+        product,
+        test,
+        n_vaml,
+        test_block,
     )
 
 
@@ -605,13 +774,37 @@ def main(argv):
     g.add_argument("--manifest", action="store_true")
     g.add_argument("--report", action="store_true")
     g.add_argument("--rewrite", action="store_true")
+    g.add_argument("--classify", action="store_true")
     g.add_argument("--check", action="store_true")
     args = ap.parse_args(argv)
 
     root = args.root or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     root = os.path.abspath(root)
 
-    manifest, report_rows, literal_sites, parsed_sites, nonliteral_sites = build_all(root)
+    (
+        manifest,
+        report_rows,
+        literal_sites,
+        parsed_sites,
+        nonliteral_sites,
+        product,
+        test,
+        n_vaml,
+        test_block,
+    ) = build_all(root)
+
+    if args.classify:
+        sys.stdout.write(
+            "classify: N_vaml=%d (VAML_LIMIT), TEST_BLOCK=%d (next_pow2), "
+            "product=%d, test=%d\n" % (n_vaml, test_block, len(product), len(test))
+        )
+        sys.stdout.write("PRODUCT owners (id < %d):\n" % n_vaml)
+        for idx, owner in enumerate(product):
+            sys.stdout.write("  %3d  %s\n" % (idx, owner))
+        sys.stdout.write("TEST owners (id >= %d):\n" % test_block)
+        for k, owner in enumerate(test):
+            sys.stdout.write("  %3d  %s\n" % (test_block + k, owner))
+        return 0
 
     if args.manifest:
         write_artifact(root, MANIFEST_REL, render_manifest(manifest))
@@ -629,7 +822,8 @@ def main(argv):
         return 0
 
     # --check : determinism diff + self-test.
-    self_test(root, manifest, report_rows, parsed_sites, nonliteral_sites)
+    self_test(root, manifest, report_rows, parsed_sites, nonliteral_sites,
+              n_vaml, test_block)
     problems = []
     problems.append(diff_artifact(root, MANIFEST_REL, render_manifest(manifest)))
     problems.append(diff_artifact(root, REPORT_REL, render_report(report_rows)))
@@ -640,8 +834,10 @@ def main(argv):
             sys.stderr.write(p + "\n")
         return 4
     sys.stdout.write(
-        "check OK: %d pairs, %d non-literal sites, %d rewritable sites (deterministic)\n"
-        % (len(manifest), len(report_rows), len(literal_sites))
+        "check OK: %d pairs, %d non-literal sites, %d rewritable sites "
+        "(deterministic); N_vaml=%d TEST_BLOCK=%d product=%d test=%d\n"
+        % (len(manifest), len(report_rows), len(literal_sites),
+           n_vaml, test_block, len(product), len(test))
     )
     return 0
 
