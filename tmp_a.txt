@@ -1,0 +1,1 @@
+src\core\src\PropertyRegistry.cpp:102:    return stored == nullptr ? PropertyId{}

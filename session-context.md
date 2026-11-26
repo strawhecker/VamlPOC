@@ -1,88 +1,54 @@
 # session-context
 
-last_command: implementit (S1504-D — fixed the Slider "\1" octet-escape routed-event
-             name → real "ValueChanged"; made the DP object-aware coerce pipeline the
-             SINGLE clamp authority, demolishing the manual std::clamp in
-             Slider/ProgressBar/ScrollBar set_value. Dual-CI green.)
+last_command: implementit (S1573 dep:S1572 - D1: the name<->id generator + verifier + reporter;
+             permanent build-time codegen; ADDITIVE; dual-CI green.)
 
 plan_digest: |
-  S1504 (dep:S1503) — Segment Element.h RANGE family, decomposed into four
-  buildable, dual-CI-verified sub-increments. ALL FOUR LANDED + GREEN.
-    A (DONE): real RangeBase : Control class + type-tree edge + base DP
-      registration + re-base. Killed the "RangeBase" phantom owner.
-    B (DONE): object-aware coerce/changed callback seam (DependencyObject*),
-      DependencyObject::CoerceValue re-coercion, and WPF-faithful
-      CoerceMaximum/ConstrainToRange/IsValidDoubleValue/IsValidChange wired onto
-      RangeBase. Fixed a latent Set ordering (now commit-then-notify, WPF order).
-    C (DONE): re-homed Value/Minimum/Maximum off per-control owners onto the
-      single "RangeBase" owner; per-TYPE Maximum default via object-scoped
-      OverrideMetadata analogue (Slider 10.0 / ProgressBar 100.0 / ScrollBar
-      inherits base 1.0); resolver collect_owner_chain walks Slider/ProgressBar/
-      ScrollBar → RangeBase; migrated Controls_test S403 (default max 100→10).
-    D (DONE): Slider "\1" → "ValueChanged" defect fix; coerce single clamp
-      authority (manual clamps removed).
+  S1573 (dep:S1572) - D1 name<->id generator + verifier + reporter. ADDITIVE
+  against today string-pair PropertyId (no numeric type yet). A committed,
+  reproducible build-time tool: strip // and /* */ comments, find each
+  PropertyId::of(, capture balanced ) (multi-line), extract two leading literals;
+  assign dense owner_id/slot_id -> raw=(owner_id<<16)|slot_id (owners sorted,
+  names sorted); prove injectivity (no alias / sort uniq -d empty); classify
+  literal<->literal (auto-rewritable) vs non-literal (reported manual reserved-id
+  list); --check regenerates in memory and diffs committed manifest (determinism
+  guard, nonzero on drift); --rewrite emits staging transforms only (un-applied).
+  NO generated header; NO live call-site edit; numeric rewire is S1574.
 
 files_touched:
-  - src/core/include/vaml/core/RangeBase.h (NEW) — real RangeBase : Control.
-  - src/core/src/RangeBase.cpp (NEW).
-  - src/core/include/vaml/core/detail/ElementDetail.h — register_rangebase_properties
-    (+ object-aware coerce/validate/changed callbacks inbound), ensure_*,
-    override_rangebase_maximum(obj, default); the three per-control register fns
-    now delegate Value/Min/Max to the shared RangeBase base.
-  - src/core/include/vaml/core/PropertyMetadata.h/.cpp — ADDITIVE object-aware
-    ObjectCoerceFunc/ObjectChangedFunc (DependencyObject*) + with_object_coerce/
-    with_object_changed + coerce(d,v)/notifyChanged(d,old,new) overloads; objectless
-    API preserved (no test breakage).
-  - src/core/include/vaml/core/DependencyObject.h + src/DependencyObject.cpp —
-    public CoerceValue(PropertyId); Set() commit-then-notify; passes `this` to the
-    object-aware seam.
-  - src/core/include/vaml/core/DependencyProperty.cpp — collect_owner_chain adds
-    "RangeBase" for Slider/ProgressBar/ScrollBar.
-  - src/core/include/vaml/core/Slider.h,ProgressBar.h,ScrollBar.h — : public RangeBase;
-    accessors re-homed to ("...","RangeBase"); ctors apply per-type Maximum default.
-  - src/core/src/Slider.cpp,ProgressBar.cpp,ScrollBar.cpp — accessors RangeBase-owner;
-    coerce-authority set_value; Slider "\1"→"ValueChanged".
-  - test/unit/RangeFamilyHierarchy_s1504_test.cpp (NEW) + test/unit/CMakeLists.txt.
-  - test/unit/Controls_test.cpp — S403 default-max 100→10 migration + widen.
-  - build/verify_s1504.cmd (NEW).
+  - tools/property_id_gen.py (NEW) - modes --manifest/--report/--rewrite/--check
+    (comment-stripping tokenizer, balanced-paren scan, literal-vs-nonliteral
+    classify, dense id assignment, injectivity proof, cross-platform determinism
+    self-test + static ADDITIVE audits).
+  - src/core/generated/property_id_manifest.tsv (NEW, committed) - 396 pairs,
+    124 owners; columns owner,name,owner_id,slot_id,raw.
+  - src/core/generated/property_id_nonliteral_report.tsv (NEW, committed) - 181
+    non-literal sites with scope(product|test); the PRODUCT reserved-id list is
+    the short explicit 12-row subset (property_bindable.h:100 #NAME;
+    BindingExpression 72/77/84/167/228/411/635; DependencyProperty.cpp:476;
+    ObservableObject.cpp:104; PropertyRegistry.cpp:93/103; DualPathParity.cpp:360).
+  - src/core/generated/property_id_rewrite.staging.tsv (NEW, committed,
+    UN-APPLIED) - 1206 of("X","Y") -> Owner::Name transforms.
+  - build/verify_s1573.cmd (NEW) - --check audit + windows-msvc lane.
 
 build_status: |
-  windows-msvc  (preset msvc-debug, build/verify_s1504.cmd): GREEN — warning-as-error
-                clean, ctest 4/4 passed.
-  ubuntu-clang  (VM /mnt/hgfs/VamlPOC, clang-debug):        GREEN — build clean,
-                ctest 4/4 passed.
+  windows-msvc (preset msvc-debug, build/verify_s1573.cmd): GREEN - AUDIT-OK,
+    configure/build clean (ninja no work: additive, no C++ changed), ctest 4/4.
+  ubuntu-clang (VM /mnt/hgfs/VamlPOC, clang-debug): GREEN - python3 --check OK
+    (identical 396/181/1206 -> cross-platform deterministic), build clean, ctest 4/4.
 
 next_step: |
-  S1504 segment COMPLETE and dual-CI green. The structural goal (a real RangeBase
-  owner + a single object-aware coerce authority + correct per-type Maximum
-  defaults + the Slider routed-event defect fixed) is achieved. Remaining items are
-  BOUND (named, recorded — NO-GAP, never silent) to the RangeBase/range-family
-  behavioral closure (11bo S1150+) and the per-control chrome steps:
-    - F5 typed RoutedPropertyChangedEventArgs<double> ValueChanged payload (old,new)
-      + firing ValueChanged from the coerce pipeline / authored-binding path (today
-      it fires only via set_value). Requires migrating the ~4 Signal<void()>
-      value_changed() subscribers (Controls_test x2, RenderingScenarioA range_changed,
-      AppShell) to a typed Signal<void(double,double)>.
-    - RangeBase ChangeVisualState/OnVisualStatePropertyChanged VSM wiring; IsEnabled/
-      IsMouseOver metadata.
-    - Slider chrome (14 DPs, 6 commands, tick/selection/auto-tooltip, SliderGesture);
-      ProgressBar chrome (IsIndeterminate/Orientation/glow/animation-as-scheduler);
-      ScrollBar chrome (ScrollEventArgs+ScrollEventType, 19 commands, ContextMenu,
-      Track/Thumb coupling, IsStandalone/CommandTarget) — each bound to its named
-      control-chrome step; full per-member tables already authored in the S1504 plan.
+  S1573 COMPLETE, dual-CI green. Numeric PropertyId type + generated header +
+  live call-site rewire are S1574 atomic landing (consumes property_id_manifest.tsv
+  raw values; uses the 12-row product reserved-id list for the non-literal sites).
+  No silent backfill: S1574 is a named binding resolution step.
 
 notes: |
-  - RangeBase is a REAL class; dynamic_cast<RangeBase*> succeeds; the "RangeBase"
-    DP owner names a real type. Value/Min/Max now live ONLY under the "RangeBase"
-    owner (per-control dotted Value/Min/Max registrations DEMOLISHED — no second
-    authority). Bare and dotted (`Slider.Maximum`, `ProgressBar.Value`) authors
-    resolve through the owner-chain to RangeBase.
-  - Coerce pipeline is the single clamp authority; manual std::clamp removed from
-    all three set_value. Set() now commits then notifies (WPF order) so an
-    object-aware changed callback can re-coerce siblings via DependencyObject::
-    CoerceValue (e.g. lowering Minimum re-coerces Maximum then Value).
-  - Object-aware callback seam is ADDITIVE (objectless PropertyMetadata API kept),
-    so the ~15 test files using the old objectless with_coerce/with_changed were
-    NOT touched — zero regression.
-  - Do NOT fabricate a whole-plan ✅ beyond what each increment verified. Each
-    increment was dual-CI green (windows-msvc + ubuntu-clang) before its signal.
+  - ADDITIVE only: no C++ file changed; both lanes re-verified from first principles.
+  - Comment-strip kills the doc-comment traps (UIElement.cpp:108, FrameworkElement.cpp:24,
+    FrameworkElement.h:94, PropertyId.h:43, PropertyRegistry.h:91, BindingExpression.cpp:57,
+    property_bindable.h:89) - proven absent from manifest/report.
+  - Multi-line call handled (FrameworkElement.cpp:363).
+  - ids are ASSIGNED dense (never hashed) -> no birthday risk; 16-bit field bound asserted.
+  - --check diff-clean confirms committed artifacts == regeneration (determinism guard).
+  - No generated header and no live edit in-tree (staging un-applied).

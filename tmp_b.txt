@@ -1,0 +1,4 @@
+src\core\src\CollectionView.cpp:321:    return add_property_changed(PropertyId(), std::move(handler));
+src\core\src\ObservableObject.cpp:12:    return add_property_changed(PropertyId(), std::move(handler));
+src\core\src\UIElement.cpp:422:// Set/Get path on PropertyId("IsHitTestVisible") agree.
+src\core\src\UIElement.cpp:438:// on PropertyId("ClipToBounds") in agreement. WPF ground truth

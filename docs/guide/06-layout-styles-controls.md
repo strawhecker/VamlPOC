@@ -149,6 +149,42 @@ For v1, prefer **composition** (a `UserControl` `x:Class` built from shipped con
 > and that's fine, it's just not what this chapter or v1 optimizes for. Revisit when a concrete need
 > emerges post-1.0. Until then: compose.
 
+## 6.6a Declaring Properties on a Custom Control (advanced — the numeric property id)
+
+> This is the **post-v1 / third-party-control** path (the "11h" interface) — reach here only when you own a
+> control type and must declare dependency properties. It is the user-facing face of the numeric property-id
+> model; see ADR-022 and tokens `S1573`–`S1576`.
+
+A dependency property's identity is the pair **(owner, slot)** — the *owner* is the type that declares it and
+the *slot* is the property's index within that owner. VAML encodes that pair in one 4-byte number,
+`(owner << 16) | slot`, so the property store compares integers, never strings — one comparison per slot.
+
+- **Take your owner id from the reserved registry, never a magic number.** vaml's own control types occupy
+  `[0, VAML_LIMIT)`; third-party controls are handed a disjoint block in `[VAML_LIMIT, SENTINEL_OWNER)`
+  (assigned at build/registration, and **relocatable** so a precompiled control rebases its base once at
+  load). Never reuse another owner's block.
+
+- **Name the property with a typed constant, not a string:**
+  ```cpp
+  // in your control's header — owner is your granted block
+  static constexpr vaml::OwnerID owner = /* your granted owner id */;
+  enum class Slot : std::uint16_t { Label, Value /* append-only */ };
+  static constexpr vaml::PropertyId Label =
+      vaml::PropertyId::make(vaml::ObjectID{std::uint16_t(Slot::Label)}, owner);
+  ```
+  `PropertyId::make(ObjectID, OwnerID)` is the *only* way to compose an id — the two argument types are
+  distinct, so a flipped call won't compile. Slots are **append-only**: never renumber an existing slot.
+
+- **Qualify by the declaring owner.** If your control inherits a property (e.g. the layout `Width` declared by
+  `FrameworkElement`), reference it through the declaring owner's constant — `FrameworkElement::Width`, not a
+  subclass alias. Distinct same-named properties on different owners are genuinely different properties
+  (`FrameworkElement::Width` ≠ `Icon::Width`), each stored per object.
+
+- **Names resolve to ids at build time — never at runtime.** You author `<MyControl Label="…"/>` exactly as
+  usual; the compiler maps the name to the numeric id. There is **no runtime string lookup**, so ids are
+  stable and collision-free (they are *assigned*, never hashed) and identical for vaml and third-party
+  controls alike.
+
 ## 6.7 Troubleshooting, the "Why Does It Look Wrong" Table
 
 | You see | Cause | Fix |
@@ -165,3 +201,6 @@ For v1, prefer **composition** (a `UserControl` `x:Class` built from shipped con
   vs Auto is the one to remember.
 - Styles (`x:Key` + implicit) and `ControlTemplate` (`TemplateBinding`, `ContentPresenter`) author the way
   you already know — no new verbs, just new spellings.
+- Composing is the v1 path; if you must own a custom control (§6.6a), a property's identity is the numeric
+  `(owner, slot)` id — `PropertyId::make(ObjectID, OwnerID)` against your reserved owner block, with the
+  build-time name→id map doing the string work (ADR-022, `S1573`–`S1576`).

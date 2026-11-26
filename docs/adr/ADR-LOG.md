@@ -291,6 +291,11 @@
   - **Feeds S626** — for thread-vs-render ring scale-out (multiple UI threads, copy-on-write hot nodes),
     copy-on-write hot nodes MUST stay thread-affine; cross-thread transfer carries literals / owned
     strings, NEVER interned views.
+  - **Evolved at ADR-022 (Sprint 11df):** on the `DependencyObject` STORE path the content-keyed SIMD
+    `string_view` property store is superseded by a numeric ASSIGNED-id store (4-byte `(owner16<<16)|slot16`,
+    one integer SIMD compare per ≤8 slots). Ids remain content-derived and ASSIGNED (never pointer-identity,
+    never hashed — injective pair→id), so this ADR's content-keyed / no-pointer-identity / no-hidden-lock
+    principles still hold; only the store encoding evolves (string SIMD compare → integer compare).
 - **LOCK GOVERNANCE ADR-018 reaffirmed (Sprint 3.5 accounting, recorded at S147):** Sprint 3.5
   (S140–S147) added **ZERO new locks** by design — the intern subsystem (S141/S140_1/S140) is
   thread-local lockless, S145's object block pool is thread-local + lockless (thread-affine per S037,
@@ -348,5 +353,59 @@
     POCs remain as archived per-step verification records (each documented that
     step's state when the POC existed) and are not re-run; S220 ships its own
     `build/verify_s220.cmd` as the current green.
+
+## ADR-022 — Numeric PropertyId: the composite `(name, ownerType)` identity encoded as a 4-byte ASSIGNED id (11df)
+- Status: ACCEPTED (recorded at S1573–S1576; the numeric end-state of the 11s composite identity — NOT a new
+  identity, the one 11s ratified, encoded)
+- Context: Sprint 11s (S800–S808) ratified the property identity as the composite `(name, ownerType)` — a
+  `PropertyId` of two `string_view`s compared by CONTENT (SIMD), NEVER pointer-identity, because the intern
+  pool is thread-local (ADR-018) and cross-thread views are content-equal but not pointer-equal. ADR-020 then
+  codified "content-keyed registries, never pointer-identity" plus "no hidden locks." That is correct
+  semantics, but the hot `DependencyObject` store pays per-lookup interning + content `memcmp` over ≤8 slots,
+  and each slot carries a 16-byte name view + a 16-byte owner view. 11de (S1559) ports `PropertyId` as-is.
+  A numeric end-state is needed so the store is ONE integer compare per slot while preserving the 11s identity
+  EXACTLY.
+- Decision (the encoding, stated explicitly and binding):
+  - **`PropertyId` is a `uint32_t` `raw = (owner16 << 16) | slot16`**, compile-time-constructed ONLY by
+    `make(ObjectID obj, OwnerID owner)` (obj first, mirroring the old `of(name, owner)`); the raw ctor is
+    private; `kInvalid = 0xFFFFFFFF`; `operator==` default; `std::hash` = identity on `raw`.
+  - **Distinct strong types `struct OwnerID` / `struct ObjectID`** (explicit ctor each, NEVER `using` aliases —
+    a `using` gives the compiler no way to catch an arg flip).
+  - **Ids are ASSIGNED, never hashed and never pointer-identity:** a build-time generator/verifier tool
+    assigns each distinct `(name, owner)` pair a dense `(owner_id, slot_id)`; injectivity is proven (no pair
+    aliases a raw, no raw aliases a pair), so there is NO birthday collision and content-equivalence is
+    preserved (distinct `(name, owner)` → distinct id).
+  - **Owner ids** come from `enum class OwnerIDS : std::uint16_t` (auto-numbered, vaml enumerators only) with
+    a `Count` sentinel, and reserved blocks `[0, VAML_LIMIT)` (vaml) / `[VAML_LIMIT, SENTINEL_OWNER)`
+    (external/11h) / `SENTINEL_OWNER = 0xFFFF`. `OwnerIDS` is an OPEN 16-bit space — external owners are
+    `static_cast<OwnerIDS>(base + k)` values (base relocatable for distributed artifacts), never enumerators;
+    no code may assume the enum enumerates all owners (no exhaustive switch, no unbounded owner-indexed table).
+  - **The store compares one `uint32_t` per slot** — a single 256-bit `_mm256_cmpeq_epi32` + movemask for ≤8
+    slots (sentinel-padded; SSE2/scalar fallback). No `string_view` on the hot slot.
+  - **NO runtime `string→id` and NO compatibility bridge.** The migration is a tool-driven big-bang landing; the
+    build-time name↔id codegen (XAML/APP + 11h reference resolution) is the ONLY `string→id`, run at BUILD.
+    Diagnostics keep a COLD, per-module, bounded `id→name` table (messages only; unknown id → placeholder,
+    never throws on the hot path).
+  - **Property-id constants are hierarchy-first** (self-contained struct static; a shared anchor inherited
+    ONCE + referenced qualified for the accessor/owner-split anomaly; namespaces for attached/static/11h) with
+    the qualify-by-declaring-owner rule (accessor host ≠ owner identity: the `Width` accessor lives on
+    `UIElement` but the owner is `FrameworkElement`).
+  - **ZERO new locks** (ADR-018): compile-time assignment + a single-threaded store; the per-lookup interning
+    the store no longer does is NOT replaced by any lock.
+- Consequences:
+  - **Supersedes the 11s `string_view` `PropertyId` STORE representation** (same identity, numeric encoding);
+    the 11s composite `(name, ownerType)` semantics and the pair-keyed `(name, ownerType)` registry + reader
+    dotted-key identity remain the AUTHORITY — pinned by an explicit parity test (S1575, S288 `DualPathParity`).
+  - **Feeds 11h (S520):** the owner-id reserved blocks + the count-sum onboarding skeleton + relocatable bases
+    let vaml and third-party controls share one owner space with no collision (the store treats them identically).
+  - **Consistent with ADR-020:** ids are content-derived and ASSIGNED; pointer-identity and hidden locks remain
+    rejected; only the store encoding evolves (string SIMD compare → integer compare). ADR-020's content-keyed /
+    no-pointer-identity principle still holds on the build-time regen + registry path.
+  - **The generator/verifier tool + manifest are permanent build-time codegen**, not scaffolding (no add-then-
+    remove); the manifest is the durable pair→id artifact and the single source of the id assignment.
+- Tokens: S1573 (name↔id generator + verifier + reporter; manifest; no live edit), S1574 (atomic numeric
+  rewire — big-bang, no bridge), S1575 (REFACTOR GATE + HOLDS-pin), S1576 (VIEWER-GROWTH + SURVIVOR);
+  `tools/property_id_gen.py`; `src/core/generated/property_id_manifest.tsv`; `build/verify_s1573.cmd` …
+  `build/verify_s1576.cmd`.
 
 ## END OF ADR LOG (seed)
