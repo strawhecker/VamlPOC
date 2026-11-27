@@ -393,6 +393,12 @@
     ONCE + referenced qualified for the accessor/owner-split anomaly; namespaces for attached/static/11h) with
     the qualify-by-declaring-owner rule (accessor host ≠ owner identity: the `Width` accessor lives on
     `UIElement` but the owner is `FrameworkElement`).
+  - **AddOwner = shared identity (Sprint 11dg, S1577–S1582):** ONE `DependencyProperty` id is shared by every
+    owner type that AddOwns it — a secondary `(name, ownerType)` maps to the **declarer's** `raw` (NOT a new id),
+    carries per-type metadata overrides (`OverrideMetadata` / `GetMetadata(runtimeType)`), and `owner()` reports
+    the declarer. The store keys by `raw`, so equal ids ARE one per-object value slot (no store change).
+    Registering a duplicate `(name, owner)` or an unexpected id-collision is a hard error; AddOwner is the only
+    explicit same-id binding.
   - **ZERO new locks** (ADR-018): compile-time assignment + a single-threaded store; the per-lookup interning
     the store no longer does is NOT replaced by any lock.
 - Consequences:
@@ -409,6 +415,7 @@
 - Tokens: S1573 (name↔id generator + verifier + reporter; manifest; no live edit), S1574 (atomic numeric
   rewire — big-bang, no bridge), S1575 (REFACTOR GATE + HOLDS-pin), S1576 (VIEWER-GROWTH + SURVIVOR);
   `tools/property_id_gen.py`; `src/core/generated/property_id_manifest.tsv`; `build/verify_s1573.cmd` …
-  `build/verify_s1576.cmd`.
+  `build/verify_s1576.cmd`. **Extended by Sprint 11dg (S1577–S1582):** the `AddOwner` / `OverrideMetadata`
+  shared-identity model + codegen aliases (declarer raw) + registry dup/AddOwner semantics — see 11dg.
 
 ## END OF ADR LOG (seed)
