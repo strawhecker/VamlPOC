@@ -400,6 +400,23 @@
     bind by name, not `id.owner()`). The store keys by `raw`, so equal ids ARE one per-object value slot (no store change).
     Registering a duplicate `(name, owner)` or an unexpected id-collision is a hard error; AddOwner is the only
     explicit same-id binding.
+  - **Owner-type axis is FULLY numeric; the DP `name_` is retained faithful, seam-only (Amendment — the 11dg
+    S1582 complete-ID-registration closure, recorded this session):** `PropertyKey.ownerTypeId_` (a
+    `std::string`) is replaced by the numeric `OwnerID` (already carried by `id_.owner()`), so the
+    identity/owner axis carries NO `std::string`/`string_view` anywhere; the per-owner metadata store is
+    `std::map<OwnerID, PropertyMetadata>`; the owner-type argument to `AddOwner` / `OverrideMetadata` /
+    `GetMetadata` is `OwnerID` (the WPF `Type`-identity analogue), and the cold registry key is
+    `(std::string name, OwnerID)`. The DP `name_` string is RETAINED as the faithful WPF `DependencyProperty.Name`
+    (`DependencyProperty.cs:1135`) — a seam-only projection (parse / `FromName` input / serialize / `Binding.Path`
+    / diagnostics), regenerated from the cold id↔name table, NEVER identity/equality/hash (WPF
+    `GetHashCode => GlobalIndex`, `DependencyProperty.cs:865`); the runtime `Name`/owner-name accessor S1574
+    deleted is RESTORED as that projection (S1574's blanket `.name()`/`.owner()` removal deleted an observable
+    WPF member — a fidelity regression reversed here, not by re-storing strings as identity). Grounding: a
+    four-library source scan (Microsoft.Xaml.Behaviors, MaterialDesignThemes.Wpf, DotNetProjects.Input.Toolkit
+    `WpfToolkit/Input`, gong-wpf-dragdrop; ~1,240 `.cs` files) found ZERO `DependencyProperty.FromName` hot-path
+    use and ZERO name-keyed hot lookups — the only DP-`Name` uses are `new Binding(property.Name)` at
+    binding-construction and Blend design-time pseudo-property constant compares, both setup seams (translatable
+    to `constexpr std::uint32_t` in a translated app), neither a per-get/set/metadata/inheritance check.
   - **ZERO new locks** (ADR-018): compile-time assignment + a single-threaded store; the per-lookup interning
     the store no longer does is NOT replaced by any lock.
 - Consequences:
