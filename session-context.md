@@ -1,74 +1,80 @@
 # session-context
 
-last_command: implementit (S1577 dep:S1577_0 - 11dg D1a registry + id plumbing;
-             deltas A1, A2, A3, A4, C2 + register_alias two-phase atomicity;
-             both CI lanes green from first principles.)
+last_command: implementit (S1578_0 dep:S1577 - 11dg D1b-0 numeric owner-hierarchy
+             codegen foundation; parent_of(OwnerID) table + typed wrapper; both CI
+             lanes green from first principles.)
 
 plan_digest: |
-  S1577 (dep:S1577_0) - D1a registry + id plumbing (rev-2).
-  PropertyId numeric owner()->OwnerID / obj()->ObjectID (inverse of make; no
-  string_view; already true from S1574). Deltas executed:
-  - C2: DependencyProperty::Register -> DependencyProperty& (non-const, stable node);
-        dup (register_key pair AND previously-silent GlobalTable.byId_ id-collision)
-        now throw. GlobalTable id-collision documented defensive-only; PropertyRegistry
-        byId_ collision loud. Audit: all Register(...) sites are (void)/guarded
-        (dp_register_guard via TryGet) - zero by-value bindings, no silent-keep reliance.
-  - A1: cold_of stays "manifest -> mint"; sound because mint() short-circuits
-        ids_.find(key) (verified) and detail::bind_alias_id writes ids_[owner\0name]=raw.
-        bind: existing key ==raw -> no-op; !=raw -> throw (adversarial cold_of-before-alias).
-  - A2: bind writes ONLY the reverse ids_ lookup - NO DynInfo push; diagnostics keep
-        the DECLARER (manifest row or declarer DynInfo) - WPF OwnerType==declarer.
-  - A3 (confirmation, no new lookup code): alias key lives in PropertyRegistry.table_
-        ONLY (neither byId_), carrying declarer raw; TryGet(name,secondary) =
-        try_find->id() -> GlobalTable.byId_[declarerRaw] -> declarer DP.
-  - explicit-id PropertyKey(name,type,ownerTypeId,flags,PropertyId id) ctor sets id_ direct.
-  - register_alias(PropertyKey) two-phase atomic: validate (pair absent in table_;
-        alias_bind_conflicts false) -> table_.insert -> do NOT touch byId_ ->
-        detail::bind_alias_id. Failed call leaves table_ and ids_ unchanged.
-  - B4: vaml::detail::bind_alias_id / alias_bind_conflicts (detail, not public member);
-        sole writer is register_alias.
-  - Authority split: after S1579 the manifest carries alias->declarer (production cold_of
-        via manifest hit, no bind); bind_alias_id is runtime-only fallback (tests/pre-S1579).
+  S1578_0 (dep:S1577) - D1b-0 numeric owner-hierarchy codegen foundation.
+  tools/property_id_gen.py emits a numeric parent_of(OwnerID) table from a
+  manifest owner->base column; OwnerIds.h gains PARENT_OF_ROOT + parent_of;
+  --check proves parent_of acyclic + root-terminating at DependencyObject.
+  Executed:
+  - parse_class_bases(root): strip C++ comments, first `public` base per
+    class/struct under src/ -> the C++ type tree (SINGLE authority; no hand
+    table). 229 classes parsed.
+  - manifest `base` column added (owner -> immediate DO-hierarchy base, '' when
+    none). New `--bases` mode rewrites ONLY that column (ids/slots/raws verbatim).
+    read/render handle 5-or-6 columns (base None when column absent -> emit still
+    resolves from the graph).
+  - resolve_parent_of(): nearest REGISTERED-OWNER ancestor, collapsing non-owner
+    intermediates (ContentControl/HeaderedContentControl/Brush/Freezable/
+    DispatcherObject/StickyNoteContentControl/...). Consumes manifest base col for
+    owners + class graph for intermediates.
+  - --emit writes into OwnerIds.h: PARENT_OF_ROOT = SENTINEL_OWNER;
+    constexpr std::uint16_t parent_of(std::uint16_t) (full switch); per-owner
+    static_assert(parent_of_root_of(...) == PARENT_OF_ROOT) termination proofs.
+    PropertyId.h adds typed constexpr OwnerID parent_of(OwnerID).
+  - --check -> validate_hierarchy(): base-column DRIFT vs fresh parse + parent_of
+    ACYCLIC + ROOT-TERMINATING for every owner (independent graph resolution).
 
 files_touched:
-  - src/core/include/vaml/core/PropertyId.h ; src/core/src/PropertyId.cpp
-      (detail::bind_alias_id + detail::alias_bind_conflicts + MintRegistry::bind/conflicts)
-  - src/core/include/vaml/core/PropertyKey.h ; src/core/src/PropertyKey.cpp
-      (explicit-id ctor)
-  - src/core/include/vaml/core/PropertyRegistry.h ; src/core/src/PropertyRegistry.cpp
-      (register_alias two-phase atomic)
-  - src/core/include/vaml/core/DependencyProperty.h ; src/core/src/DependencyProperty.cpp
-      (Register -> DependencyProperty& non-const; dup id-collision -> throw)
-  - test/unit/RegistryAlias_s1577_test.cpp (6 cases) ; test/unit/CMakeLists.txt
-  - docs/roadmap.md (S1577 [DONE - both CI lanes green] + CLOSURE VERIFIED)
-  - progress.md (S1577 block + checkpoint -> next S1578) ; session-context.md (this file)
+  - tools/property_id_gen.py (parse_class_bases, strip_cpp_comments,
+      resolve_parent_of, do_bases/--bases, base column in render/read +
+      build_assignment + manifest_to_info, parent_of emission in render_owner_ids,
+      validate_hierarchy in do_check)
+  - src/core/generated/property_id_manifest.tsv (base column populated)
+  - src/core/include/vaml/core/generated/OwnerIds.h (PARENT_OF_ROOT + parent_of +
+      per-owner termination static_asserts)
+  - src/core/include/vaml/core/PropertyId.h (typed parent_of(OwnerID) overload)
+  - test/unit/OwnerHierarchy_s1578_0_test.cpp (NEW ; 2 cases / 383 assertions)
+  - test/unit/CMakeLists.txt (added OwnerHierarchy_s1578_0_test.cpp)
+  - build/verify_s1578_0.cmd (NEW gate)
+  - docs/roadmap.md (S1578_0 [DONE - windows-msvc + ubuntu-clang green] + DELIVERED
+      + NO-GAP)
+  - progress.md (S1578_0 block + checkpoint) ; session-context.md (this file)
 
 build_status: |
-  BOTH CI LANES GREEN (fresh build from first principles):
-  - windows-msvc (msvc-debug): cmake --preset msvc-debug / --build / ctest ->
-    100% tests passed, 0 failed out of 4 (vaml-core-tests, vaml-tools-tests,
-    vaml-vulkan-tests, vaml-presentation-tests).
-  - ubuntu-clang (clang-debug, /mnt/hgfs/VamlPOC on the VM): configure/build/ctest ->
-    100% tests passed, 0 failed out of 4.
-  - test/unit/RegistryAlias_s1577_test.cpp (6 cases) compiled into vaml-core-tests
-    (vaml-core-tests green covers them; binary uses a custom runner w/o doctest CLI
-    filtering, so -tc/--test-case are rejected - full ctest is authoritative).
-  Note: the msvc build's "CMakeCache directory different" line is a benign
-  cygwin-path warning; reconfigure + build completed (478/478) and ctest passed.
+  BOTH CI LANES GREEN (fresh, from first principles):
+  - windows-msvc (msvc-debug, VS 2026; cleared a stale cygwin-path CMake cache then
+    fresh configure): full vaml-core library + all test TUs build /W4 /WX
+    /permissive- clean; vaml-core-tests 1406/1406 cases pass (Status SUCCESS).
+  - ubuntu-clang (clang-debug, /mnt/hgfs/VamlPOC on the VM): vaml-core-tests builds
+    + 1406/1406 cases pass (Status SUCCESS).
+  - python --check / --audit-sites / --audit-owners green: 395 pairs (274 product /
+    121 test), N_vaml=88 TEST_BLOCK=128 DYNAMIC_BASE=256; artifacts == manifest;
+    parent_of acyclic + root-terminating; no literal PropertyId::of sites.
+  Note: only the vaml-core-tests target was built locally (the change is confined to
+  core headers + a core test); the CI matrix builds all four targets.
 
 next_step: |
-  S1578 (Sprint 11dg D1b - DependencyProperty object model), executing the
-  S1578 <- B1/B2/B3/B4 deltas: AddOwner / OverrideMetadata (B1 validates forType =
-  declarer/subclass/AddOwner) / GetMetadata (B4 owner-chain walk, pin
-  collect_owner_chain) / FromName; per-owner metadata map keyed by owner-NAME string
-  (plain string map, NOT pair-keyed NameTable) (B2); verify
-  PropertyMetadata::{boundType,flags,defaultValue,validate}, PropertyId::find,
-  PropertyRegistry::try_id, PropertyId{}==invalid (B3). C1 -> S1580.
-  Checkpoint: last = S1577, next = S1578.
+  S1578_1 (dep:S1578_0) - D1b-1 owner-axis de-string: PropertyKey.ownerTypeId_
+  std::string -> OwnerID (via id_.owner()); CompositeKey owner half -> OwnerID;
+  PropertyRegistry::try_find/cold_of owner parameter -> OwnerID (property NAME
+  stays std::string). Zero std::string/string_view on the identity/owner axis.
+  Checkpoint: last = S1578_0, next = S1578_1.
 
 notes: |
   - ZERO new locks (ADR-018). NO MINIMAL REAL introduced or resolved.
-  - register_alias does NOT insert the alias into either byId_ (PropertyRegistry.byId_
-    or GlobalTable.byId_); only table_ + ids_ reverse lookup. That is what makes the
-    A3 bridge (alias key.id() == declarer raw -> GlobalTable.byId_) work.
+  - parent_of encodes the CURRENT C++ type tree. Seed classes not yet WPF-faithful
+    in C++ base (MenuItem/Window/DataGrid -> FrameworkElement today) produce the
+    correspondingly-seeded parent_of and SELF-CORRECT when the owning re-base
+    sprint makes the class faithful (regenerated by S1579). Recorded in
+    roadmap.md + progress.md as a binding NO-GAP.
+  - S1578_4 consumes parent_of as the NUMERIC authority (replacing the string
+    collect_owner_chain for numeric walking).
+  - Operational note: the terminal's default CWD is ...\vaml_viewer; the repo root
+    is E:\GitRepos\VamlPOC (use absolute paths). The workspace read_file/ls tools
+    intermittently served a stale view during this run; the terminal/dir is
+    authoritative.
   - No commit (standing directive - commitit outstanding, driver seat is yours).

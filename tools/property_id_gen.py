@@ -66,7 +66,7 @@ MANIFEST_CHECK_REL = os.path.join("test", "unit", "generated",
 SCAN_ROOTS = ("src", "test")
 SCAN_EXTS = (".h", ".hpp", ".cpp", ".cc", ".cxx", ".inl")
 
-MANIFEST_HEADER = "owner\tname\towner_id\tslot_id\traw\n"
+MANIFEST_HEADER = "owner\tname\towner_id\tslot_id\traw\tbase\n"
 REPORT_HEADER = "path\tscope\tline\targ0\targ1\treason\n"
 REWRITE_HEADER = "path\tline\toriginal\toverride\n"
 
@@ -356,6 +356,77 @@ def write_text(root, rel, content):
 
 
 # --------------------------------------------------------------------------
+# C++ class-base graph (the S1578_0 owner-hierarchy source of truth).
+#
+# WPF DependencyProperty.GetMetadata walks `ownerType.BaseType` up to
+# DependencyObject (E:\GitRepos\wpf DependencyProperty.cs). The C++ TYPE tree
+# IS that hierarchy: `class X : public Base`. This parser reads every header
+# under src/, strips comments, and records each class/struct's FIRST `public`
+# base. It is the SINGLE authority the numeric `parent_of` table is generated
+# from -- never a hand-kept copy (no second authority, no phantom base column).
+# --------------------------------------------------------------------------
+CLASS_DECL_RE = re.compile(
+    r"\b(?:class|struct)\s+(?:[A-Z_][A-Z0-9_]*\s+)*"     # optional export macro(s)
+    r"([A-Za-z_]\w*)\b\s*(?:final\s*)?"                   # the class name
+    r":\s*public\s+([A-Za-z_]\w*(?:::[A-Za-z_]\w*)*)")    # the FIRST public base
+
+
+def strip_cpp_comments(text):
+    text = re.sub(r"/\*.*?\*/", lambda m: "\n" * m.group(0).count("\n"), text, flags=re.S)
+    text = re.sub(r"//[^\n]*", "", text)
+    return text
+
+
+def parse_class_bases(root):
+    """Map every C++ class/struct under src/ -> its immediate public base NAME.
+
+    The base is the FIRST `public` base in declaration order (WPF's single
+    inheritance chain). A class with no `: public Base` clause (e.g. the static
+    helper `AutomationProperties`, or the value struct `GradientStop`) is absent
+    from the map, which the resolver reads as a DependencyObject root. Only src/
+    is scanned: test/ lookalikes can never seed a product owner's base."""
+    bases = {}
+    for path in iter_source_files(root):
+        if not path.endswith((".h", ".hpp")):
+            continue
+        if not relpath(root, path).startswith("src/"):
+            continue
+        text = strip_cpp_comments(read_text(path))
+        for m in CLASS_DECL_RE.finditer(text):
+            name = m.group(1)
+            base = m.group(2).split("::")[-1]
+            if name not in bases:
+                bases[name] = base
+    return bases
+
+
+def resolve_parent_of(owner, owner_set, owner_base, full_graph):
+    """Nearest REGISTERED-OWNER ancestor of `owner`, or None at DependencyObject.
+
+    Walks the C++ base chain (most-derived first), COLLAPSING non-owner
+    intermediate classes (ContentControl / HeaderedContentControl / Brush /
+    Freezable / StickyNoteContentControl / DispatcherObject / ...) that have no
+    OwnerID. Consumes the manifest `owner_base` column for registered owners and
+    the full class graph for intermediates (so `base` in the manifest is a real
+    input, per S1578_0). Cycle-safe: a non-terminating walk raises."""
+    cur = owner
+    guard = 0
+    while True:
+        guard += 1
+        if guard > 4096:
+            raise SystemExit("parent_of walk did not terminate from %r (cycle)" % owner)
+        if cur in owner_base:
+            b = owner_base[cur]
+        else:
+            b = full_graph.get(cur)
+        if not b or b == "DependencyObject":
+            return None
+        if b in owner_set:
+            return b
+        cur = b
+
+
+# --------------------------------------------------------------------------
 # Registration-site scan (the S1574 placement input).
 # --------------------------------------------------------------------------
 REG_PATTERNS = [
@@ -532,13 +603,15 @@ def build_assignment(root):
             next_id += 1
 
     # --- rows ---------------------------------------------------------------
+    graph = parse_class_bases(root)
     rows = []
     for owner, name in sorted(product_pairs):
         rows.append({"owner": owner, "name": name, "owner_id": owner_id[owner],
-                     "slot_id": 0, "raw": 0, "product": True})
+                     "slot_id": 0, "raw": 0, "product": True,
+                     "base": graph.get(owner, "")})
     for (t_owner, name) in sorted(test_pairs):
         rows.append({"owner": t_owner, "name": name, "owner_id": owner_id[t_owner],
-                     "slot_id": 0, "raw": 0, "product": False})
+                     "slot_id": 0, "raw": 0, "product": False, "base": ""})
 
     # slots: PRESERVED from the committed manifest for every pair that already
     # has one (product raw ids must not move; test ids are preserved too), and
@@ -598,11 +671,12 @@ def read_committed_manifest(root):
             if not line:
                 continue
             parts = line.split("\t")
-            if len(parts) != 5:
+            if len(parts) != 5 and len(parts) != 6:
                 continue
+            base = parts[5] if len(parts) >= 6 else None
             rows.append({"owner": parts[0], "name": parts[1],
                          "owner_id": int(parts[2]), "slot_id": int(parts[3]),
-                         "raw": int(parts[4])})
+                         "raw": int(parts[4]), "base": base})
     return rows
 
 
@@ -715,8 +789,8 @@ def owner_header_map(root):
 def render_manifest(rows):
     lines = [MANIFEST_HEADER]
     for r in rows:
-        lines.append("%s\t%s\t%d\t%d\t%d\n" % (r["owner"], r["name"], r["owner_id"],
-                                               r["slot_id"], r["raw"]))
+        lines.append("%s\t%s\t%d\t%d\t%d\t%s\n" % (r["owner"], r["name"], r["owner_id"],
+                                               r["slot_id"], r["raw"], r.get("base", "")))
     return "".join(lines)
 
 
@@ -822,6 +896,54 @@ def render_owner_ids(info):
     out.append("// Onboarding an 11h owner: add its pairs to the manifest, re-run")
     out.append("// `python tools/property_id_gen.py --manifest --emit`, and let the asserts")
     out.append("// re-derive the band. Never hand-write an owner id.")
+    out.append("")
+    out.append("// ---------------------------------------------------------------------------")
+    out.append("// S1578_0 (dep:S1577) -- THE NUMERIC OWNER HIERARCHY (parent_of).")
+    out.append("// WPF DependencyProperty.GetMetadata walks `ownerType.BaseType` up to")
+    out.append("// DependencyObject (DependencyProperty.cs). parent_of(OwnerID) IS that walk,")
+    out.append("// numeric. The ROOT (DependencyObject) is PARENT_OF_ROOT (never a live owner).")
+    out.append("// Generated from the manifest `base` column + the parsed C++ class graph; the")
+    out.append("// nearest REGISTERED-OWNER ancestor collapses non-owner intermediates")
+    out.append("// (ContentControl/HeaderedContentControl/Brush/Freezable/DispatcherObject/...).")
+    out.append("// --check proves acyclic + root-terminating; the static_asserts below make a")
+    out.append("// cycle or a non-terminating chain a RED BUILD (Rule 4). Regenerated by S1579.")
+    out.append("// Do NOT hand-edit.")
+    out.append("// ---------------------------------------------------------------------------")
+    out.append("inline constexpr std::uint16_t PARENT_OF_ROOT = SENTINEL_OWNER;")
+    out.append("")
+    out.append("// The nearest registered-owner ancestor of `owner` (most-derived first), or")
+    out.append("// PARENT_OF_ROOT at DependencyObject. constexpr: usable in static_assert.")
+    out.append("constexpr std::uint16_t parent_of(std::uint16_t owner) noexcept")
+    out.append("{")
+    out.append("    switch (owner)")
+    out.append("    {")
+    parent_of = info.get("parent_of", {})
+    for owner in product_owners:
+        parent = parent_of.get(owner)
+        if parent is None:
+            ret = "PARENT_OF_ROOT"
+        else:
+            ret = "static_cast<std::uint16_t>(OwnerIDS::%s)" % parent
+        out.append("    case static_cast<std::uint16_t>(OwnerIDS::%s): return %s;" % (owner, ret))
+    out.append("    default: return PARENT_OF_ROOT;   // root / unknown (e.g. test owners)")
+    out.append("    }")
+    out.append("}")
+    out.append("")
+    out.append("// Compile-time proof (Rule 4): EVERY owner's chain terminates at PARENT_OF_ROOT")
+    out.append("// within a bounded number of steps -- a cycle / non-termination is a RED BUILD.")
+    out.append("constexpr std::uint16_t parent_of_root_of(std::uint16_t owner) noexcept")
+    out.append("{")
+    out.append("    for (int i = 0; i < 64; ++i)")
+    out.append("    {")
+    out.append("        if (owner == PARENT_OF_ROOT) return PARENT_OF_ROOT;")
+    out.append("        owner = parent_of(owner);")
+    out.append("    }")
+    out.append("    return static_cast<std::uint16_t>(0xFFFEu);")
+    out.append("}")
+    for owner in product_owners:
+        out.append('static_assert(parent_of_root_of(static_cast<std::uint16_t>(OwnerIDS::%s)) '
+                   '== PARENT_OF_ROOT, "owner hierarchy from %s does not terminate at '
+                   'DependencyObject");' % (owner, owner))
     out.append("")
     out.append("} // namespace vaml")
     out.append("")
@@ -1040,6 +1162,23 @@ def do_manifest(root):
     return info
 
 
+def do_bases(root):
+    """S1578_0: (re)derive the manifest `base` column from the parsed C++ class
+    graph (owner -> its immediate DependencyObject-hierarchy base; '' when the
+    owner has no `: public Base` clause). Preserves ids/slots/raws verbatim --
+    only the appended `base` column is (re)written. This is the SOLE writer of the
+    base column; `--check` re-derives it and fails on drift."""
+    rows = read_committed_manifest(root)
+    if rows is None:
+        raise SystemExit("manifest missing: %s" % MANIFEST_REL)
+    graph = parse_class_bases(root)
+    product_owners = {r["owner"] for r in rows if r["owner_id"] < 128}
+    for r in rows:
+        r["base"] = graph.get(r["owner"], "") if r["owner"] in product_owners else ""
+    write_text(root, MANIFEST_REL, render_manifest(rows))
+    return rows
+
+
 def do_report(root):
     info = build_assignment(root)
     write_text(root, REPORT_REL, render_report(info["report_rows"]))
@@ -1100,6 +1239,18 @@ def manifest_to_info(root):
         "nonlit": 0,
         "product_owner_ids": {r["owner"]: r["owner_id"] for r in rows},
     }
+    # S1578_0: the numeric owner hierarchy. Resolve the nearest registered-owner
+    # ancestor of every product owner (the WPF GetMetadata BaseType walk). The
+    # manifest `base` column is consumed for registered owners when present; the
+    # parsed C++ class graph supplies the non-owner intermediates either way.
+    graph = parse_class_bases(root)
+    owner_set = set(product_owners)
+    owner_base = {r["owner"]: r["base"] for r in rows
+                  if r["owner"] in owner_set and r.get("base") is not None}
+    info["full_graph"] = graph
+    info["owner_base_col"] = owner_base
+    info["parent_of"] = {o: resolve_parent_of(o, owner_set, owner_base, graph)
+                         for o in product_owners}
     return info
 
 
@@ -1522,6 +1673,68 @@ def check_manifest_invariants(root, problems):
     return rows
 
 
+def validate_hierarchy(root, problems):
+    """S1578_0 `--check`: prove the numeric owner hierarchy is sound.
+
+    (1) the committed manifest `base` column EQUALS a fresh parse of the C++ class
+        graph (no hand-edit / no drift), when the column is present;
+    (2) `parent_of` is ACYCLIC and ROOT-TERMINATING at DependencyObject for every
+        product owner, resolved independently from the C++ graph."""
+    rows = read_committed_manifest(root)
+    if rows is None:
+        return
+    product_owners = sorted(
+        {r["owner"] for r in rows if r["owner_id"] < 128},
+        key=lambda o: [r["owner_id"] for r in rows if r["owner"] == o][0])
+    if not product_owners:
+        return
+    owner_set = set(product_owners)
+    graph = parse_class_bases(root)
+
+    if any(r.get("base") is not None for r in rows):
+        committed = {}
+        for r in rows:
+            if r["owner"] in owner_set:
+                committed.setdefault(r["owner"], r.get("base"))
+        for o in product_owners:
+            if committed.get(o) != graph.get(o, ""):
+                problems.append("BASE-COLUMN DRIFT: %s committed=%r graph=%r"
+                                % (o, committed.get(o), graph.get(o, "")))
+
+    def resolve_from_graph(owner):
+        cur = owner
+        guard = 0
+        while True:
+            guard += 1
+            if guard > len(graph) + 8:
+                return "CYCLE"
+            b = graph.get(cur)
+            if not b or b == "DependencyObject":
+                return None
+            if b in owner_set:
+                return b
+            cur = b
+
+    parent = {o: resolve_from_graph(o) for o in product_owners}
+    for o in product_owners:
+        if parent[o] == "CYCLE":
+            problems.append("PARENT_OF CYCLE while resolving %s" % o)
+            continue
+        seen = set()
+        cur = o
+        steps = 0
+        while cur is not None:
+            if cur in seen:
+                problems.append("PARENT_OF CYCLE at %s" % o)
+                break
+            seen.add(cur)
+            steps += 1
+            if steps > len(product_owners) + 2:
+                problems.append("PARENT_OF does not terminate at %s" % o)
+                break
+            cur = parent.get(cur)
+
+
 def do_check(root):
     problems = []
     rows = check_manifest_invariants(root, problems)
@@ -1538,6 +1751,9 @@ def do_check(root):
             problems.append(diff_text(
                 root, os.path.join(FRAGMENT_DIR_REL, "ids_%s.inc" % r["owner"]),
                 render_fragment(root, info, r["owner"])))
+
+    # S1578_0: the numeric owner hierarchy (acyclic + root-terminating + base col).
+    validate_hierarchy(root, problems)
 
     # zero surviving literal `of("X","Y")` sites (cold_of is the only string seam)
     surviving = []
@@ -1621,6 +1837,7 @@ def main(argv):
     ap.add_argument("--root", default=None, help="repo root (default: parent of this script)")
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--manifest", action="store_true")
+    g.add_argument("--bases", action="store_true")
     g.add_argument("--report", action="store_true")
     g.add_argument("--rewrite", action="store_true")
     g.add_argument("--emit", action="store_true")
@@ -1671,6 +1888,12 @@ def main(argv):
 
     if args.report:
         do_report(root)
+        return 0
+
+    if args.bases:
+        rows = do_bases(root)
+        print("bases: %d rows (base column (re)derived from the C++ class graph)"
+              % len(rows))
         return 0
 
     if args.rewrite:
