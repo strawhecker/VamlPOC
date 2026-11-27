@@ -56,9 +56,14 @@ public:
     // a same-name/different-owner pair is a DISTINCT property). Type coherence
     // enforced: `type` must equal metadata.boundType() (else ValueTypeMismatch,
     // NO-LAZY guard). Stores the full (key, metadata) definition including
-    // flags (Inherits) and the defaultValue. Returns a const
-    // reference valid for the process lifetime.
-    [[nodiscard]] static const DependencyProperty& Register(
+    // flags (Inherits) and the defaultValue.
+    //
+    // S1577 (D1a, delta C2): returns a NON-CONST reference to the stable
+    // process-lifetime node (the S1578 object model mutates AddOwner/metadata on
+    // it). A duplicate (name, owner) pair AND any id-collision on the companion
+    // table are HARD ERRORS (throw, store unchanged) — there is NO keep-existing
+    // path.
+    [[nodiscard]] static DependencyProperty& Register(
         std::string_view name, ValueType type, std::string_view ownerTypeId,
         PropertyMetadata metadata);
 

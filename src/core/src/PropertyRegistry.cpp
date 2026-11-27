@@ -71,6 +71,50 @@ const PropertyKey& PropertyRegistry::register_key(PropertyKey key)
 }
 
 VAML_CORE_EXPORT
+const PropertyKey& PropertyRegistry::register_alias(PropertyKey key)
+{
+    // S1577 (D1a) — capture identity up front (before the key is moved into the
+    // store, the S146 argument-evaluation discipline), and the shared id.
+    std::string name  = key.name();
+    std::string owner = key.ownerTypeId();
+    const PropertyId id = key.id();
+    std::string original = name;
+    std::string origOwner = owner;
+
+    // --- PHASE 1: VALIDATE (no side effects) --------------------------------
+    // (a) The pair must be absent from the (name, owner) store — re-registering
+    //     an existing pair (alias or real) is a hard error, store unchanged.
+    if (table_.find(name, owner) != nullptr)
+    {
+        std::string msg = "alias already registered: '" + original + "' owned by '" + origOwner + "'";
+        throw PropertyAlreadyRegistered(msg.c_str());
+    }
+    // (b) The runtime cold-seam reverse lookup must not already bind this pair
+    //     to a DIFFERENT id — the adversarial `cold_of(name, secondary)`-before-
+    //     register_alias state that minted a second id.
+    if (detail::alias_bind_conflicts(name, owner, id))
+    {
+        std::string msg = "alias id conflict: '" + original + "' owned by '" + origOwner +
+                          "' was already minted to a different PropertyId "
+                          "(a cold_of preceded register_alias)";
+        throw PropertyAlreadyRegistered(msg.c_str());
+    }
+
+    // --- PHASE 2: COMMIT (both validated; cannot partially apply) -----------
+    const PropertyKey* stored = table_.insert(std::move(name), std::move(owner), std::move(key));
+    if (stored == nullptr)
+    {
+        // Defensive (phase-1 (a) already ruled this out): keep store untouched.
+        std::string msg = "alias already registered: '" + original + "' owned by '" + origOwner + "'";
+        throw PropertyAlreadyRegistered(msg.c_str());
+    }
+    // A1: bind the pair->id reverse lookup so cold_of returns the declarer id.
+    // NO byId_ insert (the A3 bridge relies on the alias being table_-only).
+    detail::bind_alias_id(stored->name(), stored->ownerTypeId(), stored->id());
+    return *stored;
+}
+
+VAML_CORE_EXPORT
 const PropertyKey* PropertyRegistry::try_find(std::string_view name,
                                               std::string_view owner) const noexcept
 {

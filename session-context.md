@@ -1,61 +1,74 @@
 # session-context
 
-last_command: implementit (S1577_0 dep:S1576 - docs/record-only: mark the 11dg S1577
-             plan-review RESOLVED (Modify) DONE; record the A2 re-partition + the delta
-             ledger into docs/roadmap.md + progress.md; both CI lanes green.)
+last_command: implementit (S1577 dep:S1577_0 - 11dg D1a registry + id plumbing;
+             deltas A1, A2, A3, A4, C2 + register_alias two-phase atomicity;
+             both CI lanes green from first principles.)
 
 plan_digest: |
-  S1577_0 (dep:S1576) - S1577 plan-review, RESOLVED (Modify). Docs/record only; no code.
-  Verdict: Modify (not accept-as-is, not re-plan).
-  - §3 Register -> DependencyProperty& : ACCEPTED (current `const DependencyProperty&`
-    is the pre-S1577 baseline; flipped at S1577/C2).
-  - PropertyId = opaque uint32_t + numeric owner() -> OwnerID / obj() -> ObjectID
-    (inverse of make; NO owner/name string_view; names in registry / cold id->info) -
-    per ADR-022 (already carries the contract; confirmed already-true at S1574; no ADR edit).
-  - A2 RE-PARTITION (recorded, not executed): S1577 = registry + id plumbing;
-    S1578 = DependencyProperty object model.
-  - DELTA LEDGER (recorded into the docs/roadmap.md token headers as authoritative):
-      S1577 <- A1, A3, C2   (A1 cold_of alias-stability; A3 TryGet/ResolveForElement
-                             alias key.id()->byId_ bridge; C2 Register returns
-                             DependencyProperty& + dup hard error + audit bindings)
-      S1578 <- B1, B2, B3, B4 (B1 OverrideMetadata validation; B2 per-owner map keyed by
-                             owner-NAME string; B3 confirm PropertyMetadata/PropertyId::find/
-                             try_id/invalid; B4 GetMetadata owner-chain walk)
-      S1580 <- C1           (wire DependencyObject::Get default resolution ->
-                             GetMetadata(runtimeType) + object->owner-type-name path)
+  S1577 (dep:S1577_0) - D1a registry + id plumbing (rev-2).
+  PropertyId numeric owner()->OwnerID / obj()->ObjectID (inverse of make; no
+  string_view; already true from S1574). Deltas executed:
+  - C2: DependencyProperty::Register -> DependencyProperty& (non-const, stable node);
+        dup (register_key pair AND previously-silent GlobalTable.byId_ id-collision)
+        now throw. GlobalTable id-collision documented defensive-only; PropertyRegistry
+        byId_ collision loud. Audit: all Register(...) sites are (void)/guarded
+        (dp_register_guard via TryGet) - zero by-value bindings, no silent-keep reliance.
+  - A1: cold_of stays "manifest -> mint"; sound because mint() short-circuits
+        ids_.find(key) (verified) and detail::bind_alias_id writes ids_[owner\0name]=raw.
+        bind: existing key ==raw -> no-op; !=raw -> throw (adversarial cold_of-before-alias).
+  - A2: bind writes ONLY the reverse ids_ lookup - NO DynInfo push; diagnostics keep
+        the DECLARER (manifest row or declarer DynInfo) - WPF OwnerType==declarer.
+  - A3 (confirmation, no new lookup code): alias key lives in PropertyRegistry.table_
+        ONLY (neither byId_), carrying declarer raw; TryGet(name,secondary) =
+        try_find->id() -> GlobalTable.byId_[declarerRaw] -> declarer DP.
+  - explicit-id PropertyKey(name,type,ownerTypeId,flags,PropertyId id) ctor sets id_ direct.
+  - register_alias(PropertyKey) two-phase atomic: validate (pair absent in table_;
+        alias_bind_conflicts false) -> table_.insert -> do NOT touch byId_ ->
+        detail::bind_alias_id. Failed call leaves table_ and ids_ unchanged.
+  - B4: vaml::detail::bind_alias_id / alias_bind_conflicts (detail, not public member);
+        sole writer is register_alias.
+  - Authority split: after S1579 the manifest carries alias->declarer (production cold_of
+        via manifest hit, no bind); bind_alias_id is runtime-only fallback (tests/pre-S1579).
 
 files_touched:
-  - docs/roadmap.md (S1577_0 -> [DONE - both CI lanes green] + DONE annotation;
-    [DELTAS: ...] markers on the S1577 / S1578 / S1580 token headers).
-  - progress.md (SPRINT 11dg PLAN-REVIEW (S1577_0) block + checkpoint).
-  - session-context.md (this file).
+  - src/core/include/vaml/core/PropertyId.h ; src/core/src/PropertyId.cpp
+      (detail::bind_alias_id + detail::alias_bind_conflicts + MintRegistry::bind/conflicts)
+  - src/core/include/vaml/core/PropertyKey.h ; src/core/src/PropertyKey.cpp
+      (explicit-id ctor)
+  - src/core/include/vaml/core/PropertyRegistry.h ; src/core/src/PropertyRegistry.cpp
+      (register_alias two-phase atomic)
+  - src/core/include/vaml/core/DependencyProperty.h ; src/core/src/DependencyProperty.cpp
+      (Register -> DependencyProperty& non-const; dup id-collision -> throw)
+  - test/unit/RegistryAlias_s1577_test.cpp (6 cases) ; test/unit/CMakeLists.txt
+  - docs/roadmap.md (S1577 [DONE - both CI lanes green] + CLOSURE VERIFIED)
+  - progress.md (S1577 block + checkpoint -> next S1578) ; session-context.md (this file)
 
 build_status: |
-  NO CODE CHANGE - src/ and test/ are byte-identical to the S1576 tree that
-  already passed both CI lanes. No recompile required or performed: code identity
-  inherits the S1576 dual-CI green. (A stray msvc attempt in the shell failed
-  environmentally on vcvars not being initialized - cstdint/cstddef/stdexcept
-  not found - and is irrelevant to this step; nothing to build for a docs write.)
-  - windows-msvc (msvc-debug): inherits S1576 GREEN (code unchanged).
-  - ubuntu-clang (clang-debug): inherits S1576 GREEN (code unchanged).
+  BOTH CI LANES GREEN (fresh build from first principles):
+  - windows-msvc (msvc-debug): cmake --preset msvc-debug / --build / ctest ->
+    100% tests passed, 0 failed out of 4 (vaml-core-tests, vaml-tools-tests,
+    vaml-vulkan-tests, vaml-presentation-tests).
+  - ubuntu-clang (clang-debug, /mnt/hgfs/VamlPOC on the VM): configure/build/ctest ->
+    100% tests passed, 0 failed out of 4.
+  - test/unit/RegistryAlias_s1577_test.cpp (6 cases) compiled into vaml-core-tests
+    (vaml-core-tests green covers them; binary uses a custom runner w/o doctest CLI
+    filtering, so -tc/--test-case are rejected - full ctest is authoritative).
+  Note: the msvc build's "CMakeCache directory different" line is a benign
+  cygwin-path warning; reconfigure + build completed (478/478) and ctest passed.
 
 next_step: |
-  S1577 (Sprint 11dg D1a - registry + id plumbing), which executes the
-  S1577 <- A1/A3/C2 deltas: PropertyKey explicit-id ctor; PropertyRegistry::
-  register_alias (alias pair -> existing id, NOT inserted into byId_);
-  TryGet/ResolveForElement bridge alias key.id()->byId_ (A3); Register dup ->
-  hard error + returns DependencyProperty& (C2, audit the Register(...) bindings -
-  move-only DP); cold_of(name, secondary) returns the alias id when the pair is
-  registered and never mints a second id (A1). Checkpoint: last = S1577_0,
-  next = S1577.
+  S1578 (Sprint 11dg D1b - DependencyProperty object model), executing the
+  S1578 <- B1/B2/B3/B4 deltas: AddOwner / OverrideMetadata (B1 validates forType =
+  declarer/subclass/AddOwner) / GetMetadata (B4 owner-chain walk, pin
+  collect_owner_chain) / FromName; per-owner metadata map keyed by owner-NAME string
+  (plain string map, NOT pair-keyed NameTable) (B2); verify
+  PropertyMetadata::{boundType,flags,defaultValue,validate}, PropertyId::find,
+  PropertyRegistry::try_id, PropertyId{}==invalid (B3). C1 -> S1580.
+  Checkpoint: last = S1577, next = S1578.
 
 notes: |
-  - Docs/record only this step: NO src/ or test/ file changed. Zero new locks
-    (ADR-018). No MINIMAL REAL introduced or resolved.
-  - Ground truth confirmed for the record: PropertyId.h is already the opaque
-    uint32_t numeric owner()->OwnerID / obj()->ObjectID (inverse of make, no
-    string_view) from S1574; DependencyProperty::Register currently returns
-    const DependencyProperty& (line 61) - the C2 flip to DependencyProperty& is
-    S1577's edit, recorded not made here.
-  - ADR-022 already carries the numeric-id contract and is already annotated
-    "Extended by Sprint 11dg (S1577-S1582)"; no ADR edit at S1577_0.
+  - ZERO new locks (ADR-018). NO MINIMAL REAL introduced or resolved.
+  - register_alias does NOT insert the alias into either byId_ (PropertyRegistry.byId_
+    or GlobalTable.byId_); only table_ + ids_ reverse lookup. That is what makes the
+    A3 bridge (alias key.id() == declarer raw -> GlobalTable.byId_) work.
+  - No commit (standing directive - commitit outstanding, driver seat is yours).

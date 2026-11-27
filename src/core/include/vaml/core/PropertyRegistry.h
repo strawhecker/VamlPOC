@@ -78,6 +78,25 @@ public:
     // the stored key (valid for the registry's lifetime).
     [[nodiscard]] const PropertyKey& register_key(PropertyKey key);
 
+    // S1577 (D1a, deltas A1/A3) — REGISTER AN ALIAS: a secondary-owner (name,
+    // owner) pair that SHARES a declarer's numeric PropertyId (WPF AddOwner —
+    // one id, many pairs). `key` MUST be built via the explicit-id PropertyKey
+    // ctor carrying the DECLARER's `id()`. Effects:
+    //   * inserts the alias key into the (name, owner) store (table_) — same
+    //     pair-dedupe as register_key (a re-registered pair throws and leaves
+    //     the store unchanged);
+    //   * does NOT insert into `byId_` — the declarer already owns that id, and
+    //     the A3 bridge resolves `TryGet(name, secondary)` through the alias
+    //     key's `id()` into the ONE `byId_`/GlobalTable entry;
+    //   * pre-binds the runtime cold-seam pair->id lookup
+    //     (`detail::bind_alias_id`) so `cold_of(name, secondary)` returns the
+    //     declarer id and NEVER mints a second one (A1).
+    // ATOMIC (two-phase): validation runs BEFORE any mutation, so a rejected
+    // call (duplicate pair, or an adversarial `cold_of`-before-alias that already
+    // minted a different id) leaves BOTH `table_` and the cold-seam `ids_`
+    // unchanged. Returns the stored alias key.
+    [[nodiscard]] const PropertyKey& register_alias(PropertyKey key);
+
     // Lookup by composite (name, owner): returns a pointer to the stored key,
     // or nullptr if none. Never throws. Accepts std::string (implicit
     // conversion) or std::string_view.

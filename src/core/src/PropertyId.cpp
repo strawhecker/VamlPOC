@@ -16,6 +16,7 @@
 
 #include <algorithm>
 #include <cstring>
+#include <stdexcept>
 #include <string>
 #include <unordered_map>
 #include <utility>
@@ -168,6 +169,41 @@ public:
         return raw;
     }
 
+    // S1577 (A1/A2) — the ALIAS bind: pre-populate the pair->raw reverse lookup
+    // ONLY (no DynInfo, no owner/slot allocation). A later `cold_of(name, owner)`
+    // then short-circuits on `ids_` in `mint()` (above) and returns this raw
+    // instead of minting a second id. Idempotent for a repeat (same raw).
+    void bind(std::string_view name, std::string_view owner, std::uint32_t raw)
+    {
+        const std::string key = std::string(owner) + '\0' + std::string(name);
+        const auto it = ids_.find(key);
+        if (it != ids_.end())
+        {
+            // Equal -> idempotent no-op; different -> caller violated the
+            // atomicity pre-check (alias_bind_conflicts) — surface, never
+            // silently overwrite.
+            if (it->second != raw)
+            {
+                throw std::logic_error(
+                    "PropertyId alias bind conflict: (name, owner) already bound to a "
+                    "different id (a cold_of preceded register_alias)");
+            }
+            return;
+        }
+        ids_.emplace(key, raw);
+    }
+
+    // S1577 (A1) — the read-only conflict probe for register_alias' phase-1
+    // (validate-before-mutate). true when the pair is already bound to a
+    // DIFFERENT raw than `raw`.
+    [[nodiscard]] bool conflicts(std::string_view name, std::string_view owner,
+                                 std::uint32_t raw) const
+    {
+        const std::string key = std::string(owner) + '\0' + std::string(name);
+        const auto it = ids_.find(key);
+        return it != ids_.end() && it->second != raw;
+    }
+
     [[nodiscard]] const std::string* name_of(std::uint32_t raw) const
     {
         for (const DynInfo& d : info_)
@@ -205,6 +241,24 @@ MintRegistry& mint_registry() noexcept
     static MintRegistry registry;
     return registry;
 }
+
+} // namespace
+
+// S1577 (A1/A2) — the runtime ALIAS seam (declared in PropertyId.h's
+// vaml::detail). The ONLY writer is PropertyRegistry::register_alias; the reads
+// are the atomicity pre-check. See the header block for the A1/A2 contracts.
+void detail::bind_alias_id(std::string_view name, std::string_view owner, PropertyId id)
+{
+    mint_registry().bind(name, owner, id.raw());
+}
+
+bool detail::alias_bind_conflicts(std::string_view name, std::string_view owner,
+                                  PropertyId id) noexcept
+{
+    return mint_registry().conflicts(name, owner, id.raw());
+}
+
+namespace {
 
 // ---------------------------------------------------------------------------
 // Table lookup helpers.

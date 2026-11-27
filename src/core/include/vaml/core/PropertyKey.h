@@ -31,6 +31,17 @@ class VAML_CORE_EXPORT PropertyKey
 public:
     PropertyKey(std::string name, ValueType type, std::string ownerTypeId, PropertyFlags flags);
 
+    // S1577 (D1a) — EXPLICIT-ID constructor: carries a caller-supplied numeric
+    // identity (typically the DECLARER's id) instead of resolving one through
+    // `cold_of`. This is the ALIAS-key path: a secondary-owner `(name, owner)`
+    // pair whose `id()` is the declarer's — so building the alias key never
+    // `cold_of`s the secondary pair (which would mint a second id). The four
+    // identity fields still describe the alias pair (its own name + owner);
+    // only `id_` is the shared declarer id. Registered via
+    // `PropertyRegistry::register_alias`.
+    PropertyKey(std::string name, ValueType type, std::string ownerTypeId, PropertyFlags flags,
+                PropertyId id);
+
     // --- Getters (immutable API) ---------------------------------------
     [[nodiscard]] const std::string& name() const noexcept { return name_; }
     [[nodiscard]] ValueType type() const noexcept { return type_; }

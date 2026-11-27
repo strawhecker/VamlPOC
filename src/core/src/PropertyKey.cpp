@@ -20,6 +20,17 @@ PropertyKey::PropertyKey(std::string name, ValueType type, std::string ownerType
 }
 
 VAML_CORE_EXPORT
+PropertyKey::PropertyKey(std::string name, ValueType type, std::string ownerTypeId,
+                         PropertyFlags flags, PropertyId id)
+    : name_(std::move(name))
+    , type_(type)
+    , ownerTypeId_(std::move(ownerTypeId))
+    , flags_(flags)
+    , id_(id) // S1577: explicit id (the declarer's) — no cold_of, no mint
+{
+}
+
+VAML_CORE_EXPORT
 bool PropertyKey::operator==(const PropertyKey& other) const noexcept
 {
     return name_ == other.name_

@@ -26,6 +26,16 @@ add_executable(vaml-core-tests
     # seam `find`/`cold_of`/`diagnostic_*`). The S2<->S7 parity half lives in
     # vaml-tools-tests (DualPathParity_s1575_test.cpp). No silent backfill.
     PropertyIdHolds_s1575_test.cpp
+    # S1577 (dep:S1577_0, Sprint 11dg) — D1a REGISTRY + ID PLUMBING (deltas A1/A2/A3/C2).
+    # The RUNTIME ALIAS seam: a secondary-owner (name, owner) pair SHARES the
+    # declarer's numeric PropertyId (WPF AddOwner — one id, many pairs). Proves
+    # A1 (cold_of(name,secondary) == declarer raw, NO second id), A2 (diagnostics
+    # keep the declarer identity — minted + manifest), A3 (TryGet(name,secondary)
+    # bridges alias key.id() -> byId_ -> declarer DP), and C2 (dup / adversarial
+    # registrations are HARD ERRORS leaving table_+ids_ unchanged — atomic). The
+    # B1-B4 object model (AddOwner/OverrideMetadata/GetMetadata) is S1578; C1 is
+    # S1580. ZERO new locks (ADR-018); NO MINIMAL REAL.
+    RegistryAlias_s1577_test.cpp
     PropertyRegistryExhaustive_test.cpp
     S802_composite_store_test.cpp
     MutexRelocation_rekey_test.cpp

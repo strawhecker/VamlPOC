@@ -182,6 +182,51 @@ static_assert(PropertyId{}.raw() == PropertyId::kInvalid,
 static_assert(!PropertyId::make(ObjectID{0}, OwnerID{0}).valid() == false,
               "the (slot 0, owner 0) pair is live and therefore NOT kInvalid");
 
+// ---------------------------------------------------------------------------
+// S1577 (D1a, dep:S1577_0) — THE RUNTIME ALIAS SEAM.
+//
+// An ALIAS is a secondary-owner `(name, owner)` pair that resolves to a
+// DECLARER's PropertyId (WPF AddOwner: the aliased pair shares the declarer's
+// identity — one id, many pairs). The pair->id reverse lookup the cold seam
+// reads (`mint_registry().ids_`) is pre-populated here so `cold_of(name,
+// secondary)` returns the DECLARER's id instead of minting a second one.
+//
+// WHY `detail` (not a public PropertyId member): `bind_alias_id` is the SOLE
+// writer and its ONLY caller is `PropertyRegistry::register_alias` (B4). The
+// two *reads* (`alias_bind_conflicts` = the atomicity pre-check) and the write
+// stay off the public surface.
+//
+// A1 CONTRACT (load-bearing): `cold_of` stays "manifest -> mint"; `mint`
+// short-circuits on an existing `ids_` entry BEFORE allocating. So binding the
+// pair here makes `cold_of(name, secondary)` return `id` and NEVER mint a
+// second one — this precondition is why `bind` must write `ids_`.
+//
+// A2 CONTRACT: `bind` writes ONLY the reverse pair->id lookup — it pushes NO
+// `DynInfo`. Diagnostics (`diagnostic_owner/name`) therefore keep resolving the
+// DECLARER's owner/name (WPF `OwnerType == declarer`), never the secondary.
+//
+// AUTHORITY SPLIT: after S1579 the committed manifest carries `alias ->
+// declarer`, so production `cold_of` resolves via the MANIFEST (no bind). These
+// functions are the RUNTIME-ONLY fallback (tests / any pre-S1579 runtime path).
+// ---------------------------------------------------------------------------
+namespace detail {
+
+// Returns true when binding `(name, owner) -> id` would CONFLICT with an
+// existing, DIFFERENT id already bound/minted for the same pair (the
+// adversarial `cold_of(name, secondary)`-before-`register_alias` state).
+// noexcept; the atomicity pre-check the registry runs before mutating.
+[[nodiscard]] bool alias_bind_conflicts(std::string_view name,
+                                        std::string_view owner,
+                                        PropertyId id) noexcept;
+
+// Bind the reverse `(owner \0 name) -> id.raw()` lookup so `cold_of` returns
+// `id`. Idempotent when the pair already maps to `id`; allocates NOTHING and
+// pushes NO DynInfo (A2). Caller (register_alias) MUST have run
+// `alias_bind_conflicts` first — a conflicting bind is a contract violation.
+void bind_alias_id(std::string_view name, std::string_view owner, PropertyId id);
+
+} // namespace detail
+
 } // namespace vaml
 
 // std::hash — IDENTITY on the assigned raw id (S1574): equal ids hash equal by

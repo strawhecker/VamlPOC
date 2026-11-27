@@ -124,7 +124,7 @@ struct GlobalTable
 } // namespace
 
 VAML_CORE_EXPORT
-const DependencyProperty& DependencyProperty::Register(
+DependencyProperty& DependencyProperty::Register(
     std::string_view name, ValueType type, std::string_view ownerTypeId, PropertyMetadata metadata)
 {
     // Type coherence: never register a key/metadata pair that disagree on the
@@ -183,10 +183,14 @@ const DependencyProperty& DependencyProperty::Register(
     std::unique_ptr<DependencyProperty>* stored = table.byId.insert(id, std::move(owner));
     if (stored == nullptr)
     {
-        // Already present (defensive, cannot happen given the registry dedupe
-        // above): keep the EXISTING registration (store unchanged).
-        std::unique_ptr<DependencyProperty>* existing = table.byId.find(id);
-        return *existing->get();
+        // S1577 (delta C2/D2) — HARD ERROR, not silent keep-existing: an id
+        // already present in the companion table means two (name, owner) pairs
+        // resolved to one id (an assignment defect the S1573 injectivity proof
+        // makes impossible) OR the pair is already registered. Surfacing it beats
+        // silently returning a foreign registration.
+        throw PropertyAlreadyRegistered(
+            "DependencyProperty::Register: id collision on the companion table "
+            "(duplicate (name, owner) pair or assigned-id defect)");
     }
     return **stored;
 }
