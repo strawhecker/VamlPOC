@@ -18,6 +18,14 @@ add_executable(vaml-core-tests
     PropertyKeyRegistry_test.cpp
     PropertyId_test.cpp
     PropertyIdNumeric_s1574_test.cpp
+    # S1575 (dep:S1574, Sprint 11df) — D3 REFACTOR GATE: THE HOLDS-PIN (core
+    # half). Pins the 11s composite identity (FrameworkElement::Width vs
+    # Icon::Width vs StickyNote::Width distinct) + the (name, ownerType)
+    # pair-keyed authority + the OwnerIDS open-space invariant + the sentinel /
+    # id reservation, reader-independent (compile-time static_asserts + the cold
+    # seam `find`/`cold_of`/`diagnostic_*`). The S2<->S7 parity half lives in
+    # vaml-tools-tests (DualPathParity_s1575_test.cpp). No silent backfill.
+    PropertyIdHolds_s1575_test.cpp
     PropertyRegistryExhaustive_test.cpp
     S802_composite_store_test.cpp
     MutexRelocation_rekey_test.cpp
@@ -862,6 +870,14 @@ add_executable(vaml-tools-tests
     # harness is honest (no false-green). Release-consumer contract: S7 is the
     # release path, S2 the dev tool — parity, not duplication.
     VBamlReader_s288_parity_test.cpp
+    # S1575 (dep:S1574, Sprint 11df) — D3 REFACTOR GATE: THE HOLDS-PIN (S2<->S7
+    # parity half). Drives a three-same-name/different-owner Width doc
+    # (FrameworkElement::Width / Icon::Width / StickyNote::Width) through BOTH
+    # the S2 text reader and the S7 compiled reader; asserts the S288
+    # DualPathParity comparator is all-green AND each Width resolves to its OWN
+    # owner's distinct id (authored value) IDENTICALLY on both readers — no
+    # cross-resolve. The reader-independent core pin lives in vaml-core-tests.
+    DualPathParity_s1575_test.cpp
     # S289 (dep:S288) — Pack/identity: x:Class name mapping; embedded resource
     # lookup; release uses compiled only. Tests the REAL pack/identity layer
     # (PackUri parse matrix, ResourcePack register/resolve/dedupe-throws/
