@@ -131,6 +131,7 @@
     <ClInclude Include="viewer_growth_11ac.h" /> <!-- 11ac: the CORRECTED-MEASURE-SEMANTICS viewer-growth seam (S827 DesiredSize-bounds + S828 stretch-pass + S829 measure-entry) -->
     <ClInclude Include="viewer_growth_11ad.h" /> <!-- 11ad: the ARRANGE-SQUEEZE + CLIPTOBOUNDS + ARRANGE-GUARD viewer-growth seam (S832 child-wins + S833/S834 clip + S835 arrange guards) -->
     <ClInclude Include="viewer_growth_11ae.h" /> <!-- 11ae: the S839/S840 + S841 + S842 layout-closure viewer-growth seam via UpdateLayout (S843) -->
+    <ClInclude Include="viewer_growth_11df.h" /> <!-- S1576: the numeric-PropertyId non-fragmentation viewer-growth seam (three distinct owner-ids through the single u32 SIMD store) -->
   </ItemGroup>
   <ItemGroup>
     <None Include="sample.corpus.xaml" />   <!-- 11k-6: the corpus-shaped VIEWER-GROWTH sample (TextBlock + 11k-2 controls + vector + EventTrigger) -->
@@ -140,6 +141,7 @@
     <None Include="sample.s11ac.vaml" /> <!-- 11ac: the corrected-measure-semantics VIEWER-GROWTH sample (DesiredSize-bounds/stretch-pass/measure-entry closures) -->
     <None Include="sample.s11ad.vaml" /> <!-- 11ad: the arrange-squeeze + ClipToBounds + arrange-guard VIEWER-GROWTH sample (child-wins/clip/guard closures) -->
     <None Include="sample.s11ae.vaml" /> <!-- 11ae: the layout-closure VIEWER-GROWTH sample (squeeze/ink-distinct/sibling-clean closures) -->
+    <None Include="sample.s11df.vaml" /> <!-- S1576: the numeric-PropertyId non-fragmentation VIEWER-GROWTH sample (three same-name/different-owner Widths) -->
   </ItemGroup>
   <ItemGroup>
     <!--

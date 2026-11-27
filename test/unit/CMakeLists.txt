@@ -1528,6 +1528,17 @@ add_executable(vaml-presentation-tests
     # stays the on-machine local gate (recorded NO-GAP).
     ViewerGrowthS11q_test.cpp
     ViewerGrowth11ae_test.cpp   # S844 - S839/S840+S841+S842 closures via UpdateLayout
+    # S1576 (dep:S1575) - D4 VIEWER-GROWTH(11df): THE NUMERIC-PropertyId NON-FRAGMENTATION
+    # PROOF. The uint32_t (owner16<<16)|slot16 numeric PropertyId (S1574) does not fragment the
+    # 11s composite (name, owner) identity: three same-name/different-owner Widths (Rectangle
+    # FrameworkElement.Width / Icon Icon.Width / StickyNote StickyNote.Width) resolve to three
+    # DISTINCT numeric ids through the single u32 SIMD store, each reading its OWN owner's value
+    # (no collision, no string lookup, no black screen). Proves LOAD (distinct ids) + RENDER
+    # (non-degenerate) + the S222_1 RELOAD re-demonstrated + the S293 --compiled parity on the
+    # SAME doc via the S288 DualPathParity. Compiles the seam viewer_growth_11df.h (ADR-021) +
+    # links vaml-presentation (encode_visual_slice) + vaml-tools (compiled path).
+    # [both-apps, not CI]: the LIVE WINDOW display stays the on-machine local gate (NO-GAP).
+    ViewerGrowth11df_test.cpp
     # S640 (dep:S622) — Sprint 11r IMAGE + SOURCE (the driver's explicit FIRST
     # step — the exact thing that keeps failing transparent/black in the live
     # viewer): an authored `<Image Source="..."/>` loads through the REAL

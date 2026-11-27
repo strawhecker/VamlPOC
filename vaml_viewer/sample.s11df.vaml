@@ -1,0 +1,32 @@
+<!-- vaml_viewer - Sprint 11df VIEWER-GROWTH sample (D4, dep:S1575): the numeric
+     PropertyId encoding - the uint32_t (owner16 << 16) | slot16 - does NOT fragment the
+     11s composite (name, owner) identity.
+
+     Three same-name / different-owner Width properties resolve to three DISTINCT numeric
+     ids through the single u32 SIMD store, each reading its OWN owner's authored value
+     (no collision, no string lookup):
+
+       Rectangle   FrameworkElement.Width = 120   -> (owner 23, slot 31)
+       Icon        Icon.Width             = 50    -> (owner 32, slot 6)
+       StickyNote  StickyNote.Width       = 90    -> (owner 65, slot 5)
+
+     The three ids are whatever the S1574 build-time codegen assigned (proven distinct by
+     the headless seam); this doc proves the ONE store resolves each per-owner correctly.
+
+     The LIVE window display is the [both-apps, not CI] local gate; the seam + its headless
+     test are the CI-checkable half (the S222_1 RELOAD re-demonstrated, and the S293 --compiled
+     parity re-verified on THIS SAME doc via the S288 DualPathParity).
+
+     ADR-021 consumer path. ZERO new locks (ADR-018). No MINIMAL REAL (the numeric codegen
+     tool is permanent build-time surface, not scaffolding). -->
+<StackPanel xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+            x:Name="Root" Width="480" Height="360" Background="#F0F0F0">
+  <TextBlock Text="11df - the numeric PropertyId does not fragment the (name, owner) identity"
+             FontSize="16" Margin="4"/>
+  <StackPanel Orientation="0" Margin="4">
+    <Rectangle x:Name="feWidth" FrameworkElement.Width="120" Height="40"
+               Fill="#FF3366" Margin="2"/>
+    <Icon x:Name="iconWidth" Icon.Width="50" Icon.Height="30" Margin="2"/>
+    <StickyNote x:Name="noteWidth" StickyNote.Width="90" StickyNote.Height="60" Margin="2"/>
+  </StackPanel>
+</StackPanel>
