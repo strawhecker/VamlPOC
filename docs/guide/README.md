@@ -39,6 +39,12 @@ places where the difference isn't syntax — it's a whole new way of thinking.
 Think of it as the ultimate "quick on-ramp": a C#/WPF dev's cheat code for VAML in C++. We keep the jokes.
 You keep your sanity.
 
+## A Note on Translation Fidelity (C++ vs the C# You Knew)
+
+VAML follows WPF as faithfully as C++ allows — same control model, same dependency-property semantics, same markup. Where C# and C++ *genuinely* differ, VAML makes a **deliberate, recorded translation choice** (each is in the ADR log), not an accident. When a WPF construct seems to be missing, it's almost always one of these — so check `docs/adr/ADR-LOG.md` for the *why* before hunting for a bug.
+
+> **Example — property identity is numeric, not a `System.Type`.** WPF keys a `DependencyProperty` by `(name, ownerType)` using a runtime `Type` object. C++ has no portable runtime `Type`, so VAML encodes `(owner, slot)` as a 4-byte `PropertyId`. So `PropertyId` gives you the **numeric** `owner`/`slot` halves and `.raw()` — **not** a string `owner`. Owner *names* live in the registry, and you resolve/bind by name there, not on the id. If you catch yourself reaching for `dp.OwnerType`, or `id.owner() == "TextBlock"`, that's a translation distinction: the numeric `OwnerID` is on the id (the inverse of `make(...)`), while the *name* comes from registration / the `id→info` table — never a `string_view` carried on the id. (See **ADR-022** — numeric `PropertyId` — and **Sprint 11dg** — the AddOwner seam.)
+
 ## Foolish Assumptions
 
 We're going to do you the courtesy of assuming you're *not* a fool — you just look like one the first time

@@ -395,8 +395,9 @@
     `UIElement` but the owner is `FrameworkElement`).
   - **AddOwner = shared identity (Sprint 11dg, S1577–S1582):** ONE `DependencyProperty` id is shared by every
     owner type that AddOwns it — a secondary `(name, ownerType)` maps to the **declarer's** `raw` (NOT a new id),
-    carries per-type metadata overrides (`OverrideMetadata` / `GetMetadata(runtimeType)`), and `owner()` reports
-    the declarer. The store keys by `raw`, so equal ids ARE one per-object value slot (no store change).
+    carries per-type metadata overrides (`OverrideMetadata` / `GetMetadata(runtimeType)`), and the **numeric** `owner()`→`OwnerID` reports the declarer
+    (`PropertyId` carries **no** owner/name `string_view`; owner NAMES live in the registry / cold `id→info`;
+    bind by name, not `id.owner()`). The store keys by `raw`, so equal ids ARE one per-object value slot (no store change).
     Registering a duplicate `(name, owner)` or an unexpected id-collision is a hard error; AddOwner is the only
     explicit same-id binding.
   - **ZERO new locks** (ADR-018): compile-time assignment + a single-threaded store; the per-lookup interning
