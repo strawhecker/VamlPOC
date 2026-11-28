@@ -138,14 +138,14 @@ TEST_CASE("S032/S801 PropertyRegistry: register then find/try_find/size")
     SHOULD(ShouldlyString(std::string(stored.name())).ShouldBe(std::string("Width")));
 
     // try_find finds by (name, owner); find throws nothing.
-    const PropertyKey* p = reg.try_find("Width", "vaml_test::Button");
+    const PropertyKey* p = reg.try_find("Width", ::vaml::owner_id_of("vaml_test::Button"));
     REQUIRE(p != nullptr); // precondition guard before deref
     SHOULD(ShouldlyString(std::string(p->ownerTypeId())).ShouldBe(std::string("vaml_test::Button")));
-    SHOULD(ShouldlyString(reg.find("Width", "vaml_test::Button").type()).ShouldBe(ValueType::Int32));
+    SHOULD(ShouldlyString(reg.find("Width", ::vaml::owner_id_of("vaml_test::Button")).type()).ShouldBe(ValueType::Int32));
 
     // Missing pairs: try_find -> nullptr, find -> throws PropertyNotFound.
-    SHOULD(ShouldlyString(reg.try_find("Missing", "Button") == nullptr).ShouldBe(true));
-    SHOULD(ShouldThrow<PropertyNotFound>([&] { (void)reg.find("Missing", "Button"); }));
+    SHOULD(ShouldlyString(reg.try_find("Missing", ::vaml::owner_id_of("Button")) == nullptr).ShouldBe(true));
+    SHOULD(ShouldThrow<PropertyNotFound>([&] { (void)reg.find("Missing", ::vaml::owner_id_of("Button")); }));
 }
 
 TEST_CASE("S032/S801 PropertyRegistry: dedupe — SAME-PAIR throws and leaves map unchanged")
@@ -159,8 +159,8 @@ TEST_CASE("S032/S801 PropertyRegistry: dedupe — SAME-PAIR throws and leaves ma
 
     // Registry unchanged: size stable and the original key still findable.
     SHOULD(ShouldlyString(reg.size()).ShouldBe(1));
-    SHOULD(ShouldlyString(reg.try_find("Width", "vaml_test::Button")).ShouldBe(&first));
-    SHOULD(ShouldlyString(reg.find("Width", "vaml_test::Button").type()).ShouldBe(ValueType::Int32));
+    SHOULD(ShouldlyString(reg.try_find("Width", ::vaml::owner_id_of("vaml_test::Button"))).ShouldBe(&first));
+    SHOULD(ShouldlyString(reg.find("Width", ::vaml::owner_id_of("vaml_test::Button")).type()).ShouldBe(ValueType::Int32));
 }
 
 TEST_CASE("S032/S801 PropertyRegistry: multiple distinct names coexist")
@@ -171,6 +171,6 @@ TEST_CASE("S032/S801 PropertyRegistry: multiple distinct names coexist")
     (void)reg.register_key(make_key("Margin", ValueType::Thickness, "Control"));
 
     SHOULD(ShouldlyString(reg.size()).ShouldBe(3));
-    SHOULD(ShouldlyString(std::string(reg.find("Width", "vaml_test::Button").ownerTypeId())).ShouldBe(std::string("vaml_test::Button")));
-    SHOULD(ShouldlyString(reg.find("Margin", "Control").type()).ShouldBe(ValueType::Thickness));
+    SHOULD(ShouldlyString(std::string(reg.find("Width", ::vaml::owner_id_of("vaml_test::Button")).ownerTypeId())).ShouldBe(std::string("vaml_test::Button")));
+    SHOULD(ShouldlyString(reg.find("Margin", ::vaml::owner_id_of("Control")).type()).ShouldBe(ValueType::Thickness));
 }

@@ -203,7 +203,7 @@ TEST_CASE("S550: the virtualizing/selective panels carry their real DPs")
     // VirtualizingPanel.IsVirtualizingProperty;` — VirtualizingStackPanel.cs:
     // 1748-1749). The S550 registration of ("IsVirtualizing",
     // "VirtualizingStackPanel") as an Int32 is DELETED, not coexisted.
-    SHOULD(ShouldlyIntegral(VirtualizingStackPanel::is_virtualizing_property().owner_type_id() ==
+    SHOULD(ShouldlyIntegral(VirtualizingStackPanel::is_virtualizing_property().owner_type_name() ==
                             "VirtualizingPanel").ShouldBe(true));
     SHOULD(ShouldlyIntegral(VirtualizingPanel::is_virtualizing(vsp)).ShouldBe(true));
     (void)VirtualizingPanel::set_is_virtualizing(vsp, false);

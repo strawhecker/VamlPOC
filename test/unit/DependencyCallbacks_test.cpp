@@ -141,7 +141,7 @@ TEST_CASE("S046: attached/global coerce+validate — coerced value applied on a 
                        return Value::Int32(n < 0 ? 0 : (n > 100 ? 100 : n));
                    },
                    /*validate*/ [](const Value& v) { return v.get<std::int32_t>() != 7; });
-    const PropertyId id = PropertyId::cold_of(name, "AttachedOwner_A");
+    const PropertyId id = PropertyId::cold_of(name, ::vaml::owner_id_of("AttachedOwner_A"));
 
     DependencyObject b; // never locally registers the property
 
@@ -176,7 +176,7 @@ TEST_CASE("S046: attached/global coerce+validate — wrong-tag input throws on t
                        return Value::Int32(n < 0 ? 0 : (n > 100 ? 100 : n));
                    },
                    /*validate*/ [](const Value& v) { return v.get<std::int32_t>() != 7; });
-    const PropertyId id = PropertyId::cold_of(name, "AttachedOwner_A");
+    const PropertyId id = PropertyId::cold_of(name, ::vaml::owner_id_of("AttachedOwner_A"));
 
     DependencyObject b; // never locally registers
     SHOULD(ShouldThrow<ValueTypeMismatch>([&] {
@@ -192,7 +192,7 @@ TEST_CASE("S046: attached/global property with NO hooks stores as-given (backwar
     // (S036 passthrough, now proven on the global/attached path).
     const char* name = "PlainAttached_S046";
     registerGlobal(name, Value::Int32(0)); // no hooks
-    const PropertyId id = PropertyId::cold_of(name, "AttachedOwner_A");
+    const PropertyId id = PropertyId::cold_of(name, ::vaml::owner_id_of("AttachedOwner_A"));
 
     DependencyObject b; // never locally registers
     SHOULD(ShouldlyString(b.Set(id, Value::Int32(42))).ShouldBe(SetResult::APPLIED));
@@ -226,7 +226,7 @@ TEST_CASE("S046: wrong-thread coerced Set THROWS (S811 — coercing a wrong-thre
                  ++fire;
              });
     (void)obj.register_property(std::move(key), std::move(md));
-    const PropertyId id = PropertyId::cold_of(name, "S046Owner");
+    const PropertyId id = PropertyId::cold_of(name, ::vaml::owner_id_of("S046Owner"));
 
     // Affine Set(50) -> applied 50; cb fired once (default 10 -> 50).
     SHOULD(ShouldlyString(obj.Set(id, Value::Int32(50))).ShouldBe(SetResult::APPLIED));
@@ -267,7 +267,7 @@ TEST_CASE("S046: wrong-thread sub-zero Set THROWS (S811); an AFFINE sub-zero Set
              })
              .with_changed([&fire](const Value&, const Value&) { ++fire; });
     (void)obj.register_property(std::move(key), std::move(md));
-    const PropertyId id = PropertyId::cold_of(name, "S046Owner");
+    const PropertyId id = PropertyId::cold_of(name, ::vaml::owner_id_of("S046Owner"));
 
     // Non-affine Set(-5): THROWS WrongThreadException; Get still 10.
     std::exception_ptr exc;
@@ -307,7 +307,7 @@ TEST_CASE("S046: raw invalid-but-coerce-normalizable THROWS at the boundary (WPF
              })
              .with_changed([&fire](const Value&, const Value&) { ++fire; });
     (void)obj.register_property(std::move(key), std::move(md));
-    const PropertyId id = PropertyId::cold_of(name, "S046Owner");
+    const PropertyId id = PropertyId::cold_of(name, ::vaml::owner_id_of("S046Owner"));
 
     // Raw -5 is INVALID on entry (validate(-5) rejects), even though coerce
     // could normalize it to 0. WPF throws at the boundary (DO.cs:653): the

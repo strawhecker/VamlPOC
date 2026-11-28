@@ -18,6 +18,7 @@
 #include "vaml/core/detail/NameTable.h" // S143 (B4): retained for the S801 unique-name bridge
 
 #include <sstream>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector> // S803: owner-chain resolution (std::vector<owner> chain)
@@ -49,7 +50,7 @@ DependencyProperty::DependencyProperty(std::string name,
                                        PropertyMetadata metadata, std::string ownerTypeId)
     : name_(std::move(name))
     , metadata_(std::move(metadata))
-    , ownerTypeId_(std::move(ownerTypeId))
+    , ownerTypeId_(owner_id_of(ownerTypeId))
     , id_(PropertyId::cold_of(name_, ownerTypeId_))
 {
 }
@@ -196,9 +197,15 @@ DependencyProperty& DependencyProperty::Register(
 }
 
 VAML_CORE_EXPORT
-const std::string& DependencyProperty::owner_type_id() const noexcept
+OwnerID DependencyProperty::owner_type_id() const noexcept
 {
     return ownerTypeId_;
+}
+
+VAML_CORE_EXPORT
+std::string DependencyProperty::owner_type_name() const
+{
+    return std::string(owner_name_of(ownerTypeId_));
 }
 
 VAML_CORE_EXPORT
@@ -208,7 +215,15 @@ const DependencyProperty* DependencyProperty::TryGet(std::string_view name,
     // S1574 COLD string path: the pair's id comes from the registry's
     // content-keyed index (which owns the canonical keys) — a LOOKUP, never a
     // mint, never a scan of this table. The numeric table then answers.
-    const PropertyKey* key = PropertyRegistry::global().try_find(name, owner);
+    // S1578_1: the owner is resolved string->OwnerID via the NON-throwing
+    // find_owner_id so an unknown owner reads as "no such DP" (nullptr), keeping
+    // TryGet's nullptr-not-throw contract.
+    const std::optional<OwnerID> ownerId = find_owner_id(owner);
+    if (!ownerId)
+    {
+        return nullptr;
+    }
+    const PropertyKey* key = PropertyRegistry::global().try_find(name, *ownerId);
     if (key == nullptr)
     {
         return nullptr;

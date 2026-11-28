@@ -45,7 +45,19 @@ public:
     // --- Getters (immutable API) ---------------------------------------
     [[nodiscard]] const std::string& name() const noexcept { return name_; }
     [[nodiscard]] ValueType type() const noexcept { return type_; }
-    [[nodiscard]] const std::string& ownerTypeId() const noexcept { return ownerTypeId_; }
+
+    // S1578_1 (D1b-1): the owner identity is NUMERIC. `owner_type_id()` is the
+    // canonical accessor (an `OwnerID`); `owner_type_name()` is the DIAGNOSTIC
+    // name projection (via the generated owner table) — it projects THIS key's
+    // owner (`ownerTypeId_`, the secondary/alias owner), NEVER the declarer
+    // (`id_`). `ownerTypeId()` is retained as a string alias of the projection
+    // for the diagnostics/error-message call sites.
+    [[nodiscard]] OwnerID owner_type_id() const noexcept { return ownerTypeId_; }
+    [[nodiscard]] std::string owner_type_name() const
+    {
+        return std::string(owner_name_of(ownerTypeId_));
+    }
+    [[nodiscard]] std::string ownerTypeId() const { return owner_type_name(); }
     [[nodiscard]] PropertyFlags flags() const noexcept { return flags_; }
 
     // S1574: the numeric identity of this key's (name, owner) pair, resolved
@@ -68,7 +80,7 @@ public:
 private:
     std::string      name_;
     ValueType        type_;
-    std::string      ownerTypeId_; // owner-type identity (declaring class) — S043 uses it
+    OwnerID          ownerTypeId_; // S1578_1: numeric owner identity (declaring class)
     PropertyFlags    flags_;
     PropertyId       id_;          // S1574: cold-seam numeric identity of (name, owner)
 };

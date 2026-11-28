@@ -91,7 +91,7 @@ PropertyId registerObject(DependencyObject& obj, const char* name,
     PropertyKey key(name, ValueType::Int32, "S045Owner", flags);
     (void)obj.register_property(std::move(key),
                                 PropertyMetadata::WithDefault(def, flags));
-    return PropertyId::cold_of(name, "S045Owner");
+    return PropertyId::cold_of(name, ::vaml::owner_id_of("S045Owner"));
 }
 
 // Registers an ATTACHED Int32 property GLOBALLY (once per literal name, owner
@@ -176,7 +176,7 @@ TEST_CASE("S045: globally-registered read-only attached property — Set throws,
     (void)registerGlobal(name, kRO, Value::Int32(2));
 
     DependencyObject b;
-    const PropertyId id = PropertyId::cold_of(name, "AttachedOwner_A");
+    const PropertyId id = PropertyId::cold_of(name, ::vaml::owner_id_of("AttachedOwner_A"));
 
     SHOULD(ShouldlyString(b.Get(id)).ShouldBe(Value::Int32(2))); // global default
     SHOULD(ShouldThrow<PropertyReadOnlyException>([&] {
@@ -204,7 +204,7 @@ TEST_CASE("S045: read-only throw precedes the pipeline (coerce + validate never 
              })
              .with_validate([](const Value& v) { return v.get<std::int32_t>() >= 0; }); // rejects negative; default 0 passes
     (void)obj.register_property(std::move(key), std::move(md));
-    const PropertyId id = PropertyId::cold_of(name, "S045Owner");
+    const PropertyId id = PropertyId::cold_of(name, ::vaml::owner_id_of("S045Owner"));
 
     // If coerce ran, -3 -> -6; if validate ran it would REJECT. The read-only
     // throw must come FIRST: PropertyReadOnlyException, never a validation result.
@@ -231,7 +231,7 @@ TEST_CASE("S045: validate out-of-range THROWS InvalidPropertyValueException (rea
              })
              .with_changed([&fires](const Value&, const Value&) { ++fires; });
     (void)rangeObj.register_property(std::move(key), std::move(rm));
-    const PropertyId rid = PropertyId::cold_of(name, "S045Owner");
+    const PropertyId rid = PropertyId::cold_of(name, ::vaml::owner_id_of("S045Owner"));
 
     // In-range 8 -> APPLIED, store = 8, cb fired once (5 -> 8).
     SHOULD(ShouldlyString(rangeObj.Set(rid, Value::Int32(8))).ShouldBe(SetResult::APPLIED));
@@ -275,7 +275,7 @@ TEST_CASE("S045: all flags honored (consolidated)")
         PropertyKey key(name, ValueType::Int32, "S045Owner", kRO | kTwo);
         (void)obj.register_property(std::move(key),
                                     PropertyMetadata::WithDefault(Value::Int32(0), kRO | kTwo));
-        const PropertyId id = PropertyId::cold_of(name, "S045Owner");
+        const PropertyId id = PropertyId::cold_of(name, ::vaml::owner_id_of("S045Owner"));
         SHOULD(ShouldThrow<PropertyReadOnlyException>([&] {
             (void)obj.Set(id, Value::Int32(1));
         }));
@@ -289,7 +289,7 @@ TEST_CASE("S045: all flags honored (consolidated)")
         (void)registerGlobal(name, kInh, Value::Int32(0));
         DependencyObject parent, child;
         child.set_parent(&parent);
-        const PropertyId id = PropertyId::cold_of(name, "AttachedOwner_A");
+        const PropertyId id = PropertyId::cold_of(name, ::vaml::owner_id_of("AttachedOwner_A"));
 
         // Parent sets the inherited value; child inherits it (no local).
         SHOULD(ShouldlyString(parent.Set(id, Value::Int32(5))).ShouldBe(SetResult::APPLIED));

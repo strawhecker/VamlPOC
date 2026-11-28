@@ -222,7 +222,7 @@ TEST_CASE("S251 two-way: a target edit writes back to the app-constructed VM's b
     // vm.Get(...)); the typed `Name()` field getter is the VM-read side kept in
     // lock-step by set_Name, so the write-back is verified through the store.
     (void)target.obj.Set(::vaml::ids::AutomationProperties::Name, Value::String("edited"));
-    SHOULD(ShouldlyString(vm.Get(PropertyId::cold_of("Name", "ObservableObject"))).ShouldBe(Value::String("edited")));
+    SHOULD(ShouldlyString(vm.Get(PropertyId::cold_of("Name", ::vaml::owner_id_of("ObservableObject")))).ShouldBe(Value::String("edited")));
 }
 
 // ===========================================================================

@@ -136,47 +136,47 @@ TEST_CASE("S1574 PropertyId: the COLD seam resolves (name, owner) -> the emitted
 {
     // A pair the manifest carries resolves to EXACTLY its emitted constant —
     // the cold table and the constexpr constant agree.
-    SHOULD(ShouldlyString(PropertyId::cold_of("Width", "vaml_test::Button"))
+    SHOULD(ShouldlyString(PropertyId::cold_of("Width", ::vaml::owner_id_of("vaml_test::Button")))
                .ShouldBe(::vaml_test_ids::Button::Width));
-    SHOULD(ShouldlyString(PropertyId::cold_of("Width", "FrameworkElement"))
+    SHOULD(ShouldlyString(PropertyId::cold_of("Width", ::vaml::owner_id_of("FrameworkElement")))
                .ShouldBe(::vaml::ids::FrameworkElement::Width));
 
     // The (name, ownerType) identity survives the cold seam: same name,
     // different owner -> distinct ids; same owner, different name -> distinct.
-    SHOULD(ShouldlyString(PropertyId::cold_of("Width", "vaml_test::Button"))
-               .ShouldNotBe(PropertyId::cold_of("Width", "Panel")));
-    SHOULD(ShouldlyString(PropertyId::cold_of("Width", "vaml_test::Button"))
-               .ShouldNotBe(PropertyId::cold_of("Height", "vaml_test::Button")));
+    SHOULD(ShouldlyString(PropertyId::cold_of("Width", ::vaml::owner_id_of("vaml_test::Button")))
+               .ShouldNotBe(PropertyId::cold_of("Width", ::vaml::owner_id_of("Panel"))));
+    SHOULD(ShouldlyString(PropertyId::cold_of("Width", ::vaml::owner_id_of("vaml_test::Button")))
+               .ShouldNotBe(PropertyId::cold_of("Height", ::vaml::owner_id_of("vaml_test::Button"))));
 
     // Stable across calls (the mint, when used, is process-stable).
-    SHOULD(ShouldlyString(PropertyId::cold_of("Width", "vaml_test::Button"))
-               .ShouldBe(PropertyId::cold_of("Width", "vaml_test::Button")));
+    SHOULD(ShouldlyString(PropertyId::cold_of("Width", ::vaml::owner_id_of("vaml_test::Button")))
+               .ShouldBe(PropertyId::cold_of("Width", ::vaml::owner_id_of("vaml_test::Button"))));
 }
 
 TEST_CASE("S1574 PropertyId: find() is a lookup that never mints")
 {
-    SHOULD(ShouldlyString(PropertyId::find("Width", "FrameworkElement"))
+    SHOULD(ShouldlyString(PropertyId::find("Width", ::vaml::owner_id_of("FrameworkElement")))
                .ShouldBe(::vaml::ids::FrameworkElement::Width));
     // A pair outside the manifest is NOT found (no minting on this seam).
-    SHOULD(ShouldlyString(PropertyId::find("NoSuchPairXYZ", "NoSuchOwnerXYZ").valid())
+    SHOULD(ShouldlyString(PropertyId::find("NoSuchPairXYZ", ::vaml::owner_id_of("NoSuchOwnerXYZ")).valid())
                .ShouldNotBe(true));
     // ... and the invalid token is what it returns.
-    SHOULD(ShouldlyString(PropertyId::find("NoSuchPairXYZ", "NoSuchOwnerXYZ").raw())
+    SHOULD(ShouldlyString(PropertyId::find("NoSuchPairXYZ", ::vaml::owner_id_of("NoSuchOwnerXYZ")).raw())
                .ShouldBe(PropertyId::kInvalid));
 }
 
-TEST_CASE("S1574 PropertyId: the dynamic mint lands in the open band")
+TEST_CASE("S1574 PropertyId: the dynamic mint mints a SLOT, never an owner (S1578_1)")
 {
-    // A pair the manifest does not carry mints into
-    // [DYNAMIC_BASE, SENTINEL_OWNER) — the band the S520 contract reserves, and
-    // strictly above every manifest-derived owner id.
-    const PropertyId minted = PropertyId::cold_of("MintedProperty_s1574", "MintedOwner_s1574");
+    // S1578_1 (D1b-1): a pair the manifest does not carry mints a process-stable
+    // SLOT. The OWNER is NEVER fabricated — it is the resolved numeric OwnerID
+    // (the owner axis is numeric; owner_id_of fails closed, no runtime owner
+    // minting). So the minted id's owner EQUALS the resolved owner id.
+    const vaml::OwnerID owner = ::vaml::owner_id_of("MintedOwner_s1574");
+    const PropertyId minted = PropertyId::cold_of("MintedProperty_s1574", owner);
     SHOULD(ShouldlyString(minted.valid()).ShouldBe(true));
-    SHOULD(ShouldlyString(minted.owner().value() >= ::vaml::DYNAMIC_BASE).ShouldBe(true));
-    SHOULD(ShouldlyString(minted.owner().value() < ::vaml::SENTINEL_OWNER).ShouldBe(true));
-    SHOULD(ShouldlyString(minted.owner().value() > ::vaml::MAX_MANIFEST_OWNER_ID).ShouldBe(true));
+    SHOULD(ShouldlyString(minted.owner().value()).ShouldBe(owner.value()));
     // Process-stable.
-    SHOULD(ShouldlyString(PropertyId::cold_of("MintedProperty_s1574", "MintedOwner_s1574"))
+    SHOULD(ShouldlyString(PropertyId::cold_of("MintedProperty_s1574", owner))
                .ShouldBe(minted));
 }
 
@@ -209,9 +209,9 @@ TEST_CASE("S1574/S801 PropertyId: registry id_of/try_id round the composite stor
     PropertyRegistry reg;
     (void)reg.register_key(make_key("Width"));
 
-    SHOULD(ShouldlyString(reg.id_of("Width", "vaml_test::Button"))
+    SHOULD(ShouldlyString(reg.id_of("Width", ::vaml::owner_id_of("vaml_test::Button")))
                .ShouldBe(::vaml_test_ids::Button::Width));
-    SHOULD(ShouldlyString(reg.try_id("Width", "vaml_test::Button"))
+    SHOULD(ShouldlyString(reg.try_id("Width", ::vaml::owner_id_of("vaml_test::Button")))
                .ShouldBe(::vaml_test_ids::Button::Width));
 
     // S1574: the NUMERIC lookup on the registry reaches the same stored key.
@@ -228,20 +228,20 @@ TEST_CASE("S1574/S801 PropertyId: id_of/try_id on an unregistered pair")
     (void)reg.register_key(make_key("Width"));
 
     SHOULD(ShouldThrow<vaml::PropertyNotFound>(
-        [&] { (void)reg.id_of("Missing", "vaml_test::Button"); }));
-    SHOULD(ShouldlyString(reg.try_id("Missing", "vaml_test::Button").valid())
+        [&] { (void)reg.id_of("Missing", ::vaml::owner_id_of("vaml_test::Button")); }));
+    SHOULD(ShouldlyString(reg.try_id("Missing", ::vaml::owner_id_of("vaml_test::Button")).valid())
                .ShouldNotBe(true));
 
     // A registered NAME under a different owner is a distinct (absent) pair.
     SHOULD(ShouldThrow<vaml::PropertyNotFound>(
-        [&] { (void)reg.id_of("Width", "vaml_test::Panel"); }));
-    SHOULD(ShouldlyString(reg.try_id("Width", "vaml_test::Panel").valid())
+        [&] { (void)reg.id_of("Width", ::vaml::owner_id_of("vaml_test::Panel")); }));
+    SHOULD(ShouldlyString(reg.try_id("Width", ::vaml::owner_id_of("vaml_test::Panel")).valid())
                .ShouldNotBe(true));
 
     PropertyRegistry empty;
     SHOULD(ShouldThrow<vaml::PropertyNotFound>(
-        [&] { (void)empty.id_of("Anything", "NoSuchOwnerXYZ"); }));
-    SHOULD(ShouldlyString(empty.try_id("Anything", "NoSuchOwnerXYZ").valid())
+        [&] { (void)empty.id_of("Anything", ::vaml::owner_id_of("NoSuchOwnerXYZ")); }));
+    SHOULD(ShouldlyString(empty.try_id("Anything", ::vaml::owner_id_of("NoSuchOwnerXYZ")).valid())
                .ShouldNotBe(true));
 }
 
@@ -253,8 +253,8 @@ TEST_CASE("S1574 PropertyId: same-name/different-owner coexistence (registry-mec
     (void)reg.register_key(make_key("Width", ValueType::Int32, "vaml_test::Button"));
     (void)reg.register_key(make_key("Width", ValueType::Int32, "vaml_test::Panel"));
 
-    SHOULD(ShouldlyString(reg.id_of("Width", "vaml_test::Button"))
-               .ShouldNotBe(reg.id_of("Width", "vaml_test::Panel")));
+    SHOULD(ShouldlyString(reg.id_of("Width", ::vaml::owner_id_of("vaml_test::Button")))
+               .ShouldNotBe(reg.id_of("Width", ::vaml::owner_id_of("vaml_test::Panel"))));
     SHOULD(ShouldlyString(reg.size()).ShouldBe(std::size_t{2}));
 
     // Re-registering the SAME pair is the only duplicate signal.

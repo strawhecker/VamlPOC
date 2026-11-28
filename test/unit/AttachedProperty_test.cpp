@@ -115,16 +115,16 @@ TEST_CASE("S043: attached Set/Get on B without B calling register_property (key 
 
     // B is a plain object that NEVER calls register_property for this property.
     DependencyObject b;
-    SHOULD(ShouldlyString(b.Get(PropertyId::cold_of(name, "CanvasOwner_A"))).ShouldBe(Value::Int32(0))); // global default resolves
+    SHOULD(ShouldlyString(b.Get(PropertyId::cold_of(name, ::vaml::owner_id_of("CanvasOwner_A")))).ShouldBe(Value::Int32(0))); // global default resolves
 
     // Set on B without any local registration -> APPLIED (attached write lands).
-    SHOULD(ShouldlyString(b.Set(PropertyId::cold_of(name, "CanvasOwner_A"), Value::Int32(5))).ShouldBe(SetResult::APPLIED));
-    SHOULD(ShouldlyString(b.Get(PropertyId::cold_of(name, "CanvasOwner_A"))).ShouldBe(Value::Int32(5)));
+    SHOULD(ShouldlyString(b.Set(PropertyId::cold_of(name, ::vaml::owner_id_of("CanvasOwner_A")), Value::Int32(5))).ShouldBe(SetResult::APPLIED));
+    SHOULD(ShouldlyString(b.Get(PropertyId::cold_of(name, ::vaml::owner_id_of("CanvasOwner_A")))).ShouldBe(Value::Int32(5)));
 
     // A second, independent B object does NOT see the first B's value (value is
     // stored PER-OBJECT, the definition is owned once by A).
     DependencyObject b2;
-    SHOULD(ShouldlyString(b2.Get(PropertyId::cold_of(name, "CanvasOwner_A"))).ShouldBe(Value::Int32(0)));
+    SHOULD(ShouldlyString(b2.Get(PropertyId::cold_of(name, ::vaml::owner_id_of("CanvasOwner_A")))).ShouldBe(Value::Int32(0)));
 }
 
 TEST_CASE("S043: effective value = local ?? inherited ?? global-default (orphan -> global default)")
@@ -134,21 +134,21 @@ TEST_CASE("S043: effective value = local ?? inherited ?? global-default (orphan 
 
     // An orphan (no parent) with NO local registration resolves the global default.
     DependencyObject orphan;
-    SHOULD(ShouldlyString(orphan.GetEffectiveValue(PropertyId::cold_of(name, "AppOwner"))).ShouldBe(Value::Int32(0)));
+    SHOULD(ShouldlyString(orphan.GetEffectiveValue(PropertyId::cold_of(name, ::vaml::owner_id_of("AppOwner")))).ShouldBe(Value::Int32(0)));
 
     // A parent->child chain: neither registers the property locally. The parent
     // holds an attached value; the child (no local entry) INHERITS it through the
     // global-resolved read, never having called register_property.
     DependencyObject parent, child;
     child.set_parent(&parent);
-    SHOULD(ShouldlyString(parent.Set(PropertyId::cold_of(name, "AppOwner"), Value::Int32(7))).ShouldBe(SetResult::APPLIED));
-    SHOULD(ShouldlyString(parent.GetEffectiveValue(PropertyId::cold_of(name, "AppOwner"))).ShouldBe(Value::Int32(7)));
+    SHOULD(ShouldlyString(parent.Set(PropertyId::cold_of(name, ::vaml::owner_id_of("AppOwner")), Value::Int32(7))).ShouldBe(SetResult::APPLIED));
+    SHOULD(ShouldlyString(parent.GetEffectiveValue(PropertyId::cold_of(name, ::vaml::owner_id_of("AppOwner")))).ShouldBe(Value::Int32(7)));
     // Child, unattached, no local override -> inherits the parent's 7.
-    SHOULD(ShouldlyString(child.GetEffectiveValue(PropertyId::cold_of(name, "AppOwner"))).ShouldBe(Value::Int32(7)));
+    SHOULD(ShouldlyString(child.GetEffectiveValue(PropertyId::cold_of(name, ::vaml::owner_id_of("AppOwner")))).ShouldBe(Value::Int32(7)));
 
     // A child local override wins (local ?? inherited ?? default).
-    SHOULD(ShouldlyString(child.Set(PropertyId::cold_of(name, "AppOwner"), Value::Int32(9))).ShouldBe(SetResult::APPLIED));
-    SHOULD(ShouldlyString(child.GetEffectiveValue(PropertyId::cold_of(name, "AppOwner"))).ShouldBe(Value::Int32(9)));
+    SHOULD(ShouldlyString(child.Set(PropertyId::cold_of(name, ::vaml::owner_id_of("AppOwner")), Value::Int32(9))).ShouldBe(SetResult::APPLIED));
+    SHOULD(ShouldlyString(child.GetEffectiveValue(PropertyId::cold_of(name, ::vaml::owner_id_of("AppOwner")))).ShouldBe(Value::Int32(9)));
 }
 
 TEST_CASE("S043: owner != class — key owned by A settable on B; owner_type_id reads back A")
@@ -158,17 +158,17 @@ TEST_CASE("S043: owner != class — key owned by A settable on B; owner_type_id 
         registerAttachedGlobal(name, "DockPanelOwner_A", PropertyFlags::None, Value::Int32(0));
 
     // The OWNER is A — read back directly from the global descriptor.
-    SHOULD(ShouldlyString(dp.owner_type_id()).ShouldBe(std::string("DockPanelOwner_A")));
+    SHOULD(ShouldlyString(dp.owner_type_name()).ShouldBe(std::string("DockPanelOwner_A")));
 
     // B is a DIFFERENT class: it stores and reads A's attached key fine.
     DependencyObject b;
-    (void)b.Set(PropertyId::cold_of(name, "DockPanelOwner_A"), Value::Int32(4));
-    SHOULD(ShouldlyString(b.Get(PropertyId::cold_of(name, "DockPanelOwner_A"))).ShouldBe(Value::Int32(4)));
-    (void)b.Set(PropertyId::cold_of(name, "DockPanelOwner_A"), Value::Int32(0)); // clear back toward default
-    SHOULD(ShouldlyString(b.Get(PropertyId::cold_of(name, "DockPanelOwner_A"))).ShouldBe(Value::Int32(0)));
+    (void)b.Set(PropertyId::cold_of(name, ::vaml::owner_id_of("DockPanelOwner_A")), Value::Int32(4));
+    SHOULD(ShouldlyString(b.Get(PropertyId::cold_of(name, ::vaml::owner_id_of("DockPanelOwner_A")))).ShouldBe(Value::Int32(4)));
+    (void)b.Set(PropertyId::cold_of(name, ::vaml::owner_id_of("DockPanelOwner_A")), Value::Int32(0)); // clear back toward default
+    SHOULD(ShouldlyString(b.Get(PropertyId::cold_of(name, ::vaml::owner_id_of("DockPanelOwner_A")))).ShouldBe(Value::Int32(0)));
 
     // The global descriptor still reports owner A even after B stored a value.
-    SHOULD(ShouldlyString(dp.owner_type_id()).ShouldBe(std::string("DockPanelOwner_A")));
+    SHOULD(ShouldlyString(dp.owner_type_name()).ShouldBe(std::string("DockPanelOwner_A")));
 }
 
 TEST_CASE("S043: wrong-thread attached Set THROWS (S811 — no drain, no queued-not-applied)")
@@ -179,14 +179,14 @@ TEST_CASE("S043: wrong-thread attached Set THROWS (S811 — no drain, no queued-
     DependencyObject b; // never locally registers the property
 
     // Affine attached Set applies normally.
-    SHOULD(ShouldlyString(b.Set(PropertyId::cold_of(name, "CanvasOwner_A"), Value::Int32(1))).ShouldBe(SetResult::APPLIED));
+    SHOULD(ShouldlyString(b.Set(PropertyId::cold_of(name, ::vaml::owner_id_of("CanvasOwner_A")), Value::Int32(1))).ShouldBe(SetResult::APPLIED));
 
     // Wrong-thread attached Set -> THROWS WrongThreadException; store untouched.
     std::exception_ptr exc;
-    setFromOtherThreadThrows(b, PropertyId::cold_of(name, "CanvasOwner_A"), Value::Int32(8), exc);
+    setFromOtherThreadThrows(b, PropertyId::cold_of(name, ::vaml::owner_id_of("CanvasOwner_A")), Value::Int32(8), exc);
     SHOULD(ShouldlyString(exc != nullptr).ShouldBe(true));
     SHOULD(ShouldThrow<WrongThreadException>([&] { std::rethrow_exception(exc); }));
-    SHOULD(ShouldlyString(b.Get(PropertyId::cold_of(name, "CanvasOwner_A"))).ShouldBe(Value::Int32(1))); // not applied
+    SHOULD(ShouldlyString(b.Get(PropertyId::cold_of(name, ::vaml::owner_id_of("CanvasOwner_A")))).ShouldBe(Value::Int32(1))); // not applied
 }
 
 TEST_CASE("S043: local registration still shadows the global path; unregistered name throws")
@@ -202,9 +202,9 @@ TEST_CASE("S043: local registration still shadows the global path; unregistered 
     PropertyKey localKey(name, ValueType::Int32, "LocalOwner_B", PropertyFlags::None);
     (void)b.register_property(std::move(localKey),
                               PropertyMetadata::WithDefault(Value::Int32(99), PropertyFlags::None));
-    SHOULD(ShouldlyString(b.Get(PropertyId::cold_of(name, "LocalOwner_B"))).ShouldBe(Value::Int32(99))); // local default, not global 0
-    (void)b.Set(PropertyId::cold_of(name, "LocalOwner_B"), Value::Int32(3));
-    SHOULD(ShouldlyString(b.Get(PropertyId::cold_of(name, "LocalOwner_B"))).ShouldBe(Value::Int32(3))); // local path
+    SHOULD(ShouldlyString(b.Get(PropertyId::cold_of(name, ::vaml::owner_id_of("LocalOwner_B")))).ShouldBe(Value::Int32(99))); // local default, not global 0
+    (void)b.Set(PropertyId::cold_of(name, ::vaml::owner_id_of("LocalOwner_B")), Value::Int32(3));
+    SHOULD(ShouldlyString(b.Get(PropertyId::cold_of(name, ::vaml::owner_id_of("LocalOwner_B")))).ShouldBe(Value::Int32(3))); // local path
 
     // An UNREGISTERED (not local, not global) name still throws PropertyNotFound.
     DependencyObject c;

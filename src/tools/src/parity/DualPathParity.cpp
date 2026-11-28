@@ -357,7 +357,7 @@ ParityAxis compare_dual_path_props(std::string_view source,
             // The S288 golden's plain DPs are registered under owner
             // "S288_Owner" (see registerS288Properties in the S288 parity
             // test). owner is the composite (name, owner) key required by S803.
-            const vaml::PropertyId keyId = vaml::PropertyId::cold_of(key, "FrameworkElement");
+            const vaml::PropertyId keyId = vaml::PropertyId::cold_of(key, ::vaml::owner_id_of("FrameworkElement"));
             const vaml::Value v2 = o2->Get(keyId);
             const vaml::Value v7 = o7->Get(keyId);
             if (!(v2 == v7))

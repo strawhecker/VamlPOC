@@ -58,6 +58,8 @@ OWNER_IDS_REL = os.path.join(GEN_DIR_REL, "OwnerIds.h")
 CONSTANTS_REL = os.path.join(GEN_DIR_REL, "PropertyConstants.h")
 NAME_TABLE_REL = os.path.join(GEN_DIR_REL, "PropertyIdNameTable.inc")
 INFO_TABLE_REL = os.path.join(GEN_DIR_REL, "PropertyIdInfo.inc")
+OWNER_MAP_REL = os.path.join(GEN_DIR_REL, "PropertyIdOwnerMap.inc")
+OWNER_ID_MAP_REL = os.path.join(GEN_DIR_REL, "PropertyIdOwnerIdMap.inc")
 FRAGMENT_DIR_REL = os.path.join(GEN_DIR_REL, "property")
 TEST_IDS_REL = os.path.join("test", "unit", "generated", "TestPropertyIds.h")
 MANIFEST_CHECK_REL = os.path.join("test", "unit", "generated",
@@ -448,6 +450,83 @@ def scan_registrations(root):
             for m in pat.finditer(st):
                 out.add((m.group(2), m.group(1)))
     return out
+
+
+# S1578_1 (D1b-1): every owner STRING the build can reference, so the generated
+# owner map resolves it (fail-closed owner_id_of otherwise throws). Each entry
+# is (call regex, 0-based index of the owner ARGUMENT, min arg count). The
+# `owner_id_of("X")` form is the dominant one after the boundary rewrite; the
+# registration forms (Register / PropertyKey / of) cover owner strings that stay
+# authored at the registration boundary (PropertyKey's ctor converts internally).
+_OWNER_ARG_FORMS = [
+    (re.compile(r"\bowner_id_of\s*\("), 0, 1),
+    (re.compile(r"\bPropertyId\s*::\s*cold_of\s*\("), 1, 2),
+    (re.compile(r"\bcold_of\s*\("), 1, 2),
+    (re.compile(r"\bPropertyId\s*::\s*find\s*\("), 1, 2),
+    (re.compile(r"\b\.\s*id_of\s*\("), 1, 2),
+    (re.compile(r"\bid_of\s*\("), 1, 2),
+    (re.compile(r"\btry_id\s*\("), 1, 2),
+    (re.compile(r"\btry_find\s*\("), 1, 2),
+    (re.compile(r"DependencyProperty\s*::\s*Register\s*\("), 2, 3),
+    (re.compile(r"\bdp_register_guard\s*\("), 2, 3),
+    (re.compile(r"\bPropertyKey\s*\("), 2, 3),
+]
+
+
+def _find_call_span(stripped, m):
+    """Starting at a regex match ending in `(`, return (paren_idx, end_idx, args)."""
+    n = len(stripped)
+    paren = stripped.index("(", m.start())
+    depth = 0
+    j = paren
+    while j < n:
+        c = stripped[j]
+        if c == '"':
+            j = scan_string(stripped, j)
+            continue
+        if c == "'":
+            j = scan_char(stripped, j)
+            continue
+        if c == "(":
+            depth += 1
+        elif c == ")":
+            depth -= 1
+            if depth == 0:
+                break
+        j += 1
+    return paren, j + 1, stripped[paren + 1:j]
+
+
+def collect_owner_literals(root):
+    """Set of owner STRING literals referenced by any owner-bearing call form.
+
+    Only literal owner arguments are collected (a runtime-expression owner — e.g.
+    a parsed dotted-attribute owner — resolves at run time through the same map,
+    but cannot be known statically; it must name a real product owner already in
+    the manifest). Additionally, ANY string literal containing `Owner` is treated
+    as an owner: owner strings are threaded through helper functions / `const
+    char* kOwner = "..."` variables that the call-form scan cannot trace, so the
+    `Owner` naming convention (all test/attached owners use it) catches them
+    without adding property names (which never contain `Owner`)."""
+    owners = set()
+    owner_lit_re = re.compile(r'"([^"\\]*)"')
+    for path in iter_source_files(root):
+        stripped = strip_comments(read_text(path))
+        for pat, idx, minargs in _OWNER_ARG_FORMS:
+            for m in pat.finditer(stripped):
+                _p, _e, args = _find_call_span(stripped, m)
+                parts = split_top_commas(args)
+                if len(parts) < minargs or idx >= len(parts):
+                    continue
+                val = literal_value(parts[idx])
+                if val is not None:
+                    owners.add(val)
+        # The `Owner` naming-convention net (helper-threaded owners).
+        for m in owner_lit_re.finditer(stripped):
+            lit = m.group(1)
+            if "Owner" in lit:
+                owners.add(lit)
+    return owners
 
 
 # --------------------------------------------------------------------------
@@ -1074,10 +1153,48 @@ def render_fragment(root, info, owner):
 
 
 def render_name_table(info):
-    rows = sorted(info["rows"], key=lambda r: (r["name"], r["owner"]))
+    # S1578_1 (D1b-1): re-keyed onto the NUMERIC owner. Rows are sorted by
+    # (name, numeric owner); cold_of compares the name then the owner id with NO
+    # owner_name_of round-trip.
+    rows = sorted(info["rows"], key=lambda r: (r["name"], r["owner_id"]))
     out = []
     for r in rows:
-        out.append("    { %s, %s, 0x%08Xu }," % (_cpp_str(r["name"]), _cpp_str(r["owner"]), r["raw"]))
+        out.append("    { %s, %d, 0x%08Xu }," % (_cpp_str(r["name"]), r["owner_id"], r["raw"]))
+    return "\n".join(out) + "\n"
+
+
+def _owner_id_all(info):
+    """owner -> numeric id for EVERY owner the build references (manifest pair
+    owners + owner-only owners discovered by scanning the call sites). Owner-only
+    owners get ids appended above the manifest max (test band, < DYNAMIC_BASE);
+    deterministic (sorted) so --emit and --check agree."""
+    owner_ids = {}
+    for r in info["rows"]:
+        owner_ids.setdefault(r["owner"], r["owner_id"])
+    base = max(owner_ids.values()) + 1 if owner_ids else 0
+    extra = sorted(o for o in info.get("owner_literals", set()) if o not in owner_ids)
+    for o in extra:
+        owner_ids[o] = base
+        base += 1
+    return owner_ids
+
+
+def render_owner_map(info):
+    """Owner name -> numeric id, sorted by name (owner_id_of's backing table)."""
+    owner_ids = _owner_id_all(info)
+    out = []
+    for name in sorted(owner_ids):
+        out.append("    { %s, %d }," % (_cpp_str(name), owner_ids[name]))
+    return "\n".join(out) + "\n"
+
+
+def render_owner_id_map(info):
+    """Numeric id -> owner name, sorted by id (owner_name_of's backing table)."""
+    owner_ids = _owner_id_all(info)
+    by_id = sorted((v, k) for k, v in owner_ids.items())
+    out = []
+    for oid, name in by_id:
+        out.append("    { %d, %s }," % (oid, _cpp_str(name)))
     return "\n".join(out) + "\n"
 
 
@@ -1193,6 +1310,8 @@ def emit_all(root, info=None):
     write_text(root, CONSTANTS_REL, render_constants(root, info))
     write_text(root, NAME_TABLE_REL, render_name_table(info))
     write_text(root, INFO_TABLE_REL, render_info_table(info))
+    write_text(root, OWNER_MAP_REL, render_owner_map(info))
+    write_text(root, OWNER_ID_MAP_REL, render_owner_id_map(info))
     write_text(root, TEST_IDS_REL, render_test_ids(root, info))
     write_text(root, MANIFEST_CHECK_REL, render_manifest_check(info))
 
@@ -1251,6 +1370,9 @@ def manifest_to_info(root):
     info["owner_base_col"] = owner_base
     info["parent_of"] = {o: resolve_parent_of(o, owner_set, owner_base, graph)
                          for o in product_owners}
+    # S1578_1 (D1b-1): every owner literal the build references (manifest pair
+    # owners + owner-only owners) so the emitted owner map resolves them.
+    info["owner_literals"] = collect_owner_literals(root)
     return info
 
 
@@ -1744,6 +1866,8 @@ def do_check(root):
     problems.append(diff_text(root, CONSTANTS_REL, render_constants(root, info)))
     problems.append(diff_text(root, NAME_TABLE_REL, render_name_table(info)))
     problems.append(diff_text(root, INFO_TABLE_REL, render_info_table(info)))
+    problems.append(diff_text(root, OWNER_MAP_REL, render_owner_map(info)))
+    problems.append(diff_text(root, OWNER_ID_MAP_REL, render_owner_id_map(info)))
     problems.append(diff_text(root, TEST_IDS_REL, render_test_ids(root, info)))
     problems.append(diff_text(root, MANIFEST_CHECK_REL, render_manifest_check(info)))
     for r in info["rows"]:

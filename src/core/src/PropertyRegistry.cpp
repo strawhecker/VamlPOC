@@ -46,13 +46,15 @@ const PropertyKey& PropertyRegistry::register_key(PropertyKey key)
     // buffers while `key` is simultaneously being MOVED as the value (the order
     // of argument evaluation is unspecified — the copy could see a moved-from
     // empty key). Copying first keeps the NameTable's owned composite key
-    // correct. (S146: the NameTable is the BY-VALUE member; S801: composite.)
-    std::string name     = key.name();
-    std::string owner    = key.ownerTypeId();
-    std::string original = name;
-    std::string origOwner = owner;
+    // correct. (S146: the NameTable is the BY-VALUE member; S801: composite;
+    // S1578_1: the owner is a numeric OwnerID.)
+    std::string ownerName = key.owner_type_name();
+    OwnerID     ownerId   = key.owner_type_id();
+    std::string name      = key.name();
+    std::string original  = name;
+    std::string origOwner = ownerName;
 
-    const PropertyKey* stored = table_.insert(std::move(name), std::move(owner), std::move(key));
+    const PropertyKey* stored = table_.insert(std::move(name), ownerId, std::move(key));
     if (stored == nullptr)
     {
         std::string msg = "property already registered: '" + original + "' owned by '" + origOwner + "'";
@@ -75,16 +77,17 @@ const PropertyKey& PropertyRegistry::register_alias(PropertyKey key)
 {
     // S1577 (D1a) — capture identity up front (before the key is moved into the
     // store, the S146 argument-evaluation discipline), and the shared id.
-    std::string name  = key.name();
-    std::string owner = key.ownerTypeId();
+    std::string ownerName = key.owner_type_name();
+    OwnerID     ownerId   = key.owner_type_id();
+    std::string name      = key.name();
     const PropertyId id = key.id();
-    std::string original = name;
-    std::string origOwner = owner;
+    std::string original  = name;
+    std::string origOwner = ownerName;
 
     // --- PHASE 1: VALIDATE (no side effects) --------------------------------
     // (a) The pair must be absent from the (name, owner) store — re-registering
     //     an existing pair (alias or real) is a hard error, store unchanged.
-    if (table_.find(name, owner) != nullptr)
+    if (table_.find(name, ownerId) != nullptr)
     {
         std::string msg = "alias already registered: '" + original + "' owned by '" + origOwner + "'";
         throw PropertyAlreadyRegistered(msg.c_str());
@@ -92,7 +95,7 @@ const PropertyKey& PropertyRegistry::register_alias(PropertyKey key)
     // (b) The runtime cold-seam reverse lookup must not already bind this pair
     //     to a DIFFERENT id — the adversarial `cold_of(name, secondary)`-before-
     //     register_alias state that minted a second id.
-    if (detail::alias_bind_conflicts(name, owner, id))
+    if (detail::alias_bind_conflicts(name, ownerId, id))
     {
         std::string msg = "alias id conflict: '" + original + "' owned by '" + origOwner +
                           "' was already minted to a different PropertyId "
@@ -101,7 +104,7 @@ const PropertyKey& PropertyRegistry::register_alias(PropertyKey key)
     }
 
     // --- PHASE 2: COMMIT (both validated; cannot partially apply) -----------
-    const PropertyKey* stored = table_.insert(std::move(name), std::move(owner), std::move(key));
+    const PropertyKey* stored = table_.insert(std::move(name), ownerId, std::move(key));
     if (stored == nullptr)
     {
         // Defensive (phase-1 (a) already ruled this out): keep store untouched.
@@ -110,37 +113,39 @@ const PropertyKey& PropertyRegistry::register_alias(PropertyKey key)
     }
     // A1: bind the pair->id reverse lookup so cold_of returns the declarer id.
     // NO byId_ insert (the A3 bridge relies on the alias being table_-only).
-    detail::bind_alias_id(stored->name(), stored->ownerTypeId(), stored->id());
+    detail::bind_alias_id(stored->name(), stored->owner_type_id(), stored->id());
     return *stored;
 }
 
 VAML_CORE_EXPORT
 const PropertyKey* PropertyRegistry::try_find(std::string_view name,
-                                              std::string_view owner) const noexcept
+                                              OwnerID owner) const noexcept
 {
     return table_.find(name, owner);
 }
 
 VAML_CORE_EXPORT
 const PropertyKey& PropertyRegistry::find(std::string_view name,
-                                          std::string_view owner) const
+                                          OwnerID owner) const
 {
     const PropertyKey* stored = table_.find(name, owner);
     if (stored == nullptr)
     {
-        std::string msg = "property not found: '" + std::string(name) + "' owned by '" + std::string(owner) + "'";
+        std::string msg = "property not found: '" + std::string(name) + "' owned by '" +
+                          std::string(owner_name_of(owner)) + "'";
         throw PropertyNotFound(msg.c_str());
     }
     return *stored;
 }
 
 VAML_CORE_EXPORT
-PropertyId PropertyRegistry::id_of(std::string_view name, std::string_view owner) const
+PropertyId PropertyRegistry::id_of(std::string_view name, OwnerID owner) const
 {
     const PropertyKey* stored = table_.find(name, owner);
     if (stored == nullptr)
     {
-        std::string msg = "property not found: '" + std::string(name) + "' owned by '" + std::string(owner) + "'";
+        std::string msg = "property not found: '" + std::string(name) + "' owned by '" +
+                          std::string(owner_name_of(owner)) + "'";
         throw PropertyNotFound(msg.c_str());
     }
     // S1574: the numeric id resolved ONCE at key construction (the cold seam) —
@@ -149,7 +154,7 @@ PropertyId PropertyRegistry::id_of(std::string_view name, std::string_view owner
 }
 
 VAML_CORE_EXPORT
-PropertyId PropertyRegistry::try_id(std::string_view name, std::string_view owner) const noexcept
+PropertyId PropertyRegistry::try_id(std::string_view name, OwnerID owner) const noexcept
 {
     const PropertyKey* stored = table_.find(name, owner);
     // Unregistered pair -> invalid id; caller distinguishes via

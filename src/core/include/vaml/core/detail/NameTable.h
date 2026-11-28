@@ -171,14 +171,14 @@ public:
     // coexistence); same-pair re-insert is the caller's dedupe signal.
     template <class KT = K,
               std::enable_if_t<std::is_same_v<KT, CompositeKey>, int> = 0>
-    T* insert(std::string name, std::string owner, T value)
+    T* insert(std::string name, OwnerID owner, T value)
     {
         if (find(name, owner) != nullptr)
         {
             return nullptr; // same (name, owner) pair already present; caller dedupes
         }
 
-        CompositeKey pair(std::move(name), std::move(owner));
+        CompositeKey pair(std::move(name), owner);
         const std::uint8_t probe = pair.fold();
         auto node = std::make_unique<Node>(std::move(pair), std::move(value), slots_[probe]);
         T* stored = &node->value;
@@ -189,7 +189,7 @@ public:
 
     template <class KT = K,
               std::enable_if_t<std::is_same_v<KT, CompositeKey>, int> = 0>
-    T* find(std::string_view name, std::string_view owner) noexcept
+    T* find(std::string_view name, OwnerID owner) noexcept
     {
         const std::uint8_t probe = CompositeKey::fold_of(name, owner);
         for (std::uint32_t idx = slots_[probe]; idx != kEnd; idx = rows_[idx]->next)
@@ -204,7 +204,7 @@ public:
 
     template <class KT = K,
               std::enable_if_t<std::is_same_v<KT, CompositeKey>, int> = 0>
-    const T* find(std::string_view name, std::string_view owner) const noexcept
+    const T* find(std::string_view name, OwnerID owner) const noexcept
     {
         const std::uint8_t probe = CompositeKey::fold_of(name, owner);
         for (std::uint32_t idx = slots_[probe]; idx != kEnd; idx = rows_[idx]->next)
@@ -219,7 +219,7 @@ public:
 
     template <class KT = K,
               std::enable_if_t<std::is_same_v<KT, CompositeKey>, int> = 0>
-    const CompositeKey* find_key(std::string_view name, std::string_view owner) const noexcept
+    const CompositeKey* find_key(std::string_view name, OwnerID owner) const noexcept
     {
         const std::uint8_t probe = CompositeKey::fold_of(name, owner);
         for (std::uint32_t idx = slots_[probe]; idx != kEnd; idx = rows_[idx]->next)

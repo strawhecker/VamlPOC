@@ -134,8 +134,7 @@ TEST_CASE("S1574: the store probe finds every stored id, misses an absent one")
     // distinguishes every one of them).
     for (int i = 0; i < 8; ++i)
     {
-        const PropertyId id = PropertyId::cold_of("S1574Probe" + std::to_string(i),
-                                                  "S1574ProbeOwner");
+        const PropertyId id = PropertyId::cold_of("S1574Probe" + std::to_string(i), ::vaml::owner_id_of("S1574ProbeOwner"));
         SHOULD(ShouldlyString(obj.Get(id)).ShouldBe(Value::Int32(i)));
     }
     // An id that was never registered is NOT found by the probe (the sentinel
@@ -159,8 +158,7 @@ TEST_CASE("S1574: the probe survives the inline -> overflow boundary")
     }
     for (int i = 0; i < 12; ++i)
     {
-        const PropertyId id = PropertyId::cold_of("S1574Overflow" + std::to_string(i),
-                                                  "S1574OverflowOwner");
+        const PropertyId id = PropertyId::cold_of("S1574Overflow" + std::to_string(i), ::vaml::owner_id_of("S1574OverflowOwner"));
         SHOULD(ShouldlyString(obj.Get(id)).ShouldBe(Value::Int32(i)));
     }
 }
@@ -177,8 +175,8 @@ TEST_CASE("S1574: same-name/different-owner pairs coexist in the store")
         PropertyKey("Width", ValueType::Int32, "S1574OwnerB", PropertyFlags::None),
         PropertyMetadata::WithDefault(Value::Int32(2), PropertyFlags::None));
 
-    const PropertyId a = PropertyId::cold_of("Width", "S1574OwnerA");
-    const PropertyId b = PropertyId::cold_of("Width", "S1574OwnerB");
+    const PropertyId a = PropertyId::cold_of("Width", ::vaml::owner_id_of("S1574OwnerA"));
+    const PropertyId b = PropertyId::cold_of("Width", ::vaml::owner_id_of("S1574OwnerB"));
     SHOULD(ShouldlyString(a).ShouldNotBe(b));
     SHOULD(ShouldlyString(obj.Get(a)).ShouldBe(Value::Int32(1)));
     SHOULD(ShouldlyString(obj.Get(b)).ShouldBe(Value::Int32(2)));

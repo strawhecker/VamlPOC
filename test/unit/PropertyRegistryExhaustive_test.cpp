@@ -75,9 +75,9 @@ TEST_CASE("S801 PropertyRegistry: bulk register across types/flags/owners then l
     // Every (name, owner) pair -> exact stored key (all fields intact).
     for (const auto& k : keys)
     {
-        const PropertyKey& stored = reg.find(k.name(), k.ownerTypeId());
+        const PropertyKey& stored = reg.find(k.name(), k.owner_type_id());
         SHOULD(ShouldlyString(stored).ShouldBe(k));
-        SHOULD(ShouldlyString(reg.try_find(k.name(), k.ownerTypeId())).ShouldBe(&stored));
+        SHOULD(ShouldlyString(reg.try_find(k.name(), ::vaml::owner_id_of(k.ownerTypeId()))).ShouldBe(&stored));
     }
 
     // Sizes stay monotonic; a rejected SAME-PAIR duplicate does not grow.
@@ -99,9 +99,9 @@ TEST_CASE("S801 PropertyRegistry: same-name/different-owner COEXISTENCE")
     SHOULD(ShouldlyString(reg.size()).ShouldBe(3));
 
     // Both pair-lookups resolve DISTINCTLY (each to its own stored key).
-    const PropertyKey* b = reg.try_find("Width", "vaml_test::Button");
-    const PropertyKey* p = reg.try_find("Width", "vaml_test::Panel");
-    const PropertyKey* w = reg.try_find("Width", "Window");
+    const PropertyKey* b = reg.try_find("Width", ::vaml::owner_id_of("vaml_test::Button"));
+    const PropertyKey* p = reg.try_find("Width", ::vaml::owner_id_of("vaml_test::Panel"));
+    const PropertyKey* w = reg.try_find("Width", ::vaml::owner_id_of("Window"));
     REQUIRE(b != nullptr);
     REQUIRE(p != nullptr);
     REQUIRE(w != nullptr);
@@ -110,9 +110,9 @@ TEST_CASE("S801 PropertyRegistry: same-name/different-owner COEXISTENCE")
     SHOULD(ShouldlyString(b != w).ShouldBe(true));
 
     // The composite ids resolve distinctly too (pair-keyed).
-    const PropertyId idB = reg.id_of("Width", "vaml_test::Button");
-    const PropertyId idP = reg.id_of("Width", "vaml_test::Panel");
-    const PropertyId idW = reg.id_of("Width", "Window");
+    const PropertyId idB = reg.id_of("Width", ::vaml::owner_id_of("vaml_test::Button"));
+    const PropertyId idP = reg.id_of("Width", ::vaml::owner_id_of("vaml_test::Panel"));
+    const PropertyId idW = reg.id_of("Width", ::vaml::owner_id_of("Window"));
     SHOULD(ShouldlyString(idB != idP).ShouldBe(true));
     SHOULD(ShouldlyString(idP != idW).ShouldBe(true));
     SHOULD(ShouldlyString(idB != idW).ShouldBe(true));
@@ -134,8 +134,8 @@ TEST_CASE("S801 PropertyRegistry: duplicate-throws — every same-pair rejection
     // with different type/flags is STILL a conflict (WPF `(name, ownerType)`
     // identity).
     const std::size_t sizeBefore = reg.size();
-    const PropertyId idBefore = reg.id_of("Width", "vaml_test::Button");
-    const PropertyKey* ptrBefore = reg.try_find("Width", "vaml_test::Button");
+    const PropertyId idBefore = reg.id_of("Width", ::vaml::owner_id_of("vaml_test::Button"));
+    const PropertyKey* ptrBefore = reg.try_find("Width", ::vaml::owner_id_of("vaml_test::Button"));
 
     // (a) same pair, different type
     SHOULD(ShouldThrow<PropertyAlreadyRegistered>([&] { (void)reg.register_key(make_key("Width", ValueType::Double, "vaml_test::Button")); }));
@@ -146,9 +146,9 @@ TEST_CASE("S801 PropertyRegistry: duplicate-throws — every same-pair rejection
 
     // Registry unchanged: size, stored pointer identity, and id all intact.
     SHOULD(ShouldlyString(reg.size()).ShouldBe(sizeBefore));
-    SHOULD(ShouldlyString(reg.try_find("Width", "vaml_test::Button")).ShouldBe(ptrBefore));
-    SHOULD(ShouldlyString(reg.id_of("Width", "vaml_test::Button")).ShouldBe(idBefore));
-    SHOULD(ShouldlyString(reg.find("Width", "vaml_test::Button").type()).ShouldBe(ValueType::Int32)); // original type survived
+    SHOULD(ShouldlyString(reg.try_find("Width", ::vaml::owner_id_of("vaml_test::Button"))).ShouldBe(ptrBefore));
+    SHOULD(ShouldlyString(reg.id_of("Width", ::vaml::owner_id_of("vaml_test::Button"))).ShouldBe(idBefore));
+    SHOULD(ShouldlyString(reg.find("Width", ::vaml::owner_id_of("vaml_test::Button")).type()).ShouldBe(ValueType::Int32)); // original type survived
 }
 
 TEST_CASE("S801 PropertyRegistry: missing-lookup — empty and non-empty")
@@ -156,24 +156,24 @@ TEST_CASE("S801 PropertyRegistry: missing-lookup — empty and non-empty")
     // Empty registry.
     PropertyRegistry empty;
     SHOULD(ShouldlyString(empty.empty()).ShouldBe(true));
-    REQUIRE(empty.try_find("Width", "vaml_test::Button") == nullptr);  // precondition guard (never throws)
-    SHOULD(ShouldThrow<PropertyNotFound>([&] { (void)empty.find("Width", "vaml_test::Button"); }));
-    SHOULD(ShouldThrow<PropertyNotFound>([&] { (void)empty.id_of("Width", "vaml_test::Button"); }));
-    SHOULD(ShouldlyString(empty.try_id("Width", "vaml_test::Button").valid()).ShouldNotBe(true));
+    REQUIRE(empty.try_find("Width", ::vaml::owner_id_of("vaml_test::Button")) == nullptr);  // precondition guard (never throws)
+    SHOULD(ShouldThrow<PropertyNotFound>([&] { (void)empty.find("Width", ::vaml::owner_id_of("vaml_test::Button")); }));
+    SHOULD(ShouldThrow<PropertyNotFound>([&] { (void)empty.id_of("Width", ::vaml::owner_id_of("vaml_test::Button")); }));
+    SHOULD(ShouldlyString(empty.try_id("Width", ::vaml::owner_id_of("vaml_test::Button")).valid()).ShouldNotBe(true));
 
     // Non-empty registry, missing pair.
     PropertyRegistry reg;
     (void)reg.register_key(make_key("Width", ValueType::Int32, "vaml_test::Button"));
-    REQUIRE(reg.try_find("Missing", "Button") == nullptr);
-    SHOULD(ShouldThrow<PropertyNotFound>([&] { (void)reg.find("Missing", "Button"); }));
-    SHOULD(ShouldThrow<PropertyNotFound>([&] { (void)reg.id_of("Missing", "Button"); }));
-    SHOULD(ShouldlyString(reg.try_id("Missing", "Button").valid()).ShouldNotBe(true));
+    REQUIRE(reg.try_find("Missing", ::vaml::owner_id_of("Button")) == nullptr);
+    SHOULD(ShouldThrow<PropertyNotFound>([&] { (void)reg.find("Missing", ::vaml::owner_id_of("Button")); }));
+    SHOULD(ShouldThrow<PropertyNotFound>([&] { (void)reg.id_of("Missing", ::vaml::owner_id_of("Button")); }));
+    SHOULD(ShouldlyString(reg.try_id("Missing", ::vaml::owner_id_of("Button")).valid()).ShouldNotBe(true));
 
     // A registered NAME under a DIFFERENT owner is a distinct lookup (absent).
-    REQUIRE(reg.try_find("Width", "vaml_test::Panel") == nullptr); // same name, other owner -> absent
+    REQUIRE(reg.try_find("Width", ::vaml::owner_id_of("vaml_test::Panel")) == nullptr); // same name, other owner -> absent
 
     // The present pair still resolves (missing-lookup never corrupts).
-    SHOULD(ShouldlyString(reg.try_find("Width", "vaml_test::Button") != nullptr).ShouldBe(true));
+    SHOULD(ShouldlyString(reg.try_find("Width", ::vaml::owner_id_of("vaml_test::Button")) != nullptr).ShouldBe(true));
 }
 
 TEST_CASE("S801 PropertyRegistry: move semantics preserve mappings and dedupe")
@@ -187,10 +187,10 @@ TEST_CASE("S801 PropertyRegistry: move semantics preserve mappings and dedupe")
     // Move-construct.
     PropertyRegistry dst{std::move(src)};
     SHOULD(ShouldlyString(dst.size()).ShouldBe(3));
-    SHOULD(ShouldlyString(dst.find("Width", "vaml_test::Button").type()).ShouldBe(ValueType::Int32));
-    SHOULD(ShouldlyString(dst.find("Width", "vaml_test::Panel").type()).ShouldBe(ValueType::Int32));
-    SHOULD(ShouldlyString(dst.find("Margin", "Control").type()).ShouldBe(ValueType::Thickness));
-    SHOULD(ShouldlyString(dst.try_id("Width", "vaml_test::Button")).ShouldBe(::vaml_test_ids::Button::Width));
+    SHOULD(ShouldlyString(dst.find("Width", ::vaml::owner_id_of("vaml_test::Button")).type()).ShouldBe(ValueType::Int32));
+    SHOULD(ShouldlyString(dst.find("Width", ::vaml::owner_id_of("vaml_test::Panel")).type()).ShouldBe(ValueType::Int32));
+    SHOULD(ShouldlyString(dst.find("Margin", ::vaml::owner_id_of("Control")).type()).ShouldBe(ValueType::Thickness));
+    SHOULD(ShouldlyString(dst.try_id("Width", ::vaml::owner_id_of("vaml_test::Button"))).ShouldBe(::vaml_test_ids::Button::Width));
 
     // Dedupe behaviour survives the move: same-pair throws, coexistence holds.
     SHOULD(ShouldThrow<PropertyAlreadyRegistered>([&] { (void)dst.register_key(make_key("Width", ValueType::Int32, "vaml_test::Button")); }));
@@ -203,5 +203,5 @@ TEST_CASE("S801 PropertyRegistry: move semantics preserve mappings and dedupe")
     other = std::move(dst);
     SHOULD(ShouldlyString(other.size()).ShouldBe(4));
     SHOULD(ShouldThrow<PropertyAlreadyRegistered>([&] { (void)other.register_key(make_key("Margin", ValueType::Thickness, "Control")); }));
-    SHOULD(ShouldlyString(other.try_find("Temp", "X")).ShouldBe(nullptr)); // old content gone
+    SHOULD(ShouldlyString(other.try_find("Temp", ::vaml::owner_id_of("X"))).ShouldBe(nullptr)); // old content gone
 }

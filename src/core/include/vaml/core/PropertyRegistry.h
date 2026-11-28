@@ -101,22 +101,22 @@ public:
     // or nullptr if none. Never throws. Accepts std::string (implicit
     // conversion) or std::string_view.
     [[nodiscard]] const PropertyKey* try_find(std::string_view name,
-                                              std::string_view owner) const noexcept;
+                                              OwnerID owner) const noexcept;
 
     // Lookup by composite (name, owner): returns the stored key, or throws
     // PropertyNotFound.
     [[nodiscard]] const PropertyKey& find(std::string_view name,
-                                          std::string_view owner) const;
+                                          OwnerID owner) const;
 
     // Static id bridge (S800/S801): returns the registered key's NUMERIC
     // PropertyId (S1574) for a (name, owner) pair. Throws PropertyNotFound if the pair is not
     // registered (never returns an id for an unregistered pair).
-    [[nodiscard]] PropertyId id_of(std::string_view name, std::string_view owner) const;
+    [[nodiscard]] PropertyId id_of(std::string_view name, OwnerID owner) const;
 
     // Static id bridge (S800/S801), noexcept: returns the registered pair's
     // composite PropertyId, or an invalid (empty) id if the pair is not
     // registered. Never throws — the noexcept counterpart to id_of.
-    [[nodiscard]] PropertyId try_id(std::string_view name, std::string_view owner) const noexcept;
+    [[nodiscard]] PropertyId try_id(std::string_view name, OwnerID owner) const noexcept;
 
     // S1574: NUMERIC lookup — the stored key for `id`, or nullptr. This is the
     // id-keyed read path (the cold string pair is only needed at registration

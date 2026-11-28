@@ -117,16 +117,16 @@ TEST_CASE("S146: public API accepts string_view literals and intern() views (reg
     const PropertyRegistry& reg = PropertyRegistry::global();
     const vaml::DependencyProperty* opDp = DependencyProperty::TryGet("Opacity", "UIElement");
     REQUIRE(opDp != nullptr);
-    const std::string_view opOwner = opDp->owner_type_id();
-    SHOULD(ShouldlyPointer(reg.try_find("Opacity", opOwner)).ShouldNotBeNull());
-    SHOULD(ShouldlyPointer(reg.try_find("Opacity", opOwner)).ShouldNotBeNull());
-    (void)reg.find("Opacity", opOwner);       // Compilation proof.
-    (void)reg.id_of("Opacity", opOwner);      // Compilation proof.
-    (void)reg.try_id("Opacity", opOwner);     // Compilation proof.
+    const std::string opOwner = opDp->owner_type_name();
+    SHOULD(ShouldlyPointer(reg.try_find("Opacity", ::vaml::owner_id_of(opOwner))).ShouldNotBeNull());
+    SHOULD(ShouldlyPointer(reg.try_find("Opacity", ::vaml::owner_id_of(opOwner))).ShouldNotBeNull());
+    (void)reg.find("Opacity", ::vaml::owner_id_of(opOwner));       // Compilation proof.
+    (void)reg.id_of("Opacity", ::vaml::owner_id_of(opOwner));      // Compilation proof.
+    (void)reg.try_id("Opacity", ::vaml::owner_id_of(opOwner));     // Compilation proof.
 
     // S1574: the id is numeric; its NAME comes from the COLD diagnostics seam
     // (a table lookup, no runtime string -> id on the hot path).
-    SHOULD(ShouldlyString(std::string(vaml::PropertyId::diagnostic_name(reg.id_of("Opacity", opOwner)))).ShouldBe(std::string("Opacity")));
+    SHOULD(ShouldlyString(std::string(vaml::PropertyId::diagnostic_name(reg.id_of("Opacity", ::vaml::owner_id_of(opOwner))))).ShouldBe(std::string("Opacity")));
 
     // VamlReader::Load takes a string_view (this kMarkup is exactly that) and
     // named()/names() take string_view. Compilation + runtime proof.

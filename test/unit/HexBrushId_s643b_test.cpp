@@ -88,7 +88,7 @@ const char* const kLiteralSetterDoc =
 [[nodiscard]] std::shared_ptr<Brush> heldBrushOf(const UIElement& el, const char* dpName,
                                                  const char* owner)
 {
-    const Value v = el.Get(vaml::PropertyId::cold_of(dpName, owner));
+    const Value v = el.Get(vaml::PropertyId::cold_of(dpName, ::vaml::owner_id_of(owner)));
     REQUIRE(v.type() == ValueType::Brush);
     return v.get<std::shared_ptr<::vaml::Brush>>();
 }

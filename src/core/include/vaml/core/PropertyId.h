@@ -62,6 +62,7 @@
 
 #include <cstdint>
 #include <functional>
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -100,6 +101,27 @@ private:
 {
     return OwnerID{parent_of(owner.value())};
 }
+
+// ---------------------------------------------------------------------------
+// S1578_1 (D1b-1) -- THE OWNER-AXIS BOUNDARY (string -> OwnerID).
+//
+// `owner_id_of` is the ONLY string->OwnerID entry, and it FAILS CLOSED: an
+// unknown owner throws PropertyNotFound (never mints, never invents a second
+// authority). It resolves through the emitted build-time owner map
+// (vaml/core/generated/PropertyIdOwnerMap.inc); product AND test owners resolve
+// via the single generated table. Reserved for the parse / registration boundary.
+//
+// `find_owner_id` is the NON-throwing companion used only where "not registered"
+// must read as "no such DP" (DependencyProperty::TryGet / ResolveForElement),
+// preserving the existing nullptr-not-throw contract.
+//
+// `owner_name_of` is the ONLY OwnerID->name projection, for DIAGNOSTICS ONLY
+// (PropertyKey::owner_type_name / error messages). It never participates in the
+// cold identity path (cold_of compares integer owners directly).
+// ---------------------------------------------------------------------------
+[[nodiscard]] OwnerID owner_id_of(std::string_view owner);
+[[nodiscard]] std::optional<OwnerID> find_owner_id(std::string_view owner) noexcept;
+[[nodiscard]] std::string_view owner_name_of(OwnerID owner) noexcept;
 
 // The per-owner SLOT id (the property's ordinal within its declaring type).
 // Distinct type — never `uint16_t`, never interchangeable with OwnerID.
@@ -164,16 +186,16 @@ public:
     }
 
     // --- the COLD seam (see the header comment) -------------------------
-    // Resolve (name, owner) to its assigned id; MINT a process-stable id in the
-    // open band on a miss. Cold: registration / parse only — NEVER the hot
-    // store path. Not noexcept (a miss allocates).
-    [[nodiscard]] static PropertyId cold_of(std::string_view name,
-                                            std::string_view owner);
+    // S1578_1 (D1b-1) -- the owner axis is NUMERIC (an OwnerID), never a string.
+    // Resolve (name, ownerId) to its assigned id; MINT a process-stable SLOT in
+    // the open band on a manifest miss (the OWNER is always known — never
+    // minted). Cold: registration / parse only — NEVER the hot store path. Not
+    // noexcept (a miss allocates).
+    [[nodiscard]] static PropertyId cold_of(std::string_view name, OwnerID owner);
 
     // Table lookup only. Returns kInvalid when the pair is not in the build-time
     // table (never mints). noexcept.
-    [[nodiscard]] static PropertyId find(std::string_view name,
-                                         std::string_view owner) noexcept;
+    [[nodiscard]] static PropertyId find(std::string_view name, OwnerID owner) noexcept;
 
     // Cold diagnostics: the property's name / declaring-owner name. An unknown
     // or invalid id yields a stable placeholder (never throws).
@@ -228,14 +250,14 @@ namespace detail {
 // adversarial `cold_of(name, secondary)`-before-`register_alias` state).
 // noexcept; the atomicity pre-check the registry runs before mutating.
 [[nodiscard]] bool alias_bind_conflicts(std::string_view name,
-                                        std::string_view owner,
+                                        OwnerID owner,
                                         PropertyId id) noexcept;
 
-// Bind the reverse `(owner \0 name) -> id.raw()` lookup so `cold_of` returns
+// Bind the reverse `(ownerId \0 name) -> id.raw()` lookup so `cold_of` returns
 // `id`. Idempotent when the pair already maps to `id`; allocates NOTHING and
 // pushes NO DynInfo (A2). Caller (register_alias) MUST have run
 // `alias_bind_conflicts` first — a conflicting bind is a contract violation.
-void bind_alias_id(std::string_view name, std::string_view owner, PropertyId id);
+void bind_alias_id(std::string_view name, OwnerID owner, PropertyId id);
 
 } // namespace detail
 

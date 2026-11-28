@@ -38,24 +38,24 @@ void expectInt32(DependencyObject& o, const char* name, std::int32_t want)
 {
     const DependencyProperty* dp = DependencyProperty::TryGet(name, "Control");
     REQUIRE(dp != nullptr);
-    (void)o.Set(PropertyId::cold_of(name, "Control"), Value::Int32(want));
-    CHECK(o.Get(PropertyId::cold_of(name, "Control")).get<std::int32_t>() == want);
+    (void)o.Set(PropertyId::cold_of(name, ::vaml::owner_id_of("Control")), Value::Int32(want));
+    CHECK(o.Get(PropertyId::cold_of(name, ::vaml::owner_id_of("Control"))).get<std::int32_t>() == want);
 }
 
 void expectDouble(DependencyObject& o, const char* name, double want)
 {
     const DependencyProperty* dp = DependencyProperty::TryGet(name, "Control");
     REQUIRE(dp != nullptr);
-    (void)o.Set(PropertyId::cold_of(name, "Control"), Value::Double(want));
-    CHECK(o.Get(PropertyId::cold_of(name, "Control")).get<double>() == want);
+    (void)o.Set(PropertyId::cold_of(name, ::vaml::owner_id_of("Control")), Value::Double(want));
+    CHECK(o.Get(PropertyId::cold_of(name, ::vaml::owner_id_of("Control"))).get<double>() == want);
 }
 
 void expectString(DependencyObject& o, const char* name, const std::string& want)
 {
     const DependencyProperty* dp = DependencyProperty::TryGet(name, "Control");
     REQUIRE(dp != nullptr);
-    (void)o.Set(PropertyId::cold_of(name, "Control"), Value::String(want));
-    CHECK(o.Get(PropertyId::cold_of(name, "Control")).get<std::string>() == want);
+    (void)o.Set(PropertyId::cold_of(name, ::vaml::owner_id_of("Control")), Value::String(want));
+    CHECK(o.Get(PropertyId::cold_of(name, ::vaml::owner_id_of("Control"))).get<std::string>() == want);
 }
 
 } // namespace

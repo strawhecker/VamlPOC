@@ -50,7 +50,7 @@ TEST_CASE("S1501: Panel owns exactly Background / IsItemsHost / ZIndex")
 {
     // The three DP identities exist under owner "Panel" with the source types.
     const DependencyProperty& bg = Panel::background_property();
-    SHOULD(ShouldlyString(bg.owner_type_id()).ShouldBe("Panel"));
+    SHOULD(ShouldlyString(bg.owner_type_name()).ShouldBe("Panel"));
     SHOULD(ShouldlyIntegral(static_cast<int>(bg.metadata().boundType()))
                .ShouldBe(static_cast<int>(ValueType::Brush)));
     // AffectsRender | SubPropertiesDoNotAffectRender (Panel.cs:132-138)
@@ -58,7 +58,7 @@ TEST_CASE("S1501: Panel owns exactly Background / IsItemsHost / ZIndex")
                .ShouldBe(1));
 
     const DependencyProperty& host = Panel::is_items_host_property();
-    SHOULD(ShouldlyString(host.owner_type_id()).ShouldBe("Panel"));
+    SHOULD(ShouldlyString(host.owner_type_name()).ShouldBe("Panel"));
     SHOULD(ShouldlyIntegral(static_cast<int>(host.metadata().boundType()))
                .ShouldBe(static_cast<int>(ValueType::Bool)));
     // NotDataBindable (Panel.cs:206-214)
@@ -66,7 +66,7 @@ TEST_CASE("S1501: Panel owns exactly Background / IsItemsHost / ZIndex")
                .ShouldBe(1));
 
     const DependencyProperty& z = Panel::z_index_property();
-    SHOULD(ShouldlyString(z.owner_type_id()).ShouldBe("Panel"));
+    SHOULD(ShouldlyString(z.owner_type_name()).ShouldBe("Panel"));
     SHOULD(ShouldlyIntegral(static_cast<int>(z.metadata().boundType()))
                .ShouldBe(static_cast<int>(ValueType::Int32)));
 

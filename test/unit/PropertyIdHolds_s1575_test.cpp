@@ -139,9 +139,9 @@ TEST_CASE("S1575 HOLDS: the three Width ids are distinct and name/owner recover 
 // ---------------------------------------------------------------------------
 TEST_CASE("S1575 HOLDS: find(name, owner) resolves each Width to its OWN owner's id")
 {
-    const PropertyId fe = PropertyId::find("Width", "FrameworkElement");
-    const PropertyId ic = PropertyId::find("Width", "Icon");
-    const PropertyId sn = PropertyId::find("Width", "StickyNote");
+    const PropertyId fe = PropertyId::find("Width", ::vaml::owner_id_of("FrameworkElement"));
+    const PropertyId ic = PropertyId::find("Width", ::vaml::owner_id_of("Icon"));
+    const PropertyId sn = PropertyId::find("Width", ::vaml::owner_id_of("StickyNote"));
 
     SHOULD(ShouldlyString(fe).ShouldBe(kFeWidth));
     SHOULD(ShouldlyString(ic).ShouldBe(kIconWidth));
@@ -154,10 +154,10 @@ TEST_CASE("S1575 HOLDS: find(name, owner) resolves each Width to its OWN owner's
     SHOULD(ShouldlyString(fe).ShouldNotBe(sn));
 
     // cold_of (the registration/parse seam) resolves the SAME assigned ids.
-    SHOULD(ShouldlyString(PropertyId::cold_of("Width", "FrameworkElement"))
+    SHOULD(ShouldlyString(PropertyId::cold_of("Width", ::vaml::owner_id_of("FrameworkElement")))
                .ShouldBe(kFeWidth));
-    SHOULD(ShouldlyString(PropertyId::cold_of("Width", "Icon")).ShouldBe(kIconWidth));
-    SHOULD(ShouldlyString(PropertyId::cold_of("Width", "StickyNote"))
+    SHOULD(ShouldlyString(PropertyId::cold_of("Width", ::vaml::owner_id_of("Icon"))).ShouldBe(kIconWidth));
+    SHOULD(ShouldlyString(PropertyId::cold_of("Width", ::vaml::owner_id_of("StickyNote")))
                .ShouldBe(kNoteWidth));
 }
 

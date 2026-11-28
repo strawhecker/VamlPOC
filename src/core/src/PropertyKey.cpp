@@ -13,7 +13,7 @@ VAML_CORE_EXPORT
 PropertyKey::PropertyKey(std::string name, ValueType type, std::string ownerTypeId, PropertyFlags flags)
     : name_(std::move(name))
     , type_(type)
-    , ownerTypeId_(std::move(ownerTypeId))
+    , ownerTypeId_(owner_id_of(ownerTypeId))
     , flags_(flags)
     , id_(PropertyId::cold_of(name_, ownerTypeId_))
 {
@@ -24,7 +24,7 @@ PropertyKey::PropertyKey(std::string name, ValueType type, std::string ownerType
                          PropertyFlags flags, PropertyId id)
     : name_(std::move(name))
     , type_(type)
-    , ownerTypeId_(std::move(ownerTypeId))
+    , ownerTypeId_(owner_id_of(ownerTypeId))
     , flags_(flags)
     , id_(id) // S1577: explicit id (the declarer's) — no cold_of, no mint
 {
@@ -62,7 +62,7 @@ std::string PropertyKey::describe() const
         default:                    os << "<invalid>";  break;
     }
 
-    os << ", owner '" << ownerTypeId_ << "'";
+    os << ", owner '" << owner_type_name() << "'";
 
     // S818: full arm serialization — stable order mirrors the WPF ordinals
     // (Affects* low bits first), then the inheritance/binding arms, then the

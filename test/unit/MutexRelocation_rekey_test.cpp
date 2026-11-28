@@ -62,11 +62,11 @@ TEST_CASE("S143/S801 PartB: PropertyRegistry content lookup — no transient std
     const PropertyKey& m = reg.register_key(int32Key("S143_Margin"));
 
     // Lookup by (name, owner) string_view content — no transient std::string.
-    SHOULD(ShouldlyString(reg.try_find(std::string_view("S143_Width"), std::string_view("S143Owner"))).ShouldBe(&w));
-    SHOULD(ShouldlyString(reg.find(std::string_view("S143_Margin"), std::string_view("S143Owner")).name()).ShouldBe(std::string("S143_Margin")));
-    SHOULD(ShouldlyString(reg.id_of("S143_Width", "S143Owner")).ShouldBe(::vaml_test_ids::S143Owner::S143_Width));
-    SHOULD(ShouldlyString(reg.try_id("S143_Width", "S143Owner").valid()).ShouldBe(true));
-    SHOULD(ShouldlyString(reg.try_id("S143_Missing", "S143Owner").valid()).ShouldBe(false));
+    SHOULD(ShouldlyString(reg.try_find(std::string_view("S143_Width"), ::vaml::owner_id_of("S143Owner"))).ShouldBe(&w));
+    SHOULD(ShouldlyString(reg.find(std::string_view("S143_Margin"), ::vaml::owner_id_of("S143Owner")).name()).ShouldBe(std::string("S143_Margin")));
+    SHOULD(ShouldlyString(reg.id_of("S143_Width", ::vaml::owner_id_of("S143Owner"))).ShouldBe(::vaml_test_ids::S143Owner::S143_Width));
+    SHOULD(ShouldlyString(reg.try_id("S143_Width", ::vaml::owner_id_of("S143Owner")).valid()).ShouldBe(true));
+    SHOULD(ShouldlyString(reg.try_id("S143_Missing", ::vaml::owner_id_of("S143Owner")).valid()).ShouldBe(false));
 
     // Dedupe throws + leaves the registry unchanged.
     SHOULD(ShouldThrow<PropertyAlreadyRegistered>([&] {
@@ -75,7 +75,7 @@ TEST_CASE("S143/S801 PartB: PropertyRegistry content lookup — no transient std
     SHOULD(ShouldlyString(reg.size()).ShouldBe(2u));
 
     // Returned key reference remains stable (the NameTable owns the key node).
-    SHOULD(ShouldlyString(reg.try_find("S143_Width", "S143Owner")).ShouldBe(&w));
+    SHOULD(ShouldlyString(reg.try_find("S143_Width", ::vaml::owner_id_of("S143Owner"))).ShouldBe(&w));
     (void)m;
 
     // Register many to force the node-vector relocation; stored key refs stay valid.
@@ -91,7 +91,7 @@ TEST_CASE("S143/S801 PartB: PropertyRegistry content lookup — no transient std
         for (int i = 0; i < n; ++i)
         {
             // Every earlier reference is still valid + content-resolvable.
-            SHOULD(ShouldlyString(big.try_find("S143_Bulk_" + std::to_string(i), "S143Owner")).ShouldBe(refs[i]));
+            SHOULD(ShouldlyString(big.try_find("S143_Bulk_" + std::to_string(i), ::vaml::owner_id_of("S143Owner"))).ShouldBe(refs[i]));
         }
     }
 }
@@ -108,7 +108,7 @@ TEST_CASE("S143/S801 PartB: DependencyProperty content lookup — Register/TryGe
     // seam. property_id()/owner_type_id() stay valid after content lookup.
     SHOULD(ShouldlyString(vaml::PropertyId::diagnostic_name(dp.property_id())).ShouldBe(name));
     // property_id()/owner_type_id() views remain valid after content lookup.
-    const std::string& owner = dp.owner_type_id();
+    const std::string owner = dp.owner_type_name();
     SHOULD(ShouldlyString(owner).ShouldBe(std::string("S143Owner")));
 
     // TryGet/Get by composite (name, owner) — no transient std::string.

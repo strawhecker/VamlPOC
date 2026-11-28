@@ -36,6 +36,8 @@
 #include <string>
 #include <string_view>
 
+#include "vaml/core/PropertyId.h" // S1578_1: OwnerID (the numeric owner identity)
+
 namespace vaml::detail {
 
 class CompositeKey
@@ -43,17 +45,17 @@ class CompositeKey
 public:
     CompositeKey() = default;
 
-    // Construct an owned composite (name, owner) content key. Both strings are
-    // COPIED into self-owned stable storage (the S140 DECISION 1 content-keyed
-    // contract — the table owns its keys, foreign thread-local views never
-    // dangle here).
-    CompositeKey(std::string name, std::string owner)
-        : name_(std::move(name)), owner_(std::move(owner))
+    // Construct an owned composite (name, owner) content key. The NAME is copied
+    // into self-owned stable storage (the S140 DECISION 1 content-keyed
+    // contract); the OWNER is stored NUMERICALLY (S1578_1 — the identity axis is
+    // an OwnerID, never a string).
+    CompositeKey(std::string name, OwnerID owner)
+        : name_(std::move(name)), owner_(owner)
     {
     }
 
     [[nodiscard]] const std::string& name() const noexcept { return name_; }
-    [[nodiscard]] const std::string& owner() const noexcept { return owner_; }
+    [[nodiscard]] OwnerID owner() const noexcept { return owner_; }
 
     // STRICT PAIR equality: equal IFF name AND owner are equal. Same-name/
     // different-owner pairs are DISTINCT — coexistence is the S801 contract.
@@ -67,28 +69,30 @@ public:
     }
 
     // Equality against a derived (view) pair — lets a lookup key that does not
-    // own its strings compare by content to an owned composite without
+    // own its name compare by content to an owned composite without
     // materializing a transient owned string (the store's inner node compare).
-    [[nodiscard]] bool equals(std::string_view name, std::string_view owner) const noexcept
+    [[nodiscard]] bool equals(std::string_view name, OwnerID owner) const noexcept
     {
         return name_ == name && owner_ == owner;
     }
 
-    // S141-pattern content fold over name + owner bytes -> 0..254 (0xFF sentinel
-    // unreachable). A probe slot is a function of the WHOLE pair.
+    // S141-pattern content fold over name bytes + owner id -> 0..254 (0xFF
+    // sentinel unreachable). A probe slot is a function of the WHOLE pair.
     [[nodiscard]] std::uint8_t fold() const noexcept
     {
         return fold_of(name_, owner_);
     }
 
-    // Static content fold of an arbitrary (name, owner) pair — used by the
+    // Static content fold of an arbitrary (name, OwnerID) pair — used by the
     // store's lookup path to derive a probe slot WITHOUT materializing an
-    // owned composite (the lookup key carries views, not owned strings).
-    [[nodiscard]] static std::uint8_t fold_of(std::string_view name, std::string_view owner) noexcept
+    // owned composite (the lookup key carries a name view + a numeric owner).
+    [[nodiscard]] static std::uint8_t fold_of(std::string_view name, OwnerID owner) noexcept
     {
         std::uint8_t acc = fold_bytes(name);
         acc = static_cast<std::uint8_t>((acc >> 1) | (acc << 7));
-        acc ^= fold_bytes(owner);
+        acc ^= static_cast<std::uint8_t>(owner.value() & 0xFFu);
+        acc = static_cast<std::uint8_t>((acc >> 1) | (acc << 7));
+        acc ^= static_cast<std::uint8_t>(owner.value() >> 8);
         if (acc == 0xFF)
         {
             acc = 0xFE;
@@ -109,7 +113,7 @@ private:
     }
 
     std::string name_;
-    std::string owner_;
+    OwnerID     owner_;
 };
 
 } // namespace vaml::detail

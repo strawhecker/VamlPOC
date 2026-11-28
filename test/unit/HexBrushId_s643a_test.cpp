@@ -104,7 +104,7 @@ const char* const kS643MalformedDoc = R"(
 [[nodiscard]] Color brushColorOf(const DependencyObject& obj, const char* dpName,
                                  const char* owner)
 {
-    const Value v = obj.Get(PropertyId::cold_of(dpName, owner));
+    const Value v = obj.Get(PropertyId::cold_of(dpName, ::vaml::owner_id_of(owner)));
     SHOULD(ShouldlyString(v.type()).ShouldBe(ValueType::Brush));
     const std::shared_ptr<Brush> b = v.get<std::shared_ptr<::vaml::Brush>>();
     SHOULD(ShouldlyIntegral(b != nullptr).ShouldBe(true));

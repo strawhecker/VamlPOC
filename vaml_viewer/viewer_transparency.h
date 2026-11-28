@@ -67,7 +67,7 @@ run_viewer_transparency_plan(const std::string& text)
         // construction; read it verbatim (default false).
         if (const auto* w = dynamic_cast<const vaml::Window*>(r.root.get()))
         {
-            r.allowsTransparency = w->Get(vaml::PropertyId::cold_of("AllowsTransparency", "Window")).get<bool>();
+            r.allowsTransparency = w->Get(vaml::PropertyId::cold_of("AllowsTransparency", ::vaml::owner_id_of("Window"))).get<bool>();
         }
         r.ok = true;
     }

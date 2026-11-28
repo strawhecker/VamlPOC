@@ -118,10 +118,12 @@ public:
     // S043: the DECLARING type's identity (the "owner" of the attached
     // property). For an attached dependency property the owner is the class
     // that defines the key (A); the value may be stored on any other object
-    // (B) — owner != class. Exposes the ownerTypeId the key was registered
-    // under. Backed by the stored key's ownerTypeId (a stable std::string,
-    // valid for the process lifetime).
-    [[nodiscard]] const std::string& owner_type_id() const noexcept;
+    // (B) — owner != class. Exposes the DECLARING owner (WPF `_ownerType`,
+    // DependencyProperty.cs:1137) as NUMERIC identity (`OwnerID`) via
+    // owner_type_id(), and as a display string via owner_type_name() (a cold
+    // owner_name_of projection — never a second authority).
+    [[nodiscard]] OwnerID owner_type_id() const noexcept;
+    [[nodiscard]] std::string owner_type_name() const;
 
     // Public destructor: the companion GlobalTable deletes its
     // unique_ptr<DependencyProperty> members at process exit, so the dtor must
@@ -131,10 +133,12 @@ public:
 private:
     // S146: pimpl collapsed — the definitional data is plain by-value members.
     // `name_` is the OWNED name; `metadata_` is the move-only PropertyMetadata
-    // definition; `ownerTypeId_` is the DECLARING class identity.
+    // definition; `ownerTypeId_` is the DECLARING class identity (WPF
+    // `_ownerType`, DependencyProperty.cs:1137 — a NUMERIC OwnerID, never a
+    // string; the name is projected cold via owner_name_of).
     std::string        name_;
     PropertyMetadata   metadata_;
-    std::string        ownerTypeId_;
+    OwnerID            ownerTypeId_;
     PropertyId         id_; // S1574: the numeric identity (resolved once, cold seam)
 
     // Built ONLY through the COLLAPSED ctor below (internal; Register()'s

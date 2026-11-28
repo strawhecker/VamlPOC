@@ -30,16 +30,16 @@ void expectInt32(DependencyObject& o, const char* name, std::int32_t want)
 {
     const DependencyProperty* dp = DependencyProperty::TryGet(name, "Window");
     REQUIRE(dp != nullptr);
-    (void)o.Set(PropertyId::cold_of(name, "Window"), Value::Int32(want));
-    CHECK(o.Get(PropertyId::cold_of(name, "Window")).get<std::int32_t>() == want);
+    (void)o.Set(PropertyId::cold_of(name, ::vaml::owner_id_of("Window")), Value::Int32(want));
+    CHECK(o.Get(PropertyId::cold_of(name, ::vaml::owner_id_of("Window"))).get<std::int32_t>() == want);
 }
 
 void expectBool(DependencyObject& o, const char* name, std::int32_t want)
 {
     const DependencyProperty* dp = DependencyProperty::TryGet(name, "Window");
     REQUIRE(dp != nullptr);
-    (void)o.Set(PropertyId::cold_of(name, "Window"), Value::Bool(want != 0));
-    CHECK(o.Get(PropertyId::cold_of(name, "Window")).get<bool>() == (want != 0));
+    (void)o.Set(PropertyId::cold_of(name, ::vaml::owner_id_of("Window")), Value::Bool(want != 0));
+    CHECK(o.Get(PropertyId::cold_of(name, ::vaml::owner_id_of("Window"))).get<bool>() == (want != 0));
 }
 
 } // namespace

@@ -93,9 +93,9 @@ TEST_CASE("S1577 (D1a): register_alias → one id end-to-end (A1 + A2 + A3)")
     SHOULD(ShouldlyString(viaAlias == &decl).ShouldBe(true));
 
     // A1: cold_of(name, secondary) == declarer raw; never a second id.
-    SHOULD(ShouldlyString(PropertyId::cold_of("S1577AliasProp", "S1577SecondaryOwner"))
+    SHOULD(ShouldlyString(PropertyId::cold_of("S1577AliasProp", ::vaml::owner_id_of("S1577SecondaryOwner")))
                .ShouldBe(declarerId));
-    SHOULD(ShouldlyString(reg.try_id("S1577AliasProp", "S1577SecondaryOwner"))
+    SHOULD(ShouldlyString(reg.try_id("S1577AliasProp", ::vaml::owner_id_of("S1577SecondaryOwner")))
                .ShouldBe(declarerId));
 
     // NO SECOND ID: table_ grew by exactly ONE (the alias pair); the id is reused.
@@ -121,7 +121,7 @@ TEST_CASE("S1577 (D1a): manifest declarer alias keeps manifest diagnostics (A2)"
         PropertyKey("Width", ValueType::Double, "S1577ManifestAliasOwner",
                     PropertyFlags::None, manifestId));
 
-    SHOULD(ShouldlyString(PropertyId::cold_of("Width", "S1577ManifestAliasOwner"))
+    SHOULD(ShouldlyString(PropertyId::cold_of("Width", ::vaml::owner_id_of("S1577ManifestAliasOwner")))
                .ShouldBe(manifestId));
     // Diagnostics resolve through the MANIFEST row (declarer identity preserved).
     SHOULD(ShouldlyString(PropertyId::diagnostic_owner(manifestId))
@@ -148,7 +148,7 @@ TEST_CASE("S1577 (D1a): register_alias duplicate pair → hard error, store unch
                         PropertyFlags::None, id));
     }));
     SHOULD(ShouldlyString(reg.size()).ShouldBe(sizeAfter)); // store unchanged
-    SHOULD(ShouldlyString(PropertyId::cold_of("S1577DupProp", "S1577DupSecondary"))
+    SHOULD(ShouldlyString(PropertyId::cold_of("S1577DupProp", ::vaml::owner_id_of("S1577DupSecondary")))
                .ShouldBe(id)); // still the declarer id
 }
 
@@ -161,7 +161,7 @@ TEST_CASE("S1577 (D1a): cold_of-before-alias mints; register_alias then throws a
 
     // ADVERSARIAL: mint the secondary pair FIRST (a different raw under the
     // secondary owner).
-    const PropertyId minted = PropertyId::cold_of("S1577AdvProp", "S1577AdvSecondary");
+    const PropertyId minted = PropertyId::cold_of("S1577AdvProp", ::vaml::owner_id_of("S1577AdvSecondary"));
     SHOULD(ShouldlyString(minted).ShouldNotBe(declarerId));
 
     const std::size_t sizeBefore = reg.size();
@@ -175,9 +175,9 @@ TEST_CASE("S1577 (D1a): cold_of-before-alias mints; register_alias then throws a
     // ATOMIC: table_ unchanged (pair not inserted) + ids_ unchanged (cold_of still
     // returns the originally-minted raw, NOT the declarer).
     SHOULD(ShouldlyString(reg.size()).ShouldBe(sizeBefore));
-    SHOULD(ShouldlyString(reg.try_find("S1577AdvProp", "S1577AdvSecondary") == nullptr)
+    SHOULD(ShouldlyString(reg.try_find("S1577AdvProp", ::vaml::owner_id_of("S1577AdvSecondary")) == nullptr)
                .ShouldBe(true));
-    SHOULD(ShouldlyString(PropertyId::cold_of("S1577AdvProp", "S1577AdvSecondary"))
+    SHOULD(ShouldlyString(PropertyId::cold_of("S1577AdvProp", ::vaml::owner_id_of("S1577AdvSecondary")))
                .ShouldBe(minted));
 }
 
@@ -185,17 +185,17 @@ TEST_CASE("S1577 (D1a): detail bind is idempotent for the same id (A1)")
 {
     const PropertyId id = PropertyId::make(ObjectID{5}, OwnerID{201});
 
-    vaml::detail::bind_alias_id("S1577BindProp", "S1577BindOwner", id);
-    vaml::detail::bind_alias_id("S1577BindProp", "S1577BindOwner", id); // no-op, no throw
+    vaml::detail::bind_alias_id("S1577BindProp", ::vaml::owner_id_of("S1577BindOwner"), id);
+    vaml::detail::bind_alias_id("S1577BindProp", ::vaml::owner_id_of("S1577BindOwner"), id); // no-op, no throw
 
-    SHOULD(ShouldlyString(PropertyId::cold_of("S1577BindProp", "S1577BindOwner"))
+    SHOULD(ShouldlyString(PropertyId::cold_of("S1577BindProp", ::vaml::owner_id_of("S1577BindOwner")))
                .ShouldBe(id));
     SHOULD(ShouldlyString(
-               vaml::detail::alias_bind_conflicts("S1577BindProp", "S1577BindOwner", id))
+               vaml::detail::alias_bind_conflicts("S1577BindProp", ::vaml::owner_id_of("S1577BindOwner"), id))
                .ShouldBe(false));
 
     const PropertyId other = PropertyId::make(ObjectID{6}, OwnerID{201});
     SHOULD(ShouldlyString(
-               vaml::detail::alias_bind_conflicts("S1577BindProp", "S1577BindOwner", other))
+               vaml::detail::alias_bind_conflicts("S1577BindProp", ::vaml::owner_id_of("S1577BindOwner"), other))
                .ShouldBe(true));
 }

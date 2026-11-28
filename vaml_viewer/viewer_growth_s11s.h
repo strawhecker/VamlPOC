@@ -85,7 +85,7 @@ template <typename T>
 inline bool reads_as(const vaml::DependencyObject& o, const char* name,
                      const char* owner, T want)
 {
-    const PropertyId id = PropertyId::cold_of(name, owner);
+    const PropertyId id = PropertyId::cold_of(name, ::vaml::owner_id_of(owner));
     try
     {
         const vaml::Value v = o.Get(id);

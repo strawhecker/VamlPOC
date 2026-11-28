@@ -125,7 +125,7 @@ TEST_CASE("S247_1 setter: INT32 + DOUBLE + BOOL real changes update getter and s
 
     SHOULD(ShouldlyIntegral(vm.set_IsEnabled(true)).ShouldBe(true));
     SHOULD(ShouldlyString(vm.IsEnabled()).ShouldBe(true));
-    SHOULD(ShouldlyString(vm.Get(PropertyId::cold_of("IsEnabled", "ObservableObject"))).ShouldBe(Value::Bool(true)));
+    SHOULD(ShouldlyString(vm.Get(PropertyId::cold_of("IsEnabled", ::vaml::owner_id_of("ObservableObject")))).ShouldBe(Value::Bool(true)));
 }
 
 // ===========================================================================
@@ -301,5 +301,5 @@ TEST_CASE("S247_1 Color/Thickness round-trip through the Value store")
     SHOULD(ShouldlyString(vm.Padding()).ShouldBe(vaml::Thickness{ 5, 6, 7, 8 }));
     // Store holds the same tagged Value (round-trip).
     SHOULD(ShouldlyString(vm.Get(ObservableObject::Accent)).ShouldBe(Value::Color(vaml::Color{ 200, 150, 100, 255 })));
-    SHOULD(ShouldlyString(vm.Get(PropertyId::cold_of("Padding", "ObservableObject"))).ShouldBe(Value::Thickness(vaml::Thickness{ 5, 6, 7, 8 })));
+    SHOULD(ShouldlyString(vm.Get(PropertyId::cold_of("Padding", ::vaml::owner_id_of("ObservableObject")))).ShouldBe(Value::Thickness(vaml::Thickness{ 5, 6, 7, 8 })));
 }

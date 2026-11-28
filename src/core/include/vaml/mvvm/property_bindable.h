@@ -97,6 +97,6 @@ public:                                                                      \
     [[nodiscard]] const TYPE& NAME() const noexcept { return NAME##_field_; } \
     [[nodiscard]] bool set_##NAME(const TYPE& v)                            \
     {                                                                        \
-        return vaml::mvvm::set_property(*this, vaml::PropertyId::cold_of(#NAME, "ObservableObject"),   \
+        return vaml::mvvm::set_property(*this, vaml::PropertyId::cold_of(#NAME, ::vaml::owner_id_of("ObservableObject")),   \
                                         NAME##_field_, v);                    \
     }

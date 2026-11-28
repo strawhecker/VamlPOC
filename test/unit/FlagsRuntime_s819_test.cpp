@@ -153,7 +153,7 @@ TEST_CASE("S819(a) NotDataBindable: create REFUSES the target -> nullptr + NotDa
     (void)s819_register(kNotBindable, PropertyFlags::NotDataBindable, ValueType::String);
 
     ObservableObject vm;
-    (void)vm.Set(PropertyId::cold_of(kSourceKey, kTestOwner), Value::String("hello"));
+    (void)vm.Set(PropertyId::cold_of(kSourceKey, ::vaml::owner_id_of(kTestOwner)), Value::String("hello"));
 
     DependencyObject target;
     mirror_property(target, kNormal, PropertyFlags::None, Value::String("DEFAULT"));
@@ -183,7 +183,7 @@ TEST_CASE("S819(a) NotDataBindable: a NON-NotDataBindable target still creates +
     (void)s819_register(kNormal, PropertyFlags::None, ValueType::String);
 
     ObservableObject vm;
-    (void)vm.Set(PropertyId::cold_of(kSourceKey, kTestOwner), Value::String("hello"));
+    (void)vm.Set(PropertyId::cold_of(kSourceKey, ::vaml::owner_id_of(kTestOwner)), Value::String("hello"));
 
     DependencyObject target;
     mirror_property(target, kNormal, PropertyFlags::None, Value::String("DEFAULT"));
@@ -214,7 +214,7 @@ TEST_CASE("S819(a) NotDataBindable: the refusal NEVER throws under Strict (Class
     (void)s819_register(kNotBindable, PropertyFlags::NotDataBindable, ValueType::String);
 
     ObservableObject vm;
-    (void)vm.Set(PropertyId::cold_of(kSourceKey, kTestOwner), Value::String("hello"));
+    (void)vm.Set(PropertyId::cold_of(kSourceKey, ::vaml::owner_id_of(kTestOwner)), Value::String("hello"));
 
     DependencyObject target;
     mirror_property(target, kNormal, PropertyFlags::None, Value::String("DEFAULT"));
@@ -249,7 +249,7 @@ TEST_CASE("S819(b) BindsTwoWayByDefault: no Mode= + flagged target -> mode DEFAU
     (void)s819_register(kTwoWayDefault, PropertyFlags::BindsTwoWayByDefault, ValueType::String);
 
     ObservableObject vm;
-    (void)vm.Set(PropertyId::cold_of(kSourceKey, kTestOwner), Value::String("hello"));
+    (void)vm.Set(PropertyId::cold_of(kSourceKey, ::vaml::owner_id_of(kTestOwner)), Value::String("hello"));
 
     DependencyObject target;
     mirror_property(target, kTwoWayDefault, PropertyFlags::BindsTwoWayByDefault, Value::String("DEFAULT"));
@@ -277,7 +277,7 @@ TEST_CASE("S819(b) BindsTwoWayByDefault: an explicit Mode= always wins (stays On
     (void)s819_register(kTwoWayDefault, PropertyFlags::BindsTwoWayByDefault, ValueType::String);
 
     ObservableObject vm;
-    (void)vm.Set(PropertyId::cold_of(kSourceKey, kTestOwner), Value::String("hello"));
+    (void)vm.Set(PropertyId::cold_of(kSourceKey, ::vaml::owner_id_of(kTestOwner)), Value::String("hello"));
 
     DependencyObject target;
     mirror_property(target, kTwoWayDefault, PropertyFlags::BindsTwoWayByDefault, Value::String("DEFAULT"));
@@ -304,7 +304,7 @@ TEST_CASE("S819(b) no BindsTwoWayByDefault flag: no Mode= -> defaults to OneWay 
     (void)s819_register(kPlain, PropertyFlags::None, ValueType::String);
 
     ObservableObject vm;
-    (void)vm.Set(PropertyId::cold_of(kSourceKey, kTestOwner), Value::String("hello"));
+    (void)vm.Set(PropertyId::cold_of(kSourceKey, ::vaml::owner_id_of(kTestOwner)), Value::String("hello"));
 
     DependencyObject target;
     mirror_property(target, kPlain, PropertyFlags::None, Value::String("DEFAULT"));
@@ -332,7 +332,7 @@ TEST_CASE("S819(b) programmatic explicit modes stay verbatim (S242 parity)")
     (void)s819_register(kNormal, PropertyFlags::None, ValueType::String);
 
     ObservableObject vm;
-    (void)vm.Set(PropertyId::cold_of(kSourceKey, kTestOwner), Value::String("hello"));
+    (void)vm.Set(PropertyId::cold_of(kSourceKey, ::vaml::owner_id_of(kTestOwner)), Value::String("hello"));
 
     DependencyObject target;
     mirror_property(target, kNormal, PropertyFlags::None, Value::String("DEFAULT"));
@@ -388,7 +388,7 @@ TEST_CASE("S819(c) OverridesInheritanceBehavior: the inherited-lookup resolution
                     Value::Int32(0));
     child.set_parent(&parent);
 
-    const PropertyId id = PropertyId::cold_of(kInheritOIB, kTestOwner);
+    const PropertyId id = PropertyId::cold_of(kInheritOIB, ::vaml::owner_id_of(kTestOwner));
 
     // No local on either -> default.
     SHOULD(ShouldlyString(child.GetEffectiveValue(id)).ShouldBe(Value::Int32(0)));

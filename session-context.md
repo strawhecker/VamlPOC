@@ -1,80 +1,38 @@
-# session-context
+# session-context.md
 
-last_command: implementit (S1578_0 dep:S1577 - 11dg D1b-0 numeric owner-hierarchy
-             codegen foundation; parent_of(OwnerID) table + typed wrapper; both CI
-             lanes green from first principles.)
+## last_command
+`carry on` (continued the S1578_1 follow-up: de-string `DependencyProperty::ownerTypeId_` after the "what is the basis of keeping a string?" review).
 
-plan_digest: |
-  S1578_0 (dep:S1577) - D1b-0 numeric owner-hierarchy codegen foundation.
-  tools/property_id_gen.py emits a numeric parent_of(OwnerID) table from a
-  manifest owner->base column; OwnerIds.h gains PARENT_OF_ROOT + parent_of;
-  --check proves parent_of acyclic + root-terminating at DependencyObject.
-  Executed:
-  - parse_class_bases(root): strip C++ comments, first `public` base per
-    class/struct under src/ -> the C++ type tree (SINGLE authority; no hand
-    table). 229 classes parsed.
-  - manifest `base` column added (owner -> immediate DO-hierarchy base, '' when
-    none). New `--bases` mode rewrites ONLY that column (ids/slots/raws verbatim).
-    read/render handle 5-or-6 columns (base None when column absent -> emit still
-    resolves from the graph).
-  - resolve_parent_of(): nearest REGISTERED-OWNER ancestor, collapsing non-owner
-    intermediates (ContentControl/HeaderedContentControl/Brush/Freezable/
-    DispatcherObject/StickyNoteContentControl/...). Consumes manifest base col for
-    owners + class graph for intermediates.
-  - --emit writes into OwnerIds.h: PARENT_OF_ROOT = SENTINEL_OWNER;
-    constexpr std::uint16_t parent_of(std::uint16_t) (full switch); per-owner
-    static_assert(parent_of_root_of(...) == PARENT_OF_ROOT) termination proofs.
-    PropertyId.h adds typed constexpr OwnerID parent_of(OwnerID).
-  - --check -> validate_hierarchy(): base-column DRIFT vs fresh parse + parent_of
-    ACYCLIC + ROOT-TERMINATING for every owner (independent graph resolution).
+## plan_digest
+S1578_1 (dep S1578_0) — **D1b-1: owner-axis de-string.** The owner half of property identity is now purely numeric on the identity path:
+- `PropertyKey::ownerTypeId_ : OwnerID` (+ `owner_type_id()` → `OwnerID`, `owner_type_name()` → `std::string` cold projection).
+- `detail::CompositeKey` owner half `OwnerID`; `PropertyRegistry::try_find/find/id_of/try_id` owner param `OwnerID`.
+- `PropertyId::cold_of/find` owner param `OwnerID`; `MintRegistry::DynInfo.owner : OwnerID`; `nextOwnerId_` + owner-string maps DELETED (no runtime owner minting).
+- **`DependencyProperty::ownerTypeId_ : OwnerID`** (WPF `_ownerType : Type`, DependencyProperty.cs:1137) — de-stringed in S1578_1 (was a "residual"; closed per Rule 4 after review showed no WPF basis for a string owner). `owner_type_id()` → `OwnerID`, new `owner_type_name()` → `std::string`.
+- Boundary: single `owner_id_of(std::string_view) -> OwnerID` (fails closed, throws) + non-throwing `find_owner_id`. All ~264 in-tree owner args go through `owner_id_of(...)`; the `(d)` gate proves **0** string-literal owner args on `cold_of`/`id_of`/`try_id`/`try_find`/`find`.
+- Codegen: `PropertyIdNameTable.inc` re-keyed to `{name, OwnerID, raw}`; new `PropertyIdOwnerMap.inc` (name→id) + `PropertyIdOwnerIdMap.inc` (id→name). `OwnerIds.h` stays product-only; test/synthetic owners live only in the shared owner maps (ids in the open band, < DYNAMIC_BASE). No lock anywhere (ADR-018).
 
-files_touched:
-  - tools/property_id_gen.py (parse_class_bases, strip_cpp_comments,
-      resolve_parent_of, do_bases/--bases, base column in render/read +
-      build_assignment + manifest_to_info, parent_of emission in render_owner_ids,
-      validate_hierarchy in do_check)
-  - src/core/generated/property_id_manifest.tsv (base column populated)
-  - src/core/include/vaml/core/generated/OwnerIds.h (PARENT_OF_ROOT + parent_of +
-      per-owner termination static_asserts)
-  - src/core/include/vaml/core/PropertyId.h (typed parent_of(OwnerID) overload)
-  - test/unit/OwnerHierarchy_s1578_0_test.cpp (NEW ; 2 cases / 383 assertions)
-  - test/unit/CMakeLists.txt (added OwnerHierarchy_s1578_0_test.cpp)
-  - build/verify_s1578_0.cmd (NEW gate)
-  - docs/roadmap.md (S1578_0 [DONE - windows-msvc + ubuntu-clang green] + DELIVERED
-      + NO-GAP)
-  - progress.md (S1578_0 block + checkpoint) ; session-context.md (this file)
+## files_touched
+- `tools/property_id_gen.py` (render_name_table numeric re-key; render_owner_map / render_owner_id_map; collect_owner_literals; emit/check wiring).
+- `tools/_s1578_1_rewrite_owners.py`, `tools/_s1578_1_gate.py`, `build/verify_s1578_1.cmd` (gate: 0 literal owner sites + DependencyProperty numeric-owner assertions).
+- `generated/{PropertyIdNameTable.inc, PropertyIdOwnerMap.inc, PropertyIdOwnerIdMap.inc}`.
+- `src/core/include/vaml/core/{PropertyId.h, PropertyKey.h, DependencyProperty.h}`.
+- `src/core/src/{PropertyId.cpp, PropertyKey.cpp, PropertyRegistry.cpp, DependencyProperty.cpp, VamlReader.cpp}`.
+- `src/core/include/vaml/detail/NameTable.h`, `CompositeKey.h`.
+- call-site rewrites across `src/` + `test/` + `vaml_viewer/` (owner_id_of wrapping) and the `.owner_type_id()`→`.owner_type_name()` de-string fixes in test.
+- `docs/roadmap.md`, `progress.md`, `session-context.md`.
 
-build_status: |
-  BOTH CI LANES GREEN (fresh, from first principles):
-  - windows-msvc (msvc-debug, VS 2026; cleared a stale cygwin-path CMake cache then
-    fresh configure): full vaml-core library + all test TUs build /W4 /WX
-    /permissive- clean; vaml-core-tests 1406/1406 cases pass (Status SUCCESS).
-  - ubuntu-clang (clang-debug, /mnt/hgfs/VamlPOC on the VM): vaml-core-tests builds
-    + 1406/1406 cases pass (Status SUCCESS).
-  - python --check / --audit-sites / --audit-owners green: 395 pairs (274 product /
-    121 test), N_vaml=88 TEST_BLOCK=128 DYNAMIC_BASE=256; artifacts == manifest;
-    parent_of acyclic + root-terminating; no literal PropertyId::of sites.
-  Note: only the vaml-core-tests target was built locally (the change is confined to
-  core headers + a core test); the CI matrix builds all four targets.
+## build_status
+- **windows-msvc** (`msvc-debug`, `/WX`): configure + build clean, **ctest 4/4 — 100% passed**.
+- **ubuntu-clang** (`clang-debug`, Ubuntu 26.04, from `/mnt/hgfs/VamlPOC`): build clean, **ctest 4/4 — 100% passed**.
+- `_s1578_1_gate.py`: STRING-LITERAL OWNER SITES: 0; DependencyProperty numeric-owner checks all OK.
 
-next_step: |
-  S1578_1 (dep:S1578_0) - D1b-1 owner-axis de-string: PropertyKey.ownerTypeId_
-  std::string -> OwnerID (via id_.owner()); CompositeKey owner half -> OwnerID;
-  PropertyRegistry::try_find/cold_of owner parameter -> OwnerID (property NAME
-  stays std::string). Zero std::string/string_view on the identity/owner axis.
-  Checkpoint: last = S1578_0, next = S1578_1.
+## next_step
+S1578_2 (AddOwner over numeric owners) per the S1578 family.
 
-notes: |
-  - ZERO new locks (ADR-018). NO MINIMAL REAL introduced or resolved.
-  - parent_of encodes the CURRENT C++ type tree. Seed classes not yet WPF-faithful
-    in C++ base (MenuItem/Window/DataGrid -> FrameworkElement today) produce the
-    correspondingly-seeded parent_of and SELF-CORRECT when the owning re-base
-    sprint makes the class faithful (regenerated by S1579). Recorded in
-    roadmap.md + progress.md as a binding NO-GAP.
-  - S1578_4 consumes parent_of as the NUMERIC authority (replacing the string
-    collect_owner_chain for numeric walking).
-  - Operational note: the terminal's default CWD is ...\vaml_viewer; the repo root
-    is E:\GitRepos\VamlPOC (use absolute paths). The workspace read_file/ls tools
-    intermittently served a stale view during this run; the terminal/dir is
-    authoritative.
-  - No commit (standing directive - commitit outstanding, driver seat is yours).
+## notes
+- `DependencyProperty::ownerTypeId_` de-string: WPF stores `private Type _ownerType` (DependencyProperty.cs:1137; `OwnerType` getter returns `Type`; `FromNameKey` keys `(string, Type)`). A `std::string` owner was a genuine divergence, so it was closed in S1578_1 rather than deferred. `owner_type_id()` returns `OwnerID`; display via `owner_type_name()` (cold `owner_name_of`).
+- Deviation from literal plan wording (recorded, non-silent): in-tree owner args wrap via the sanctioned boundary `owner_id_of(...)` uniformly (not per-site `OwnerIDS::X`); the `(d)` gate enforces "no string-literal owner arg" rather than a specific constexpr spelling.
+- Owner name↔id map lives in separate generated `.inc` files (not `OwnerIds.h`) to keep the product header product-only.
+- Build artifacts `export.h` (CMake-regenerated, tracked) restored to committed gcc form after builds; `__pycache__/*.pyc` and a stray `vaml_viewer/2` removed — diff is source-only.
+- Original S1578_1 core (PropertyId/PropertyKey/Registry/MintRegistry numeric owner) landed earlier in this session and was already both-lanes green; this continuation only added the DependencyProperty de-string and re-certified both lanes.
