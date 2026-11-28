@@ -42,6 +42,15 @@ public:
     PropertyKey(std::string name, ValueType type, std::string ownerTypeId, PropertyFlags flags,
                 PropertyId id);
 
+    // S1578_2 (D1b-2) — NUMERIC-OWNER explicit-id constructor. Same ALIAS-key
+    // path as above, but the owner is already a resolved `OwnerID` (never
+    // re-projected through `owner_id_of(name)`). This keeps the owner axis
+    // DE-STRINGED end-to-end: `DependencyProperty::AddOwner(OwnerID, md)` builds
+    // the secondary-owner alias key with the declarer's `id()` and the secondary
+    // `OwnerID` directly. No `cold_of`, no string owner round-trip.
+    PropertyKey(std::string name, ValueType type, OwnerID ownerTypeId, PropertyFlags flags,
+                PropertyId id);
+
     // --- Getters (immutable API) ---------------------------------------
     [[nodiscard]] const std::string& name() const noexcept { return name_; }
     [[nodiscard]] ValueType type() const noexcept { return type_; }

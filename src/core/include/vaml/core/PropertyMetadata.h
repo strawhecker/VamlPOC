@@ -38,8 +38,19 @@
 #include "vaml/core/Value.h" // Value, ValueType, ValueTypeMismatch
 
 #include <functional>
+#include <stdexcept>
 
 namespace vaml {
+
+// S1578_2 (D1b-2) — WPF `TypeMetadataCannotChangeAfterUse` analogue
+// (PropertyMetadata.cs:551-554). `Merge`/`Seal` operate on a metadata that is
+// MUTABLE-AT-BUILD; once SEALED it may no longer be changed. WPF's Merge throws
+// this when `Sealed`; VAML matches (throws, not a Debug.Assert — source-exact).
+class VAML_CORE_EXPORT MetadataSealed : public std::logic_error
+{
+public:
+    explicit MetadataSealed(const char* what) : std::logic_error(what) {}
+};
 
 // Forward declaration (S1504-B): the object-aware callback variants below carry
 // the owning DependencyObject (the WPF CoerceValueCallback(DependencyObject,
@@ -87,10 +98,35 @@ public:
     [[nodiscard]] PropertyMetadata with_object_coerce(ObjectCoerceFunc) &&;
     [[nodiscard]] PropertyMetadata with_object_changed(ObjectChangedFunc) &&;
 
+    // S1578_2 (D1b-2) — declare this metadata as carrying NO explicit default:
+    // the type is still fixed by `defaultValue()` (the value acts as a type
+    // carrier), but on `Merge` the base metadata's default is INHERITED
+    // (WPF PropertyMetadata.Merge:559-561 — `if (!IsModified(DefaultValueModifiedID))
+    // _defaultValue = baseMetadata.DefaultValue`). This lets a callback-only
+    // override inherit the declarer's default instead of being forced to restate
+    // it. Faithful to WPF's "override with no default → inherit base default".
+    [[nodiscard]] PropertyMetadata without_default() &&;
+
+    // S1578_2 (D1b-2) — WPF `InvokeMerge` / `Seal` (DependencyProperty.cs:550-597,
+    // :637-643). `Merge(base)` folds the base (declarer/nearest-ancestor) metadata
+    // into THIS override: default inherit-if-unmodified (WPF :559-561); the
+    // PropertyChanged callbacks are COMBINED base-first-then-override (WPF
+    // :564-585, multi-cast — NOT inherit-if-empty); Coerce/Validate/freeze-style
+    // callbacks are inherit-if-empty (WPF :589-597); and the framework flags are
+    // inherited (WPF FrameworkPropertyMetadata.Merge:343-353 — an override that
+    // did not set a flag adopts the base's; modeled as a per-arm union because a
+    // flag can only be ADDED, never cleared, by an override). Throws MetadataSealed
+    // if THIS metadata is already sealed (WPF :551-554). `Seal()` marks it
+    // immutable (idempotent). Both throw ValueTypeMismatch when tags disagree.
+    void Merge(const PropertyMetadata& baseMetadata);
+    void Seal();
+
     // --- Accessors (immutable) ------------------------------------------
     [[nodiscard]] const Value& defaultValue() const noexcept;
     [[nodiscard]] PropertyFlags flags() const noexcept;
     [[nodiscard]] ValueType boundType() const noexcept; // alias of defaultValue().type()
+    [[nodiscard]] bool is_sealed() const noexcept;
+    [[nodiscard]] bool is_default_modified() const noexcept;
     [[nodiscard]] bool has_coerce() const noexcept;
     [[nodiscard]] bool has_validate() const noexcept;
     [[nodiscard]] bool has_changed() const noexcept;
@@ -135,6 +171,8 @@ private:
     ChangedFunc      changed_;
     ObjectCoerceFunc  object_coerce_;   // S1504-B (WPF d-carrying coerce)
     ObjectChangedFunc object_changed_;  // S1504-B (WPF d-carrying changed)
+    bool              sealed_         = false; // S1578_2: WPF Sealed — immutable once true
+    bool              defaultModified_ = true;  // S1578_2: false => inherit base default on Merge
 };
 
 } // namespace vaml

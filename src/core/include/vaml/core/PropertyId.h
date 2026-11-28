@@ -85,6 +85,13 @@ struct OwnerID
     {
         return a.value_ != b.value_;
     }
+    // S1578_2 (D1b-2): numeric ordering over the dense owner ordinal — the map
+    // key ordering the per-owner metadata store (`std::map<OwnerID, PropertyMetadata>`)
+    // requires. Stable, total, compares the numeric id only (never a string).
+    friend constexpr bool operator<(OwnerID a, OwnerID b) noexcept
+    {
+        return a.value_ < b.value_;
+    }
 
 private:
     std::uint16_t value_ = 0;

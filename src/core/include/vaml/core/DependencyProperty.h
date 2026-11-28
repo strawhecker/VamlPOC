@@ -37,14 +37,66 @@
 
 #include "vaml/core/PropertyId.h"
 #include "vaml/core/PropertyKey.h" // PropertyKey — the (name,type,owner,flags) tuple
-#include "vaml/core/PropertyMetadata.h" // PropertyMetadata, ValueTypeMismatch
+#include "vaml/core/PropertyMetadata.h" // PropertyMetadata, ValueTypeMismatch, MetadataSealed
 #include "vaml/core/detail/NameTable.h" // S146: promoted to public detail tree so the pimpl can collapse
 
+#include <map>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <utility>
 
 namespace vaml {
+
+// S1578_2 (D1b-2) — the WPF OverrideMetadata/AddOwner validation exceptions,
+// each mirroring a WPF SR message (DependencyProperty.cs SetupOverrideMetadata
+// :444-490 + ProcessOverrideMetadata).
+
+// The incoming metadata was already sealed (WPF `TypeMetadataAlreadyInUse`,
+// DependencyProperty.cs:453-456). Distinct from MetadataSealed (Merge-time).
+class VAML_CORE_EXPORT TypeMetadataAlreadyInUse : public std::invalid_argument
+{
+public:
+    explicit TypeMetadataAlreadyInUse(const char* what) : std::invalid_argument(what) {}
+};
+
+// A metadata was already registered for this owner type (WPF
+// `TypeMetadataAlreadyRegistered`, ProcessOverrideMetadata).
+class VAML_CORE_EXPORT TypeMetadataAlreadyRegistered : public std::logic_error
+{
+public:
+    explicit TypeMetadataAlreadyRegistered(const char* what) : std::logic_error(what) {}
+};
+
+// An override's metadata type is incompatible with the base metadata's (WPF
+// `OverridingMetadataDoesNotMatchBaseMetadataType`, SetupOverrideMetadata:479-483).
+// VAML analogue: the bound VALUE type (ValueType) must agree — VAML has a single
+// metadata class, so the "metadata type" axis collapses to the bound value type.
+class VAML_CORE_EXPORT OverridingMetadataDoesNotMatchBaseMetadataType : public std::invalid_argument
+{
+public:
+    explicit OverridingMetadataDoesNotMatchBaseMetadataType(const char* what)
+        : std::invalid_argument(what)
+    {
+    }
+};
+
+// `forType` is not a DependencyObject-derived owner (WPF
+// `TypeMustBeDependencyObjectDerived`, SetupOverrideMetadata:458-461). VAML: the
+// owner must be a known numeric owner (never the sentinel / an unknown id).
+class VAML_CORE_EXPORT TypeMustBeDependencyObjectDerived : public std::invalid_argument
+{
+public:
+    explicit TypeMustBeDependencyObjectDerived(const char* what) : std::invalid_argument(what) {}
+};
+
+// A read-only property's metadata cannot be overridden through the keyless
+// `OverrideMetadata`/`AddOwner` path (WPF `ReadOnlyOverrideNotAllowed`).
+class VAML_CORE_EXPORT ReadOnlyOverrideNotAllowed : public std::logic_error
+{
+public:
+    explicit ReadOnlyOverrideNotAllowed(const char* what) : std::logic_error(what) {}
+};
 
 class VAML_CORE_EXPORT DependencyProperty
 {
@@ -125,6 +177,37 @@ public:
     [[nodiscard]] OwnerID owner_type_id() const noexcept;
     [[nodiscard]] std::string owner_type_name() const;
 
+    // --- S1578_2 (D1b-2): the WPF object model -------------------------
+    // AddOwner(OwnerID, PropertyMetadata) — WPF DependencyProperty.AddOwner
+    // (DependencyProperty.cs:745-770): register a SECONDARY owner of THIS
+    // property that SHARES its numeric id (one id, many owners). Faithful order:
+    //   (1) pair-precheck: an already-registered (name, ownerType) throws
+    //       PropertyAlreadyRegistered BEFORE any metadata change (WPF :754-757);
+    //   (2) OverrideMetadata(ownerType, metadata) — validation + Merge + Seal,
+    //       may throw leaving NO pair registered (WPF :762);
+    //   (3) register the alias pair via PropertyRegistry::register_alias — the
+    //       secondary (name, ownerType) resolves to THIS declarer (A1/A3);
+    //   (4) return *this (owner() stays the DECLARER — one id, many owners).
+    DependencyProperty& AddOwner(OwnerID ownerType, PropertyMetadata metadata);
+
+    // AddOwner(OwnerID) — WPF DependencyProperty.AddOwner(ownerType) (:730,
+    // forwards a null metadata): register the secondary-owner alias WITHOUT a
+    // metadata override (no Merge/Seal; GetMetadata(secondary) walks up to THIS
+    // declarer's metadata). Returns *this.
+    DependencyProperty& AddOwner(OwnerID ownerType);
+
+    // OverrideMetadata(OwnerID, PropertyMetadata) — WPF DependencyProperty
+    // .OverrideMetadata (DependencyProperty.cs:493): validate (sealed-incoming,
+    // known-owner, default-if-modified, base-metadata type coherence, read-only)
+    // then store+merge+seal into the per-owner map. Throws on any violation.
+    void OverrideMetadata(OwnerID forType, PropertyMetadata metadata);
+
+    // GetMetadata(OwnerID) — WPF DependencyProperty.GetMetadata (numeric
+    // BaseType walk): the exact per-owner override if present, else the nearest
+    // ANCESTOR owner's override (via `parent_of`), else THIS declarer's
+    // metadata_ (the merge base / default metadata). Never throws.
+    [[nodiscard]] const PropertyMetadata& GetMetadata(OwnerID forType) const;
+
     // Public destructor: the companion GlobalTable deletes its
     // unique_ptr<DependencyProperty> members at process exit, so the dtor must
     // be reachable from std::default_delete (S146).
@@ -140,6 +223,14 @@ private:
     PropertyMetadata   metadata_;
     OwnerID            ownerTypeId_;
     PropertyId         id_; // S1574: the numeric identity (resolved once, cold seam)
+
+    // S1578_2 (D1b-2): per-owner metadata overrides (WPF `_metadataMap`). Keyed
+    // by the numeric `OwnerID` (never a string). The DECLARER's metadata is
+    // `metadata_` (the merge base / default); AddOwner/OverrideMetadata add
+    // secondary-owner entries here. OwnerID ordering (operator<) makes this a
+    // keyed map; move-only because PropertyMetadata is move-only. Single-threaded
+    // (ADR-018: ZERO new locks).
+    std::map<OwnerID, PropertyMetadata> metadataMap_;
 
     // Built ONLY through the COLLAPSED ctor below (internal; Register()'s
     // GlobalTable stores DependencyProperty via unique_ptr). move-only (copy

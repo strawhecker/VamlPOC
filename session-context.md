@@ -1,38 +1,37 @@
 # session-context.md
 
 ## last_command
-`carry on` (continued the S1578_1 follow-up: de-string `DependencyProperty::ownerTypeId_` after the "what is the basis of keeping a string?" review).
+`implementit` (S1578_2 — D1b-2: `AddOwner(OwnerID, PropertyMetadata)` shared identity, WPF-faithful, folding S1578_3 OverrideMetadata + S1578_4 GetMetadata walk).
 
 ## plan_digest
-S1578_1 (dep S1578_0) — **D1b-1: owner-axis de-string.** The owner half of property identity is now purely numeric on the identity path:
-- `PropertyKey::ownerTypeId_ : OwnerID` (+ `owner_type_id()` → `OwnerID`, `owner_type_name()` → `std::string` cold projection).
-- `detail::CompositeKey` owner half `OwnerID`; `PropertyRegistry::try_find/find/id_of/try_id` owner param `OwnerID`.
-- `PropertyId::cold_of/find` owner param `OwnerID`; `MintRegistry::DynInfo.owner : OwnerID`; `nextOwnerId_` + owner-string maps DELETED (no runtime owner minting).
-- **`DependencyProperty::ownerTypeId_ : OwnerID`** (WPF `_ownerType : Type`, DependencyProperty.cs:1137) — de-stringed in S1578_1 (was a "residual"; closed per Rule 4 after review showed no WPF basis for a string owner). `owner_type_id()` → `OwnerID`, new `owner_type_name()` → `std::string`.
-- Boundary: single `owner_id_of(std::string_view) -> OwnerID` (fails closed, throws) + non-throwing `find_owner_id`. All ~264 in-tree owner args go through `owner_id_of(...)`; the `(d)` gate proves **0** string-literal owner args on `cold_of`/`id_of`/`try_id`/`try_find`/`find`.
-- Codegen: `PropertyIdNameTable.inc` re-keyed to `{name, OwnerID, raw}`; new `PropertyIdOwnerMap.inc` (name→id) + `PropertyIdOwnerIdMap.inc` (id→name). `OwnerIds.h` stays product-only; test/synthetic owners live only in the shared owner maps (ids in the open band, < DYNAMIC_BASE). No lock anywhere (ADR-018).
+S1578_2 (dep S1578_1) — **D1b-2: AddOwner + WPF-faithful OverrideMetadata/Merge/Seal + GetMetadata numeric walk (fold; Rule 4).**
+- `DependencyProperty::AddOwner(OwnerID, PropertyMetadata)` = pair-precheck → `OverrideMetadata` → `register_alias(name, owner)` → `*this` (WPF DependencyProperty.cs:745-770). `AddOwner(OwnerID)` = pair-precheck → `register_alias` → `*this` (no override). `owner()` stays the declarer (one id, many owners).
+- `DependencyProperty::OverrideMetadata(OwnerID, md)`: Setup (sealed-md → `TypeMetadataAlreadyInUse` :453; known-owner/DO-derived :458; default validate-if-modified :466; `base = GetMetadata(parent_of(forType))` :476; bound-type coherence `OverridingMetadataDoesNotMatchBaseMetadataType` :479) + ReadOnly guard (`ReadOnlyOverrideNotAllowed` :500) + Process (map store throw-if-present `TypeMetadataAlreadyRegistered` / Merge / Seal / flags `IsInherited`, `IsPotentiallyInherited`).
+- `DependencyProperty::GetMetadata(OwnerID)`: exact `metadataMap_[o]` → numeric `parent_of` walk (most-derived first) → `metadata_` (declarer default / merge base; M-5: `metadata_` never shadowed-dead).
+- `PropertyMetadata::Merge` (WPF PropertyMetadata.cs:547-597): default inherit-if-unset (optional default via `default_modified_`); `PropertyChangedCallback` **COMBINED base-first-then-override** (:564-585); `Coerce`/`Freeze` inherit-if-empty (:589-597); `validate` inherit-if-empty (documented VAML extension); sealed ⇒ **THROWS** `TypeMetadataCannotChangeAfterUse` (:551-554). `Sealed`/`is_sealed()`/`Seal()` added.
+- `FrameworkPropertyMetadata.Merge` flag inheritance (:343-353): flags are per-metadata, so `Merge` inherits each flag arm from base when unmodified, via a `flags_modified_` mask (`flags_ = (flags_ & flags_modified_) | (base.flags() & ~flags_modified_)`).
+- Numeric-owner `PropertyKey(std::string, ValueType, OwnerID, PropertyFlags, PropertyId)` explicit-id ctor; `OwnerID::operator<`; DP owner axis stays numeric (`ownerTypeId_` is `OwnerID`, never `std::string`).
+- Owner map regenerated via `property_id_gen.py --emit`: `S1578_2Declarer=225`, `S1578_2Secondary=226`, `S1578_2Secondary2=227`. `docs/roadmap.md` S1578_2 rewritten; S1578_3/S1578_4 annotated `[DELIVERED IN S1578_2 (fold; Rule 4) — history preserved]`; S1578_1 residual note amended.
 
 ## files_touched
-- `tools/property_id_gen.py` (render_name_table numeric re-key; render_owner_map / render_owner_id_map; collect_owner_literals; emit/check wiring).
-- `tools/_s1578_1_rewrite_owners.py`, `tools/_s1578_1_gate.py`, `build/verify_s1578_1.cmd` (gate: 0 literal owner sites + DependencyProperty numeric-owner assertions).
-- `generated/{PropertyIdNameTable.inc, PropertyIdOwnerMap.inc, PropertyIdOwnerIdMap.inc}`.
-- `src/core/include/vaml/core/{PropertyId.h, PropertyKey.h, DependencyProperty.h}`.
-- `src/core/src/{PropertyId.cpp, PropertyKey.cpp, PropertyRegistry.cpp, DependencyProperty.cpp, VamlReader.cpp}`.
-- `src/core/include/vaml/detail/NameTable.h`, `CompositeKey.h`.
-- call-site rewrites across `src/` + `test/` + `vaml_viewer/` (owner_id_of wrapping) and the `.owner_type_id()`→`.owner_type_name()` de-string fixes in test.
-- `docs/roadmap.md`, `progress.md`, `session-context.md`.
+- `src/core/include/vaml/core/PropertyId.h` — `OwnerID::operator<` (constexpr noexcept, on `raw()`).
+- `src/core/include/vaml/core/PropertyKey.h` + `src/core/src/PropertyKey.cpp` — numeric-owner explicit-id ctor.
+- `src/core/include/vaml/core/PropertyMetadata.h` + `src/core/src/PropertyMetadata.cpp` — `MetadataSealed`, `sealed_`/`default_modified_`, `Seal`/`is_sealed`/`Merge`/`without_default`, builder propagation.
+- `src/core/include/vaml/core/DependencyProperty.h` + `src/core/src/DependencyProperty.cpp` — exceptions, `AddOwner` x2, `OverrideMetadata`, `GetMetadata`, `metadataMap_`.
+- `src/core/include/vaml/core/generated/{PropertyIdOwnerMap.inc, PropertyIdOwnerIdMap.inc}` — regenerated for the three new test owners.
+- `test/unit/AddOwner_s1578_test.cpp` (new), `test/unit/CMakeLists.txt` (registered).
+- `build/verify_s1578_2.cmd` (new gate), `docs/roadmap.md`, `session-context.md`.
 
 ## build_status
-- **windows-msvc** (`msvc-debug`, `/WX`): configure + build clean, **ctest 4/4 — 100% passed**.
-- **ubuntu-clang** (`clang-debug`, Ubuntu 26.04, from `/mnt/hgfs/VamlPOC`): build clean, **ctest 4/4 — 100% passed**.
-- `_s1578_1_gate.py`: STRING-LITERAL OWNER SITES: 0; DependencyProperty numeric-owner checks all OK.
+- **windows-msvc** (`msvc-debug` via `build/verify_s1578_2.cmd`, `/WX`): codegen `--check`/`--audit-sites`/`--audit-owners` OK + S1578_2 source audit OK + build clean + **ctest 4/4 — 100% passed**.
+- **ubuntu-clang** (`clang-debug`, Ubuntu 26.04, from `/mnt/hgfs/VamlPOC`): build clean + **ctest 4/4 — 100% passed** (`AddOwner_s1578_test.cpp` compiled).
 
 ## next_step
-S1578_2 (AddOwner over numeric owners) per the S1578 family.
+D1b remaining open tokens: **S1578_5** (`FromId`/`FromName` surface over numeric ids), **S1578_6** (numeric name storage), **S1578_7** (codec K-V). (S1578_3/S1578_4 delivered here.)
 
 ## notes
-- `DependencyProperty::ownerTypeId_` de-string: WPF stores `private Type _ownerType` (DependencyProperty.cs:1137; `OwnerType` getter returns `Type`; `FromNameKey` keys `(string, Type)`). A `std::string` owner was a genuine divergence, so it was closed in S1578_1 rather than deferred. `owner_type_id()` returns `OwnerID`; display via `owner_type_name()` (cold `owner_name_of`).
-- Deviation from literal plan wording (recorded, non-silent): in-tree owner args wrap via the sanctioned boundary `owner_id_of(...)` uniformly (not per-site `OwnerIDS::X`); the `(d)` gate enforces "no string-literal owner arg" rather than a specific constexpr spelling.
-- Owner name↔id map lives in separate generated `.inc` files (not `OwnerIds.h`) to keep the product header product-only.
-- Build artifacts `export.h` (CMake-regenerated, tracked) restored to committed gcc form after builds; `__pycache__/*.pyc` and a stray `vaml_viewer/2` removed — diff is source-only.
-- Original S1578_1 core (PropertyId/PropertyKey/Registry/MintRegistry numeric owner) landed earlier in this session and was already both-lanes green; this continuation only added the DependencyProperty de-string and re-certified both lanes.
+- Merge semantics verified line-by-line against WPF: `changed` IS combined base-first (`PropertyMetadata.cs:564-585`); only `coerce`/`freeze` are inherit-if-empty (`:589-597`); sealed-merge THROWS (`:551-554`, not a Debug.Assert). Flag inheritance mirrors `FrameworkPropertyMetadata.Merge:343-353`.
+- Optional default (`default_modified_`) closes the "callback-only override inherits base default" gap faithfully (`:559-561` + validate-only-if-modified `:466-471`) — no DIVERGED row.
+- Walk test uses real product owners (`FrameworkElement` declarer → `Control` override → `Button` query) so `parent_of` is a real chain; no `parent_of` regeneration needed for the DO-rooted test owners (they legitimately resolve to root).
+- Tooling quirks encountered: `create_new_file` writes 0 bytes for `.cmd` — staged as `.txt` then `copy` to `.cmd`. `property_id_gen.py::collect_owner_literals` registers ANY string literal containing the substring `Owner` as an owner — avoid `Owner` in test-case titles / property-name literals (renamed `AddOwner(`→`AddOwn(` in titles, `S1578_2PropOwner`→`S1578_2PropDecl`; phantoms removed on re-emit).
+- `verify_s1578_2.cmd` audit uses redirect-safe echo text (no unquoted `<`/`>`), `::Merge(`/`::Seal(` for out-of-line defs, and a pipe+`if errorlevel` for the `OwnerID ... ownerTypeId_;` multi-space line.

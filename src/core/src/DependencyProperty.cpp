@@ -553,4 +553,126 @@ PropertyFlags DependencyProperty::flags() const noexcept
     return metadata_.flags();
 }
 
+// ===========================================================================
+// S1578_2 (D1b-2) — the WPF object model over NUMERIC owners.
+// ===========================================================================
+
+VAML_CORE_EXPORT
+const PropertyMetadata& DependencyProperty::GetMetadata(OwnerID forType) const
+{
+    // (1) exact per-owner override; (2) numeric `parent_of` BaseType walk
+    // (most-derived first); (3) this declarer's metadata_ (merge base / default).
+    auto it = metadataMap_.find(forType);
+    if (it != metadataMap_.end())
+    {
+        return it->second;
+    }
+    const std::uint16_t parent = parent_of(forType.value());
+    if (parent != PARENT_OF_ROOT)
+    {
+        return GetMetadata(OwnerID{parent});
+    }
+    return metadata_;
+}
+
+VAML_CORE_EXPORT
+void DependencyProperty::OverrideMetadata(OwnerID forType, PropertyMetadata metadata)
+{
+    // (1) TypeMetadataAlreadyInUse — the INCOMING metadata is already sealed
+    //     (WPF SetupOverrideMetadata :453-456).
+    if (metadata.is_sealed())
+    {
+        throw TypeMetadataAlreadyInUse(
+            "DependencyProperty::OverrideMetadata: the supplied metadata is already sealed "
+            "(TypeMetadataAlreadyInUse)");
+    }
+    // (2) TypeMustBeDependencyObjectDerived — `forType` must be a known numeric
+    //     owner (never the sentinel / an unknown id). Every real owner derives
+    //     from DependencyObject; the sentinel + unknown ids are the sole
+    //     non-DO values (WPF :458-461).
+    if (forType.value() == PARENT_OF_ROOT ||
+        owner_name_of(forType) == std::string_view("<unknown-owner>"))
+    {
+        throw TypeMustBeDependencyObjectDerived(
+            "DependencyProperty::OverrideMetadata: forType is not a DependencyObject-derived owner "
+            "(TypeMustBeDependencyObjectDerived)");
+    }
+    // (3) DefaultValueInvalid — validate the default ONLY when the override
+    //     actually supplies one (WPF runs ValidateMetadataDefaultValue only when
+    //     IsDefaultValueModified; :466-471). A callback-only override inherits
+    //     the base default and is not re-validated here.
+    if (metadata.is_default_modified() && !metadata.validate(metadata.defaultValue()))
+    {
+        throw InvalidPropertyValueException(
+            "DependencyProperty::OverrideMetadata: override default failed its ValidateFunc "
+            "(DefaultValueInvalid)",
+            std::string(owner_name_of(ownerTypeId_)) + "." + name_,
+            render_default_for_diagnostic(metadata.defaultValue()));
+    }
+    // (4) baseMetadata = GetMetadata(parent_of(forType)) — the numeric
+    //     `dType.BaseType` lookup (WPF :476).
+    const PropertyMetadata& baseMetadata = GetMetadata(OwnerID{parent_of(forType.value())});
+    // (5) OverridingMetadataDoesNotMatchBaseMetadataType — bound value-type
+    //     coherence (WPF metadata-class assignability :479-483; VAML has one
+    //     metadata class, so the analogue is the bound ValueType).
+    if (baseMetadata.boundType() != metadata.boundType())
+    {
+        throw OverridingMetadataDoesNotMatchBaseMetadataType(
+            "DependencyProperty::OverrideMetadata: override metadata value type does not match the base "
+            "metadata's (OverridingMetadataDoesNotMatchBaseMetadataType)");
+    }
+    // (6) ReadOnlyOverrideNotAllowed — a read-only property cannot be overridden
+    //     through the keyless path (WPF ReadOnlyOverrideNotAllowed).
+    if (has_flag(metadata_.flags(), PropertyFlags::ReadOnly))
+    {
+        throw ReadOnlyOverrideNotAllowed(
+            "DependencyProperty::OverrideMetadata: read-only property cannot be overridden without a key "
+            "(ReadOnlyOverrideNotAllowed)");
+    }
+    // (7) ProcessOverrideMetadata — store throw-if-present, then Merge + Seal
+    //     (WPF :550). Merge/Seal mutate only the LOCAL metadata, so a throw
+    //     leaves metadataMap_ UNCHANGED (atomic).
+    if (metadataMap_.find(forType) != metadataMap_.end())
+    {
+        throw TypeMetadataAlreadyRegistered(
+            "DependencyProperty::OverrideMetadata: metadata already registered for this owner "
+            "(TypeMetadataAlreadyRegistered)");
+    }
+    metadata.Merge(baseMetadata);
+    metadata.Seal();
+    metadataMap_.try_emplace(forType, std::move(metadata));
+}
+
+VAML_CORE_EXPORT
+DependencyProperty& DependencyProperty::AddOwner(OwnerID ownerType, PropertyMetadata metadata)
+{
+    // WPF order (DependencyProperty.cs:745-770): pair-precheck -> OverrideMetadata
+    // -> register pair -> return *this. A rejected override leaves NO pair.
+    if (PropertyRegistry::global().try_find(name_, ownerType) != nullptr)
+    {
+        throw PropertyAlreadyRegistered(
+            "DependencyProperty::AddOwner: (name, owner) pair already registered");
+    }
+    OverrideMetadata(ownerType, std::move(metadata));
+    const PropertyMetadata& merged = GetMetadata(ownerType);
+    PropertyKey aliasKey(name_, merged.boundType(), ownerType, merged.flags(), id_);
+    (void)PropertyRegistry::global().register_alias(std::move(aliasKey));
+    return *this;
+}
+
+VAML_CORE_EXPORT
+DependencyProperty& DependencyProperty::AddOwner(OwnerID ownerType)
+{
+    // WPF AddOwner(ownerType) forwards a null metadata (:730): register the pair
+    // WITHOUT an override (GetMetadata(secondary) walks up to the declarer).
+    if (PropertyRegistry::global().try_find(name_, ownerType) != nullptr)
+    {
+        throw PropertyAlreadyRegistered(
+            "DependencyProperty::AddOwner: (name, owner) pair already registered");
+    }
+    PropertyKey aliasKey(name_, metadata_.boundType(), ownerType, metadata_.flags(), id_);
+    (void)PropertyRegistry::global().register_alias(std::move(aliasKey));
+    return *this;
+}
+
 } // namespace vaml
