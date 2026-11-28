@@ -207,6 +207,16 @@ public:
     // dynamic_cast concrete-type checks in tests).
     virtual ~DependencyObject();
 
+    // S1580_4 (dep:S1579) — the runtime dependency-object-type of this object:
+    // the key for GetMetadata(dependencyObjectType), i.e. the C++ analogue of
+    // WPF DependencyObject.GetType() (DependencyProperty.GetMetadata(forType)).
+    // The base DependencyObject IS the root (PARENT_OF_ROOT, PropertyId.h:102),
+    // so GetMetadata(PARENT_OF_ROOT) yields the declarer `metadata_` — identical
+    // to the previous read path. Element classes override (VAML_OWNER_TYPE) to
+    // report their manifest owner, making AddOwner/OverrideMetadata per-runtime-
+    // type metadata observable (S1580 Increment B builds on this).
+    [[nodiscard]] virtual OwnerID owner_type_id() const noexcept;
+
     // --- S145 class-scoped allocation (the object-pool funnel) -------------
     // Every element (DependencyObject + all derived types) allocates/deallocates
     // through the thread-local ObjectPool: dole from blocks, recycle to the

@@ -1,192 +1,244 @@
-#include "vaml/core/Element.h"
-#include "vaml/core/detail/ElementDetail.h"
-#include "vaml/core/Element.h"
-#include "vaml/core/ControlTemplate.h"   // S364/S365 — the Button's default template + visual states
-#include "vaml/core/ContentPresenter.h"  // S500 — the per-item ContentPresenter host
-#include "vaml/core/DataTemplate.h"      // S500 — the authored per-item DataTemplate
-#include "vaml/core/Scaffolding.h"       // S550 — derived-base + scaffolding types (item/header/presenter/panel)
-#include "vaml/core/EventTriggerBehavior.h" // S502 — the interactivity EventTrigger (authorable element)
-#include "vaml/core/InvokeCommandAction.h"  // S502 — the InvokeCommandAction (authorable element)
-#include "vaml/core/BindingExpression.h" // S500 — per-item live binding intents
-#include "vaml/core/Brush.h"             // S453 — SolidColorBrush (authored resource type)
-#include "vaml/core/VectorDrawing.h"     // 11k-4 — the vector/drawing/geometry resource types
-#include "vaml/core/Viewport3D.h"        // 11n-5 — the 3D scene root + camera family
-#include "vaml/core/Geometry3D.h"        // 11n-5 — Geometry3D / MeshGeometry3D
-#include "vaml/core/Model3D.h"           // 11n-5 — Model3D / GeometryModel3D / Model3DGroup
-#include "vaml/core/Visual3D.h"          // 11n-5 — Visual3D / ModelVisual3D
-#include "vaml/core/DependencyProperty.h"
-#include "vaml/core/ElementFactoryRegistry.h"
-#include "vaml/core/FocusManager.h"      // S325/S402 — KeyCode (the TextBox edits on)
-#include "vaml/core/Geometry.h"
-#include "vaml/core/GridLength.h"
-#include "vaml/core/LayoutSlot.h"
-#include "vaml/core/PropertyFlags.h"
-#include "vaml/core/PropertyMetadata.h"
-#include "vaml/core/ResourceDictionary.h" // 11j-2 — ResourceDictionaryHolder owns a ResourceDictionary
-#include "vaml/core/RoutedEvent.h"       // S320/S321 — ClickEvent (the Button's routed event)
-#include "vaml/core/Style.h"             // S453/S454 — Style (authored resource type)
-#include <algorithm>
-#include <cmath>
-#include <cstddef>
-#include <limits>
-#include <utility>
-#include <vector>
+// VAML WrapPanel - S134 real panel algorithm; S1580_1.0 WPF-faithful port.
+//
+// WPF ground truth (E:\GitRepos\wpf ...\PresentationFramework\System\Windows\
+// Controls\WrapPanel.cs):
+//   MeasureOverride  :210-266
+//   ArrangeOverride  :271-327
+//   arrangeLine      :329-350
+//   UVSize           :174-204
+//   IsWidthHeightValid :65-69
+// The UV-size line packing, the "child wider than the constraint => own line"
+// branch, and the ItemWidth/ItemHeight layout-partition semantics are
+// transcribed 1:1 (source wins over the accepted plan's "rename only").
+//
+// Stripped (non-product machinery ONLY): telemetry (ControlsTraceLogger) and
+// the metadata comment blocks. The DoubleUtil tolerance is replaced by plain
+// float comparison (exact for the discrete sizes layout uses).
+#include "vaml/core/WrapPanel.h"
+
+#include "vaml/core/PropertyAddOwnerBindings.h" // ensure_all_element_properties_registered
 
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
-#include <limits>
-#include <utility>
-#include <vector>
+#include <cstdint>
 
 namespace vaml {
 
-using namespace vaml::detail;
+namespace {
 
-VAML_CORE_EXPORT
+// WPF WrapPanel.UVSize (WrapPanel.cs:174-204): U is the flow axis, V the cross
+// axis; Width()/Height() project through the Orientation.
+struct UVSize
+{
+    Orientation orientation;
+    float U = 0.0f;
+    float V = 0.0f;
+
+    explicit UVSize(Orientation o) : orientation(o) {}
+    UVSize(Orientation o, float width, float height) : orientation(o)
+    {
+        SetWidth(width);
+        SetHeight(height);
+    }
+
+    [[nodiscard]] float Width() const { return orientation == Orientation::Horizontal ? U : V; }
+    [[nodiscard]] float Height() const { return orientation == Orientation::Horizontal ? V : U; }
+    void SetWidth(float w) { if (orientation == Orientation::Horizontal) U = w; else V = w; }
+    void SetHeight(float h) { if (orientation == Orientation::Horizontal) V = h; else U = h; }
+};
+
+} // namespace
+
 WrapPanel::WrapPanel()
 {
-    ensure_wrappanel_properties_registered();
+    // S1580_1.0 - register every declarer the AddOwner table references and
+    // apply it once, so the Orientation alias resolves to THIS panel's
+    // Horizontal override (WrapPanel.cs:132-138). Idempotent.
+    (void)ensure_all_element_properties_registered();
 }
 
-VAML_CORE_EXPORT
-SetResult WrapPanel::set_wrap_direction(Orientation o)
+// WPF WrapPanel.cs:147-151 Orientation { get => _orientation; set => SetValue }
+// backed by the AddOwner default Horizontal (WrapPanel.cs:132-138).
+SetResult WrapPanel::set_orientation(Orientation o)
 {
-    // Rides the Int32 value path (the enum stores as Int32, same convention as
-    // Orientation on StackPanel / Visibility / alignment enums).
-    return Set(::vaml::ids::WrapPanel::WrapDirection,
-               Value::Int32(static_cast<std::int32_t>(o)));
+    return Set(::vaml::ids::WrapPanel::Orientation, Value::Int32(static_cast<std::int32_t>(o)));
 }
-
-VAML_CORE_EXPORT
-Orientation WrapPanel::wrap_direction() const
+Orientation WrapPanel::orientation() const
 {
-    return static_cast<Orientation>(Get(::vaml::ids::WrapPanel::WrapDirection).get<std::int32_t>());
+    return static_cast<Orientation>(
+        Get(::vaml::ids::WrapPanel::Orientation).get<std::int32_t>());
 }
 
-VAML_CORE_EXPORT
+// WPF WrapPanel.cs:74-127 ItemWidth / ItemHeight (double, NaN, AffectsMeasure).
+SetResult WrapPanel::set_item_width(double width)
+{
+    return Set(::vaml::ids::WrapPanel::ItemWidth, Value::Double(width));
+}
+double WrapPanel::item_width() const
+{
+    return Get(::vaml::ids::WrapPanel::ItemWidth).get<double>();
+}
+SetResult WrapPanel::set_item_height(double height)
+{
+    return Set(::vaml::ids::WrapPanel::ItemHeight, Value::Double(height));
+}
+double WrapPanel::item_height() const
+{
+    return Get(::vaml::ids::WrapPanel::ItemHeight).get<double>();
+}
+
+OwnerID WrapPanel::owner_type_id() const noexcept
+{
+    return OwnerID{static_cast<std::uint16_t>(OwnerIDS::WrapPanel)};
+}
+
+// WPF WrapPanel.cs:210-266.
 Size WrapPanel::MeasureOverride(const Size& available)
 {
-    float width  = 0.0f;   // running max (Horizontal) / Σ (Vertical) — finalized below
-    float height = 0.0f;
+    const Orientation orient = orientation();
+    UVSize curLineSize(orient);
+    UVSize panelSize(orient);
+    UVSize uvConstraint(orient, available.width, available.height);
 
-    if (wrap_direction() == Orientation::Horizontal)
-    {
-        const Size childAvail = Size::Infinite();
-        float rowWidth  = 0.0f;
-        float rowHeight = 0.0f;
-        float maxRowW   = 0.0f;
-        float sumRowH   = 0.0f;
-        for (std::size_t i = 0; i < child_count(); ++i)
-        {
-            UIElement* child = child_at(i);
-            child->Measure(childAvail);
-            const float cw = child->desired_size().width;
-            const bool rowNonEmpty = (rowWidth > 0.0f);
-            if (rowNonEmpty && rowWidth + cw > available.width)
-            {
-                maxRowW = (rowWidth > maxRowW) ? rowWidth : maxRowW;
-                sumRowH += rowHeight;
-                rowWidth = 0.0f;
-                rowHeight = 0.0f;
-            }
-            rowWidth += cw;
-            rowHeight = (child->desired_size().height > rowHeight)
-                            ? child->desired_size().height
-                            : rowHeight;
-        }
-        maxRowW = (rowWidth > maxRowW) ? rowWidth : maxRowW;
-        sumRowH += rowHeight;
-        width  = maxRowW;
-        height = sumRowH;
-    }
-    else
-    {
-        const Size childAvail = Size::Infinite();
-        float colWidth  = 0.0f;
-        float colHeight = 0.0f;
-        float maxColH   = 0.0f;
-        float sumColW   = 0.0f;
-        for (std::size_t i = 0; i < child_count(); ++i)
-        {
-            UIElement* child = child_at(i);
-            child->Measure(childAvail);
-            const float ch = child->desired_size().height;
-            const bool colNonEmpty = (colHeight > 0.0f);
-            if (colNonEmpty && colHeight + ch > available.height)
-            {
-                maxColH = (colHeight > maxColH) ? colHeight : maxColH;
-                sumColW += colWidth;
-                colWidth = 0.0f;
-                colHeight = 0.0f;
-            }
-            colWidth = (child->desired_size().width > colWidth)
-                           ? child->desired_size().width
-                           : colWidth;
-            colHeight += ch;
-        }
-        maxColH = (colHeight > maxColH) ? colHeight : maxColH;
-        sumColW += colWidth;
-        width  = sumColW;
-        height = maxColH;
-    }
+    const double itemWidthD = item_width();
+    const double itemHeightD = item_height();
+    const bool itemWidthSet = !std::isnan(itemWidthD);
+    const bool itemHeightSet = !std::isnan(itemHeightD);
+    const float itemWidth = itemWidthSet ? static_cast<float>(itemWidthD) : 0.0f;
+    const float itemHeight = itemHeightSet ? static_cast<float>(itemHeightD) : 0.0f;
 
-    return { width, height };
-}
+    const Size childConstraint{
+        itemWidthSet ? itemWidth : available.width,
+        itemHeightSet ? itemHeight : available.height };
 
-VAML_CORE_EXPORT
-vaml::Size WrapPanel::ArrangeOverride(vaml::Size finalSize)
-{
-    // S841: recover the world arrange SLOT from the anchor + the passed ink size
-    // (identical to final_rect(); the placement body is unchanged) and return
-    // the ink (== the passed size — ink == slot by default).
-    const vaml::Rect finalSlot{ layout_offset().x, layout_offset().y, finalSize.width, finalSize.height };
-    if (wrap_direction() == Orientation::Horizontal)
-    {
-        float rowY = finalSlot.y;
-        float cursor = finalSlot.x;
-        float rowHeight = 0.0f;
-        const std::size_t n = child_count();
-        for (std::size_t i = 0; i < n; ++i)
-        {
-            UIElement* child = child_at(i);
-            const float childW = child->desired_size().width;
-            const float childH = child->desired_size().height;
-            if ((cursor - finalSlot.x) > 0.0f && cursor + childW > finalSlot.right())
-            {
-                // Wrap: commit the current row's cross extent, start the next.
-                rowY += rowHeight;
-                cursor = finalSlot.x;
-                rowHeight = 0.0f;
-            }
-            rowHeight = (childH > rowHeight) ? childH : rowHeight;
-            child->Arrange(Rect{ cursor, rowY, childW, rowHeight });
-            cursor += childW;
-        }
-        return finalSize;
-    }
-
-    // Vertical (columns top-to-bottom, laid left-to-right).
-    float colX = finalSlot.x;
-    float cursor = finalSlot.y;
-    float colWidth = 0.0f;
-    const std::size_t n = child_count();
-    for (std::size_t i = 0; i < n; ++i)
+    for (std::size_t i = 0; i < child_count(); ++i)
     {
         UIElement* child = child_at(i);
-        const float childW = child->desired_size().width;
-        const float childH = child->desired_size().height;
-        if ((cursor - finalSlot.y) > 0.0f && cursor + childH > finalSlot.bottom())
+        if (child == nullptr) { continue; }
+
+        child->Measure(childConstraint);
+
+        const Size ds = child->desired_size();
+        UVSize sz(orient,
+            itemWidthSet ? itemWidth : ds.width,
+            itemHeightSet ? itemHeight : ds.height);
+
+        if (curLineSize.U + sz.U > uvConstraint.U) // switch to a new line
         {
-            colX += colWidth;
-            cursor = finalSlot.y;
-            colWidth = 0.0f;
+            panelSize.U = std::max(curLineSize.U, panelSize.U);
+            panelSize.V += curLineSize.V;
+            curLineSize = sz;
+
+            if (sz.U > uvConstraint.U) // wider than constraint => own line
+            {
+                panelSize.U = std::max(sz.U, panelSize.U);
+                panelSize.V += sz.V;
+                curLineSize = UVSize(orient);
+            }
         }
-        colWidth = (childW > colWidth) ? childW : colWidth;
-        child->Arrange(Rect{ colX, cursor, colWidth, childH });
-        cursor += childH;
+        else
+        {
+            curLineSize.U += sz.U;
+            curLineSize.V = std::max(sz.V, curLineSize.V);
+        }
     }
+
+    panelSize.U = std::max(curLineSize.U, panelSize.U);
+    panelSize.V += curLineSize.V;
+    return Size{ panelSize.Width(), panelSize.Height() };
+}
+
+// WPF WrapPanel.cs:271-327. Transcribed index-for-index, including the inline
+// ++i on the "wider than constraint => own line" branch (:306) and the
+// subsequent firstInLine = i (:311).
+Size WrapPanel::ArrangeOverride(Size finalSize)
+{
+    const Orientation orient = orientation();
+    std::size_t firstInLine = 0;
+
+    const double itemWidthD = item_width();
+    const double itemHeightD = item_height();
+    const bool itemWidthSet = !std::isnan(itemWidthD);
+    const bool itemHeightSet = !std::isnan(itemHeightD);
+    const float itemWidth = itemWidthSet ? static_cast<float>(itemWidthD) : 0.0f;
+    const float itemHeight = itemHeightSet ? static_cast<float>(itemHeightD) : 0.0f;
+
+    float accumulatedV = 0.0f;
+    const float itemU = (orient == Orientation::Horizontal ? itemWidth : itemHeight);
+    UVSize curLineSize(orient);
+    UVSize uvFinalSize(orient, finalSize.width, finalSize.height);
+    const bool useItemU = (orient == Orientation::Horizontal ? itemWidthSet : itemHeightSet);
+
+    std::size_t i = 0;
+    while (i < child_count())
+    {
+        UIElement* child = child_at(i);
+        if (child == nullptr) { ++i; continue; }
+
+        const Size ds = child->desired_size();
+        UVSize sz(orient,
+            itemWidthSet ? itemWidth : ds.width,
+            itemHeightSet ? itemHeight : ds.height);
+
+        if (curLineSize.U + sz.U > uvFinalSize.U) // switch to a new line
+        {
+            arrange_line(accumulatedV, curLineSize.V, firstInLine, i, useItemU, itemU);
+            accumulatedV += curLineSize.V;
+            curLineSize = sz;
+
+            if (sz.U > uvFinalSize.U) // wider than constraint => own line
+            {
+                arrange_line(accumulatedV, sz.V, i, i + 1, useItemU, itemU);
+                ++i; // WPF :306 arrangeLine(..., i, ++i, ...)
+                accumulatedV += sz.V;
+                curLineSize = UVSize(orient);
+            }
+            firstInLine = i; // WPF :311
+        }
+        else
+        {
+            curLineSize.U += sz.U;
+            curLineSize.V = std::max(sz.V, curLineSize.V);
+        }
+        ++i; // for-increment
+    }
+
+    if (firstInLine < child_count())
+    {
+        arrange_line(accumulatedV, curLineSize.V, firstInLine, child_count(), useItemU, itemU);
+    }
+
     return finalSize;
+}
+
+// WPF WrapPanel.cs:329-350.
+void WrapPanel::arrange_line(float v, float lineV, std::size_t start, std::size_t end,
+                             bool useItemU, float itemU)
+{
+    const Orientation orient = orientation();
+    float u = 0.0f;
+    const bool isHorizontal = (orient == Orientation::Horizontal);
+
+    for (std::size_t i = start; i < end; ++i)
+    {
+        UIElement* child = child_at(i);
+        if (child == nullptr) { continue; }
+
+        const Size ds = child->desired_size();
+        const UVSize childSize(orient, ds.width, ds.height);
+        const float layoutSlotU = useItemU ? itemU : childSize.U;
+
+        const Rect slot{
+            isHorizontal ? u : v,
+            isHorizontal ? v : u,
+            isHorizontal ? layoutSlotU : lineV,
+            isHorizontal ? lineV : layoutSlotU };
+
+        // UIElement::Arrange self-gates on arrange-dirty (S128 dirty-respect).
+        child->Arrange(slot);
+        u += layoutSlotU;
+    }
 }
 
 } // namespace vaml

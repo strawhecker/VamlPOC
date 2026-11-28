@@ -104,17 +104,6 @@ struct ComboBox
     static constexpr ::vaml::PropertyId IsOpen = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{12});
 };
 
-// Control
-struct Control
-{
-    static constexpr ::vaml::PropertyId Background = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{14});
-    static constexpr ::vaml::PropertyId FontFamily = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{14});
-    static constexpr ::vaml::PropertyId FontSize = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{14});
-    static constexpr ::vaml::PropertyId HorizontalContentAlignment = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{14});
-    static constexpr ::vaml::PropertyId Padding = ::vaml::PropertyId::make(::vaml::ObjectID{4}, ::vaml::OwnerID{14});
-    static constexpr ::vaml::PropertyId VerticalContentAlignment = ::vaml::PropertyId::make(::vaml::ObjectID{5}, ::vaml::OwnerID{14});
-};
-
 // DataGrid
 struct DataGrid
 {
@@ -196,6 +185,18 @@ struct FrameworkElement
     static constexpr ::vaml::PropertyId UseLayoutRounding = ::vaml::PropertyId::make(::vaml::ObjectID{29}, ::vaml::OwnerID{23});
     static constexpr ::vaml::PropertyId VerticalAlignment = ::vaml::PropertyId::make(::vaml::ObjectID{30}, ::vaml::OwnerID{23});
     static constexpr ::vaml::PropertyId Width = ::vaml::PropertyId::make(::vaml::ObjectID{31}, ::vaml::OwnerID{23});
+};
+
+// Block
+struct Block
+{
+    static constexpr ::vaml::PropertyId LineHeight = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{88});
+    static constexpr ::vaml::PropertyId LineStackingStrategy = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{88});
+    static constexpr ::vaml::PropertyId Padding = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{88});
+    static constexpr ::vaml::PropertyId TextAlignment = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{88});
+    static constexpr ::vaml::PropertyId IsHyphenationEnabled = ::vaml::PropertyId::make(::vaml::ObjectID{4}, ::vaml::OwnerID{88});
+    // AddOwner alias (S1579): shares FrameworkElement's id -- FrameworkElement.FlowDirection
+    static constexpr ::vaml::PropertyId FlowDirection = ::vaml::ids::FrameworkElement::FlowDirection;
 };
 
 // Geometry
@@ -287,12 +288,28 @@ struct InkPresenter
     static constexpr ::vaml::PropertyId Strokes = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{35});
 };
 
+// Inline
+struct Inline
+{
+    static constexpr ::vaml::PropertyId BaselineOffset = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{89});
+    static constexpr ::vaml::PropertyId TextDecorations = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{89});
+    // AddOwner alias (S1579): shares FrameworkElement's id -- FrameworkElement.FlowDirection
+    static constexpr ::vaml::PropertyId FlowDirection = ::vaml::ids::FrameworkElement::FlowDirection;
+};
+
 // ItemsControl
 struct ItemsControl
 {
     static constexpr ::vaml::PropertyId ItemTemplate = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{36});
     static constexpr ::vaml::PropertyId Items = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{36});
     static constexpr ::vaml::PropertyId ItemsSource = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{36});
+};
+
+// KeyboardNavigation
+struct KeyboardNavigation
+{
+    static constexpr ::vaml::PropertyId AcceptsReturn = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{90});
+    static constexpr ::vaml::PropertyId BringIntoViewOnFocusChange = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{90});
 };
 
 // Label
@@ -390,14 +407,6 @@ struct Border
     static constexpr ::vaml::PropertyId BorderThickness = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{3});
     static constexpr ::vaml::PropertyId CornerRadius = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{3});
     static constexpr ::vaml::PropertyId Padding = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{3});
-    // AddOwner alias (S1579): shares Panel's id -- Panel.Background
-    static constexpr ::vaml::PropertyId Background = ::vaml::ids::Panel::Background;
-};
-
-// Page
-struct Page
-{
-    static constexpr ::vaml::PropertyId Content = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{45});
     // AddOwner alias (S1579): shares Panel's id -- Panel.Background
     static constexpr ::vaml::PropertyId Background = ::vaml::ids::Panel::Background;
 };
@@ -579,6 +588,66 @@ struct TabItem
     static constexpr ::vaml::PropertyId TabStripPlacement = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{69});
 };
 
+// TextBox
+struct TextBox
+{
+    static constexpr ::vaml::PropertyId AcceptsReturn = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{71});
+    static constexpr ::vaml::PropertyId Text = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{71});
+};
+
+// TextBoxBase
+struct TextBoxBase
+{
+    static constexpr ::vaml::PropertyId AutoWordSelection = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{91});
+    // AddOwner alias (S1579): shares KeyboardNavigation's id -- KeyboardNavigation.AcceptsReturn
+    static constexpr ::vaml::PropertyId AcceptsReturn = ::vaml::ids::KeyboardNavigation::AcceptsReturn;
+};
+
+// TextElement
+struct TextElement
+{
+    static constexpr ::vaml::PropertyId FontSize = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{92});
+    static constexpr ::vaml::PropertyId Foreground = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{92});
+    static constexpr ::vaml::PropertyId Background = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{92});
+    static constexpr ::vaml::PropertyId FontFamily = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{92});
+    static constexpr ::vaml::PropertyId FontStyle = ::vaml::PropertyId::make(::vaml::ObjectID{4}, ::vaml::OwnerID{92});
+    static constexpr ::vaml::PropertyId FontStretch = ::vaml::PropertyId::make(::vaml::ObjectID{5}, ::vaml::OwnerID{92});
+    static constexpr ::vaml::PropertyId FontWeight = ::vaml::PropertyId::make(::vaml::ObjectID{6}, ::vaml::OwnerID{92});
+};
+
+// Control
+struct Control
+{
+    static constexpr ::vaml::PropertyId Background = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{14});
+    static constexpr ::vaml::PropertyId FontFamily = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{14});
+    static constexpr ::vaml::PropertyId FontSize = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{14});
+    static constexpr ::vaml::PropertyId HorizontalContentAlignment = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{14});
+    static constexpr ::vaml::PropertyId Padding = ::vaml::PropertyId::make(::vaml::ObjectID{4}, ::vaml::OwnerID{14});
+    static constexpr ::vaml::PropertyId VerticalContentAlignment = ::vaml::PropertyId::make(::vaml::ObjectID{5}, ::vaml::OwnerID{14});
+    // AddOwner alias (S1579): shares TextElement's id -- TextElement.FontStretch
+    static constexpr ::vaml::PropertyId FontStretch = ::vaml::ids::TextElement::FontStretch;
+    // AddOwner alias (S1579): shares TextElement's id -- TextElement.FontStyle
+    static constexpr ::vaml::PropertyId FontStyle = ::vaml::ids::TextElement::FontStyle;
+    // AddOwner alias (S1579): shares TextElement's id -- TextElement.FontWeight
+    static constexpr ::vaml::PropertyId FontWeight = ::vaml::ids::TextElement::FontWeight;
+    // AddOwner alias (S1579): shares TextElement's id -- TextElement.Foreground
+    static constexpr ::vaml::PropertyId Foreground = ::vaml::ids::TextElement::Foreground;
+};
+
+// Page
+struct Page
+{
+    static constexpr ::vaml::PropertyId Content = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{45});
+    // AddOwner alias (S1579): shares Panel's id -- Panel.Background
+    static constexpr ::vaml::PropertyId Background = ::vaml::ids::Panel::Background;
+    // AddOwner alias (S1579): shares TextElement's id -- TextElement.FontFamily
+    static constexpr ::vaml::PropertyId FontFamily = ::vaml::ids::TextElement::FontFamily;
+    // AddOwner alias (S1579): shares TextElement's id -- TextElement.FontSize
+    static constexpr ::vaml::PropertyId FontSize = ::vaml::ids::TextElement::FontSize;
+    // AddOwner alias (S1579): shares TextElement's id -- TextElement.Foreground
+    static constexpr ::vaml::PropertyId Foreground = ::vaml::ids::TextElement::Foreground;
+};
+
 // TextBlock
 struct TextBlock
 {
@@ -586,13 +655,14 @@ struct TextBlock
     static constexpr ::vaml::PropertyId FontWeight = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{70});
     static constexpr ::vaml::PropertyId Foreground = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{70});
     static constexpr ::vaml::PropertyId Text = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{70});
-};
-
-// TextBox
-struct TextBox
-{
-    static constexpr ::vaml::PropertyId AcceptsReturn = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{71});
-    static constexpr ::vaml::PropertyId Text = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{71});
+    // AddOwner alias (S1579): shares TextElement's id -- TextElement.Background
+    static constexpr ::vaml::PropertyId Background = ::vaml::ids::TextElement::Background;
+    // AddOwner alias (S1579): shares TextElement's id -- TextElement.FontFamily
+    static constexpr ::vaml::PropertyId FontFamily = ::vaml::ids::TextElement::FontFamily;
+    // AddOwner alias (S1579): shares Block's id -- Block.Padding
+    static constexpr ::vaml::PropertyId Padding = ::vaml::ids::Block::Padding;
+    // AddOwner alias (S1579): shares Inline's id -- Inline.TextDecorations
+    static constexpr ::vaml::PropertyId TextDecorations = ::vaml::ids::Inline::TextDecorations;
 };
 
 // TickBar
@@ -739,7 +809,8 @@ struct Window
 // WrapPanel
 struct WrapPanel
 {
-    static constexpr ::vaml::PropertyId WrapDirection = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{87});
+    static constexpr ::vaml::PropertyId ItemWidth = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{87});
+    static constexpr ::vaml::PropertyId ItemHeight = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{87});
     // AddOwner alias (S1579): shares StackPanel's id -- StackPanel.Orientation
     static constexpr ::vaml::PropertyId Orientation = ::vaml::ids::StackPanel::Orientation;
 };

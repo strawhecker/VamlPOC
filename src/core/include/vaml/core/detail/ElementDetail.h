@@ -87,13 +87,30 @@ inline void ensure_grid_properties_registered()
     }
 }
 
+inline bool is_width_height_valid(const Value& value)
+{
+    // WPF WrapPanel.IsWidthHeightValid (WrapPanel.cs:65-69): valid iff NaN, or
+    // (>= 0 and not +Infinity). Negative and +Inf are rejected.
+    const double v = value.get<double>();
+    if (v != v) { return true; } // NaN accepted (DoubleUtil.IsNaN)
+    return v >= 0.0 && v != std::numeric_limits<double>::infinity();
+}
+
 inline void register_wrappanel_properties()
 {
+    // S1580_1.0 (WPF WrapPanel.cs:74-127): the REAL ItemWidth/ItemHeight DPs.
+    // Orientation is an AddOwner of StackPanel.OrientationProperty (WrapPanel.cs:
+    // 132-138), authored by the PropertyAddOwnerBindings table - NOT declared
+    // here. The invented wrap-direction scaffold is RETIRED (no WPF member).
+    const double nan = std::numeric_limits<double>::quiet_NaN();
     (void)DependencyProperty::Register(
-        "WrapDirection", ValueType::Int32, "WrapPanel",
-        PropertyMetadata::WithDefault(
-            Value::Int32(static_cast<std::int32_t>(Orientation::Horizontal)),
-            PropertyFlags::None));
+        "ItemWidth", ValueType::Double, "WrapPanel",
+        PropertyMetadata::WithDefault(Value::Double(nan), PropertyFlags::AffectsMeasure)
+            .with_validate(&is_width_height_valid));
+    (void)DependencyProperty::Register(
+        "ItemHeight", ValueType::Double, "WrapPanel",
+        PropertyMetadata::WithDefault(Value::Double(nan), PropertyFlags::AffectsMeasure)
+            .with_validate(&is_width_height_valid));
 }
 
 inline void ensure_wrappanel_properties_registered()
@@ -1814,7 +1831,7 @@ inline void register_viewbox_properties()
     // resolves bare attribute keys by name; "Stretch" is not taken globally).
     (void)DependencyProperty::Register(
         "Stretch", ValueType::Int32, "Viewbox",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+        PropertyMetadata::WithDefault(Value::Int32(2), PropertyFlags::AffectsMeasure));
     // StretchDirection: Int32 default UpOnly=0 (the WPF-faithful enum
     // {UpOnly=0, DownOnly=1, Both=2}; carried as Int32). GUARDED (TryGet) so
     // the 11s fidelity closure (which registers Viewbox.StretchDirection by
@@ -1824,7 +1841,7 @@ inline void register_viewbox_properties()
     if (DependencyProperty::TryGet("StretchDirection", "Viewbox") == nullptr)
         (void)DependencyProperty::Register(
             "StretchDirection", ValueType::Int32, "Viewbox",
-            PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+            PropertyMetadata::WithDefault(Value::Int32(2), PropertyFlags::AffectsMeasure));
 }
 
 inline void ensure_viewbox_properties_registered()

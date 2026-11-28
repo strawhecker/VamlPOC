@@ -131,6 +131,10 @@ add_executable(vaml-core-tests
     # `none` row never consults the factory at all — never a silent downgrade.
     # ZERO new locks (ADR-018); NO MINIMAL REAL.
     AddOwnerCodegen_s1579_test.cpp
+    # S1580_2 (dep:S1580_1) — the REAL SystemColors / SystemFonts default
+    # substrate (WPF Win32 @96dpi palette + Segoe UI 12pt metrics) that the
+    # TextElement/Control/FrameworkElement font+foreground DP defaults source.
+    SystemResources_s1580_test.cpp
     PropertyRegistryExhaustive_test.cpp
     S802_composite_store_test.cpp
     MutexRelocation_rekey_test.cpp
@@ -1347,6 +1351,9 @@ add_executable(vaml-presentation-tests
     # events + the ToolBar/ToolBarTray strip layout + the Viewbox content-child
     # measure. Links vaml-presentation so the classifier arms are proven.
     11k2_addedControls_test.cpp
+    OverrideMetadata_s1580_test.cpp
+    M1b_OverrideMetadata_s1580_test.cpp
+    DependencyObjectType_s1580_test.cpp
     # S550 (Sprint 11m) — the derived-base + scaffolding surface (item-container/
     # header/presenter/panel + collection-value types). Dictionary-registration +
     # factory resolution + single-content hosting + DPs + the GridView column

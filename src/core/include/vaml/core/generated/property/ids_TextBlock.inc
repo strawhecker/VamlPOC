@@ -13,3 +13,7 @@ static constexpr ::vaml::PropertyId FontSize = ::vaml::ids::TextBlock::FontSize;
 static constexpr ::vaml::PropertyId FontWeight = ::vaml::ids::TextBlock::FontWeight;
 static constexpr ::vaml::PropertyId Foreground = ::vaml::ids::TextBlock::Foreground;
 static constexpr ::vaml::PropertyId Text = ::vaml::ids::TextBlock::Text;
+static constexpr ::vaml::PropertyId Background = ::vaml::ids::TextBlock::Background;
+static constexpr ::vaml::PropertyId FontFamily = ::vaml::ids::TextBlock::FontFamily;
+static constexpr ::vaml::PropertyId Padding = ::vaml::ids::TextBlock::Padding;
+static constexpr ::vaml::PropertyId TextDecorations = ::vaml::ids::TextBlock::TextDecorations;

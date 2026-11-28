@@ -454,10 +454,10 @@ void run_dp_fidelity_closure()
     // (never-lazy; idempotent with the ctor). It coexists with the 11s-re-added
     // Image.StretchDirection by the composite key (WPF Image.cs:135 AddOwner).
     dp_register_guard("StretchDirection", ValueType::Int32,  "Viewbox",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+        PropertyMetadata::WithDefault(Value::Int32(2), PropertyFlags::AffectsMeasure));
     // (Image.StretchDirection itself is a 11s re-addition — guard just above.)
     dp_register_guard("StretchDirection", ValueType::Int32,  "Image",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+        PropertyMetadata::WithDefault(Value::Int32(2), PropertyFlags::AffectsMeasure));
 
     // ---- ToolBar (own: IsOverflowItem/OverflowMode missing beyond 11k-2) ----
     dp_register_guard("IsOverflowItem",      ValueType::Int32,  "ToolBar",
@@ -556,6 +556,62 @@ void run_dp_fidelity_closure()
         PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
     dp_register_guard("TextTrimming",        ValueType::Int32,  "TextBlock",
         PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+
+    // ---- S1580_1.b (D1) — promote TextElement/Block/Inline (FlowDocument text
+    //  tree) + KeyboardNavigation + TextBoxBase to real DP owners. MINIMAL REAL;
+    //  the alias/AddOwner metadata axis is S1580_3 (RESOLVED BY S1580_3). Direct
+    //  DependencyProperty::Register (brand-new owner/name pairs, no prior id) so
+    //  the codegen scan owns a (name, owner) witness for --audit-owners + the
+    //  base-ref witness. WPF sources: TextElement.cs / Block.cs / Inline.cs /
+    //  KeyboardNavigation.cs / TextBoxBase.cs. Additive coexist under the
+    //  composite (name, ownerType) key.
+    (void)DependencyProperty::Register("FontSize", ValueType::Double, "TextElement",
+        std::move(PropertyMetadata::WithDefault(Value::Double(12.0), PropertyFlags::None))
+            .with_validate([](const Value& v) { return v.get<double>() >= 0.0; }));
+    (void)DependencyProperty::Register("Foreground", ValueType::Brush, "TextElement",
+        PropertyMetadata::WithDefault(Value::Brush(default_black_brush()), PropertyFlags::None));
+    (void)DependencyProperty::Register("Background", ValueType::Brush, "TextElement",
+        PropertyMetadata::WithDefault(Value::Brush(default_black_brush()), PropertyFlags::None));
+    (void)DependencyProperty::Register("FontFamily", ValueType::String, "TextElement",
+        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    (void)DependencyProperty::Register("FontStyle", ValueType::Int32, "TextElement",
+        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    (void)DependencyProperty::Register("FontStretch", ValueType::Int32, "TextElement",
+        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    (void)DependencyProperty::Register("FontWeight", ValueType::Int32, "TextElement",
+        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+
+    (void)DependencyProperty::Register("LineHeight", ValueType::Double, "Block",
+        PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None));
+    (void)DependencyProperty::Register("LineStackingStrategy", ValueType::Int32, "Block",
+        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    (void)DependencyProperty::Register("Padding", ValueType::Thickness, "Block",
+        PropertyMetadata::WithDefault(Value::Thickness(vaml::Thickness{}), PropertyFlags::None));
+    (void)DependencyProperty::Register("TextAlignment", ValueType::Int32, "Block",
+        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    (void)DependencyProperty::Register("IsHyphenationEnabled", ValueType::Int32, "Block",
+        std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
+            .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
+
+    (void)DependencyProperty::Register("BaselineOffset", ValueType::Double, "Inline",
+        PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None));
+    (void)DependencyProperty::Register("TextDecorations", ValueType::String, "Inline",
+        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+
+    (void)DependencyProperty::Register("AcceptsReturn", ValueType::Int32, "KeyboardNavigation",
+        std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
+            .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
+
+    // S1580_3 E1 — KeyboardNavigation.BringIntoViewOnFocusChange (WPF
+    // KeyboardNavigation.cs:281/288, an attached DP; default true, no options).
+    (void)DependencyProperty::Register("BringIntoViewOnFocusChange", ValueType::Int32,
+        "KeyboardNavigation",
+        std::move(PropertyMetadata::WithDefault(Value::Int32(1), PropertyFlags::None))
+            .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
+
+    (void)DependencyProperty::Register("AutoWordSelection", ValueType::Int32, "TextBoxBase",
+        std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
+            .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
 
     // ---- Border: BorderBrush/Thickness/CornerRadius + Padding all Border-
     //      owned. 11s re-added Border.Padding under its REAL WPF owner "Border"

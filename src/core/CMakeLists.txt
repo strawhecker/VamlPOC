@@ -16,6 +16,7 @@ vaml_add_library(core
     src/PropertyId.cpp # S1574 - the COLD name<->id seam over the build-time tables
     src/PropertyCodec.cpp # S1579 - the ALIAS domain (AddOwner pair -> declarer id; file-local lookup)
     src/PropertyAddOwnerBindings.cpp # S1579 - the runtime AddOwner binding table (WPF AddOwner order)
+    src/PropertyAddOwnerRegistration.cpp # S1580_1.0 - ensure_all_element_properties_registered + production AddOwner metadata factory
     src/PropertyRegistry.cpp
     src/PropertyMetadata.cpp
     src/DependencyObject.cpp
@@ -109,6 +110,8 @@ vaml_add_library(core
     src/UIElement.cpp
     src/FrameworkElement.cpp   # S824 — the REAL FrameworkElement base (layout-slot + FE-surface owner)
     src/Control.cpp            # S1502 - the REAL Control base (WPF Control : FrameworkElement)
+    src/TextBoxBase.cpp        # S1580_1a - the REAL TextBoxBase base (WPF TextBoxBase : Control), MINIMAL REAL -> S1505
+    src/KeyboardNavigation.cpp # S1580_1a - the non-DO KeyboardNavigation attached-DP holder (WPF static class), MINIMAL REAL -> S1580_1b
     src/RangeBase.cpp          # S1504 - the REAL RangeBase base (WPF RangeBase : Control)
     src/ContentControl.cpp     # S1502 - the REAL ContentControl base (WPF ContentControl : Control)
     src/ButtonBase.cpp         # S1502 - the REAL ButtonBase base (WPF ButtonBase : ContentControl, ICommandSource)

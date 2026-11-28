@@ -8,12 +8,26 @@
 // anchors and the runtime AddOwner binding table, so the three cannot drift.
 // Sorted by (name, secondary owner id). `AliasRow` + `kAliasPairs` are
 // declared by the consumer (src/core/src/PropertyCodec.cpp).
-inline constexpr std::array<AliasRow, 7> kAliasPairs{{
+inline constexpr std::array<AliasRow, 21> kAliasPairs{{
+    { "AcceptsReturn", 91, 0x005A0000u },   // KeyboardNavigation.AcceptsReturn -> TextBoxBase
     { "Background", 3, 0x002E0000u },   // Panel.Background -> Border
     { "Background", 45, 0x002E0000u },   // Panel.Background -> Page
+    { "Background", 70, 0x005C0002u },   // TextElement.Background -> TextBlock
     { "Background", 75, 0x002E0000u },   // Panel.Background -> ToolBarTray
+    { "FlowDirection", 88, 0x00170002u },   // FrameworkElement.FlowDirection -> Block
+    { "FlowDirection", 89, 0x00170002u },   // FrameworkElement.FlowDirection -> Inline
+    { "FontFamily", 45, 0x005C0003u },   // TextElement.FontFamily -> Page
+    { "FontFamily", 70, 0x005C0003u },   // TextElement.FontFamily -> TextBlock
+    { "FontSize", 45, 0x005C0000u },   // TextElement.FontSize -> Page
+    { "FontStretch", 14, 0x005C0005u },   // TextElement.FontStretch -> Control
+    { "FontStyle", 14, 0x005C0004u },   // TextElement.FontStyle -> Control
+    { "FontWeight", 14, 0x005C0006u },   // TextElement.FontWeight -> Control
+    { "Foreground", 14, 0x005C0001u },   // TextElement.Foreground -> Control
+    { "Foreground", 45, 0x005C0001u },   // TextElement.Foreground -> Page
     { "Orientation", 87, 0x003F0000u },   // StackPanel.Orientation -> WrapPanel
+    { "Padding", 70, 0x00580002u },   // Block.Padding -> TextBlock
     { "StaysOpen", 13, 0x00330003u },   // Popup.StaysOpen -> ContextMenu
     { "Stretch", 40, 0x00530000u },   // Viewbox.Stretch -> MediaElement
     { "StretchDirection", 40, 0x00530001u },   // Viewbox.StretchDirection -> MediaElement
+    { "TextDecorations", 70, 0x00590001u },   // Inline.TextDecorations -> TextBlock
 }};

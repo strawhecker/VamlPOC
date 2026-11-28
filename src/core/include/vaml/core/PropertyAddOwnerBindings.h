@@ -128,4 +128,14 @@ ApplyReport apply_addowner_bindings();
 // row count, so a hand-edited inc is a red gate).
 [[nodiscard]] std::size_t generated_add_owner_binding_count() noexcept;
 
+// S1580_1.0 - the production AGGREGATOR. Registers every DECLARER the committed
+// AddOwner table references (Panel.Background, StackPanel.Orientation,
+// Popup.StaysOpen, Viewbox.Stretch/StretchDirection, WrapPanel.* - root->leaf),
+// installs the production metadata CONTENT factory (Orientation => Horizontal +
+// AffectsMeasure; Background secondaries => the declarer's own metadata), and
+// applies the generated table EXACTLY ONCE (idempotent). Returns the first
+// apply's report so callers/tests can assert `applied == row count`,
+// `declarer_not_registered == 0`.
+ApplyReport ensure_all_element_properties_registered();
+
 } // namespace vaml

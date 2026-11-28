@@ -173,7 +173,7 @@ TEST_CASE("S1575 HOLDS: an owner id above Count is legal (open space, no exhaust
                .ShouldBe(static_cast<std::uint16_t>(vaml::DYNAMIC_BASE + 3)));
     // The product block is dense [0, Count): the first + last product owners.
     SHOULD(ShouldlyString(static_cast<std::uint16_t>(OwnerIDS::Adorner)).ShouldBe(std::uint16_t{0}));
-    SHOULD(ShouldlyString(static_cast<std::uint16_t>(OwnerIDS::WrapPanel))
+    SHOULD(ShouldlyString(static_cast<std::uint16_t>(OwnerIDS::TextElement))
                .ShouldBe(static_cast<std::uint16_t>(vaml::VAML_LIMIT - 1)));
 }
 

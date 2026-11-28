@@ -24,3 +24,17 @@ Orientation	StackPanel	WrapPanel	supplied	src/Microsoft.DotNet.Wpf/src/Presentat
 StaysOpen	Popup	ContextMenu	none	src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Controls/ContextMenu.cs:290
 Stretch	Viewbox	MediaElement	none	src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Controls/MediaElement.cs:281
 StretchDirection	Viewbox	MediaElement	none	src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Controls/MediaElement.cs:288
+AcceptsReturn	KeyboardNavigation	TextBoxBase	none	src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Controls/Primitives/TextBoxBase.cs:469
+Background	TextElement	TextBlock	supplied	src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Controls/TextBlock.cs:860
+FlowDirection	FrameworkElement	Block	none	src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Documents/Block.cs:254
+FlowDirection	FrameworkElement	Inline	none	src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Documents/Inline.cs:133
+FontFamily	TextElement	Page	none	src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Controls/Page.cs:450
+FontFamily	TextElement	TextBlock	none	src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Controls/TextBlock.cs:620
+FontSize	TextElement	Page	none	src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Controls/Page.cs:472
+FontStretch	TextElement	Control	supplied	src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Controls/Control.cs:209
+FontStyle	TextElement	Control	supplied	src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Controls/Control.cs:232
+FontWeight	TextElement	Control	supplied	src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Controls/Control.cs:256
+Foreground	TextElement	Control	supplied	src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Controls/Control.cs:134
+Foreground	TextElement	Page	none	src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Controls/Page.cs:431
+Padding	Block	TextBlock	supplied	src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Controls/TextBlock.cs:997
+TextDecorations	Inline	TextBlock	supplied	src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Controls/TextBlock.cs:880

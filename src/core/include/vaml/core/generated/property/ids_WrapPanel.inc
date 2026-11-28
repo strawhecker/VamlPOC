@@ -3,10 +3,12 @@
 // Slot ordinals are the manifest slot ids (never reordered).
 enum class Slot : std::uint16_t
 {
-    WrapDirection = 0,
-    SlotCount = 1,
+    ItemWidth = 0,
+    ItemHeight = 1,
+    SlotCount = 2,
 };
-static constexpr ::vaml::PropertyId WrapDirection = ::vaml::ids::WrapPanel::WrapDirection;
+static constexpr ::vaml::PropertyId ItemWidth = ::vaml::ids::WrapPanel::ItemWidth;
+static constexpr ::vaml::PropertyId ItemHeight = ::vaml::ids::WrapPanel::ItemHeight;
 // Orientation: the identifier shadows a TYPE or a member FUNCTION of this
 // class, so the AddOwner alias is NOT injected here -- reference
 // ::vaml::ids::WrapPanel::Orientation instead.

@@ -102,11 +102,16 @@ enum class OwnerIDS : std::uint16_t
     VirtualizingStackPanel = 85,
     Window = 86,
     WrapPanel = 87,
-    Count = 88,
+    Block = 88,
+    Inline = 89,
+    KeyboardNavigation = 90,
+    TextBoxBase = 91,
+    TextElement = 92,
+    Count = 93,
 };
 
 // VAML_LIMIT == the product-owner count == OwnerIDS::Count.
-inline constexpr std::uint16_t VAML_LIMIT = 88;
+inline constexpr std::uint16_t VAML_LIMIT = 93;
 // TEST_BLOCK = next_pow2(max vaml owner id + 1): the test-owner band base.
 // PRESUMPTIVE / NOT PRESCRIPTIVE -- the base + rounding depend on the
 // deferred 11h `S520` allocation shape (see the S520 contract below).
@@ -255,6 +260,11 @@ constexpr std::uint16_t parent_of(std::uint16_t owner) noexcept
     case static_cast<std::uint16_t>(OwnerIDS::VirtualizingStackPanel): return static_cast<std::uint16_t>(OwnerIDS::VirtualizingPanel);
     case static_cast<std::uint16_t>(OwnerIDS::Window): return static_cast<std::uint16_t>(OwnerIDS::FrameworkElement);
     case static_cast<std::uint16_t>(OwnerIDS::WrapPanel): return static_cast<std::uint16_t>(OwnerIDS::Panel);
+    case static_cast<std::uint16_t>(OwnerIDS::Block): return static_cast<std::uint16_t>(OwnerIDS::TextElement);
+    case static_cast<std::uint16_t>(OwnerIDS::Inline): return static_cast<std::uint16_t>(OwnerIDS::TextElement);
+    case static_cast<std::uint16_t>(OwnerIDS::KeyboardNavigation): return PARENT_OF_ROOT;
+    case static_cast<std::uint16_t>(OwnerIDS::TextBoxBase): return static_cast<std::uint16_t>(OwnerIDS::Control);
+    case static_cast<std::uint16_t>(OwnerIDS::TextElement): return PARENT_OF_ROOT;
     default: return PARENT_OF_ROOT;   // root / unknown (e.g. test owners)
     }
 }
@@ -358,5 +368,10 @@ static_assert(parent_of_root_of(static_cast<std::uint16_t>(OwnerIDS::Virtualizin
 static_assert(parent_of_root_of(static_cast<std::uint16_t>(OwnerIDS::VirtualizingStackPanel)) == PARENT_OF_ROOT, "owner hierarchy from VirtualizingStackPanel does not terminate at DependencyObject");
 static_assert(parent_of_root_of(static_cast<std::uint16_t>(OwnerIDS::Window)) == PARENT_OF_ROOT, "owner hierarchy from Window does not terminate at DependencyObject");
 static_assert(parent_of_root_of(static_cast<std::uint16_t>(OwnerIDS::WrapPanel)) == PARENT_OF_ROOT, "owner hierarchy from WrapPanel does not terminate at DependencyObject");
+static_assert(parent_of_root_of(static_cast<std::uint16_t>(OwnerIDS::Block)) == PARENT_OF_ROOT, "owner hierarchy from Block does not terminate at DependencyObject");
+static_assert(parent_of_root_of(static_cast<std::uint16_t>(OwnerIDS::Inline)) == PARENT_OF_ROOT, "owner hierarchy from Inline does not terminate at DependencyObject");
+static_assert(parent_of_root_of(static_cast<std::uint16_t>(OwnerIDS::KeyboardNavigation)) == PARENT_OF_ROOT, "owner hierarchy from KeyboardNavigation does not terminate at DependencyObject");
+static_assert(parent_of_root_of(static_cast<std::uint16_t>(OwnerIDS::TextBoxBase)) == PARENT_OF_ROOT, "owner hierarchy from TextBoxBase does not terminate at DependencyObject");
+static_assert(parent_of_root_of(static_cast<std::uint16_t>(OwnerIDS::TextElement)) == PARENT_OF_ROOT, "owner hierarchy from TextElement does not terminate at DependencyObject");
 
 } // namespace vaml

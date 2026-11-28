@@ -17,3 +17,7 @@ static constexpr ::vaml::PropertyId FontSize = ::vaml::ids::Control::FontSize;
 static constexpr ::vaml::PropertyId HorizontalContentAlignment = ::vaml::ids::Control::HorizontalContentAlignment;
 static constexpr ::vaml::PropertyId Padding = ::vaml::ids::Control::Padding;
 static constexpr ::vaml::PropertyId VerticalContentAlignment = ::vaml::ids::Control::VerticalContentAlignment;
+static constexpr ::vaml::PropertyId FontStretch = ::vaml::ids::Control::FontStretch;
+static constexpr ::vaml::PropertyId FontStyle = ::vaml::ids::Control::FontStyle;
+static constexpr ::vaml::PropertyId FontWeight = ::vaml::ids::Control::FontWeight;
+static constexpr ::vaml::PropertyId Foreground = ::vaml::ids::Control::Foreground;

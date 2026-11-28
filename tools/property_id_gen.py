@@ -1602,11 +1602,16 @@ def validate_addowner(info, rows, rel, problems, production):
             if owner not in owner_ids:
                 problems.append("%s: %s owner %r names no owner in the emitted owner map"
                                 % (rel, role, owner))
-        prev = name_declarer.setdefault(name, declarer)
+        # S1580 (Rule 3): a NAME may be declared by more than one ownerType
+        # (e.g. Panel.Background AND TextElement.Background are distinct DPs that
+        # share a name). The only genuine ambiguity is two declarers aliasing the
+        # SAME (name, secondary) -- which `seen` already rejects. Key the
+        # cross-check by (name, secondary), never by name alone (composite id).
+        prev = name_declarer.setdefault((name, secondary), declarer)
         if prev != declarer:
-            problems.append("%s: property %r has TWO declarers (%r and %r) -- an alias "
-                            "anchor would be defined twice in one secondary"
-                            % (rel, name, prev, declarer))
+            problems.append("%s: property %r has TWO declarers (%r and %r) in "
+                            "secondary %r -- an ambiguous alias anchor"
+                            % (rel, name, prev, declarer, secondary))
     # Injectivity of the assignment: the raws are the DECLARERS' raws, so two
     # different declarers can never share one (the manifest forbids it) and the
     # alias set adds NO new raw at all.

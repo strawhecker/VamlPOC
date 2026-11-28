@@ -272,7 +272,25 @@ Window	ResizeMode	86	1	5636097	FrameworkElement
 Window	Topmost	86	2	5636098	FrameworkElement
 Window	WindowStartupLocation	86	3	5636099	FrameworkElement
 Window	WindowStyle	86	4	5636100	FrameworkElement
-WrapPanel	WrapDirection	87	0	5701632	Panel
+WrapPanel	ItemWidth	87	0	5701632	Panel
+WrapPanel	ItemHeight	87	1	5701633	Panel
+Block	LineHeight	88	0	5767168	TextElement
+Block	LineStackingStrategy	88	1	5767169	TextElement
+Block	Padding	88	2	5767170	TextElement
+Block	TextAlignment	88	3	5767171	TextElement
+Block	IsHyphenationEnabled	88	4	5767172	TextElement
+Inline	BaselineOffset	89	0	5832704	TextElement
+Inline	TextDecorations	89	1	5832705	TextElement
+KeyboardNavigation	AcceptsReturn	90	0	5898240	
+KeyboardNavigation	BringIntoViewOnFocusChange	90	1	5898241	
+TextBoxBase	AutoWordSelection	91	0	5963776	Control
+TextElement	FontSize	92	0	6029312	FrameworkContentElement
+TextElement	Foreground	92	1	6029313	FrameworkContentElement
+TextElement	Background	92	2	6029314	FrameworkContentElement
+TextElement	FontFamily	92	3	6029315	FrameworkContentElement
+TextElement	FontStyle	92	4	6029316	FrameworkContentElement
+TextElement	FontStretch	92	5	6029317	FrameworkContentElement
+TextElement	FontWeight	92	6	6029318	FrameworkContentElement
 ::vaml_test::Foo	Foo	128	0	8388608	
 LocalOwner_B	NoSuchAttached_S043_5	129	0	8454144	
 LocalOwner_B	NoSuchAttached_S044_6	129	1	8454145	

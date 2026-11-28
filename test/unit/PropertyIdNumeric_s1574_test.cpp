@@ -60,7 +60,7 @@ static_assert(static_cast<std::uint16_t>(OwnerIDS::Count) == vaml::VAML_LIMIT,
               "OwnerIDS::Count must equal VAML_LIMIT (dense product block)");
 static_assert(static_cast<std::uint16_t>(OwnerIDS::Adorner) == 0,
               "the product block starts at 0 (manifest owner order)");
-static_assert(static_cast<std::uint16_t>(OwnerIDS::WrapPanel) == vaml::VAML_LIMIT - 1,
+static_assert(static_cast<std::uint16_t>(OwnerIDS::TextElement) == vaml::VAML_LIMIT - 1,
               "the product block is dense through VAML_LIMIT - 1");
 static_assert(vaml::TEST_BLOCK >= vaml::VAML_LIMIT,
               "the test band must not overlap the product block");
@@ -93,7 +93,7 @@ TEST_CASE("S1574: the S520 onboarding contract is emitted and pinned")
                .ShouldBe(true));
     SHOULD(ShouldlyString(vaml::DYNAMIC_BASE).ShouldBe(std::uint16_t{ 256 }));
     SHOULD(ShouldlyString(vaml::TEST_BLOCK).ShouldBe(std::uint16_t{ 128 }));
-    SHOULD(ShouldlyString(vaml::VAML_LIMIT).ShouldBe(std::uint16_t{ 88 }));
+    SHOULD(ShouldlyString(vaml::VAML_LIMIT).ShouldBe(std::uint16_t{ 93 }));
 }
 
 TEST_CASE("S1574: the bijection rule — test owners never enter the product block")

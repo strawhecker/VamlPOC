@@ -25,6 +25,7 @@
 // unchanged (the whole S030-S141 suite must stay green).
 
 #include "vaml/core/DependencyObject.h"
+#include "vaml/core/DefaultValueFactory.h"
 
 #include "ObjectPool.h"                  // S145: the thread-local object block pool
 
@@ -471,6 +472,19 @@ bool DependencyObject::has_local_value(PropertyId id) const noexcept
 }
 
 VAML_CORE_EXPORT
+OwnerID DependencyObject::owner_type_id() const noexcept
+{
+    // S1580_4 (dep:S1579) — the runtime dependency-object-type key for
+    // DependencyProperty::GetMetadata(forType). The base DependencyObject is the
+    // ROOT: PARENT_OF_ROOT (PropertyId.h:102 / OwnerIds.h:162). GetMetadata of an
+    // unknown/root owner returns the declarer `metadata_`, so this is exactly the
+    // pre-S1580 `&globalDp->metadata()` behaviour — Increment A is behaviour-
+    // preserving by construction. Derived element classes override this to report
+    // their manifest owner (VAML_OWNER_TYPE); S1580 Increment B then relies on it.
+    return OwnerID{PARENT_OF_ROOT};
+}
+
+VAML_CORE_EXPORT
 Value DependencyObject::GetEffectiveValue(PropertyId id) const
 {
     // S811: a non-affine Get THROWS (WPF DependencyObject.GetValue calls
@@ -515,7 +529,7 @@ Value DependencyObject::GetEffectiveValue(PropertyId id) const
     }
     else if (globalDp != nullptr)
     {
-        mdPtr = &globalDp->metadata();
+        mdPtr = &globalDp->GetMetadata(owner_type_id());
         local = Value::Null(); // no local override for an unattached read
     }
     else
@@ -558,7 +572,7 @@ Value DependencyObject::GetEffectiveValue(PropertyId id) const
         || (globalDp != nullptr &&
             has_flag(globalDp->flags(), PropertyFlags::OverridesInheritanceBehavior));
 
-    const Value defaultValue = md.defaultValue();
+    const Value defaultValue = GetDefaultValue(md);
 
     // NOT an inheriting property: local ?? default (unchanged S036 semantics).
     if (!inherits)
@@ -687,7 +701,7 @@ SetResult DependencyObject::Set(PropertyId id, const Value& input)
         {
             throw PropertyNotFound("DependencyObject::Set: no property registered with this id");
         }
-        mdPtr = &globalDp->metadata();
+        mdPtr = &globalDp->GetMetadata(owner_type_id());
     }
     const PropertyMetadata& md = *mdPtr;
 

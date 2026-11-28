@@ -1,11 +1,11 @@
 // S135 (dep:S134) — WrapPanel tests.
 //
 // Tests the S134 REAL WrapPanel (resolves at S134 — NO-GAP, not a backfill):
-// a UIElement-derived panel presenting `WrapDirection` (default Horizontal,
+// a UIElement-derived panel presenting `Orientation` (default Horizontal,
 // not inherited) with a real flow/wrap/align algorithm in Element.cpp.
 //
 // WHAT IS TESTED:
-//   1. Derivation + WrapDirection (default Horizontal; typed round-trip;
+//   1. Derivation + Orientation (default Horizontal; typed round-trip;
 //      resolves globally via the S043 attached-aware path on a plain object).
 //   2. Flow + wrap: default-Horizontal children overflow the offered width and
 //      WRAP to a new row; a child wider than the whole boundary gets its own
@@ -13,7 +13,7 @@
 //   3. Aligned rows: row height = tallest child in the row; each child's OWN
 //      VerticalAlignment is honored WITHIN its row (Top/Center/Bottom pin it,
 //      default-Stretch fills the row's content height).
-//   4. Vertical mirror: WrapDirection=Vertical flows top-to-bottom, wraps on
+//   4. Vertical mirror: Orientation=Vertical flows top-to-bottom, wraps on
 //      height, DesiredSize = {Σ column widths, max column height}.
 //   5. Empty panel -> DesiredSize 0, no crash on arrange.
 //   6. Dirty-respect (S128): a clean child is not re-measured / not re-arranged.
@@ -39,6 +39,8 @@
 
 #include "vaml/core/DependencyObject.h"
 #include "vaml/core/Element.h"       // WrapPanel, Orientation
+#include "vaml/core/StackPanel.h"    // StackPanel (owner-scoped Orientation cross-check)
+#include "vaml/core/PropertyAddOwnerBindings.h" // ensure_all_element_properties_registered + ApplyReport
 #include "vaml/core/Geometry.h"
 #include "vaml/core/LayoutSlot.h"
 #include "vaml/core/PropertyId.h"
@@ -46,6 +48,8 @@
 #include "vaml/core/FrameworkElement.h"
 #include "vaml/core/Value.h"
 
+#include <cmath>
+#include <iostream>
 #include <limits>
 
 using vaml::DependencyObject;
@@ -60,9 +64,8 @@ using vaml::WrapPanel;
 
 namespace {
 
-// The unbounded-available sentinel's value (Size::Infinite() uses +inf). A
-// local constant so the "measured at natural extent" assertions are readable.
-constexpr float kInf = std::numeric_limits<float>::infinity();
+// S1580_1.0: the former kInf "natural-extent" sentinel is GONE - measure now
+// offers the panel constraint, not Infinity (see the measure-basis test).
 
 // A test-local leaf with a real content extent (the S125/S130 RecorderLeaf
 // pattern), recording the MEASURE OFFER + the ARRANGE SLOT on every invoke so
@@ -105,7 +108,7 @@ private:
 
 } // namespace
 
-// --- Derivation + WrapDirection DP ------------------------------------------
+// --- Derivation + Orientation DP ------------------------------------------
 
 TEST_CASE("S135: WrapPanel derives UIElement (visual-tree base), not DependencyObject directly")
 {
@@ -116,37 +119,38 @@ TEST_CASE("S135: WrapPanel derives UIElement (visual-tree base), not DependencyO
     SHOULD(ShouldlyIntegral(asDobj != nullptr).ShouldBe(true));
 }
 
-TEST_CASE("S135: WrapDirection defaults to Horizontal")
+TEST_CASE("S1580_1.0: Orientation defaults to Horizontal on a WrapPanel (WPF WrapPanel.cs:132-138 AddOwner)")
 {
     WrapPanel panel;
-    SHOULD(ShouldlyIntegral(static_cast<std::int32_t>(panel.wrap_direction()))
+    SHOULD(ShouldlyIntegral(static_cast<std::int32_t>(panel.orientation()))
                .ShouldBe(static_cast<std::int32_t>(Orientation::Horizontal)));
 }
 
-TEST_CASE("S135: WrapDirection typed round-trip (Horizontal <-> Vertical)")
+TEST_CASE("S1580_1.0: Orientation typed round-trip (Horizontal <-> Vertical)")
 {
     WrapPanel panel;
-    (void)panel.set_wrap_direction(Orientation::Vertical);
-    SHOULD(ShouldlyIntegral(static_cast<std::int32_t>(panel.wrap_direction()))
+    (void)panel.set_orientation(Orientation::Vertical);
+    SHOULD(ShouldlyIntegral(static_cast<std::int32_t>(panel.orientation()))
                .ShouldBe(static_cast<std::int32_t>(Orientation::Vertical)));
-    (void)panel.set_wrap_direction(Orientation::Horizontal);
-    SHOULD(ShouldlyIntegral(static_cast<std::int32_t>(panel.wrap_direction()))
+    (void)panel.set_orientation(Orientation::Horizontal);
+    SHOULD(ShouldlyIntegral(static_cast<std::int32_t>(panel.orientation()))
                .ShouldBe(static_cast<std::int32_t>(Orientation::Horizontal)));
 }
 
-TEST_CASE("S135: WrapDirection resolves globally on a plain DependencyObject (S043 attached-aware)")
+TEST_CASE("S1580_1.0: Orientation on a plain DependencyObject resolves the DECLARER default (Vertical), not WrapPanel's override")
 {
-    // WrapDirection is registered globally (owner "WrapPanel"), so a plain
+    // Orientation shares the StackPanel.OrientationProperty id (AddOwner alias), so a plain
     // DependencyObject — which never locally registers it — reads/writes it
-    // through the S043 attached-aware path. Default is Horizontal
-    // (Orientation::Horizontal=0, S11p WPF-true re-pointing).
+    // through the S043 attached-aware path. Default is the DECLARER's Vertical
+    // (a plain DependencyObject is NOT a WrapPanel: no Horizontal override applies).
     DependencyObject fresh;
-    SHOULD(ShouldlyString(fresh.Get(::vaml::ids::WrapPanel::WrapDirection))
-               .ShouldBe(vaml::Value::Int32(0)));
+    SHOULD(ShouldlyString(fresh.Get(::vaml::ids::WrapPanel::Orientation))
+               .ShouldBe(vaml::Value::Int32(static_cast<std::int32_t>(Orientation::Vertical))));
     DependencyObject plain;
-    (void)plain.Set(::vaml::ids::WrapPanel::WrapDirection, vaml::Value::Int32(1)); // Vertical
-    SHOULD(ShouldlyString(plain.Get(::vaml::ids::WrapPanel::WrapDirection))
-               .ShouldBe(vaml::Value::Int32(1)));
+    (void)plain.Set(::vaml::ids::WrapPanel::Orientation,
+                    vaml::Value::Int32(static_cast<std::int32_t>(Orientation::Horizontal)));
+    SHOULD(ShouldlyString(plain.Get(::vaml::ids::WrapPanel::Orientation))
+               .ShouldBe(vaml::Value::Int32(static_cast<std::int32_t>(Orientation::Horizontal))));
 }
 
 // --- Flow + wrap (default Horizontal) ---------------------------------------
@@ -222,7 +226,7 @@ TEST_CASE("S135: DesiredSize (Horizontal) = max row width, sum of row heights")
     SHOULD(ShouldlyString(panel.desired_size().height).ShouldBe(100.0f));
 }
 
-TEST_CASE("S135: children are measured at NATURAL extent (both axes) so the wrap decision is content-correct")
+TEST_CASE("S1580_1.0: children are measured at the panel constraint (WPF WrapPanel.cs:220-232), not infinity")
 {
     // The S134 measure offers children Size::Infinite() — even on the CROSS
     // axis — so a default-Stretch leaf still wraps to its content (it cannot
@@ -234,8 +238,10 @@ TEST_CASE("S135: children are measured at NATURAL extent (both axes) so the wrap
     (void)panel.set_vertical_alignment(VerticalAlignment::Top);
 
     panel.Measure(Size{ 500.0f, 300.0f });
-    SHOULD(ShouldlyIntegral(a->last_measure_offer().width == kInf).ShouldBe(true));
-    SHOULD(ShouldlyIntegral(a->last_measure_offer().height == kInf).ShouldBe(true));
+    // WPF WrapPanel.cs:220-232: child.Measure(childConstraint) => the child sees
+    // the PANEL constraint (500 x 300), never Size::Infinite().
+    SHOULD(ShouldlyString(a->last_measure_offer().width).ShouldBe(500.0f));
+    SHOULD(ShouldlyString(a->last_measure_offer().height).ShouldBe(300.0f));
 }
 
 // --- Aligned rows -----------------------------------------------------------
@@ -295,7 +301,7 @@ TEST_CASE("S135: aligned rows — per-child VerticalAlignment pins it within its
 TEST_CASE("S135: Vertical — children flow top-to-bottom; overflow WRAPS to a new column")
 {
     WrapPanel panel;
-    (void)panel.set_wrap_direction(Orientation::Vertical);
+    (void)panel.set_orientation(Orientation::Vertical);
     RecorderLeaf* a = panel.create_child<RecorderLeaf>(Size{ 100.0f, 200.0f });
     RecorderLeaf* b = panel.create_child<RecorderLeaf>(Size{ 100.0f, 200.0f });
     RecorderLeaf* c = panel.create_child<RecorderLeaf>(Size{ 100.0f, 200.0f });
@@ -325,7 +331,7 @@ TEST_CASE("S135: DesiredSize (Vertical) = sum of column widths, max column heigh
     // Three 100-wide x 200-tall leaves, boundary height 400 -> columns {a,b}
     // and {c}. Σ column widths = 100 + 100 = 200; max column height = 400.
     WrapPanel panel;
-    (void)panel.set_wrap_direction(Orientation::Vertical);
+    (void)panel.set_orientation(Orientation::Vertical);
     RecorderLeaf* a = panel.create_child<RecorderLeaf>(Size{ 100.0f, 200.0f });
     RecorderLeaf* b = panel.create_child<RecorderLeaf>(Size{ 100.0f, 200.0f });
     RecorderLeaf* c = panel.create_child<RecorderLeaf>(Size{ 100.0f, 200.0f });
@@ -345,7 +351,7 @@ TEST_CASE("S135: DesiredSize (Vertical) = sum of column widths, max column heigh
 TEST_CASE("S135: empty panel -> DesiredSize 0 and arrange is a no-op")
 {
     WrapPanel panel;
-    (void)panel.set_wrap_direction(Orientation::Horizontal);
+    (void)panel.set_orientation(Orientation::Horizontal);
     (void)panel.set_horizontal_alignment(HorizontalAlignment::Left);
     (void)panel.set_vertical_alignment(VerticalAlignment::Top);
 
@@ -447,4 +453,109 @@ TEST_CASE("S135: margin enters DesiredSize (S130_1) + is honored at arrange")
     SHOULD(ShouldlyString(a->final_rect().y).ShouldBe(10.0f));
     SHOULD(ShouldlyString(a->final_rect().width).ShouldBe(100.0f));
     SHOULD(ShouldlyString(a->final_rect().height).ShouldBe(30.0f));
+}
+
+// --- S1580_1.0: the EXTENDED DP surface (ItemWidth/ItemHeight + validation) --
+// Proof the ItemWidth/ItemHeight DPs are CONSUMED by the layout (not phantom):
+// they set the per-child layout partition in Measure AND Arrange.
+
+TEST_CASE("S1580_1.0: ItemWidth forces each child's layout partition (WPF WrapPanel.cs:220-238,341)")
+{
+    WrapPanel panel;
+    (void)panel.set_item_width(120.0);
+    RecorderLeaf* a = panel.create_child<RecorderLeaf>(Size{ 50.0f, 20.0f });
+    RecorderLeaf* b = panel.create_child<RecorderLeaf>(Size{ 50.0f, 20.0f });
+    RecorderLeaf* c = panel.create_child<RecorderLeaf>(Size{ 50.0f, 20.0f });
+    (void)a->set_horizontal_alignment(HorizontalAlignment::Left);
+    (void)b->set_horizontal_alignment(HorizontalAlignment::Left);
+    (void)c->set_horizontal_alignment(HorizontalAlignment::Left);
+    (void)a->set_vertical_alignment(VerticalAlignment::Top);
+    (void)b->set_vertical_alignment(VerticalAlignment::Top);
+    (void)c->set_vertical_alignment(VerticalAlignment::Top);
+    (void)panel.set_horizontal_alignment(HorizontalAlignment::Left);
+    (void)panel.set_vertical_alignment(VerticalAlignment::Top);
+
+    panel.Measure(Size{ 300.0f, Size::Infinite().height });
+    // childConstraint.Width == ItemWidth (120), not the panel constraint (300).
+    SHOULD(ShouldlyString(a->last_measure_offer().width).ShouldBe(120.0f));
+
+    panel.Arrange(Rect{ 0.0f, 0.0f, 300.0f, 100.0f });
+    // useItemU=true -> 120-wide slots: a@0, b@120, c wraps to row 1 @0.
+    SHOULD(ShouldlyString(a->final_rect().x).ShouldBe(0.0f));
+    SHOULD(ShouldlyString(b->final_rect().x).ShouldBe(120.0f));
+    SHOULD(ShouldlyString(c->final_rect().x).ShouldBe(0.0f));
+    SHOULD(ShouldlyString(c->final_rect().y).ShouldBe(20.0f));
+}
+
+TEST_CASE("S1580_1.0: ItemHeight forces the layout-partition height (WPF WrapPanel.cs:220-238)")
+{
+    WrapPanel panel;
+    (void)panel.set_item_height(40.0);
+    RecorderLeaf* a = panel.create_child<RecorderLeaf>(Size{ 30.0f, 10.0f });
+    (void)a->set_horizontal_alignment(HorizontalAlignment::Left);
+    (void)a->set_vertical_alignment(VerticalAlignment::Stretch);
+    (void)panel.set_horizontal_alignment(HorizontalAlignment::Left);
+    (void)panel.set_vertical_alignment(VerticalAlignment::Top);
+
+    panel.Measure(Size{ 200.0f, Size::Infinite().height });
+    // childConstraint.Height == ItemHeight (40), not the panel constraint.
+    SHOULD(ShouldlyString(a->last_measure_offer().height).ShouldBe(40.0f));
+
+    panel.Arrange(Rect{ 0.0f, 0.0f, 200.0f, 100.0f });
+    // lineV = max child V = ItemHeight (40); a Stretch child fills 40 tall.
+    SHOULD(ShouldlyString(a->final_rect().height).ShouldBe(40.0f));
+}
+
+TEST_CASE("S1580_1.0: ItemWidth/ItemHeight default NaN and validate like WPF IsWidthHeightValid (WrapPanel.cs:65-69)")
+{
+    WrapPanel panel;
+    SHOULD(ShouldlyIntegral(std::isnan(panel.item_width())).ShouldBe(true));
+    SHOULD(ShouldlyIntegral(std::isnan(panel.item_height())).ShouldBe(true));
+    (void)panel.set_item_width(75.0);
+    SHOULD(ShouldlyIntegral(panel.item_width() == 75.0).ShouldBe(true));
+
+    // WPF IsWidthHeightValid: NaN || (>= 0 && !+Inf). Negative and +Inf throw
+    // (InvalidPropertyValueException, S810_1); NaN is accepted.
+    bool neg_threw = false;
+    try { (void)panel.set_item_width(-1.0); }
+    catch (const vaml::InvalidPropertyValueException&) { neg_threw = true; }
+    SHOULD(ShouldlyIntegral(neg_threw).ShouldBe(true));
+
+    bool inf_threw = false;
+    try { (void)panel.set_item_height(std::numeric_limits<double>::infinity()); }
+    catch (const vaml::InvalidPropertyValueException&) { inf_threw = true; }
+    SHOULD(ShouldlyIntegral(inf_threw).ShouldBe(true));
+
+    (void)panel.set_item_width(std::numeric_limits<double>::quiet_NaN());
+    SHOULD(ShouldlyIntegral(std::isnan(panel.item_width())).ShouldBe(true));
+}
+
+// --- S1580_1.0: AddOwner apply report (raw) + owner-scoped Orientation -------
+
+TEST_CASE("S1580_1.0: ensure_all applies the committed AddOwner table 7/0 and Orientation is owner-scoped")
+{
+    const vaml::ApplyReport r = vaml::ensure_all_element_properties_registered();
+    std::cout << "[S1580_1.0] ApplyReport applied=" << r.applied
+              << " declarer_not_registered=" << r.declarer_not_registered
+              << " already_aliased_identical=" << r.already_aliased_identical
+              << " total=" << r.total() << std::endl;
+
+    SHOULD(ShouldlyIntegral(r.declarer_not_registered).ShouldBe(0u));
+    SHOULD(ShouldlyIntegral(r.applied + r.already_aliased_identical).ShouldBe(21u));
+
+    WrapPanel wp;
+    vaml::StackPanel sp;
+    std::cout << "[S1580_1.0] WrapPanel.orientation()=" << static_cast<int>(wp.orientation())
+              << " (Horizontal=0) | StackPanel.orientation()=" << static_cast<int>(sp.orientation())
+              << " (Vertical=1) | WrapPanel.ItemWidth(isnan)=" << std::isnan(wp.item_width())
+              << " ItemHeight(isnan)=" << std::isnan(wp.item_height()) << std::endl;
+
+    // WPF: WrapPanel.Orientation default Horizontal (WrapPanel.cs:136), StackPanel
+    // stays Vertical (declarer default) - the (name, owner) identity proof.
+    SHOULD(ShouldlyIntegral(static_cast<std::int32_t>(wp.orientation()))
+               .ShouldBe(static_cast<std::int32_t>(Orientation::Horizontal)));
+    SHOULD(ShouldlyIntegral(static_cast<std::int32_t>(sp.orientation()))
+               .ShouldBe(static_cast<std::int32_t>(Orientation::Vertical)));
+    SHOULD(ShouldlyIntegral(std::isnan(wp.item_width())).ShouldBe(true));
+    SHOULD(ShouldlyIntegral(std::isnan(wp.item_height())).ShouldBe(true));
 }

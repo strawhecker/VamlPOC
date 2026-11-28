@@ -7,13 +7,27 @@
 // CALL SITE (:730-734 forwards null -> no OverrideMetadata; :742-772
 // overrides); the CONTENT comes from the installed factory (a global
 // switch could not collapse a per-call distinction).
-inline constexpr std::array<::vaml::AddOwnerBinding, 7>
+inline constexpr std::array<::vaml::AddOwnerBinding, 21>
     kGeneratedAddOwnerBindings{{
+        { ::vaml::OwnerID{90}, ::vaml::ObjectID{0}, ::vaml::OwnerID{91}, ::vaml::MetadataPresence::none },   // KeyboardNavigation.AcceptsReturn -> TextBoxBase
         { ::vaml::OwnerID{46}, ::vaml::ObjectID{0}, ::vaml::OwnerID{3}, ::vaml::MetadataPresence::supplied },   // Panel.Background -> Border
         { ::vaml::OwnerID{46}, ::vaml::ObjectID{0}, ::vaml::OwnerID{45}, ::vaml::MetadataPresence::supplied },   // Panel.Background -> Page
+        { ::vaml::OwnerID{92}, ::vaml::ObjectID{2}, ::vaml::OwnerID{70}, ::vaml::MetadataPresence::supplied },   // TextElement.Background -> TextBlock
         { ::vaml::OwnerID{46}, ::vaml::ObjectID{0}, ::vaml::OwnerID{75}, ::vaml::MetadataPresence::supplied },   // Panel.Background -> ToolBarTray
+        { ::vaml::OwnerID{23}, ::vaml::ObjectID{2}, ::vaml::OwnerID{88}, ::vaml::MetadataPresence::none },   // FrameworkElement.FlowDirection -> Block
+        { ::vaml::OwnerID{23}, ::vaml::ObjectID{2}, ::vaml::OwnerID{89}, ::vaml::MetadataPresence::none },   // FrameworkElement.FlowDirection -> Inline
+        { ::vaml::OwnerID{92}, ::vaml::ObjectID{3}, ::vaml::OwnerID{45}, ::vaml::MetadataPresence::none },   // TextElement.FontFamily -> Page
+        { ::vaml::OwnerID{92}, ::vaml::ObjectID{3}, ::vaml::OwnerID{70}, ::vaml::MetadataPresence::none },   // TextElement.FontFamily -> TextBlock
+        { ::vaml::OwnerID{92}, ::vaml::ObjectID{0}, ::vaml::OwnerID{45}, ::vaml::MetadataPresence::none },   // TextElement.FontSize -> Page
+        { ::vaml::OwnerID{92}, ::vaml::ObjectID{5}, ::vaml::OwnerID{14}, ::vaml::MetadataPresence::supplied },   // TextElement.FontStretch -> Control
+        { ::vaml::OwnerID{92}, ::vaml::ObjectID{4}, ::vaml::OwnerID{14}, ::vaml::MetadataPresence::supplied },   // TextElement.FontStyle -> Control
+        { ::vaml::OwnerID{92}, ::vaml::ObjectID{6}, ::vaml::OwnerID{14}, ::vaml::MetadataPresence::supplied },   // TextElement.FontWeight -> Control
+        { ::vaml::OwnerID{92}, ::vaml::ObjectID{1}, ::vaml::OwnerID{14}, ::vaml::MetadataPresence::supplied },   // TextElement.Foreground -> Control
+        { ::vaml::OwnerID{92}, ::vaml::ObjectID{1}, ::vaml::OwnerID{45}, ::vaml::MetadataPresence::none },   // TextElement.Foreground -> Page
         { ::vaml::OwnerID{63}, ::vaml::ObjectID{0}, ::vaml::OwnerID{87}, ::vaml::MetadataPresence::supplied },   // StackPanel.Orientation -> WrapPanel
+        { ::vaml::OwnerID{88}, ::vaml::ObjectID{2}, ::vaml::OwnerID{70}, ::vaml::MetadataPresence::supplied },   // Block.Padding -> TextBlock
         { ::vaml::OwnerID{51}, ::vaml::ObjectID{3}, ::vaml::OwnerID{13}, ::vaml::MetadataPresence::none },   // Popup.StaysOpen -> ContextMenu
         { ::vaml::OwnerID{83}, ::vaml::ObjectID{0}, ::vaml::OwnerID{40}, ::vaml::MetadataPresence::none },   // Viewbox.Stretch -> MediaElement
         { ::vaml::OwnerID{83}, ::vaml::ObjectID{1}, ::vaml::OwnerID{40}, ::vaml::MetadataPresence::none },   // Viewbox.StretchDirection -> MediaElement
+        { ::vaml::OwnerID{89}, ::vaml::ObjectID{1}, ::vaml::OwnerID{70}, ::vaml::MetadataPresence::supplied },   // Inline.TextDecorations -> TextBlock
     }};
