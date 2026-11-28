@@ -9,6 +9,9 @@
 // WPF-name fidelity per the 11k-7 audit. ADR-018: zero new locks (value types).
 
 #include "vaml/core/Value.h"
+#include "vaml/core/VirtualizationTypes.h" // S1501 - canonical owner of ScrollUnit /
+                                           // VirtualizationMode / VirtualizationCacheLength.
+                                           // S557 does NOT re-declare them (see note below).
 #include "vaml/core/export.h"
 
 #include <cstdint>
@@ -70,19 +73,19 @@ enum class PopupAnimation : std::int32_t
     Scroll = 3,
 };
 
-// ScrollUnit — Item/Pixel scrolling.
-enum class ScrollUnit : std::int32_t
-{
-    Item = 0,
-    Pixel = 1,
-};
-
-// VirtualizationMode — Standard/Recycling.
-enum class VirtualizationMode : std::int32_t
-{
-    Standard = 0,
-    Recycling = 1,
-};
+// `ScrollUnit` and `VirtualizationMode` are NOT declared here.
+//
+// Ownership (S557 correction, found by the S440 layered PCH): both are the
+// S1501 VirtualizingPanel policy VALUE types, declared source-exactly in
+// vaml/core/VirtualizationTypes.h against their own WPF files
+// (ScrollUnit.cs:10-16 -> Pixel = 0, Item = 1; VirtualizationMode.cs:10-21 ->
+// Standard = 0, Recycling = 1). S557 previously re-declared them here with
+// INVERTED ScrollUnit ordinals (Item = 0, Pixel = 1) and a wider Int32
+// underlying type, i.e. a silent ABI/serialization divergence from WPF.
+//
+// The duplication was invisible because no TU ever included both headers; the
+// layered PCH force-includes both and surfaced the redefinition (C2011). The
+// WPF-exact S1501 declarations are authoritative; this header includes them.
 
 // PanningMode — the touch panning strategy.
 enum class PanningMode : std::int32_t
@@ -112,22 +115,15 @@ private:
 
 // ---------------------------------------------------------------------------
 // Virtualization cache values.
+//
+// `VirtualizationCacheLength` is NOT declared here. Ownership (S557 correction):
+// it is the S1501 value type in vaml/core/VirtualizationTypes.h, modelled on
+// VirtualizationCacheLength.cs:40-205 with the WPF field names
+// (CacheBeforeViewport / CacheAfterViewport) and plain value semantics. S557
+// previously re-declared it as an exported class with a min_/max_ layout, which
+// is a DIFFERENT abstraction (a range, not the WPF before/after pair) and a hard
+// redefinition conflict (C2011) once both headers were included together.
 // ---------------------------------------------------------------------------
-class VAML_CORE_EXPORT VirtualizationCacheLength
-{
-public:
-    VirtualizationCacheLength() = default;
-    explicit VirtualizationCacheLength(double cache) : min_(cache), max_(cache) {}
-    VAML_CORE_EXPORT VirtualizationCacheLength(double minCache, double maxCache)
-        : min_(minCache), max_(maxCache) {}
-
-    [[nodiscard]] double cache_min() const noexcept { return min_; }
-    [[nodiscard]] double cache_max() const noexcept { return max_; }
-
-private:
-    double min_ = 0.0;
-    double max_ = 0.0;
-};
 
 class VAML_CORE_EXPORT HierarchicalVirtualizationConstraints
 {

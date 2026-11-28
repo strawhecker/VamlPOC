@@ -37,13 +37,17 @@ function(vaml_apply_compiler_policy target)
         endif()
     endif()
 
-    # S440 (Sprint 11) — shared MSVC precompiled header (build-speed ONLY).
-    # Every target that applies the shared policy ALSO gets the shared MSVC PCH,
-    # so libraries + test executables amortize the stable-header re-parse on the
-    # msvc-debug lane. Semantics-neutral (parse amortization only). No-op for
-    # non-MSVC (clang/gcc classic path) — no behavior change on any lane.
+    # S440 (Sprint 11) -> PCH-2: shared precompiled header (build-speed ONLY).
+    # Every target that applies the shared policy ALSO gets a shared PCH TIER, so
+    # libraries + test executables amortize the repeated include parse on EVERY
+    # lane (MSVC, clang, gcc) — not just msvc-debug. The tier is selected from the
+    # target's VAML_PCH_LAYER property (set by vaml_add_library) or inferred from
+    # the target name; see cmake/pch.cmake for the tier table + the REUSE_FROM
+    # prohibition. Semantics-neutral (parse amortization only): the PCH TU is held
+    # to the same /W4 /WX (or -Wall -Wextra -Wpedantic -Werror) bar.
+    # -DVAML_ENABLE_PCH=OFF restores the classic path everywhere.
     # CMAKE_CURRENT_FUNCTION_LIST_DIR = the dir of THIS (compiler-policy) file,
     # which is where pch.cmake lives — NOT the caller's subdirectory.
     include(${CMAKE_CURRENT_FUNCTION_LIST_DIR}/pch.cmake)
-    vaml_apply_msvc_pch(${target})
+    vaml_apply_pch(${target})
 endfunction()

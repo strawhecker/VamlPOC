@@ -98,6 +98,23 @@ function(vaml_add_library lib_name)
     endif()
 
     # Shared compiler/warning policy (S002) — including /WX / -Werror.
+    # PCH-2: which precompiled-header tier may this library be given? The tier
+    # must only ever contain headers that are resolvable from THIS target's
+    # include path, and it must respect ADR-011 (a CORE-layer target is never
+    # handed the Vulkan tier). See cmake/pch.cmake for the tier table.
+    #   core / tools   -> CORE layer: no Vulkan, no GLFW (ADR-011)
+    #   presentation   -> wraps vaml-vulkan, so it may see Vulkan
+    #   vulkan         -> the only tier allowed to reach Vulkan/GLFW/VMA
+    if(lib_name STREQUAL "vulkan")
+        set_target_properties(${_target} PROPERTIES VAML_PCH_LAYER "vulkan")
+    elseif(lib_name STREQUAL "presentation")
+        set_target_properties(${_target} PROPERTIES VAML_PCH_LAYER "presentation")
+    elseif(lib_name STREQUAL "tools")
+        set_target_properties(${_target} PROPERTIES VAML_PCH_LAYER "tools")
+    else()
+        set_target_properties(${_target} PROPERTIES VAML_PCH_LAYER "core")
+    endif()
+
     vaml_apply_compiler_policy(${_target})
 endfunction()
 

@@ -22,7 +22,10 @@ TEST_CASE("S557: the S557 enums are real Int32-coded value types")
     SHOULD(ShouldlyIntegral(static_cast<int>(CharacterCasing::Upper)).ShouldBe(1));
     SHOULD(ShouldlyIntegral(static_cast<int>(AutoToolTipPlacement::TopLeft)).ShouldBe(1));
     SHOULD(ShouldlyIntegral(static_cast<int>(PlacementMode::Custom)).ShouldBe(7));
-    SHOULD(ShouldlyIntegral(static_cast<int>(ScrollUnit::Pixel)).ShouldBe(1));
+    // ScrollUnit / VirtualizationMode are the S1501 VirtualizingPanel policy
+    // types (canonical owner: vaml/core/VirtualizationTypes.h). Ordinals are
+    // WPF source-exact: ScrollUnit.cs:10-16 -> Pixel = 0, Item = 1.
+    SHOULD(ShouldlyIntegral(static_cast<int>(ScrollUnit::Pixel)).ShouldBe(0));
     SHOULD(ShouldlyIntegral(static_cast<int>(VirtualizationMode::Recycling)).ShouldBe(1));
     SHOULD(ShouldlyIntegral(static_cast<int>(PanningMode::Both)).ShouldBe(3));
 }
@@ -34,12 +37,12 @@ TEST_CASE("S557: definition + virtualization + popup value types are real")
     SHOULD(ShouldlyIntegral(def.min_size() == 4.0).ShouldBe(true));
 
     VirtualizationCacheLength cache(8.0, 16.0);
-    SHOULD(ShouldlyIntegral(cache.cache_min() == 8.0).ShouldBe(true));
-    SHOULD(ShouldlyIntegral(cache.cache_max() == 16.0).ShouldBe(true));
+    SHOULD(ShouldlyIntegral(cache.cache_before_viewport() == 8.0).ShouldBe(true));
+    SHOULD(ShouldlyIntegral(cache.cache_after_viewport() == 16.0).ShouldBe(true));
 
     HierarchicalVirtualizationConstraints constraints;
     constraints.set_cache_length(cache);
-    SHOULD(ShouldlyIntegral(constraints.cache_length().cache_min() == 8.0).ShouldBe(true));
+    SHOULD(ShouldlyIntegral(constraints.cache_length().cache_before_viewport() == 8.0).ShouldBe(true));
 
     HierarchicalVirtualizationItemInfo info;
     info.set_is_expanded(true);
