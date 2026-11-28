@@ -82,6 +82,25 @@ add_executable(vaml-core-tests
     # accessors; NO `name()` string accessor — detection-idiom static_assert).
     # ZERO new locks (ADR-018); NO MINIMAL REAL.
     NoNameStorage_s1578_6_test.cpp
+    # S1578_7 (dep:S1578_1, Sprint 11dg) — D1b-7 THE CODEC: `vaml::codec`
+    # (PropertyCodec.h) is the ONE name<->number source — the encode at LOAD and
+    # the decode on WRITE, never an object-model API. Three domains, both
+    # directions: owner/type NAME <-> OwnerID, (property NAME, owner) <->
+    # PropertyId, and the canonical `Owner.Name` text edge (the exact inverse of
+    # DependencyProperty::describe()). Domain 3 (object/type name) IS domain 1 —
+    # a VAML object type is a declaring owner, so the one emitted owner map serves
+    # both (a second type table would be a second authority and therefore a drift
+    # class). Proves EXHAUSTIVELY (row enumeration, not a sample): every owner row
+    # and every property row round-trips name->id->name and id->name->id, the
+    # (name, owner) table is strictly sorted and INJECTIVE (one id per pair — a
+    # collision would make FromId ambiguous), encode agrees with
+    # PropertyId::find / owner_id_of / find_owner_id, decode agrees with
+    # owner_name_of / diagnostic_owner / diagnostic_name, encode is
+    # MANIFEST-ONLY (never mints — cold_of remains the one stateful minter) while
+    # decode is mint-aware (a minted/alias id describes as its declarer), and the
+    # surface is COLD + ZERO-ALLOC by type (all noexcept, string_view/optional
+    # only). ZERO new locks (ADR-018); NO MINIMAL REAL.
+    Codec_s1578_7_test.cpp
     PropertyRegistryExhaustive_test.cpp
     S802_composite_store_test.cpp
     MutexRelocation_rekey_test.cpp

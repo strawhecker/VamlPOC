@@ -27,6 +27,7 @@
 
 #include "vaml/core/PropertyId.h"
 
+#include "vaml/core/PropertyCodec.h"    // S1578_7: the ONE name<->number source
 #include "vaml/core/PropertyRegistry.h" // PropertyNotFound (the fail-closed throw type)
 #include "vaml/core/generated/OwnerIds.h"
 
@@ -361,17 +362,14 @@ std::string raw_placeholder(std::uint32_t raw)
 // ---------------------------------------------------------------------------
 OwnerID owner_id_of(std::string_view owner)
 {
-    // S1578_1: the EMPTY owner is a real, stable key ("no explicit owner" — the
-    // binding bare-name fallback / the historically minted empty-owner pair). It
-    // maps to a single reserved OwnerID in the open band (never a real owner), so
-    // `cold_of(name, "")` stays a well-defined numeric identity.
-    if (owner.empty())
+    // S1578_1: FAIL CLOSED. S1578_7: the encode itself is the CODEC's (one
+    // binary search, one authority) -- this function only adds the policy that an
+    // unknown owner THROWS here rather than reading as "not found". The EMPTY
+    // owner stays a real, stable key ("no explicit owner") mapping to the
+    // reserved `kEmptyOwnerId`; the codec owns that rule too.
+    if (const std::optional<OwnerID> id = codec::owner_id(owner))
     {
-        return OwnerID{kEmptyOwnerId};
-    }
-    if (const OwnerNameRow* row = owner_by_name(owner))
-    {
-        return OwnerID{row->id};
+        return *id;
     }
     std::string msg = "owner_id_of: unknown owner '";
     msg.append(owner);
@@ -381,28 +379,14 @@ OwnerID owner_id_of(std::string_view owner)
 
 std::optional<OwnerID> find_owner_id(std::string_view owner) noexcept
 {
-    if (owner.empty())
-    {
-        return OwnerID{kEmptyOwnerId};
-    }
-    if (const OwnerNameRow* row = owner_by_name(owner))
-    {
-        return OwnerID{row->id};
-    }
-    return std::nullopt;
+    // S1578_7: non-throwing policy over the SAME codec encode.
+    return codec::owner_id(owner);
 }
 
 std::string_view owner_name_of(OwnerID owner) noexcept
 {
-    if (owner.value() == kEmptyOwnerId)
-    {
-        return std::string_view();
-    }
-    if (const OwnerIdRow* row = owner_by_id(owner.value()))
-    {
-        return row->name;
-    }
-    return std::string_view("<unknown-owner>");
+    // S1578_7: the codec's decode (the ONLY OwnerID -> name table).
+    return codec::owner_name(owner);
 }
 
 // ---------------------------------------------------------------------------
@@ -426,17 +410,21 @@ bool detail::alias_bind_conflicts(std::string_view name, OwnerID owner,
 // ---------------------------------------------------------------------------
 PropertyId PropertyId::cold_of(std::string_view name, OwnerID owner)
 {
-    const std::uint32_t found = lookup_name(name, owner.value());
-    if (found != kInvalid)
+    // S1578_7: the ENCODE is the codec's (the manifest table). A miss falls
+    // through to the process-stable runtime SLOT mint -- which is deliberately
+    // NOT the codec's business: the codec is a pure build-time table that never
+    // mints and never mutates.
+    if (const std::optional<PropertyId> found = codec::property_id(name, owner))
     {
-        return PropertyId(found);
+        return *found;
     }
     return PropertyId(mint_registry().mint(name, owner.value()));
 }
 
 PropertyId PropertyId::find(std::string_view name, OwnerID owner) noexcept
 {
-    return PropertyId(lookup_name(name, owner.value()));
+    // S1578_7: table lookup only (the codec's encode); `kInvalid` on a miss.
+    return codec::property_id(name, owner).value_or(PropertyId{});
 }
 
 std::string PropertyId::diagnostic_name(PropertyId id)
@@ -445,13 +433,12 @@ std::string PropertyId::diagnostic_name(PropertyId id)
     {
         return std::string("<invalid>");
     }
-    if (const InfoRow* row = lookup_raw(id.raw()))
+    // S1578_7: the DECODE is the codec's (a manifest row, or the minted pair's
+    // numeric owner + stored name). The std::string here is the diagnostics
+    // allocation, nothing more.
+    if (const std::optional<codec::PropertyNames> names = codec::property_names(id))
     {
-        return std::string(row->name);
-    }
-    if (const std::string* minted = mint_registry().name_of(id.raw()))
-    {
-        return *minted;
+        return std::string(names->name);
     }
     return raw_placeholder(id.raw());
 }
@@ -462,18 +449,148 @@ std::string PropertyId::diagnostic_owner(PropertyId id)
     {
         return std::string("<invalid>");
     }
-    if (const InfoRow* row = lookup_raw(id.raw()))
+    // S1578_7: same single decode. A MINTED pair stores its owner NUMERICALLY, so
+    // the codec projects `owner_name(id.owner())`; an id that is neither manifest
+    // nor minted keeps the raw placeholder (never a throw).
+    if (const std::optional<codec::PropertyNames> names = codec::property_names(id))
     {
-        return std::string(row->owner);
-    }
-    // S1578_1: a MINTED pair stores its owner NUMERICALLY; project its name via
-    // the generated diagnostics table. An id that is neither in the info table
-    // nor a minted pair keeps the raw placeholder (never a throw).
-    if (mint_registry().name_of(id.raw()) != nullptr)
-    {
-        return std::string(owner_name_of(id.owner()));
+        return std::string(names->owner);
     }
     return raw_placeholder(id.raw());
 }
+
+// ---------------------------------------------------------------------------
+// S1578_7 (D1b-7) — THE CODEC: the ONE name <-> number source.
+//
+// Every function here is a pure read of the SAME emitted tables the identity
+// seam above uses (`kNameTable` / `kInfoTable` / `kOwnerByName` / `kOwnerById`).
+// There is exactly ONE binary search per domain — the seams above now CALL this
+// codec rather than searching again, so the decode/encode cannot drift from the
+// identity path (a gate proves agreement, a test proves round-trip).
+//
+// COLD + ZERO-ALLOC: no `std::string`, no allocation, no lock, no mutable state.
+// The codec NEVER mints: a pair the manifest does not carry is `std::nullopt`
+// (the encoder/decoder treats that as "not a known property", which is the load
+// path's error, not the codec's decision).
+// ---------------------------------------------------------------------------
+namespace codec {
+
+std::optional<OwnerID> owner_id(std::string_view owner) noexcept
+{
+    // The EMPTY owner is a live ordered key (S1578_1): "no explicit owner" has a
+    // stable numeric identity, so it ENCODES successfully.
+    if (owner.empty())
+    {
+        return OwnerID{kEmptyOwnerId};
+    }
+    if (const OwnerNameRow* row = owner_by_name(owner))
+    {
+        return OwnerID{row->id};
+    }
+    return std::nullopt; // never minted: a minted owner is a phantom
+}
+
+std::string_view owner_name(OwnerID owner) noexcept
+{
+    if (owner.value() == kEmptyOwnerId)
+    {
+        return std::string_view();
+    }
+    if (const OwnerIdRow* row = owner_by_id(owner.value()))
+    {
+        return row->name;
+    }
+    return std::string_view("<unknown-owner>");
+}
+
+std::optional<OwnerID> type_id(std::string_view type) noexcept
+{
+    // Domain 3 IS domain 1: a VAML object type is a declaring owner (WPF
+    // `Type`), modelled as `OwnerID`. One table, no second authority.
+    return owner_id(type);
+}
+
+std::string_view type_name(OwnerID type) noexcept
+{
+    return owner_name(type);
+}
+
+std::optional<PropertyId> property_id(std::string_view name, OwnerID owner) noexcept
+{
+    const std::uint32_t raw = lookup_name(name, owner.value());
+    if (raw == PropertyId::kInvalid)
+    {
+        return std::nullopt;
+    }
+    // Recompose through the public composer: the emitted raw IS
+    // `make(ObjectID{slot}, OwnerID{owner})` by construction.
+    return PropertyId::make(ObjectID{static_cast<std::uint16_t>(raw & 0xFFFFu)},
+                            OwnerID{static_cast<std::uint16_t>(raw >> 16)});
+}
+
+std::optional<PropertyId> property_id_dotted(std::string_view dotted) noexcept
+{
+    // The canonical VAML text form is `Owner.Name` (exactly what
+    // `DependencyProperty::describe()` emits). Property names are identifiers and
+    // owner names carry no '.', so the FIRST '.' is THE separator.
+    const std::size_t dot = dotted.find('.');
+    if (dot == std::string_view::npos || dot == 0 || dot + 1 >= dotted.size())
+    {
+        return std::nullopt;
+    }
+    const std::optional<OwnerID> owner = owner_id(dotted.substr(0, dot));
+    if (!owner)
+    {
+        return std::nullopt;
+    }
+    return property_id(dotted.substr(dot + 1), *owner);
+}
+
+std::optional<PropertyNames> property_names(PropertyId id) noexcept
+{
+    if (!id.valid())
+    {
+        return std::nullopt;
+    }
+    if (const InfoRow* row = lookup_raw(id.raw()))
+    {
+        return PropertyNames{row->owner, row->name};
+    }
+    // A MINTED pair: its name is stored (cold, by the mint), its owner is numeric
+    // and projects through the same owner table. Decoding reports the pair the id
+    // was minted for -- which is the DECLARER's pair for an alias (one id, many
+    // owners; WPF `OwnerType`/`Name` belong to the declarer).
+    if (const std::string* minted = mint_registry().name_of(id.raw()))
+    {
+        return PropertyNames{owner_name(id.owner()), std::string_view(*minted)};
+    }
+    return std::nullopt;
+}
+
+std::size_t owner_pair_count() noexcept
+{
+    return kOwnerByNameSize;
+}
+
+std::size_t property_pair_count() noexcept
+{
+    return kNameTableSize;
+}
+
+OwnerPair owner_pair_at(std::size_t index) noexcept
+{
+    const OwnerNameRow& row = kOwnerByName[index];
+    return OwnerPair{row.name, OwnerID{row.id}};
+}
+
+PropertyPair property_pair_at(std::size_t index) noexcept
+{
+    const NameRow& row = kNameTable[index];
+    return PropertyPair{row.name, OwnerID{row.owner},
+                        PropertyId::make(ObjectID{static_cast<std::uint16_t>(row.raw & 0xFFFFu)},
+                                         OwnerID{static_cast<std::uint16_t>(row.raw >> 16)})};
+}
+
+} // namespace codec
 
 } // namespace vaml

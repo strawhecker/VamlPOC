@@ -1,0 +1,103 @@
+TUs=548  avg vaml headers pulled per TU=110.8  min=0  max=257
+distinct vaml headers ever pulled = 353 of 356 on disk
+
+=== REACH >= 100 (add all of these) : count =
+221
+=== REACH 20-99 : count =
+46
+=== REACH 1-19 : count =
+86
+
+=== REACH 1-19 LIST (marginal; add only to kill rebuild churn) ===
+   19  vaml/core/XmlScanner.h
+   14  vaml/presentation/scan/ScanDeclaration.h
+   14  vaml/tools/VBamlReader.h
+   14  vaml/core/ParsedElement.h
+   12  vaml/core/RelayCommand.h
+   12  vaml/core/Intern.h
+   11  vaml/presentation/RenderTarget.h
+    9  vaml/vulkan/icon/IconPipeline.h
+    9  vaml/presentation/scan/EmitterMetadata.h
+    9  vaml/vulkan/icon/IconBestFit.h
+    8  vaml/tools/vbaml/VbamlSchema.h
+    8  vaml/vulkan/Pipeline.h
+    8  vaml/vulkan/icon/IconAtlas.h
+    8  vaml/core/ElementResolver.h
+    7  vaml/core/BindingMarkup.h
+    7  vaml/core/ItemCollection.h
+    7  vaml/core/Animation.h
+    7  vaml/core/Adorner.h
+    7  vaml/presentation/scan/Scanner.h
+    7  vaml/core/generated/property/ids_Adorner.inc
+    6  vaml/tools/vbaml/VbamlSerializer.h
+    6  vaml/vulkan/PlatformWindow.h
+    6  vaml/core/BindingAccess.h
+    6  vaml/core/Storyboard.h
+    6  vaml/core/AdornerLayer.h
+    5  vaml/vulkan/gpu/BestGpuSelection.h
+    5  vaml/tools/parity/DualPathParity.h
+    5  vaml/vulkan/ui/TextGlyphPlan.h
+    5  vaml/vulkan/font/FontAtlas.h
+    5  vaml/core/EnumDomainRegistry.h
+    5  vaml/mvvm/property_bindable.h
+    5  vaml/presentation/scan/CapabilityCatalogue.h
+    4  vaml/presentation/scan/PixelDiff.h
+    4  vaml/vulkan/quad/QuadTexture.h
+    4  vaml/core/HeapStats.h
+    4  vaml/core/InputGesture.h
+    4  vaml/core/IItemContainerGenerator.h
+    4  vaml/tools/Pack.h
+    4  vaml/core/InputMarshaller.h
+    3  vaml/tools/BindingValidator.h
+    3  vaml/core/ItemsChangedEventArgs.h
+    3  vaml/core/IWeakEventListener.h
+    3  vaml/core/LayoutContext.h
+    3  vaml/core/WeakEventListener.h
+    3  vaml/core/BeginStoryboard.h
+    3  vaml/vulkan/icon/ImageGlyphPlan.h
+    3  vaml/core/RoutedCommand.h
+    3  vaml/core/StickyNoteAdorner.h
+    3  vaml/core/InputBinding.h
+    3  vaml/vulkan/font/SdfAtlas.h
+    2  vaml/core/ICollectionView.h
+    2  vaml/core/BooleanToVisibilityConverter.h
+    2  vaml/core/HeaderedItemsControl.h
+    2  vaml/core/generated/property/ids_StickyNoteInkCanvas.inc
+    2  vaml/composition/CompositionEngine.h
+    2  vaml/core/generated/property/ids_StickyNoteRichTextBox.inc
+    2  vaml/core/CommandManager.h
+    2  vaml/tools/version.h
+    2  vaml/vulkan/media3d/Media3DRaster.h
+    2  vaml/vulkan/icon/IconGlyphPlan.h
+    2  vaml/core/IRecyclingItemContainerGenerator.h
+    2  vaml/core/IconKey.h
+    2  vaml/core/VisualTreeHelper.h
+    2  vaml/version.h
+    2  vaml/vulkan/quad/QuadScene.h
+    2  vaml/core/DispatcherObject.h
+    2  vaml/core/generated/property/ids_CollectionView.inc
+    2  vaml/vulkan/vector/VectorRaster.h
+    2  vaml/core/LayoutManager.h
+    2  vaml/core/AutomationProperties.h
+    2  vaml/core/MultiSelector.h
+    2  vaml/core/generated/property/ids_AutomationProperties.inc
+    2  vaml/core/BindingBase.h
+    2  vaml/core/CollectionView.h
+    2  vaml/core/AdornerDecorator.h
+    2  vaml/core/EventTriggerAction.h
+    2  vaml/core/TailMechanism.h
+    2  vaml/core/StickyNoteContentControl.h
+    1  vaml/mvvm/diagnostics.h
+    1  vaml/core/generated/PropertyIdOwnerIdMap.inc
+    1  vaml/presentation/version.h
+    1  vaml/core/generated/PropertyIdOwnerMap.inc
+    1  vaml/core/generated/PropertyIdNameTable.inc
+    1  vaml/core/ItemsPanelTemplate.h
+    1  vaml/core/generated/PropertyIdInfo.inc
+    1  vaml/core/TailValueTypes.h
+
+=== NEVER PULLED BY ANY TU (reach 0 ƒ?" do NOT add) ===
+count = 3
+  vaml/presentation/export.h
+  vaml/vulkan/export.h
+  vaml/vulkan/version.h
