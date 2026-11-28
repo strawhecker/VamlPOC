@@ -13,3 +13,4 @@ static constexpr ::vaml::PropertyId BorderBrush = ::vaml::ids::Border::BorderBru
 static constexpr ::vaml::PropertyId BorderThickness = ::vaml::ids::Border::BorderThickness;
 static constexpr ::vaml::PropertyId CornerRadius = ::vaml::ids::Border::CornerRadius;
 static constexpr ::vaml::PropertyId Padding = ::vaml::ids::Border::Padding;
+static constexpr ::vaml::PropertyId Background = ::vaml::ids::Border::Background;

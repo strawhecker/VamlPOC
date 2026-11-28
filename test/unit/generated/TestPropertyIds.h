@@ -299,6 +299,8 @@ struct Controls
 {
     static constexpr std::uint16_t owner_id = 159;
     static constexpr ::vaml::PropertyId Orientation = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{159});
+    // S1579 fixture AddOwner alias: shares vaml_test::Button's id
+    static constexpr ::vaml::PropertyId Width = ::vaml_test_ids::Button::Width;
 };
 
 // vaml_test::Foo
@@ -342,6 +344,8 @@ struct Slider
 {
     static constexpr std::uint16_t owner_id = 162;
     static constexpr ::vaml::PropertyId Orientation = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{162});
+    // S1579 fixture AddOwner alias: shares vaml_test::Button's id
+    static constexpr ::vaml::PropertyId Width = ::vaml_test_ids::Button::Width;
 };
 
 // vaml_test::StackPanel

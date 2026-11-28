@@ -7,3 +7,6 @@ enum class Slot : std::uint16_t
     SlotCount = 1,
 };
 static constexpr ::vaml::PropertyId WrapDirection = ::vaml::ids::WrapPanel::WrapDirection;
+// Orientation: the identifier shadows a TYPE or a member FUNCTION of this
+// class, so the AddOwner alias is NOT injected here -- reference
+// ::vaml::ids::WrapPanel::Orientation instead.

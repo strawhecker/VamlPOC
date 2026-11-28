@@ -13,3 +13,4 @@ static constexpr ::vaml::PropertyId HorizontalOffset = ::vaml::ids::ContextMenu:
 static constexpr ::vaml::PropertyId IsOpen = ::vaml::ids::ContextMenu::IsOpen;
 static constexpr ::vaml::PropertyId Placement = ::vaml::ids::ContextMenu::Placement;
 static constexpr ::vaml::PropertyId VerticalOffset = ::vaml::ids::ContextMenu::VerticalOffset;
+static constexpr ::vaml::PropertyId StaysOpen = ::vaml::ids::ContextMenu::StaysOpen;

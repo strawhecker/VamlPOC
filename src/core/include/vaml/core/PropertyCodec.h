@@ -27,6 +27,10 @@
 //   2. property NAME (+owner) <-> `PropertyId` (`property_id` / `property_names`)
 //   3. object/type NAME       <-> `OwnerID`   (`type_id`  / `type_name`)
 //
+// PLUS the S1579 ALIAS domain inside domain 2: a SECONDARY owner's pair encodes
+// to its DECLARER's id (`alias_property_id`), exactly as WPF `AddOwner` makes one
+// DependencyProperty answer to many (name, ownerType) pairs.
+//
 // DOMAIN 3 IS DOMAIN 1 -- DELIBERATELY, AND NOT SILENTLY:
 //   In the WPF model a property's declaring owner IS a CLR `Type`
 //   (`DependencyProperty.cs`: `private Type _ownerType`, `:1137`; the identity
@@ -101,6 +105,42 @@ struct PropertyNames
 // the manifest does not carry is `std::nullopt` (never mints).
 [[nodiscard]] std::optional<PropertyId> property_id(std::string_view name,
                                                     OwnerID owner) noexcept;
+
+// --- S1579 (dep:S1578_6): the ALIAS domain --------------------------------
+//
+// WPF ground truth (DependencyProperty.cs): `AddOwner(Type, PropertyMetadata)`
+// :742-772 registers a SECONDARY (name, ownerType) pair for the SAME
+// DependencyProperty -- one id, many pairs -- and `FromNameKey(name, ownerType)`
+// :1022-1046 keys on the composite pair, so the alias pair RESOLVES. An alias
+// therefore gets NO second id and NO second slot (`GetUniqueGlobalIndex` runs
+// once, :1050-1064).
+//
+// `alias_property_id` is the ONE encode for that shape: the COMMITTED manifest
+// first (a declarer's own pair), then the committed AddOwner table (an alias
+// pair), else `std::nullopt`. It NEVER mints -- the probe has no side effect, so
+// `PropertyId::cold_of` can ask "is this pair known?" before deciding to mint.
+//
+// This is the SOLE alias authority: there is no runtime id-binding store
+// (the S1577 `detail::bind_alias_id` seam is DEMOLISHED -- it would have been a
+// second authority over a decision the committed table already makes).
+//
+// An alias id IS its declarer's id, so `property_names(alias id)` reports the
+// DECLARER's (owner, name) -- WPF's `OwnerType`/`Name` belong to the declarer.
+struct AliasPair
+{
+    std::string_view name;
+    OwnerID          secondary; // the AddOwner'd (secondary) owner
+    PropertyId       id;        // the DECLARER's id (one id, many pairs)
+};
+
+[[nodiscard]] std::optional<PropertyId> alias_property_id(std::string_view name,
+                                                          OwnerID secondary) noexcept;
+
+// Census + row enumeration of the alias table (the EXHAUSTIVE proof surface, the
+// same discipline as `property_pair_at`). Zero alias rows is a legal zero-length
+// table -- there is NO sentinel row, so the census stays exact.
+[[nodiscard]] std::size_t alias_pair_count() noexcept;
+[[nodiscard]] AliasPair alias_pair_at(std::size_t index) noexcept;
 
 // Encode the canonical VAML dotted form `Owner.Name` -- the exact inverse of
 // `PropertyNames` as emitted by `DependencyProperty::describe()` (S1578_6) and

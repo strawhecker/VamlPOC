@@ -14,6 +14,8 @@ vaml_add_library(core
     src/PropertyFlags.cpp
     src/PropertyKey.cpp
     src/PropertyId.cpp # S1574 - the COLD name<->id seam over the build-time tables
+    src/PropertyCodec.cpp # S1579 - the ALIAS domain (AddOwner pair -> declarer id; file-local lookup)
+    src/PropertyAddOwnerBindings.cpp # S1579 - the runtime AddOwner binding table (WPF AddOwner order)
     src/PropertyRegistry.cpp
     src/PropertyMetadata.cpp
     src/DependencyObject.cpp

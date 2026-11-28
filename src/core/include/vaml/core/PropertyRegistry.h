@@ -88,13 +88,13 @@ public:
     //   * does NOT insert into `byId_` — the declarer already owns that id, and
     //     the A3 bridge resolves `TryGet(name, secondary)` through the alias
     //     key's `id()` into the ONE `byId_`/GlobalTable entry;
-    //   * pre-binds the runtime cold-seam pair->id lookup
-    //     (`detail::bind_alias_id`) so `cold_of(name, secondary)` returns the
-    //     declarer id and NEVER mints a second one (A1).
-    // ATOMIC (two-phase): validation runs BEFORE any mutation, so a rejected
-    // call (duplicate pair, or an adversarial `cold_of`-before-alias that already
-    // minted a different id) leaves BOTH `table_` and the cold-seam `ids_`
-    // unchanged. Returns the stored alias key.
+    //   * S1579: IS the runtime alias authority — `PropertyId::cold_of` reads
+    //     THIS store for a pair the committed tables do not carry, so
+    //     `cold_of(name, secondary)` returns the declarer id and never mints a
+    //     second one. (The S1577 mint-registry pre-bind was DEMOLISHED: it was a
+    //     second authority over the same decision.)
+    // ATOMIC: validation (pair-dedupe) runs BEFORE any mutation, so a rejected
+    // call leaves `table_` unchanged. Returns the stored alias key.
     [[nodiscard]] const PropertyKey& register_alias(PropertyKey key);
 
     // Lookup by composite (name, owner): returns a pointer to the stored key,

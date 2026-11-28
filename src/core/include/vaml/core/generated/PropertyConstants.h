@@ -38,15 +38,6 @@ struct AutomationProperties
     static constexpr ::vaml::PropertyId Name = ::vaml::PropertyId::make(::vaml::ObjectID{4}, ::vaml::OwnerID{2});
 };
 
-// Border
-struct Border
-{
-    static constexpr ::vaml::PropertyId BorderBrush = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{3});
-    static constexpr ::vaml::PropertyId BorderThickness = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{3});
-    static constexpr ::vaml::PropertyId CornerRadius = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{3});
-    static constexpr ::vaml::PropertyId Padding = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{3});
-};
-
 // Button
 struct Button
 {
@@ -111,15 +102,6 @@ struct CollectionView
 struct ComboBox
 {
     static constexpr ::vaml::PropertyId IsOpen = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{12});
-};
-
-// ContextMenu
-struct ContextMenu
-{
-    static constexpr ::vaml::PropertyId HorizontalOffset = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{13});
-    static constexpr ::vaml::PropertyId IsOpen = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{13});
-    static constexpr ::vaml::PropertyId Placement = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{13});
-    static constexpr ::vaml::PropertyId VerticalOffset = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{13});
 };
 
 // Control
@@ -335,14 +317,6 @@ struct ListBoxItem
     static constexpr ::vaml::PropertyId IsSelected = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{39});
 };
 
-// MediaElement
-struct MediaElement
-{
-    static constexpr ::vaml::PropertyId Muted = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{40});
-    static constexpr ::vaml::PropertyId Source = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{40});
-    static constexpr ::vaml::PropertyId Volume = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{40});
-};
-
 // Menu
 struct Menu
 {
@@ -401,18 +375,31 @@ struct ObservableObject
     static constexpr ::vaml::PropertyId text = ::vaml::PropertyId::make(::vaml::ObjectID{24}, ::vaml::OwnerID{44});
 };
 
-// Page
-struct Page
-{
-    static constexpr ::vaml::PropertyId Content = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{45});
-};
-
 // Panel
 struct Panel
 {
     static constexpr ::vaml::PropertyId Background = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{46});
     static constexpr ::vaml::PropertyId IsItemsHost = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{46});
     static constexpr ::vaml::PropertyId ZIndex = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{46});
+};
+
+// Border
+struct Border
+{
+    static constexpr ::vaml::PropertyId BorderBrush = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{3});
+    static constexpr ::vaml::PropertyId BorderThickness = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{3});
+    static constexpr ::vaml::PropertyId CornerRadius = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{3});
+    static constexpr ::vaml::PropertyId Padding = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{3});
+    // AddOwner alias (S1579): shares Panel's id -- Panel.Background
+    static constexpr ::vaml::PropertyId Background = ::vaml::ids::Panel::Background;
+};
+
+// Page
+struct Page
+{
+    static constexpr ::vaml::PropertyId Content = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{45});
+    // AddOwner alias (S1579): shares Panel's id -- Panel.Background
+    static constexpr ::vaml::PropertyId Background = ::vaml::ids::Panel::Background;
 };
 
 // PasswordBox
@@ -449,6 +436,17 @@ struct Popup
     static constexpr ::vaml::PropertyId Placement = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{51});
     static constexpr ::vaml::PropertyId StaysOpen = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{51});
     static constexpr ::vaml::PropertyId VerticalOffset = ::vaml::PropertyId::make(::vaml::ObjectID{4}, ::vaml::OwnerID{51});
+};
+
+// ContextMenu
+struct ContextMenu
+{
+    static constexpr ::vaml::PropertyId HorizontalOffset = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{13});
+    static constexpr ::vaml::PropertyId IsOpen = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{13});
+    static constexpr ::vaml::PropertyId Placement = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{13});
+    static constexpr ::vaml::PropertyId VerticalOffset = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{13});
+    // AddOwner alias (S1579): shares Popup's id -- Popup.StaysOpen
+    static constexpr ::vaml::PropertyId StaysOpen = ::vaml::ids::Popup::StaysOpen;
 };
 
 // RangeBase
@@ -626,6 +624,8 @@ struct ToolBar
 struct ToolBarTray
 {
     static constexpr ::vaml::PropertyId IsLocked = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{75});
+    // AddOwner alias (S1579): shares Panel's id -- Panel.Background
+    static constexpr ::vaml::PropertyId Background = ::vaml::ids::Panel::Background;
 };
 
 // ToolTip
@@ -695,6 +695,18 @@ struct Viewbox
     static constexpr ::vaml::PropertyId StretchDirection = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{83});
 };
 
+// MediaElement
+struct MediaElement
+{
+    static constexpr ::vaml::PropertyId Muted = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{40});
+    static constexpr ::vaml::PropertyId Source = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{40});
+    static constexpr ::vaml::PropertyId Volume = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{40});
+    // AddOwner alias (S1579): shares Viewbox's id -- Viewbox.Stretch
+    static constexpr ::vaml::PropertyId Stretch = ::vaml::ids::Viewbox::Stretch;
+    // AddOwner alias (S1579): shares Viewbox's id -- Viewbox.StretchDirection
+    static constexpr ::vaml::PropertyId StretchDirection = ::vaml::ids::Viewbox::StretchDirection;
+};
+
 // VirtualizingPanel
 struct VirtualizingPanel
 {
@@ -728,6 +740,8 @@ struct Window
 struct WrapPanel
 {
     static constexpr ::vaml::PropertyId WrapDirection = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{87});
+    // AddOwner alias (S1579): shares StackPanel's id -- StackPanel.Orientation
+    static constexpr ::vaml::PropertyId Orientation = ::vaml::ids::StackPanel::Orientation;
 };
 
 } // namespace vaml::ids

@@ -7,3 +7,4 @@ enum class Slot : std::uint16_t
     SlotCount = 1,
 };
 static constexpr ::vaml::PropertyId Content = ::vaml::ids::Page::Content;
+static constexpr ::vaml::PropertyId Background = ::vaml::ids::Page::Background;

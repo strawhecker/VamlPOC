@@ -101,6 +101,36 @@ add_executable(vaml-core-tests
     # surface is COLD + ZERO-ALLOC by type (all noexcept, string_view/optional
     # only). ZERO new locks (ADR-018); NO MINIMAL REAL.
     Codec_s1578_7_test.cpp
+    # S1579 (dep:S1578_6, Sprint 11dg) — D3 CODEGEN CLOSURE: secondary -> declarer
+    # raw, ordered aliases (declarer-first), the runtime AddOwner binding table, and
+    # ONE source / ONE authority. WPF ground truth: `AddOwner(Type)` :730-734
+    # forwards a NULL metadata so :761 SKIPS the override, while
+    # `AddOwner(Type, PropertyMetadata)` :742-772 runs :754-757 precheck then
+    # :761-764 OverrideMetadata (validation + Merge + Seal) — the two overloads
+    # differ PER CALL SITE — and one `GetUniqueGlobalIndex` (:1050-1064) means an
+    # alias pair shares the DECLARER's id. Proves EXHAUSTIVELY (row enumeration, not
+    # a sample): the emitted alias table and the emitted binding table have EQUAL
+    # censuses (they come out of the SAME `assign_addowner` pass), every committed
+    # alias row's `cold_of(name, secondary)` == `codec::alias_property_id` ==
+    # `codec::find` == the row's id, whose DECODED (owner, name) is the
+    # DECLARER's (one id, many pairs; the anchor equality is compile-time via the
+    # emitted `static constexpr PropertyId X = ids::Declarer::X;` + the fixture
+    # inc's static_asserts), probing an unknown pair mints nothing and grows no
+    # registry (the S1577 `bind_alias_id` pre-bind is DEMOLISHED — the committed
+    # tables are the SOLE alias authority), the TEST fixture proves the
+    # assignment non-vacuously without leaking into the production tables, the
+    # apply ENGINE is proved per row for BOTH overloads and is IDEMPOTENT (the
+    # GENERATED table is proved ANALYTICALLY — census + per-row agreement — rather
+    # than applied, so no test mutates product metadata for its neighbours),
+    # `declarer_not_registered` is COUNTED (startup order is never
+    # load-bearing), a pair already owned by a DIFFERENT DP THROWS
+    # (`PropertyAlreadyRegistered`, WPF :754-757), and the metadata PRESENCE bit is
+    # per-row faithful (supplied -> the secondary's metadata is overridden; none ->
+    # it still walks up to the declarer's) where BOTH presence mismatches
+    # (supplied + no factory, supplied + an empty factory) are HARD ERRORS and a
+    # `none` row never consults the factory at all — never a silent downgrade.
+    # ZERO new locks (ADR-018); NO MINIMAL REAL.
+    AddOwnerCodegen_s1579_test.cpp
     PropertyRegistryExhaustive_test.cpp
     S802_composite_store_test.cpp
     MutexRelocation_rekey_test.cpp

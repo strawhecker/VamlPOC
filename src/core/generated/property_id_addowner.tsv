@@ -1,0 +1,26 @@
+# version 1
+# S1579 (dep:S1578_6) -- THE ADDOWNER (alias) INPUT: one row per (name, secondary)
+# pair. `declarer` must already own (name, declarer) as a committed manifest pair
+# (DECLARER-FIRST); `secondary` must be a REAL owner in the emitted owner map and
+# must NOT already own a distinct (name, secondary) manifest pair
+# (RETIRE-BEFORE-ALIAS: S1580 re-points a colliding pair before it can be aliased).
+# `meta` is the WPF AddOwner overload: `none` == AddOwner(ownerType) (null
+# metadata, DependencyProperty.cs:730-734, no OverrideMetadata) / `supplied` ==
+# AddOwner(ownerType, metadata) (:742-772, :761 merge+seal). The metadata CONTENT
+# is C++ (a registered factory): `PropertyMetadata` is move-only, so the table
+# carries PRESENCE only.
+# `cite` is the WPF call site `Path.cs:LINE` and MUST equal the matching
+# addowner_candidates.tsv `wpf_citation` (CHECK-P1-1, production only).
+# EMPTY IS A PROVED MAXIMUM, NOT AN ASSUMPTION: `--audit-addowner` classifies the
+# committed, cited candidate universe and fails unless every `seedable` candidate
+# is seeded here. The production rows land at S1580 (which retires the colliding
+# distinct pairs first); the mechanism is proved non-vacuously by
+# test/unit/generated/property_id_addowner_fixture.tsv.
+name	declarer	secondary	meta	cite
+Background	Panel	Border	supplied	src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Controls/Border.cs:182
+Background	Panel	Page	supplied	src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Controls/Page.cs:311
+Background	Panel	ToolBarTray	supplied	src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Controls/ToolBarTray.cs:71
+Orientation	StackPanel	WrapPanel	supplied	src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Controls/WrapPanel.cs:133
+StaysOpen	Popup	ContextMenu	none	src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Controls/ContextMenu.cs:290
+Stretch	Viewbox	MediaElement	none	src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Controls/MediaElement.cs:281
+StretchDirection	Viewbox	MediaElement	none	src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Controls/MediaElement.cs:288

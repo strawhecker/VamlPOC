@@ -185,35 +185,9 @@ public:
         return raw;
     }
 
-    // S1577 (A1/A2) — the ALIAS bind: pre-populate the pair->raw reverse lookup
-    // ONLY (no DynInfo, no slot allocation). A later `cold_of(name, owner)` then
-    // short-circuits on `ids_` in `mint()` (above) and returns this raw instead
-    // of minting a second id. Idempotent for a repeat (same raw).
-    void bind(std::string_view name, std::uint16_t ownerId, std::uint32_t raw)
-    {
-        const std::string key = pair_key(ownerId, name);
-        const auto it = ids_.find(key);
-        if (it != ids_.end())
-        {
-            if (it->second != raw)
-            {
-                throw std::logic_error(
-                    "PropertyId alias bind conflict: (name, owner) already bound to a "
-                    "different id (a cold_of preceded register_alias)");
-            }
-            return;
-        }
-        ids_.emplace(key, raw);
-    }
-
-    [[nodiscard]] bool conflicts(std::string_view name, std::uint16_t ownerId,
-                                 std::uint32_t raw) const
-    {
-        const std::string key = pair_key(ownerId, name);
-        const auto it = ids_.find(key);
-        return it != ids_.end() && it->second != raw;
-    }
-
+    // S1579: the A1 alias-bind write is GONE (see the demolition note below the
+    // class). `ids_` now holds ONLY pairs this registry minted itself, so the
+    // alias identity has exactly one authority: the committed AddOwner table.
     [[nodiscard]] const std::string* name_of(std::uint32_t raw) const
     {
         for (const DynInfo& d : info_)
@@ -390,41 +364,49 @@ std::string_view owner_name_of(OwnerID owner) noexcept
 }
 
 // ---------------------------------------------------------------------------
-// S1577 (A1/A2) — the runtime ALIAS seam (declared in PropertyId.h's
-// vaml::detail). The ONLY writer is PropertyRegistry::register_alias; the reads
-// are the atomicity pre-check.
+// S1577 (A1/A2) — the runtime ALIAS seam, DEMOLISHED BY S1579.
+//
+// The pre-S1579 `detail::bind_alias_id` / `detail::alias_bind_conflicts` wrote a
+// SECOND copy of "this pair's id" into the mint registry's reverse map. S1579
+// removes it: the alias identity has exactly ONE authority, the committed
+// AddOwner table (`codec::alias_property_id`, src/core/src/PropertyCodec.cpp),
+// and a RUNTIME `AddOwner` pair is resolved through the `PropertyRegistry`
+// itself — WPF's own `PropertyFromName[(name, ownerType)] = this` map, whose
+// `PropertyKey::id()` is the declarer's id. No second store can drift.
 // ---------------------------------------------------------------------------
-void detail::bind_alias_id(std::string_view name, OwnerID owner, PropertyId id)
-{
-    mint_registry().bind(name, owner.value(), id.raw());
-}
-
-bool detail::alias_bind_conflicts(std::string_view name, OwnerID owner,
-                                  PropertyId id) noexcept
-{
-    return mint_registry().conflicts(name, owner.value(), id.raw());
-}
 
 // ---------------------------------------------------------------------------
 // The COLD seam.
 // ---------------------------------------------------------------------------
 PropertyId PropertyId::cold_of(std::string_view name, OwnerID owner)
 {
-    // S1578_7: the ENCODE is the codec's (the manifest table). A miss falls
-    // through to the process-stable runtime SLOT mint -- which is deliberately
-    // NOT the codec's business: the codec is a pure build-time table that never
-    // mints and never mutates.
-    if (const std::optional<PropertyId> found = codec::property_id(name, owner))
+    // (1) THE ONE NAME<->NUMBER SOURCE (S1578_7/S1579): the committed manifest,
+    //     then the committed AddOwner alias table. `alias_property_id` composes
+    //     both and NEVER mints, so asking has no side effect.
+    if (const std::optional<PropertyId> found = codec::alias_property_id(name, owner))
     {
         return *found;
     }
+    // (2) A pair registered at RUNTIME — the WPF `PropertyFromName` map. An
+    //     `AddOwner` alias lives here, and its key's id IS the declarer's, so an
+    //     alias resolves to the declarer without minting a second id and without
+    //     any bind (S1579: the A1/A2 seam is gone).
+    if (const PropertyId registered = PropertyRegistry::global().try_id(name, owner);
+        registered.valid())
+    {
+        return registered;
+    }
+    // (3) The process-stable runtime SLOT mint for a pair nobody knows. The OWNER
+    //     is always known — never minted.
     return PropertyId(mint_registry().mint(name, owner.value()));
 }
 
 PropertyId PropertyId::find(std::string_view name, OwnerID owner) noexcept
 {
-    // S1578_7: table lookup only (the codec's encode); `kInvalid` on a miss.
-    return codec::property_id(name, owner).value_or(PropertyId{});
+    // S1578_7/S1579: table lookup only (the manifest, then the alias table, both
+    // through the codec's non-minting encode); `kInvalid` on a miss. A MINTED
+    // pair is deliberately absent — `find` never consults the mint registry.
+    return codec::alias_property_id(name, owner).value_or(PropertyId{});
 }
 
 std::string PropertyId::diagnostic_name(PropertyId id)

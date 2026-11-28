@@ -224,49 +224,35 @@ static_assert(!PropertyId::make(ObjectID{0}, OwnerID{0}).valid() == false,
               "the (slot 0, owner 0) pair is live and therefore NOT kInvalid");
 
 // ---------------------------------------------------------------------------
-// S1577 (D1a, dep:S1577_0) — THE RUNTIME ALIAS SEAM.
+// S1577 (D1a) — THE RUNTIME ALIAS SEAM, and what S1579 DID TO IT.
 //
 // An ALIAS is a secondary-owner `(name, owner)` pair that resolves to a
 // DECLARER's PropertyId (WPF AddOwner: the aliased pair shares the declarer's
-// identity — one id, many pairs). The pair->id reverse lookup the cold seam
-// reads (`mint_registry().ids_`) is pre-populated here so `cold_of(name,
-// secondary)` returns the DECLARER's id instead of minting a second one.
+// identity — one id, many pairs).
 //
-// WHY `detail` (not a public PropertyId member): `bind_alias_id` is the SOLE
-// writer and its ONLY caller is `PropertyRegistry::register_alias` (B4). The
-// two *reads* (`alias_bind_conflicts` = the atomicity pre-check) and the write
-// stay off the public surface.
+// S1577 shipped a `detail::bind_alias_id` / `detail::alias_bind_conflicts` pair
+// that pre-populated the mint registry's reverse `(ownerId \0 name) -> raw` map so
+// a later `cold_of(name, secondary)` would short-circuit before minting.
 //
-// A1 CONTRACT (load-bearing): `cold_of` stays "manifest -> mint"; `mint`
-// short-circuits on an existing `ids_` entry BEFORE allocating. So binding the
-// pair here makes `cold_of(name, secondary)` return `id` and NEVER mint a
-// second one — this precondition is why `bind` must write `ids_`.
+// S1579 (dep:S1578_6) DEMOLISHED that seam — it is a SECOND AUTHORITY over a
+// decision the committed table already makes, i.e. a drift class:
 //
-// A2 CONTRACT: `bind` writes ONLY the reverse pair->id lookup — it pushes NO
-// `DynInfo`. Diagnostics (`diagnostic_owner/name`) therefore keep resolving the
-// DECLARER's owner/name (WPF `OwnerType == declarer`), never the secondary.
+//   * THE SOLE ALIAS AUTHORITY is the committed
+//     `src/core/generated/property_id_addowner.tsv`, emitted into
+//     `PropertyIdAliasTable.inc` and consulted through
+//     `codec::alias_property_id` (src/core/src/PropertyCodec.cpp). The alias id
+//     and the runtime AddOwner binding table come from the SAME assignment, so
+//     they cannot disagree.
+//   * A pair registered at RUNTIME through `AddOwner` resolves because the
+//     `PropertyRegistry` already holds it: WPF's own
+//     `PropertyFromName[(name, ownerType)] = this` map, whose `PropertyKey::id()`
+//     IS the declarer's id. `cold_of` reads that map — no second store, no bind,
+//     no slot minted, no `DynInfo` pushed (so diagnostics keep the DECLARER's
+//     identity, WPF `OwnerType`/`Name`).
 //
-// AUTHORITY SPLIT: after S1579 the committed manifest carries `alias ->
-// declarer`, so production `cold_of` resolves via the MANIFEST (no bind). These
-// functions are the RUNTIME-ONLY fallback (tests / any pre-S1579 runtime path).
+// There is therefore no `detail::bind_alias_id` and no public alias write path:
+// the pair->id knowledge has exactly one home.
 // ---------------------------------------------------------------------------
-namespace detail {
-
-// Returns true when binding `(name, owner) -> id` would CONFLICT with an
-// existing, DIFFERENT id already bound/minted for the same pair (the
-// adversarial `cold_of(name, secondary)`-before-`register_alias` state).
-// noexcept; the atomicity pre-check the registry runs before mutating.
-[[nodiscard]] bool alias_bind_conflicts(std::string_view name,
-                                        OwnerID owner,
-                                        PropertyId id) noexcept;
-
-// Bind the reverse `(ownerId \0 name) -> id.raw()` lookup so `cold_of` returns
-// `id`. Idempotent when the pair already maps to `id`; allocates NOTHING and
-// pushes NO DynInfo (A2). Caller (register_alias) MUST have run
-// `alias_bind_conflicts` first — a conflicting bind is a contract violation.
-void bind_alias_id(std::string_view name, OwnerID owner, PropertyId id);
-
-} // namespace detail
 
 } // namespace vaml
 

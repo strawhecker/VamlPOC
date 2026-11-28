@@ -397,3 +397,12 @@ static_assert(::vaml_test_ids::FrameworkElement::S366Width.raw() == 0x00A4000Cu,
 static_assert(::vaml_test_ids::FrameworkElement::S452Content.raw() == 0x00A4000Du, "vaml_test::FrameworkElement.S452Content != manifest raw");
 static_assert(::vaml_test_ids::FrameworkElement::S452Fill.raw() == 0x00A4000Eu, "vaml_test::FrameworkElement.S452Fill != manifest raw");
 static_assert(::vaml_test_ids::FrameworkElement::S461Text.raw() == 0x00A4000Fu, "vaml_test::FrameworkElement.S461Text != manifest raw");
+// S1579 (dep:S1578_6) -- the AddOwner alias closure: each alias anchor
+// EQUALS its declarer's anchor (one id, many pairs).
+static_assert(::vaml::ids::Border::Background.raw() == ::vaml::ids::Panel::Background.raw(), "AddOwner alias Border.Background must carry the declarer Panel's raw");
+static_assert(::vaml::ids::Page::Background.raw() == ::vaml::ids::Panel::Background.raw(), "AddOwner alias Page.Background must carry the declarer Panel's raw");
+static_assert(::vaml::ids::ToolBarTray::Background.raw() == ::vaml::ids::Panel::Background.raw(), "AddOwner alias ToolBarTray.Background must carry the declarer Panel's raw");
+static_assert(::vaml::ids::WrapPanel::Orientation.raw() == ::vaml::ids::StackPanel::Orientation.raw(), "AddOwner alias WrapPanel.Orientation must carry the declarer StackPanel's raw");
+static_assert(::vaml::ids::ContextMenu::StaysOpen.raw() == ::vaml::ids::Popup::StaysOpen.raw(), "AddOwner alias ContextMenu.StaysOpen must carry the declarer Popup's raw");
+static_assert(::vaml::ids::MediaElement::Stretch.raw() == ::vaml::ids::Viewbox::Stretch.raw(), "AddOwner alias MediaElement.Stretch must carry the declarer Viewbox's raw");
+static_assert(::vaml::ids::MediaElement::StretchDirection.raw() == ::vaml::ids::Viewbox::StretchDirection.raw(), "AddOwner alias MediaElement.StretchDirection must carry the declarer Viewbox's raw");

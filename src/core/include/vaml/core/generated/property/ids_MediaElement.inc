@@ -11,3 +11,5 @@ enum class Slot : std::uint16_t
 static constexpr ::vaml::PropertyId Muted = ::vaml::ids::MediaElement::Muted;
 static constexpr ::vaml::PropertyId Source = ::vaml::ids::MediaElement::Source;
 static constexpr ::vaml::PropertyId Volume = ::vaml::ids::MediaElement::Volume;
+static constexpr ::vaml::PropertyId Stretch = ::vaml::ids::MediaElement::Stretch;
+static constexpr ::vaml::PropertyId StretchDirection = ::vaml::ids::MediaElement::StretchDirection;

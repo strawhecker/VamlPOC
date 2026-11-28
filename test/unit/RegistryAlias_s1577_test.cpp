@@ -4,15 +4,18 @@
 // SHARES a declarer's numeric PropertyId (WPF AddOwner — one id, many pairs).
 //
 //   * A1 — `cold_of(name, secondary)` returns the DECLARER's raw and NEVER mints
-//          a second id (via `detail::bind_alias_id` populating the cold-seam
-//          reverse lookup; `mint()` short-circuits on `ids_`).
-//   * A2 — `bind` writes ONLY the reverse lookup; diagnostics keep resolving the
-//          DECLARER's owner/name (minted AND manifest declarers).
+//          a second id. S1579 (dep:S1578_6) DEMOLISHED the S1577 `bind_alias_id`
+//          pre-bind: the pair->id knowledge now has ONE authority — the committed
+//          AddOwner table (`codec::alias_property_id`) plus the registry's own
+//          (name, ownerType) map, which `cold_of` reads. The A1 assertion below
+//          is UNCHANGED in observable terms; only the mechanism is gone.
+//   * A2 — diagnostics keep resolving the DECLARER's owner/name (minted AND
+//          manifest declarers): no alias write pushes a DynInfo.
 //   * A3 — `TryGet(name, secondary)` bridges the alias key's `id()` into the ONE
 //          `byId_`/GlobalTable entry → the declarer DP. (Confirmation-only: the
 //          existing read path does the work; this pins it.)
-//   * C2 — duplicate / adversarial registrations are HARD ERRORS that leave BOTH
-//          the (name, owner) store and the cold-seam `ids_` unchanged (atomic).
+//   * C2 — duplicate / adversarial registrations are HARD ERRORS that leave the
+//          (name, owner) store unchanged (atomic).
 //
 // doctest's main comes from smoke_test.cpp (IMPLEMENT_WITH_MAIN). This TU only
 // declares tests.
@@ -152,50 +155,60 @@ TEST_CASE("S1577 (D1a): register_alias duplicate pair → hard error, store unch
                .ShouldBe(id)); // still the declarer id
 }
 
-TEST_CASE("S1577 (D1a): cold_of-before-alias mints; register_alias then throws atomically (A3)")
+TEST_CASE("S1577 (D1a) + S1579: an alias pair resolves to the declarer (registry is the authority)")
 {
     DependencyProperty& decl = DependencyProperty::Register(
         "S1577AdvProp", ValueType::Int32, "S1577AdvDeclarer", int_meta(2));
     const PropertyId declarerId = decl.property_id();
     PropertyRegistry& reg = PropertyRegistry::global();
 
-    // ADVERSARIAL: mint the secondary pair FIRST (a different raw under the
-    // secondary owner).
+    // ADVERSARIAL ORDERING: a speculative `cold_of` on the secondary pair FIRST
+    // mints an id under the secondary owner (nothing owns it — `cold_of` alone
+    // never registers a dependency property).
     const PropertyId minted = PropertyId::cold_of("S1577AdvProp", ::vaml::owner_id_of("S1577AdvSecondary"));
     SHOULD(ShouldlyString(minted).ShouldNotBe(declarerId));
-
-    const std::size_t sizeBefore = reg.size();
-
-    // register_alias must REJECT (id conflict) and mutate NOTHING.
-    SHOULD(ShouldThrow<PropertyAlreadyRegistered>([&] {
-        (void)reg.register_alias(
-            PropertyKey("S1577AdvProp", ValueType::Int32, "S1577AdvSecondary",
-                        PropertyFlags::None, declarerId));
-    }));
-    // ATOMIC: table_ unchanged (pair not inserted) + ids_ unchanged (cold_of still
-    // returns the originally-minted raw, NOT the declarer).
-    SHOULD(ShouldlyString(reg.size()).ShouldBe(sizeBefore));
     SHOULD(ShouldlyString(reg.try_find("S1577AdvProp", ::vaml::owner_id_of("S1577AdvSecondary")) == nullptr)
                .ShouldBe(true));
+
+    // S1579: aliasing now SUCCEEDS (the S1577 mint-registry id-conflict guard went
+    // with `detail::bind_alias_id` — it was a SECOND authority). The orphaned mint
+    // never owns a DP, so there is exactly ONE identity for the pair afterwards:
+    // the declarer's.
+    (void)reg.register_alias(
+        PropertyKey("S1577AdvProp", ValueType::Int32, "S1577AdvSecondary",
+                    PropertyFlags::None, declarerId));
     SHOULD(ShouldlyString(PropertyId::cold_of("S1577AdvProp", ::vaml::owner_id_of("S1577AdvSecondary")))
-               .ShouldBe(minted));
+               .ShouldBe(declarerId));
+    SHOULD(ShouldlyString(reg.try_id("S1577AdvProp", ::vaml::owner_id_of("S1577AdvSecondary")))
+               .ShouldBe(declarerId));
 }
 
-TEST_CASE("S1577 (D1a): detail bind is idempotent for the same id (A1)")
+TEST_CASE("S1579: a runtime AddOwner alias resolves through the registry alone (no bind seam)")
 {
-    const PropertyId id = PropertyId::make(ObjectID{5}, OwnerID{201});
+    // The demolished S1577 seam wrote a SECOND copy of "this pair's id" into the
+    // mint registry. S1579 proves the replacement end-to-end: `AddOwner` registers
+    // the pair through `PropertyRegistry`, and `cold_of` reads it there — so the
+    // alias resolves with no alias-bind API in existence.
+    DependencyProperty& decl = DependencyProperty::Register(
+        "S1579NoBindProp", ValueType::Int32, "S1577DeclarerOwner", int_meta(9));
+    const PropertyId declarerId = decl.property_id();
 
-    vaml::detail::bind_alias_id("S1577BindProp", ::vaml::owner_id_of("S1577BindOwner"), id);
-    vaml::detail::bind_alias_id("S1577BindProp", ::vaml::owner_id_of("S1577BindOwner"), id); // no-op, no throw
+    // WPF AddOwner(ownerType) — DependencyProperty.cs:730-734 -> :766-769: ONE
+    // DependencyProperty, a second (name, ownerType) pair, the SAME id.
+    decl.AddOwner(::vaml::owner_id_of("S1577BindOwner"));
 
-    SHOULD(ShouldlyString(PropertyId::cold_of("S1577BindProp", ::vaml::owner_id_of("S1577BindOwner")))
-               .ShouldBe(id));
-    SHOULD(ShouldlyString(
-               vaml::detail::alias_bind_conflicts("S1577BindProp", ::vaml::owner_id_of("S1577BindOwner"), id))
-               .ShouldBe(false));
+    // A1 (observable terms unchanged): the alias pair resolves to the DECLARER raw.
+    SHOULD(ShouldlyString(PropertyId::cold_of("S1579NoBindProp", ::vaml::owner_id_of("S1577BindOwner")))
+               .ShouldBe(declarerId));
 
-    const PropertyId other = PropertyId::make(ObjectID{6}, OwnerID{201});
-    SHOULD(ShouldlyString(
-               vaml::detail::alias_bind_conflicts("S1577BindProp", ::vaml::owner_id_of("S1577BindOwner"), other))
-               .ShouldBe(true));
+    // A3: TryGet on the alias pair returns the SAME DP object.
+    const DependencyProperty* viaAlias = DependencyProperty::TryGet("S1579NoBindProp", "S1577BindOwner");
+    REQUIRE(viaAlias != nullptr);
+    SHOULD(ShouldlyString(viaAlias == &decl).ShouldBe(true));
+
+    // A2: diagnostics keep the DECLARER identity (the alias wrote no DynInfo).
+    SHOULD(ShouldlyString(PropertyId::diagnostic_owner(declarerId))
+               .ShouldBe(std::string("S1577DeclarerOwner")));
+    SHOULD(ShouldlyString(PropertyId::diagnostic_name(declarerId))
+               .ShouldBe(std::string("S1579NoBindProp")));
 }

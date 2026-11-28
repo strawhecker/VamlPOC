@@ -80,7 +80,6 @@ const PropertyKey& PropertyRegistry::register_alias(PropertyKey key)
     std::string ownerName = key.owner_type_name();
     OwnerID     ownerId   = key.owner_type_id();
     std::string name      = key.name();
-    const PropertyId id = key.id();
     std::string original  = name;
     std::string origOwner = ownerName;
 
@@ -92,18 +91,14 @@ const PropertyKey& PropertyRegistry::register_alias(PropertyKey key)
         std::string msg = "alias already registered: '" + original + "' owned by '" + origOwner + "'";
         throw PropertyAlreadyRegistered(msg.c_str());
     }
-    // (b) The runtime cold-seam reverse lookup must not already bind this pair
-    //     to a DIFFERENT id — the adversarial `cold_of(name, secondary)`-before-
-    //     register_alias state that minted a second id.
-    if (detail::alias_bind_conflicts(name, ownerId, id))
-    {
-        std::string msg = "alias id conflict: '" + original + "' owned by '" + origOwner +
-                          "' was already minted to a different PropertyId "
-                          "(a cold_of preceded register_alias)";
-        throw PropertyAlreadyRegistered(msg.c_str());
-    }
+    // (b) S1579: the runtime mint-registry bind pre-check is GONE with the bind
+    //     itself (`detail::bind_alias_id` demolished). The pair->id knowledge has
+    //     ONE authority now: the committed AddOwner table, which `cold_of` reads
+    //     through `codec::alias_property_id` BEFORE it ever consults this
+    //     registry — so the adversarial "cold_of-before-register_alias" state can
+    //     no longer mint a second id for an aliased pair.
 
-    // --- PHASE 2: COMMIT (both validated; cannot partially apply) -----------
+    // --- PHASE 2: COMMIT (validated; cannot partially apply) ----------------
     const PropertyKey* stored = table_.insert(std::move(name), ownerId, std::move(key));
     if (stored == nullptr)
     {
@@ -111,9 +106,10 @@ const PropertyKey& PropertyRegistry::register_alias(PropertyKey key)
         std::string msg = "alias already registered: '" + original + "' owned by '" + origOwner + "'";
         throw PropertyAlreadyRegistered(msg.c_str());
     }
-    // A1: bind the pair->id reverse lookup so cold_of returns the declarer id.
-    // NO byId_ insert (the A3 bridge relies on the alias being table_-only).
-    detail::bind_alias_id(stored->name(), stored->owner_type_id(), stored->id());
+    // A3 (S1577, unchanged by S1579): NO byId_ insert — the alias is
+    // table_-only, which is what makes `TryGet(name, secondary)` bridge the
+    // alias key's `id()` (the DECLARER's) to the declarer DP via FromId, while
+    // `FromId(alias id)` still resolves the declarer itself.
     return *stored;
 }
 
