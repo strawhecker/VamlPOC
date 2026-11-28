@@ -6,9 +6,12 @@
 // name-only drift resolved at its source).
 //
 // S146 (refactor gate): the pimpl (class Impl) is COLLAPSED — DependencyProperty
-// now holds its definitional data (name_, metadata_, ownerTypeId_) as plain
-// by-value members. The companion GlobalTable below keeps the S143 content-keyed
-// vaml::detail::NameTable, re-keyed S801 onto the (name, owner) composite.
+// holds its definitional data as plain by-value members. S1578_6 (D1b-6) reduced
+// those members to NUMBERS ONLY (`PropertyMetadata metadata_` + `PropertyId id_`):
+// the name string and the separate numeric owner member are DELETED (they are
+// projections of `id_`; text exists only at the cold `describe()` edge). The
+// companion GlobalTable below keeps the S143 content-keyed store, re-keyed onto
+// the numeric id (S1574).
 
 #include "vaml/core/DependencyProperty.h"
 
@@ -46,13 +49,16 @@ std::string render_default_for_diagnostic(const Value& v)
 } // namespace
 
 VAML_CORE_EXPORT
-DependencyProperty::DependencyProperty(std::string name,
-                                       PropertyMetadata metadata, std::string ownerTypeId)
-    : name_(std::move(name))
-    , metadata_(std::move(metadata))
-    , ownerTypeId_(owner_id_of(ownerTypeId))
-    , id_(PropertyId::cold_of(name_, ownerTypeId_))
+DependencyProperty::DependencyProperty(PropertyMetadata metadata, PropertyId id)
+    : metadata_(std::move(metadata))
+    , id_(id)
 {
+    // S1578_6 (D1b-6) — NUMBERS ONLY. The node stores the numeric identity and
+    // nothing else: no name string, no separate owner member. `owner_type_id()`
+    // is `id_.owner()` and the name axis is `id_.obj()`, so the one stored field
+    // is the sole identity authority (no duplicate to drift). The caller
+    // (Register) resolved `id_` from the PropertyKey — the single cold
+    // `cold_of(name, owner)` step in the whole registration path.
 }
 
 VAML_CORE_EXPORT
@@ -172,16 +178,32 @@ DependencyProperty& DependencyProperty::Register(
     PropertyRegistry& registry = PropertyRegistry::global();
     PropertyKey key(ownedName, type, ownedOwner, metadata.flags());
     const PropertyId id = key.id();
+    const OwnerID ownerId = key.owner_type_id();
     (void)registry.register_key(std::move(key));
 
-    // Insert the full (name+metadata) definition into the companion table under
-    // the NUMERIC id (S1574). If the id is somehow already present here
-    // (cannot happen given registry dedupe above), keep the EXISTING
-    // registration (store unchanged).
+    // S1578_6 (D1b-6) — THE DECLARER INVARIANT (a hard error, never silent).
+    // The object model stores NO separate owner member: `owner_type_id()` IS
+    // `id_.owner()`. That is only correct for a DECLARER registration — the pair
+    // whose `cold_of` minted/assigned the id. An ALIAS pair resolves to its
+    // declarer's id (owner != this pair's owner), so it can never become a
+    // DependencyProperty node. `register_key` above already throws
+    // PropertyAlreadyRegistered for such a (name, owner) pair; this guard makes
+    // the invariant explicit and fails LOUD rather than mis-reporting an owner.
+    if (id.owner() != ownerId)
+    {
+        throw PropertyAlreadyRegistered(
+            "DependencyProperty::Register: the (name, owner) pair resolves to another "
+            "declarer's id (an alias pair is not a declarer)");
+    }
+
+    // Insert the full (metadata) definition into the companion table under the
+    // NUMERIC id (S1574). If the id is somehow already present here (cannot
+    // happen given registry dedupe above), keep the EXISTING registration
+    // (store unchanged).
     GlobalTable& table = GlobalTable::instance();
-    auto owner = std::unique_ptr<DependencyProperty>(
-        new DependencyProperty(ownedName, std::move(metadata), ownedOwner));
-    std::unique_ptr<DependencyProperty>* stored = table.byId.insert(id, std::move(owner));
+    auto node = std::unique_ptr<DependencyProperty>(
+        new DependencyProperty(std::move(metadata), id));
+    std::unique_ptr<DependencyProperty>* stored = table.byId.insert(id, std::move(node));
     if (stored == nullptr)
     {
         // S1577 (delta C2/D2) — HARD ERROR, not silent keep-existing: an id
@@ -199,13 +221,36 @@ DependencyProperty& DependencyProperty::Register(
 VAML_CORE_EXPORT
 OwnerID DependencyProperty::owner_type_id() const noexcept
 {
-    return ownerTypeId_;
+    // S1578_6: the OWNER axis IS the numeric identity — `id_.owner()`. No
+    // separate stored member survives (single authority; nothing to drift).
+    return id_.owner();
 }
 
 VAML_CORE_EXPORT
 std::string DependencyProperty::owner_type_name() const
 {
-    return std::string(owner_name_of(ownerTypeId_));
+    // S1578_6: a COLD projection of the numeric owner (diagnostics only).
+    return std::string(owner_name_of(id_.owner()));
+}
+
+VAML_CORE_EXPORT
+std::string DependencyProperty::cold_name() const
+{
+    // S1578_6 (D1b-6) — the private cold `id -> name` recovery. The
+    // registration/alias seams need the pair's NAME to build a PropertyKey, and
+    // they ask this seam instead of the object storing it. Manifest ids resolve
+    // their assigned name; a minted (dynamic) id resolves its minted name.
+    return PropertyId::diagnostic_name(id_);
+}
+
+VAML_CORE_EXPORT
+std::string DependencyProperty::describe() const
+{
+    // S1578_6 — THE EXPLICIT EDGE (the only text-emitting path on the object
+    // model): the canonical dotted `Owner.Name` form, produced cold from the
+    // numeric id. Serializer / golden / error / introspection only — never
+    // stored, never on a hot path.
+    return PropertyId::diagnostic_owner(id_) + "." + PropertyId::diagnostic_name(id_);
 }
 
 VAML_CORE_EXPORT
@@ -232,15 +277,25 @@ const DependencyProperty* DependencyProperty::TryGet(std::string_view name,
 }
 
 VAML_CORE_EXPORT
-const DependencyProperty* DependencyProperty::TryGet(PropertyId id) noexcept
+const DependencyProperty* DependencyProperty::FromId(PropertyId id) noexcept
 {
-    // S1574 HOT path: one binary search over the id-sorted table.
+    // S1578_5 (D1b-5) — THE object-model resolution entry: one binary search over
+    // the id-sorted table. Numeric ids are the identity (S1574); a name never
+    // reaches this path, so `FromId` is the whole of the object model's lookup
+    // surface (there is no `FromName` — see the header's SCOPE PIN).
     std::unique_ptr<DependencyProperty>* found = GlobalTable::instance().byId.find(id);
     if (found == nullptr || *found == nullptr)
     {
         return nullptr;
     }
     return found->get();
+}
+
+VAML_CORE_EXPORT
+const DependencyProperty* DependencyProperty::TryGet(PropertyId id) noexcept
+{
+    // S1574 HOT path (S1578_5: forwarding alias of FromId — one implementation).
+    return DependencyProperty::FromId(id);
 }
 
 
@@ -542,6 +597,15 @@ PropertyId DependencyProperty::property_id() const noexcept
 }
 
 VAML_CORE_EXPORT
+ObjectID DependencyProperty::name_id() const noexcept
+{
+    // S1578_6 (D1b-6): the NAME axis, numerically — the per-owner slot id
+    // (`_name`'s replacement). The pre-S1578_6 `std::string name_` is GONE; a
+    // name is recoverable only at the cold seam (`cold_name()` / `describe()`).
+    return id_.obj();
+}
+
+VAML_CORE_EXPORT
 const PropertyMetadata& DependencyProperty::metadata() const noexcept
 {
     return metadata_;
@@ -606,7 +670,7 @@ void DependencyProperty::OverrideMetadata(OwnerID forType, PropertyMetadata meta
         throw InvalidPropertyValueException(
             "DependencyProperty::OverrideMetadata: override default failed its ValidateFunc "
             "(DefaultValueInvalid)",
-            std::string(owner_name_of(ownerTypeId_)) + "." + name_,
+            describe(),
             render_default_for_diagnostic(metadata.defaultValue()));
     }
     // (4) baseMetadata = GetMetadata(parent_of(forType)) — the numeric
@@ -648,14 +712,19 @@ DependencyProperty& DependencyProperty::AddOwner(OwnerID ownerType, PropertyMeta
 {
     // WPF order (DependencyProperty.cs:745-770): pair-precheck -> OverrideMetadata
     // -> register pair -> return *this. A rejected override leaves NO pair.
-    if (PropertyRegistry::global().try_find(name_, ownerType) != nullptr)
+    //
+    // S1578_6: the pair's NAME is recovered from the COLD seam (`cold_name()`)
+    // because the object model no longer stores it — the alias key needs the
+    // name, and registration is a cold path.
+    const std::string name = cold_name();
+    if (PropertyRegistry::global().try_find(name, ownerType) != nullptr)
     {
         throw PropertyAlreadyRegistered(
             "DependencyProperty::AddOwner: (name, owner) pair already registered");
     }
     OverrideMetadata(ownerType, std::move(metadata));
     const PropertyMetadata& merged = GetMetadata(ownerType);
-    PropertyKey aliasKey(name_, merged.boundType(), ownerType, merged.flags(), id_);
+    PropertyKey aliasKey(name, merged.boundType(), ownerType, merged.flags(), id_);
     (void)PropertyRegistry::global().register_alias(std::move(aliasKey));
     return *this;
 }
@@ -665,12 +734,14 @@ DependencyProperty& DependencyProperty::AddOwner(OwnerID ownerType)
 {
     // WPF AddOwner(ownerType) forwards a null metadata (:730): register the pair
     // WITHOUT an override (GetMetadata(secondary) walks up to the declarer).
-    if (PropertyRegistry::global().try_find(name_, ownerType) != nullptr)
+    // S1578_6: name via the cold seam (never stored).
+    const std::string name = cold_name();
+    if (PropertyRegistry::global().try_find(name, ownerType) != nullptr)
     {
         throw PropertyAlreadyRegistered(
             "DependencyProperty::AddOwner: (name, owner) pair already registered");
     }
-    PropertyKey aliasKey(name_, metadata_.boundType(), ownerType, metadata_.flags(), id_);
+    PropertyKey aliasKey(name, metadata_.boundType(), ownerType, metadata_.flags(), id_);
     (void)PropertyRegistry::global().register_alias(std::move(aliasKey));
     return *this;
 }

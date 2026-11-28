@@ -55,6 +55,33 @@ add_executable(vaml-core-tests
     # pair). FOLDS S1578_3 (OverrideMetadata) + S1578_4 (GetMetadata walk).
     # ZERO new locks (ADR-018); NO MINIMAL REAL.
     AddOwner_s1578_test.cpp
+    # S1578_5 (dep:S1578_4, Sprint 11dg) — D1b-5 NUMERIC RESOLUTION on the object
+    # model: `DependencyProperty::FromId(PropertyId)` is THE lookup (one binary
+    # search over the id-sorted store), and there is deliberately NO `FromName` —
+    # the name->id step is confined to the COLD codec seam (PropertyId::cold_of,
+    # S1578_7). Proves FromId(declarer id) -> the declarer DP, FromId(alias id) ->
+    # the SAME declarer (one id, many owners), FromId(kInvalid)/(unregistered) ->
+    # nullptr, the identity round-trip, the TryGet(PropertyId) alias parity (ONE
+    # body), and that the FromId-resolved DP drives the S1578_4 numeric GetMetadata
+    # walk. Type contract pinned by static_assert (numeric arg, const DP*,
+    # noexcept, no string overload). ZERO new locks (ADR-018); NO MINIMAL REAL.
+    FromId_s1578_5_test.cpp
+    # S1578_6 (dep:S1578_1, Sprint 11dg) — D1b-6 NUMERIC-GOVERNED storage: the
+    # DependencyProperty stores NUMBERS ONLY. The pre-S1578_6 members
+    # `std::string name_` + `OwnerID ownerTypeId_` are DELETED; the class holds
+    # `PropertyMetadata metadata_` + `PropertyId id_`, and everything else is a
+    # projection — `name_id()` (the ObjectID slot, the numeric name),
+    # `owner_type_id()` (= `id_.owner()`), `property_id()` (the pair). Text is
+    # produced ONLY at the explicit cold edge `describe()` (canonical
+    # `Owner.Name` via the generated cold tables), for the serializer / golden /
+    # error / introspection paths. Proves describe() canonical form + its parity
+    # with the cold projections, name_id()==property_id().obj(), the single
+    # owner authority, a MINTED pair's name being recoverable only at the cold
+    # seam (find is manifest-only, cold_of is idempotent), the alias-shared DP
+    # describing as its declarer, and the type contract (numeric noexcept
+    # accessors; NO `name()` string accessor — detection-idiom static_assert).
+    # ZERO new locks (ADR-018); NO MINIMAL REAL.
+    NoNameStorage_s1578_6_test.cpp
     PropertyRegistryExhaustive_test.cpp
     S802_composite_store_test.cpp
     MutexRelocation_rekey_test.cpp

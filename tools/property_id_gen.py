@@ -458,6 +458,13 @@ def scan_registrations(root):
 # `owner_id_of("X")` form is the dominant one after the boundary rewrite; the
 # registration forms (Register / PropertyKey / of) cover owner strings that stay
 # authored at the registration boundary (PropertyKey's ctor converts internally).
+# S1578_6 (Rule 4 — PHANTOM PURGE): an OWNER NAME must be able to name a type,
+# so the naming-convention net below accepts only identifier-shaped literals.
+# A prose literal that merely mentions `Owner` (a doctest case title, an error
+# message) can never be an owner: emitting one minted a phantom row in the
+# generated owner map with no declaring class.
+OWNER_IDENT_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_:.\-]*")
+
 _OWNER_ARG_FORMS = [
     (re.compile(r"\bowner_id_of\s*\("), 0, 1),
     (re.compile(r"\bPropertyId\s*::\s*cold_of\s*\("), 1, 2),
@@ -503,11 +510,19 @@ def collect_owner_literals(root):
     Only literal owner arguments are collected (a runtime-expression owner — e.g.
     a parsed dotted-attribute owner — resolves at run time through the same map,
     but cannot be known statically; it must name a real product owner already in
-    the manifest). Additionally, ANY string literal containing `Owner` is treated
-    as an owner: owner strings are threaded through helper functions / `const
-    char* kOwner = "..."` variables that the call-form scan cannot trace, so the
-    `Owner` naming convention (all test/attached owners use it) catches them
-    without adding property names (which never contain `Owner`)."""
+    the manifest). Additionally, any IDENTIFIER-SHAPED string literal containing
+    `Owner` is treated as an owner: owner strings are threaded through helper
+    functions / `const char* kOwner = "..."` variables that the call-form scan
+    cannot trace, so the `Owner` naming convention (all test/attached owners use
+    it) catches them without adding property names (which never contain `Owner`).
+
+    S1578_6 (Rule 4 — PHANTOM PURGE): the net ONLY accepts identifier-shaped
+    literals (`[A-Za-z_][A-Za-z0-9_:.]*`). An owner-name must be able to name a
+    type; a PROSE literal that merely mentions `Owner` (a doctest case title such
+    as "S289: ... NOT in the mapping -> OwnerClassMismatch") can never be an
+    owner, and emitting it into the owner map minted a phantom owner row
+    (`PropertyIdOwnerMap.inc`, id 228) with no declaring class. Such literals are
+    now skipped, so a phantom cannot re-enter the map through this net."""
     owners = set()
     owner_lit_re = re.compile(r'"([^"\\]*)"')
     for path in iter_source_files(root):
@@ -521,10 +536,11 @@ def collect_owner_literals(root):
                 val = literal_value(parts[idx])
                 if val is not None:
                     owners.add(val)
-        # The `Owner` naming-convention net (helper-threaded owners).
+        # The `Owner` naming-convention net (helper-threaded owners), restricted
+        # to identifier-shaped literals (see the S1578_6 note above).
         for m in owner_lit_re.finditer(stripped):
             lit = m.group(1)
-            if "Owner" in lit:
+            if "Owner" in lit and OWNER_IDENT_RE.fullmatch(lit):
                 owners.add(lit)
     return owners
 
