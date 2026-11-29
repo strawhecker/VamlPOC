@@ -376,6 +376,7 @@
     { "Text", 71, 0x00470001u },
     { "TextAlignment", 88, 0x00580003u },
     { "TextDecorations", 89, 0x00590001u },
+    { "TextWrapping", 70, 0x00460004u },
     { "Thickness", 59, 0x003B0000u },
     { "TintMode", 32, 0x00200005u },
     { "Title", 44, 0x002C0017u },

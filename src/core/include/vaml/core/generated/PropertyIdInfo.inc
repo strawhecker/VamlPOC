@@ -217,6 +217,7 @@
     { 0x00460001u, "TextBlock", "FontWeight" },
     { 0x00460002u, "TextBlock", "Foreground" },
     { 0x00460003u, "TextBlock", "Text" },
+    { 0x00460004u, "TextBlock", "TextWrapping" },
     { 0x00470000u, "TextBox", "AcceptsReturn" },
     { 0x00470001u, "TextBox", "Text" },
     { 0x00480000u, "TickBar", "Frequency" },

@@ -9,3 +9,6 @@ enum class Slot : std::uint16_t
 };
 static constexpr ::vaml::PropertyId AcceptsReturn = ::vaml::ids::TextBox::AcceptsReturn;
 static constexpr ::vaml::PropertyId Text = ::vaml::ids::TextBox::Text;
+static constexpr ::vaml::PropertyId TextAlignment = ::vaml::ids::TextBox::TextAlignment;
+static constexpr ::vaml::PropertyId TextDecorations = ::vaml::ids::TextBox::TextDecorations;
+static constexpr ::vaml::PropertyId TextWrapping = ::vaml::ids::TextBox::TextWrapping;

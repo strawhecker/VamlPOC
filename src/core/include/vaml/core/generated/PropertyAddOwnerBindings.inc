@@ -7,7 +7,7 @@
 // CALL SITE (:730-734 forwards null -> no OverrideMetadata; :742-772
 // overrides); the CONTENT comes from the installed factory (a global
 // switch could not collapse a per-call distinction).
-inline constexpr std::array<::vaml::AddOwnerBinding, 21>
+inline constexpr std::array<::vaml::AddOwnerBinding, 24>
     kGeneratedAddOwnerBindings{{
         { ::vaml::OwnerID{90}, ::vaml::ObjectID{0}, ::vaml::OwnerID{91}, ::vaml::MetadataPresence::none },   // KeyboardNavigation.AcceptsReturn -> TextBoxBase
         { ::vaml::OwnerID{46}, ::vaml::ObjectID{0}, ::vaml::OwnerID{3}, ::vaml::MetadataPresence::supplied },   // Panel.Background -> Border
@@ -29,5 +29,8 @@ inline constexpr std::array<::vaml::AddOwnerBinding, 21>
         { ::vaml::OwnerID{51}, ::vaml::ObjectID{3}, ::vaml::OwnerID{13}, ::vaml::MetadataPresence::none },   // Popup.StaysOpen -> ContextMenu
         { ::vaml::OwnerID{83}, ::vaml::ObjectID{0}, ::vaml::OwnerID{40}, ::vaml::MetadataPresence::none },   // Viewbox.Stretch -> MediaElement
         { ::vaml::OwnerID{83}, ::vaml::ObjectID{1}, ::vaml::OwnerID{40}, ::vaml::MetadataPresence::none },   // Viewbox.StretchDirection -> MediaElement
+        { ::vaml::OwnerID{88}, ::vaml::ObjectID{3}, ::vaml::OwnerID{71}, ::vaml::MetadataPresence::none },   // Block.TextAlignment -> TextBox
         { ::vaml::OwnerID{89}, ::vaml::ObjectID{1}, ::vaml::OwnerID{70}, ::vaml::MetadataPresence::supplied },   // Inline.TextDecorations -> TextBlock
+        { ::vaml::OwnerID{89}, ::vaml::ObjectID{1}, ::vaml::OwnerID{71}, ::vaml::MetadataPresence::supplied },   // Inline.TextDecorations -> TextBox
+        { ::vaml::OwnerID{70}, ::vaml::ObjectID{4}, ::vaml::OwnerID{71}, ::vaml::MetadataPresence::supplied },   // TextBlock.TextWrapping -> TextBox
     }};

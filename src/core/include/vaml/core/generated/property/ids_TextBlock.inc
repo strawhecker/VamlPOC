@@ -7,12 +7,14 @@ enum class Slot : std::uint16_t
     FontWeight = 1,
     Foreground = 2,
     Text = 3,
-    SlotCount = 4,
+    TextWrapping = 4,
+    SlotCount = 5,
 };
 static constexpr ::vaml::PropertyId FontSize = ::vaml::ids::TextBlock::FontSize;
 static constexpr ::vaml::PropertyId FontWeight = ::vaml::ids::TextBlock::FontWeight;
 static constexpr ::vaml::PropertyId Foreground = ::vaml::ids::TextBlock::Foreground;
 static constexpr ::vaml::PropertyId Text = ::vaml::ids::TextBlock::Text;
+static constexpr ::vaml::PropertyId TextWrapping = ::vaml::ids::TextBlock::TextWrapping;
 static constexpr ::vaml::PropertyId Background = ::vaml::ids::TextBlock::Background;
 static constexpr ::vaml::PropertyId FontFamily = ::vaml::ids::TextBlock::FontFamily;
 static constexpr ::vaml::PropertyId Padding = ::vaml::ids::TextBlock::Padding;

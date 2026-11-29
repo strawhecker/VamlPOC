@@ -588,13 +588,6 @@ struct TabItem
     static constexpr ::vaml::PropertyId TabStripPlacement = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{69});
 };
 
-// TextBox
-struct TextBox
-{
-    static constexpr ::vaml::PropertyId AcceptsReturn = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{71});
-    static constexpr ::vaml::PropertyId Text = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{71});
-};
-
 // TextBoxBase
 struct TextBoxBase
 {
@@ -655,6 +648,7 @@ struct TextBlock
     static constexpr ::vaml::PropertyId FontWeight = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{70});
     static constexpr ::vaml::PropertyId Foreground = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{70});
     static constexpr ::vaml::PropertyId Text = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{70});
+    static constexpr ::vaml::PropertyId TextWrapping = ::vaml::PropertyId::make(::vaml::ObjectID{4}, ::vaml::OwnerID{70});
     // AddOwner alias (S1579): shares TextElement's id -- TextElement.Background
     static constexpr ::vaml::PropertyId Background = ::vaml::ids::TextElement::Background;
     // AddOwner alias (S1579): shares TextElement's id -- TextElement.FontFamily
@@ -663,6 +657,19 @@ struct TextBlock
     static constexpr ::vaml::PropertyId Padding = ::vaml::ids::Block::Padding;
     // AddOwner alias (S1579): shares Inline's id -- Inline.TextDecorations
     static constexpr ::vaml::PropertyId TextDecorations = ::vaml::ids::Inline::TextDecorations;
+};
+
+// TextBox
+struct TextBox
+{
+    static constexpr ::vaml::PropertyId AcceptsReturn = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{71});
+    static constexpr ::vaml::PropertyId Text = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{71});
+    // AddOwner alias (S1579): shares Block's id -- Block.TextAlignment
+    static constexpr ::vaml::PropertyId TextAlignment = ::vaml::ids::Block::TextAlignment;
+    // AddOwner alias (S1579): shares Inline's id -- Inline.TextDecorations
+    static constexpr ::vaml::PropertyId TextDecorations = ::vaml::ids::Inline::TextDecorations;
+    // AddOwner alias (S1579): shares TextBlock's id -- TextBlock.TextWrapping
+    static constexpr ::vaml::PropertyId TextWrapping = ::vaml::ids::TextBlock::TextWrapping;
 };
 
 // TickBar

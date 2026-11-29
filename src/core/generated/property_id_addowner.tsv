@@ -38,3 +38,6 @@ Foreground	TextElement	Control	supplied	src/Microsoft.DotNet.Wpf/src/Presentatio
 Foreground	TextElement	Page	none	src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Controls/Page.cs:431
 Padding	Block	TextBlock	supplied	src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Controls/TextBlock.cs:997
 TextDecorations	Inline	TextBlock	supplied	src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Controls/TextBlock.cs:880
+TextWrapping	TextBlock	TextBox	supplied	src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Controls/TextBox.cs:576
+TextAlignment	Block	TextBox	none	src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Controls/TextBox.cs:743
+TextDecorations	Inline	TextBox	supplied	src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Controls/TextBox.cs:920

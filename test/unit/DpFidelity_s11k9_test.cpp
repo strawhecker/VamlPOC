@@ -25,6 +25,7 @@
 #include "vaml/core/Element.h"
 #include "vaml/core/PropertyId.h"
 #include "vaml/core/Value.h"
+#include "vaml/core/PropertyAddOwnerBindings.h" // S1581-A: apply AddOwner aliases
 #include "vaml/core/VamlReader.h"
 
 #include <string>
@@ -112,6 +113,11 @@ TEST_CASE("11k-9 full closure: the audited base-class surface registers")
 TEST_CASE("11k-9 full closure: the audited per-control OWN surface registers")
 {
     vaml::register_builtin_elements();
+    // S1581-A: TextBox.TextWrapping/TextAlignment/TextDecorations are now AddOwner
+    // ALIASES of their declarers (TextBlock/Block/Inline) — the distinct per-TU
+    // registrations are RETIRED. They resolve once the committed AddOwner table is
+    // applied, which ensure_all does (idempotent; a no-op at real startup).
+    (void)vaml::ensure_all_element_properties_registered();
 
     // Button own.
     CHECK(dp_exists("IsDefault", "Button"));

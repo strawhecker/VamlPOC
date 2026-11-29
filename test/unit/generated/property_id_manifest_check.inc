@@ -221,6 +221,7 @@ static_assert(::vaml::ids::TextBlock::FontSize.raw() == 0x00460000u, "TextBlock.
 static_assert(::vaml::ids::TextBlock::FontWeight.raw() == 0x00460001u, "TextBlock.FontWeight != manifest raw");
 static_assert(::vaml::ids::TextBlock::Foreground.raw() == 0x00460002u, "TextBlock.Foreground != manifest raw");
 static_assert(::vaml::ids::TextBlock::Text.raw() == 0x00460003u, "TextBlock.Text != manifest raw");
+static_assert(::vaml::ids::TextBlock::TextWrapping.raw() == 0x00460004u, "TextBlock.TextWrapping != manifest raw");
 static_assert(::vaml::ids::TextBox::AcceptsReturn.raw() == 0x00470000u, "TextBox.AcceptsReturn != manifest raw");
 static_assert(::vaml::ids::TextBox::Text.raw() == 0x00470001u, "TextBox.Text != manifest raw");
 static_assert(::vaml::ids::TickBar::Frequency.raw() == 0x00480000u, "TickBar.Frequency != manifest raw");
@@ -437,4 +438,7 @@ static_assert(::vaml::ids::TextBlock::Padding.raw() == ::vaml::ids::Block::Paddi
 static_assert(::vaml::ids::ContextMenu::StaysOpen.raw() == ::vaml::ids::Popup::StaysOpen.raw(), "AddOwner alias ContextMenu.StaysOpen must carry the declarer Popup's raw");
 static_assert(::vaml::ids::MediaElement::Stretch.raw() == ::vaml::ids::Viewbox::Stretch.raw(), "AddOwner alias MediaElement.Stretch must carry the declarer Viewbox's raw");
 static_assert(::vaml::ids::MediaElement::StretchDirection.raw() == ::vaml::ids::Viewbox::StretchDirection.raw(), "AddOwner alias MediaElement.StretchDirection must carry the declarer Viewbox's raw");
+static_assert(::vaml::ids::TextBox::TextAlignment.raw() == ::vaml::ids::Block::TextAlignment.raw(), "AddOwner alias TextBox.TextAlignment must carry the declarer Block's raw");
 static_assert(::vaml::ids::TextBlock::TextDecorations.raw() == ::vaml::ids::Inline::TextDecorations.raw(), "AddOwner alias TextBlock.TextDecorations must carry the declarer Inline's raw");
+static_assert(::vaml::ids::TextBox::TextDecorations.raw() == ::vaml::ids::Inline::TextDecorations.raw(), "AddOwner alias TextBox.TextDecorations must carry the declarer Inline's raw");
+static_assert(::vaml::ids::TextBox::TextWrapping.raw() == ::vaml::ids::TextBlock::TextWrapping.raw(), "AddOwner alias TextBox.TextWrapping must carry the declarer TextBlock's raw");

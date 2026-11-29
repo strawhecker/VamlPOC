@@ -227,7 +227,7 @@ constexpr std::uint16_t parent_of(std::uint16_t owner) noexcept
     case static_cast<std::uint16_t>(OwnerIDS::RangeBase): return static_cast<std::uint16_t>(OwnerIDS::Control);
     case static_cast<std::uint16_t>(OwnerIDS::Rectangle): return static_cast<std::uint16_t>(OwnerIDS::FrameworkElement);
     case static_cast<std::uint16_t>(OwnerIDS::RepeatButton): return static_cast<std::uint16_t>(OwnerIDS::ButtonBase);
-    case static_cast<std::uint16_t>(OwnerIDS::RichTextBox): return static_cast<std::uint16_t>(OwnerIDS::FrameworkElement);
+    case static_cast<std::uint16_t>(OwnerIDS::RichTextBox): return static_cast<std::uint16_t>(OwnerIDS::TextBoxBase);
     case static_cast<std::uint16_t>(OwnerIDS::ScrollBar): return static_cast<std::uint16_t>(OwnerIDS::RangeBase);
     case static_cast<std::uint16_t>(OwnerIDS::SelectiveScrollingGrid): return static_cast<std::uint16_t>(OwnerIDS::Grid);
     case static_cast<std::uint16_t>(OwnerIDS::Selector): return static_cast<std::uint16_t>(OwnerIDS::ItemsControl);
@@ -243,7 +243,7 @@ constexpr std::uint16_t parent_of(std::uint16_t owner) noexcept
     case static_cast<std::uint16_t>(OwnerIDS::TabControl): return static_cast<std::uint16_t>(OwnerIDS::Selector);
     case static_cast<std::uint16_t>(OwnerIDS::TabItem): return static_cast<std::uint16_t>(OwnerIDS::Control);
     case static_cast<std::uint16_t>(OwnerIDS::TextBlock): return static_cast<std::uint16_t>(OwnerIDS::FrameworkElement);
-    case static_cast<std::uint16_t>(OwnerIDS::TextBox): return static_cast<std::uint16_t>(OwnerIDS::FrameworkElement);
+    case static_cast<std::uint16_t>(OwnerIDS::TextBox): return static_cast<std::uint16_t>(OwnerIDS::TextBoxBase);
     case static_cast<std::uint16_t>(OwnerIDS::TickBar): return static_cast<std::uint16_t>(OwnerIDS::FrameworkElement);
     case static_cast<std::uint16_t>(OwnerIDS::ToggleButton): return static_cast<std::uint16_t>(OwnerIDS::ButtonBase);
     case static_cast<std::uint16_t>(OwnerIDS::ToolBar): return static_cast<std::uint16_t>(OwnerIDS::FrameworkElement);

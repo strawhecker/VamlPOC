@@ -333,8 +333,9 @@ void run_dp_fidelity_closure()
             .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
 
     // ---- TextBox (TextBoxBase + own; Text/AcceptsReturn already owned) ----
-    dp_register_guard("TextWrapping",        ValueType::Int32,  "TextBox",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    // S1581-A: TextBox.TextWrapping is an AddOwner alias of TextBlock.TextWrapping
+    // (WPF TextBox.cs:576); registered by PropertyAddOwnerBindings, not here.
+    // [MINIMAL REAL removed] the distinct registration is RETIRED, not retained.
     dp_register_guard("MinLines",            ValueType::Int32,  "TextBox",
         PropertyMetadata::WithDefault(Value::Int32(1), PropertyFlags::None));
     dp_register_guard("MaxLines",            ValueType::Int32,  "TextBox",
@@ -343,10 +344,12 @@ void run_dp_fidelity_closure()
         PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
     dp_register_guard("MaxLength",           ValueType::Int32,  "TextBox",
         PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
-    dp_register_guard("TextAlignment",       ValueType::Int32,  "TextBox",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
-    dp_register_guard("TextDecorations",     ValueType::String, "TextBox",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    // S1581-A: TextBox.TextAlignment is an AddOwner alias of Block.TextAlignment
+    // (WPF TextBox.cs:743); registered by PropertyAddOwnerBindings, not here.
+    // [MINIMAL REAL removed] the distinct registration is RETIRED, not retained.
+    // S1581-A: TextBox.TextDecorations is an AddOwner alias of Inline.TextDecorations
+    // (WPF TextBox.cs:920); registered by PropertyAddOwnerBindings, not here.
+    // [MINIMAL REAL removed] the distinct registration is RETIRED, not retained.
 
     // ---- Slider (RangeBase + own; Value/Min/Max already dotted) ----
     // 11s — Slider.Delay / Slider.Interval are registered OWNER-QUALIFIED under

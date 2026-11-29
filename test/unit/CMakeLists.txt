@@ -55,6 +55,7 @@ add_executable(vaml-core-tests
     # pair). FOLDS S1578_3 (OverrideMetadata) + S1578_4 (GetMetadata walk).
     # ZERO new locks (ADR-018); NO MINIMAL REAL.
     AddOwner_s1578_test.cpp
+    AddOwner_s11dg_test.cpp
     # S1578_5 (dep:S1578_4, Sprint 11dg) — D1b-5 NUMERIC RESOLUTION on the object
     # model: `DependencyProperty::FromId(PropertyId)` is THE lookup (one binary
     # search over the id-sorted store), and there is deliberately NO `FromName` —

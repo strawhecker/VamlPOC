@@ -8,7 +8,7 @@
 // anchors and the runtime AddOwner binding table, so the three cannot drift.
 // Sorted by (name, secondary owner id). `AliasRow` + `kAliasPairs` are
 // declared by the consumer (src/core/src/PropertyCodec.cpp).
-inline constexpr std::array<AliasRow, 21> kAliasPairs{{
+inline constexpr std::array<AliasRow, 24> kAliasPairs{{
     { "AcceptsReturn", 91, 0x005A0000u },   // KeyboardNavigation.AcceptsReturn -> TextBoxBase
     { "Background", 3, 0x002E0000u },   // Panel.Background -> Border
     { "Background", 45, 0x002E0000u },   // Panel.Background -> Page
@@ -29,5 +29,8 @@ inline constexpr std::array<AliasRow, 21> kAliasPairs{{
     { "StaysOpen", 13, 0x00330003u },   // Popup.StaysOpen -> ContextMenu
     { "Stretch", 40, 0x00530000u },   // Viewbox.Stretch -> MediaElement
     { "StretchDirection", 40, 0x00530001u },   // Viewbox.StretchDirection -> MediaElement
+    { "TextAlignment", 71, 0x00580003u },   // Block.TextAlignment -> TextBox
     { "TextDecorations", 70, 0x00590001u },   // Inline.TextDecorations -> TextBlock
+    { "TextDecorations", 71, 0x00590001u },   // Inline.TextDecorations -> TextBox
+    { "TextWrapping", 71, 0x00460004u },   // TextBlock.TextWrapping -> TextBox
 }};
