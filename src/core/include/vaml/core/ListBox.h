@@ -42,6 +42,7 @@ namespace vaml {
 class VAML_CORE_EXPORT ListBox : public Selector
 {
 public:
+    #include "vaml/core/generated/property/ids_ListBox.inc"
     ListBox();
 
     // --- Items / ItemsSource (REAL DPs; String) ---------------------------

@@ -1,4 +1,5 @@
 #include "generated/TestPropertyIds.h"
+#include "VamlTestDp.h" // S1582: vaml_test::make_key (numeric PropertyKey)
 // S243 — BindingExpression live ONE-WAY (dep:S242). Sprint 6.
 //
 // Proves the S243 headline against the REAL vaml::BindingExpression:
@@ -84,7 +85,7 @@ const char* kNope    = "S243Nope";    // absent source name (MissingProperty)
 
 PropertyKey key(const std::string& name, ValueType t)
 {
-    return PropertyKey(name, t, "S243Test", PropertyFlags::None);
+    return ::vaml_test::make_key(name, t, "S243Test", PropertyFlags::None);
 }
 
 // A target whose String DP's metadata `with_changed` callback counts the real

@@ -31,6 +31,7 @@
 // Headless (Rail 1). Uses doctest directly (no Shouldly needed).
 
 #include "doctest/doctest.h"
+#include "VamlTestDp.h"
 
 #include "vaml/core/DependencyObject.h"
 #include "vaml/core/DependencyProperty.h"
@@ -50,35 +51,35 @@ TEST_CASE("S1502: shared button-family DPs live under their TRUE base owners (co
     vaml::register_builtin_elements();
 
     // (A) ButtonBase-owned ICommandSource surface — CORRECT value types.
-    const DependencyProperty* command = DependencyProperty::TryGet("Command", "ButtonBase");
+    const DependencyProperty* command = vaml_test::TryGet("Command", "ButtonBase");
     REQUIRE(command != nullptr);
     CHECK(command->metadata().boundType() == ValueType::UntypedPtr);
 
-    const DependencyProperty* cmdParam = DependencyProperty::TryGet("CommandParameter", "ButtonBase");
+    const DependencyProperty* cmdParam = vaml_test::TryGet("CommandParameter", "ButtonBase");
     REQUIRE(cmdParam != nullptr);
     CHECK(cmdParam->metadata().boundType() == ValueType::String);
 
-    const DependencyProperty* cmdTarget = DependencyProperty::TryGet("CommandTarget", "ButtonBase");
+    const DependencyProperty* cmdTarget = vaml_test::TryGet("CommandTarget", "ButtonBase");
     REQUIRE(cmdTarget != nullptr);
     CHECK(cmdTarget->metadata().boundType() == ValueType::UntypedPtr);
 
-    CHECK(DependencyProperty::TryGet("ClickMode", "ButtonBase") != nullptr);
-    const DependencyProperty* isPressed = DependencyProperty::TryGet("IsPressed", "ButtonBase");
+    CHECK(vaml_test::TryGet("ClickMode", "ButtonBase") != nullptr);
+    const DependencyProperty* isPressed = vaml_test::TryGet("IsPressed", "ButtonBase");
     REQUIRE(isPressed != nullptr);
     CHECK(isPressed->metadata().boundType() == ValueType::Int32);
 
     // ToggleButton-owned tri-state surface.
-    const DependencyProperty* isChecked = DependencyProperty::TryGet("IsChecked", "ToggleButton");
+    const DependencyProperty* isChecked = vaml_test::TryGet("IsChecked", "ToggleButton");
     REQUIRE(isChecked != nullptr);
     CHECK(isChecked->metadata().boundType() == ValueType::Int32);
-    CHECK(DependencyProperty::TryGet("IsThreeState", "ToggleButton") != nullptr);
+    CHECK(vaml_test::TryGet("IsThreeState", "ToggleButton") != nullptr);
 
     // ContentControl-owned content surface (honest object type).
-    const DependencyProperty* content = DependencyProperty::TryGet("Content", "ContentControl");
+    const DependencyProperty* content = vaml_test::TryGet("Content", "ContentControl");
     REQUIRE(content != nullptr);
     CHECK(content->metadata().boundType() == ValueType::UntypedPtr);
-    CHECK(DependencyProperty::TryGet("HasContent", "ContentControl") != nullptr);
-    CHECK(DependencyProperty::TryGet("ContentTemplate", "ContentControl") != nullptr);
+    CHECK(vaml_test::TryGet("HasContent", "ContentControl") != nullptr);
+    CHECK(vaml_test::TryGet("ContentTemplate", "ContentControl") != nullptr);
 }
 
 TEST_CASE("S1502: the pre-Rule-4 concrete-owner DUPLICATES are demolished")
@@ -86,16 +87,16 @@ TEST_CASE("S1502: the pre-Rule-4 concrete-owner DUPLICATES are demolished")
     vaml::register_builtin_elements();
 
     // (B) No concrete-owner duplicate survives for a shared base-declared DP.
-    CHECK(DependencyProperty::TryGet("Command", "Button") == nullptr);
-    CHECK(DependencyProperty::TryGet("CommandParameter", "Button") == nullptr);
-    CHECK(DependencyProperty::TryGet("CommandTarget", "Button") == nullptr);
-    CHECK(DependencyProperty::TryGet("Command", "RepeatButton") == nullptr);
-    CHECK(DependencyProperty::TryGet("CommandParameter", "RepeatButton") == nullptr);
-    CHECK(DependencyProperty::TryGet("CommandTarget", "RepeatButton") == nullptr);
-    CHECK(DependencyProperty::TryGet("IsPressed", "RepeatButton") == nullptr);
-    CHECK(DependencyProperty::TryGet("IsChecked", "CheckBox") == nullptr);
-    CHECK(DependencyProperty::TryGet("IsThreeState", "CheckBox") == nullptr);
-    CHECK(DependencyProperty::TryGet("IsChecked", "RadioButton") == nullptr);
+    CHECK(vaml_test::TryGet("Command", "Button") == nullptr);
+    CHECK(vaml_test::TryGet("CommandParameter", "Button") == nullptr);
+    CHECK(vaml_test::TryGet("CommandTarget", "Button") == nullptr);
+    CHECK(vaml_test::TryGet("Command", "RepeatButton") == nullptr);
+    CHECK(vaml_test::TryGet("CommandParameter", "RepeatButton") == nullptr);
+    CHECK(vaml_test::TryGet("CommandTarget", "RepeatButton") == nullptr);
+    CHECK(vaml_test::TryGet("IsPressed", "RepeatButton") == nullptr);
+    CHECK(vaml_test::TryGet("IsChecked", "CheckBox") == nullptr);
+    CHECK(vaml_test::TryGet("IsThreeState", "CheckBox") == nullptr);
+    CHECK(vaml_test::TryGet("IsChecked", "RadioButton") == nullptr);
 }
 
 TEST_CASE("S1502: bare element resolution hits the base-owner pair for every concrete control")
@@ -104,30 +105,30 @@ TEST_CASE("S1502: bare element resolution hits the base-owner pair for every con
 
     // (C) ResolveForElement (BARE) walks the owner-chain to the shared base pair.
     const DependencyProperty* buttonCmd =
-        DependencyProperty::ResolveForElement("Command", "Button");
+        vaml::codec::resolve_for_element("Command", "Button");
     REQUIRE(buttonCmd != nullptr);
-    CHECK(buttonCmd == DependencyProperty::TryGet("Command", "ButtonBase"));
+    CHECK(buttonCmd == vaml_test::TryGet("Command", "ButtonBase"));
 
     const DependencyProperty* repeatCmd =
-        DependencyProperty::ResolveForElement("Command", "RepeatButton");
+        vaml::codec::resolve_for_element("Command", "RepeatButton");
     REQUIRE(repeatCmd != nullptr);
-    CHECK(repeatCmd == DependencyProperty::TryGet("Command", "ButtonBase"));
+    CHECK(repeatCmd == vaml_test::TryGet("Command", "ButtonBase"));
 
     const DependencyProperty* checkChecked =
-        DependencyProperty::ResolveForElement("IsChecked", "CheckBox");
+        vaml::codec::resolve_for_element("IsChecked", "CheckBox");
     REQUIRE(checkChecked != nullptr);
-    CHECK(checkChecked == DependencyProperty::TryGet("IsChecked", "ToggleButton"));
+    CHECK(checkChecked == vaml_test::TryGet("IsChecked", "ToggleButton"));
 
     const DependencyProperty* radioChecked =
-        DependencyProperty::ResolveForElement("IsChecked", "RadioButton");
+        vaml::codec::resolve_for_element("IsChecked", "RadioButton");
     REQUIRE(radioChecked != nullptr);
-    CHECK(radioChecked == DependencyProperty::TryGet("IsChecked", "ToggleButton"));
+    CHECK(radioChecked == vaml_test::TryGet("IsChecked", "ToggleButton"));
 
     // Content on a Button resolves the ContentControl pair (bare).
     const DependencyProperty* buttonContent =
-        DependencyProperty::ResolveForElement("Content", "Button");
+        vaml::codec::resolve_for_element("Content", "Button");
     REQUIRE(buttonContent != nullptr);
-    CHECK(buttonContent == DependencyProperty::TryGet("Content", "ContentControl"));
+    CHECK(buttonContent == vaml_test::TryGet("Content", "ContentControl"));
 }
 
 TEST_CASE("S1502: dotted owner resolution walks the owner-type base chain (WPF FromName)")
@@ -138,9 +139,9 @@ TEST_CASE("S1502: dotted owner resolution walks the owner-type base chain (WPF F
     // via the owner type's base walk — NOT a concrete ("IsChecked","RadioButton")
     // duplicate (which is demolished above).
     const DependencyProperty* dotted =
-        DependencyProperty::ResolveForElement("RadioButton.IsChecked", "RadioButton");
+        vaml::codec::resolve_for_element("RadioButton.IsChecked", "RadioButton");
     REQUIRE(dotted != nullptr);
-    CHECK(dotted == DependencyProperty::TryGet("IsChecked", "ToggleButton"));
+    CHECK(dotted == vaml_test::TryGet("IsChecked", "ToggleButton"));
 
     // An exact (name, owner) pair still wins over the base walk (attached-style).
     // MenuItem registers its OWN Command pair on construction (a MenuItem-owned
@@ -148,13 +149,13 @@ TEST_CASE("S1502: dotted owner resolution walks the owner-type base chain (WPF F
     // so the exact pair exists, then assert it is preferred over the base walk.
     vaml::MenuItem mi;
     const DependencyProperty* exact =
-        DependencyProperty::ResolveForElement("MenuItem.Command", "MenuItem");
+        vaml::codec::resolve_for_element("MenuItem.Command", "MenuItem");
     REQUIRE(exact != nullptr);
-    CHECK(exact == DependencyProperty::TryGet("Command", "MenuItem"));
+    CHECK(exact == vaml_test::TryGet("Command", "MenuItem"));
 
     // A genuinely unknown dotted property still resolves to NOTHING (never a
     // silent base-walk hit).
-    CHECK(DependencyProperty::ResolveForElement("Button.NoSuchThingAtAll", "Button") == nullptr);
+    CHECK(vaml::codec::resolve_for_element("Button.NoSuchThingAtAll", "Button") == nullptr);
 }
 
 TEST_CASE("S1502: accessors round-trip THROUGH the base-owner pair")

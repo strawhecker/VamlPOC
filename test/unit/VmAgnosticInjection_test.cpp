@@ -33,6 +33,7 @@
 // ADR-018: ZERO new locks.
 
 #include "doctest/doctest.h"
+#include "VamlTestDp.h" // S1582: vaml_test::make_key (numeric PropertyKey)
 
 #include "vaml_test_stringmakers.h"       // StringMaker + operator<< for Value/enums
 #include <vaml/assert/Shouldly.h>         // ShouldlyString / ShouldlyIntegral (SHOULD seam)
@@ -51,6 +52,7 @@
 #include <string>
 #include <utility>
 
+#include "vaml/core/PropertyCodec.h"
 using vaml::BindingExpression;
 using vaml::BindingExpressionSpec;
 using vaml::BindingMode;
@@ -70,7 +72,7 @@ namespace {
 // ---- S251-unique names ----
 // The target DP name must MATCH the PROPERTY_BINDABLE name (each is registered
 // under its own literal name) so the binding source path and the target
-// property line up: a bindable `Name` registers `PropertyId::cold_of("Name", "AutomationProperties")`.
+// property line up: a bindable `Name` registers `::vaml::codec::cold_of("Name", "AutomationProperties")`.
 const char* kName = "Name";   // VM bindable String / target String
 
 PropertyKey key(const std::string& name, ValueType t)
@@ -78,7 +80,7 @@ PropertyKey key(const std::string& name, ValueType t)
     // S803 composite: the target DP is registered under the SAME composite
     // owner the VM's bindable + this suite's reads use ("AutomationProperties"),
     // so a binding target resolves (never an empty/private owner mismatch).
-    return PropertyKey(name, t, "AutomationProperties", PropertyFlags::None);
+    return ::vaml_test::make_key(name, t, "AutomationProperties", PropertyFlags::None);
 }
 
 // ---- The APP-AUTHORED SERVICE (S251) --------------------------------------
@@ -222,7 +224,7 @@ TEST_CASE("S251 two-way: a target edit writes back to the app-constructed VM's b
     // vm.Get(...)); the typed `Name()` field getter is the VM-read side kept in
     // lock-step by set_Name, so the write-back is verified through the store.
     (void)target.obj.Set(::vaml::ids::AutomationProperties::Name, Value::String("edited"));
-    SHOULD(ShouldlyString(vm.Get(PropertyId::cold_of("Name", ::vaml::owner_id_of("ObservableObject")))).ShouldBe(Value::String("edited")));
+    SHOULD(ShouldlyString(vm.Get(::vaml::codec::cold_of("Name", ::vaml::owner_id_of("ObservableObject")))).ShouldBe(Value::String("edited")));
 }
 
 // ===========================================================================

@@ -33,9 +33,7 @@ namespace {
 
 void register_stickynote_richbox_properties()
 {
-    (void)DependencyProperty::Register(
-        "Text", ValueType::String, "StickyNoteRichTextBox",
-        PropertyMetadata::WithDefault(Value::String(""), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::StickyNoteRichTextBox::Text, ValueType::String, PropertyMetadata::WithDefault(Value::String(""), PropertyFlags::None));
 }
 
 void ensure_stickynote_richbox_properties_registered()
@@ -140,9 +138,7 @@ namespace {
 
 void register_stickynote_ink_properties()
 {
-    (void)DependencyProperty::Register(
-        "Strokes", ValueType::String, "StickyNoteInkCanvas",
-        PropertyMetadata::WithDefault(Value::String(""), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::StickyNoteInkCanvas::Strokes, ValueType::String, PropertyMetadata::WithDefault(Value::String(""), PropertyFlags::None));
 }
 
 void ensure_stickynote_ink_properties_registered()

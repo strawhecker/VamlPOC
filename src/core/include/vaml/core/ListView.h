@@ -24,6 +24,7 @@ namespace vaml {
 class VAML_CORE_EXPORT ListView final : public ListBox
 {
 public:
+    #include "vaml/core/generated/property/ids_ListView.inc"
     ListView();
 };
 

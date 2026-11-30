@@ -79,6 +79,7 @@
 #include <unordered_set>
 #include <vector>
 
+#include "VamlTestDp.h"
 using vaml::Button;
 using vaml::Color;
 using vaml::DependencyObject;
@@ -122,10 +123,10 @@ const DependencyProperty& registerGlobal(const std::string& name, ValueType type
 {
     if (seen_names().insert(name).second)
     {
-        return DependencyProperty::Register(name, type, "S095_Owner",
+        return vaml_test::Register(name, type, "S095_Owner",
                                             PropertyMetadata::WithDefault(def, flags));
     }
-    return DependencyProperty::Get(name, "S095_Owner");
+    return vaml_test::Get(name, "S095_Owner");
 }
 
 // The S095-unique global DPs the S095 golden documents set from text. This is
@@ -138,11 +139,11 @@ const DependencyProperty& requireRegister(const char* name, const char* owner,
                                           ValueType type, PropertyFlags flags,
                                           Value def)
 {
-    if (const DependencyProperty* p = DependencyProperty::TryGet(name, owner))
+    if (const DependencyProperty* p = vaml_test::TryGet(name, owner))
     {
         return *p;
     }
-    return DependencyProperty::Register(name, type, owner,
+    return vaml_test::Register(name, type, owner,
                                         PropertyMetadata::WithDefault(def, flags));
 }
 

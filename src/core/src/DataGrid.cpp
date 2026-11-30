@@ -15,6 +15,7 @@
 #include "vaml/core/Model3D.h"           // 11n-5 — Model3D / GeometryModel3D / Model3DGroup
 #include "vaml/core/Visual3D.h"          // 11n-5 — Visual3D / ModelVisual3D
 #include "vaml/core/DependencyProperty.h"
+#include "vaml/core/ItemCollection.h"  // S1582_2: Items/ItemsSource ItemCollection payload
 #include "vaml/core/ElementFactoryRegistry.h"
 #include "vaml/core/FocusManager.h"      // S325/S402 — KeyCode (the TextBox edits on)
 #include "vaml/core/Geometry.h"
@@ -43,6 +44,17 @@ namespace vaml {
 
 using namespace vaml::detail;
 
+namespace {
+std::string dg_items_string(const DependencyObject& obj, const PropertyId& id)
+{
+    const Value v = obj.Get(id);
+    if (v.type() == ValueType::ItemCollection)
+        if (const auto coll = v.get<std::shared_ptr<ItemCollection>>())
+            return item_collection_join(*coll);
+    return std::string{};
+}
+} // namespace
+
 VAML_CORE_EXPORT
 DataGrid::DataGrid()
 {
@@ -52,25 +64,25 @@ DataGrid::DataGrid()
 VAML_CORE_EXPORT
 SetResult DataGrid::set_items(std::string value)
 {
-    return Set(::vaml::ids::DataGrid::Items, Value::String(std::move(value)));
+    return Set(::vaml::ids::ItemsControl::Items, Value::ItemCollection(std::make_shared<ItemCollection>(item_collection_from_string(value))));
 }
 
 VAML_CORE_EXPORT
 std::string DataGrid::items() const
 {
-    return Get(::vaml::ids::DataGrid::Items).get<std::string>();
+    return dg_items_string(*this, ::vaml::ids::ItemsControl::Items);
 }
 
 VAML_CORE_EXPORT
 SetResult DataGrid::set_items_source(std::string value)
 {
-    return Set(::vaml::ids::DataGrid::ItemsSource, Value::String(std::move(value)));
+    return Set(::vaml::ids::ItemsControl::ItemsSource, Value::ItemCollection(std::make_shared<ItemCollection>(item_collection_from_string(value))));
 }
 
 VAML_CORE_EXPORT
 std::string DataGrid::items_source() const
 {
-    return Get(::vaml::ids::DataGrid::ItemsSource).get<std::string>();
+    return dg_items_string(*this, ::vaml::ids::ItemsControl::ItemsSource);
 }
 
 VAML_CORE_EXPORT
@@ -99,12 +111,12 @@ SetResult DataGrid::set_selected_index(std::int32_t index)
 {
     const std::string itemSource = items().empty() ? items_source() : items();
     const auto itemList = split_datagrid_items(itemSource);
-    const std::int32_t old = Get(::vaml::ids::DataGrid::SelectedIndex).get<int>();
+    const std::int32_t old = Get(::vaml::ids::Selector::SelectedIndex).get<int>();
     const std::int32_t clamped =
         itemList.empty() ? -1 : std::clamp<std::int32_t>(index, -1, static_cast<std::int32_t>(itemList.size()) - 1);
-    const SetResult r = Set(::vaml::ids::DataGrid::SelectedIndex, Value::Int32(clamped));
-    (void)Set(::vaml::ids::DataGrid::SelectedItem,
-              Value::String(clamped >= 0 && static_cast<std::size_t>(clamped) < itemList.size()
+    const SetResult r = Set(::vaml::ids::Selector::SelectedIndex, Value::Int32(clamped));
+    (void)Set(::vaml::ids::Selector::SelectedItem,
+              Value::Object(clamped >= 0 && static_cast<std::size_t>(clamped) < itemList.size()
                                 ? itemList[static_cast<std::size_t>(clamped)]
                                 : std::string{}));
     if (r == vaml::SetResult::APPLIED && clamped != old)
@@ -117,13 +129,13 @@ SetResult DataGrid::set_selected_index(std::int32_t index)
 VAML_CORE_EXPORT
 std::int32_t DataGrid::selected_index() const
 {
-    return Get(::vaml::ids::DataGrid::SelectedIndex).get<int>();
+    return Get(::vaml::ids::Selector::SelectedIndex).get<int>();
 }
 
 VAML_CORE_EXPORT
 std::string DataGrid::selected_item() const
 {
-    return Get(::vaml::ids::DataGrid::SelectedItem).get<std::string>();
+    return Get(::vaml::ids::Selector::SelectedItem).get<std::string>();
 }
 
 VAML_CORE_EXPORT

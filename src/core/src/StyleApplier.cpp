@@ -6,7 +6,8 @@
 #include "vaml/core/DependencyObject.h"     // Get/Set
 #include "vaml/core/DependencyProperty.h"   // S643a: TryGet (BrushId-target detection)
 #include "vaml/core/Element.h"              // StackPanel/Grid/... (type names)
-#include "vaml/core/PropertyId.h"           // PropertyId
+#include "vaml/core/PropertyId.h"
+#include "vaml/core/PropertyCodec.h"           // PropertyId
 #include "vaml/core/PropertyMetadata.h"     // S643a: boundType (BrushId-target detection)
 #include "vaml/core/ResourceDictionary.h"   // find_for_element + register_element_brush (S643a)
 #include "vaml/core/ResourceMarkup.h"       // parse_resource_markup
@@ -219,7 +220,7 @@ StyleApplier::apply_style(UIElement& element, const Style& style,
                     ResourceResolver resolver;
                     const std::size_t n = resolver.apply_markup(
                         element,
-                        vaml::PropertyId::diagnostic_name(setter.targetProperty),
+                        vaml::codec::diagnostic_name(setter.targetProperty),
                         source, dynamicLinks);
                     if (n > 0)
                     {
@@ -273,7 +274,7 @@ StyleApplier::apply_style(UIElement& element, const Style& style,
                 try
                 {
                     const vaml::DependencyProperty* dp =
-                        vaml::DependencyProperty::ResolveForElement(trig.data.path.original(),
+                        vaml::codec::resolve_for_element(trig.data.path.original(),
                                                                     "UIElement");
                     fires = (dp != nullptr) &&
                             (element.Get(dp->property_id()) == trig.data.value);

@@ -19,6 +19,7 @@
 // Headless (Rail 1).
 
 #include "doctest/doctest.h"
+#include "VamlTestDp.h"
 
 #include "vaml/core/DependencyObject.h"
 #include "vaml/core/DependencyProperty.h"
@@ -37,7 +38,7 @@ namespace {
 // Asserts a DP is registered (TryGet != nullptr) — the per-row audit-pin.
 bool dp_exists(const char* name, const char* owner)
 {
-    return DependencyProperty::TryGet(name, owner) != nullptr;
+    return vaml_test::TryGet(name, owner) != nullptr;
 }
 
 } // namespace
@@ -260,11 +261,11 @@ TEST_CASE("11k-9 full closure: idempotent (no duplicate-Register throw) + shared
     CHECK(dp_exists("Padding", "Border"));
     CHECK(dp_exists("Padding", "Control"));
     // And the owners are DISTINCT (each pair is two registrations, not one).
-    CHECK(DependencyProperty::TryGet("Delay", "Slider") != DependencyProperty::TryGet("Delay", "RepeatButton"));
-    CHECK(DependencyProperty::TryGet("AllowsTransparency", "Popup") != DependencyProperty::TryGet("AllowsTransparency", "Window"));
-    CHECK(DependencyProperty::TryGet("StretchDirection", "Image") != DependencyProperty::TryGet("StretchDirection", "Viewbox"));
-    CHECK(DependencyProperty::TryGet("FontSize", "TextBlock") != DependencyProperty::TryGet("FontSize", "Control"));
-    CHECK(DependencyProperty::TryGet("Padding", "Border") != DependencyProperty::TryGet("Padding", "Control"));
+    CHECK(vaml_test::TryGet("Delay", "Slider") != vaml_test::TryGet("Delay", "RepeatButton"));
+    CHECK(vaml_test::TryGet("AllowsTransparency", "Popup") != vaml_test::TryGet("AllowsTransparency", "Window"));
+    CHECK(vaml_test::TryGet("StretchDirection", "Image") != vaml_test::TryGet("StretchDirection", "Viewbox"));
+    CHECK(vaml_test::TryGet("FontSize", "TextBlock") != vaml_test::TryGet("FontSize", "Control"));
+    CHECK(vaml_test::TryGet("Padding", "Border") != vaml_test::TryGet("Padding", "Control"));
 }
 
 TEST_CASE("11k-9 the VIEWER-GROWTH corpus spread authors + resolves end-to-end (never UnknownProperty)")

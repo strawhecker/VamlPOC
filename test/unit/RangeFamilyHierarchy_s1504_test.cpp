@@ -14,6 +14,7 @@
 // until S1504-C re-homes it; this base + its registration + type-tree edge is
 // the spine proven here.
 #include "doctest/doctest.h"
+#include "VamlTestDp.h"
 
 #include "vaml/core/Slider.h"
 #include "vaml/core/ProgressBar.h"
@@ -58,21 +59,21 @@ TEST_CASE("S1504: the 'RangeBase' owner names a REAL class — the 5 range DPs r
 {
     // Constructing a range control arms detail::ensure_rangebase_properties_registered().
     Slider s;
-    CHECK(DependencyProperty::TryGet("Value", "RangeBase") != nullptr);
-    CHECK(DependencyProperty::TryGet("Minimum", "RangeBase") != nullptr);
-    CHECK(DependencyProperty::TryGet("Maximum", "RangeBase") != nullptr);
-    CHECK(DependencyProperty::TryGet("SmallChange", "RangeBase") != nullptr);
-    CHECK(DependencyProperty::TryGet("LargeChange", "RangeBase") != nullptr);
+    CHECK(vaml_test::TryGet("Value", "RangeBase") != nullptr);
+    CHECK(vaml_test::TryGet("Minimum", "RangeBase") != nullptr);
+    CHECK(vaml_test::TryGet("Maximum", "RangeBase") != nullptr);
+    CHECK(vaml_test::TryGet("SmallChange", "RangeBase") != nullptr);
+    CHECK(vaml_test::TryGet("LargeChange", "RangeBase") != nullptr);
 }
 
 TEST_CASE("S1504: WPF-faithful RangeBase DP defaults (Value 0, Minimum 0, Maximum 1.0, Small 0.1, Large 1.0)")
 {
     Slider s; // arms registration
-    const DependencyProperty* value = DependencyProperty::TryGet("Value", "RangeBase");
-    const DependencyProperty* min = DependencyProperty::TryGet("Minimum", "RangeBase");
-    const DependencyProperty* max = DependencyProperty::TryGet("Maximum", "RangeBase");
-    const DependencyProperty* small = DependencyProperty::TryGet("SmallChange", "RangeBase");
-    const DependencyProperty* large = DependencyProperty::TryGet("LargeChange", "RangeBase");
+    const DependencyProperty* value = vaml_test::TryGet("Value", "RangeBase");
+    const DependencyProperty* min = vaml_test::TryGet("Minimum", "RangeBase");
+    const DependencyProperty* max = vaml_test::TryGet("Maximum", "RangeBase");
+    const DependencyProperty* small = vaml_test::TryGet("SmallChange", "RangeBase");
+    const DependencyProperty* large = vaml_test::TryGet("LargeChange", "RangeBase");
     REQUIRE(value != nullptr);
     REQUIRE(min != nullptr);
     REQUIRE(max != nullptr);

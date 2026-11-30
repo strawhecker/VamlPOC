@@ -27,6 +27,7 @@
 #include <memory>
 #include <string>
 
+#include "vaml/core/PropertyCodec.h"
 using vaml::DataTrigger;
 using vaml::PropertyId;
 using vaml::PropertyPath;
@@ -94,9 +95,9 @@ TEST_CASE("S362: a Style records target_type + ordered setters")
     SHOULD(ShouldlyString(style.target_type()).ShouldBe(std::string("Button")));
     SHOULD(ShouldlyString(style.setters().size()).ShouldBe(2u));
     // Insertion order is preserved.
-    SHOULD(ShouldlyString(vaml::PropertyId::diagnostic_name(style.setters()[0].targetProperty)).
+    SHOULD(ShouldlyString(::vaml::codec::diagnostic_name(style.setters()[0].targetProperty)).
                ShouldBe(std::string("Width")));
-    SHOULD(ShouldlyString(vaml::PropertyId::diagnostic_name(style.setters()[1].targetProperty)).
+    SHOULD(ShouldlyString(::vaml::codec::diagnostic_name(style.setters()[1].targetProperty)).
                ShouldBe(std::string("Height")));
 }
 

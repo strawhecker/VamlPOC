@@ -15,7 +15,7 @@
 //      reader; every control is reachable by x:Name.
 //   2. COEXISTENCE-RESOLUTION — each same-name/different-owner pair reads its
 //      OWN owner's authored value through the generic `DependencyObject::Get(
-//      PropertyId::cold_of(name, owner))` path (the composite-key resolution proof).
+//      ::vaml::codec::cold_of(name, owner))` path (the composite-key resolution proof).
 //   3. RENDER-PLAN — the S212 encode_visual_slice emits NON-DEGENERATE items
 //      for the coexisting tree (the generic renderer proves the DPs rendered).
 //
@@ -41,6 +41,7 @@
 #include <string>
 #include <vector>
 
+#include "vaml/core/PropertyCodec.h"
 using vaml::Border;
 using vaml::Button;
 using vaml::Image;

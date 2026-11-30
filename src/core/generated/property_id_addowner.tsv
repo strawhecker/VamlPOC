@@ -41,3 +41,14 @@ TextDecorations	Inline	TextBlock	supplied	src/Microsoft.DotNet.Wpf/src/Presentat
 TextWrapping	TextBlock	TextBox	supplied	src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Controls/TextBox.cs:576
 TextAlignment	Block	TextBox	none	src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Controls/TextBox.cs:743
 TextDecorations	Inline	TextBox	supplied	src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Controls/TextBox.cs:920
+SelectionStart	Slider	TickBar	supplied	src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Controls/Primitives/TickBar.cs:149
+SelectionEnd	Slider	TickBar	supplied	src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Controls/Primitives/TickBar.cs:169
+IsSelectionRangeEnabled	Slider	TickBar	supplied	src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Controls/Primitives/TickBar.cs:189
+TickFrequency	Slider	TickBar	supplied	src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Controls/Primitives/TickBar.cs:209
+Ticks	Slider	TickBar	supplied	src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Controls/Primitives/TickBar.cs:229
+HorizontalScrollBarVisibility	ScrollViewer	DataGrid	supplied	src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Controls/DataGrid.cs:1505
+HorizontalScrollBarVisibility	ScrollViewer	TextBoxBase	supplied	src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Controls/Primitives/TextBoxBase.cs:520
+IsSelectionActive	Selector	TreeViewItem	none	src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Controls/TreeViewItem.cs:174
+Template	Control	Page	supplied	src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Controls/Page.cs:490
+VerticalScrollBarVisibility	ScrollViewer	DataGrid	supplied	src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Controls/DataGrid.cs:1519
+VerticalScrollBarVisibility	ScrollViewer	TextBoxBase	supplied	src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Controls/Primitives/TextBoxBase.cs:540

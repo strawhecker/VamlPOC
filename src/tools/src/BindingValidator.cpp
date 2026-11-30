@@ -87,7 +87,7 @@ BindingValidationResult validate_bindings(const CompiledProgram& prog, VamlcCoun
             //    via its own helper where it carries an owner).
             // S803 composite: the target must resolve on the element's declared
             // owner-chain (never a bare-name lookup).
-            if (vaml::DependencyProperty::ResolveForElement(a.key, e.typeToken) == nullptr)
+            if (vaml::codec::resolve_for_element(a.key, e.typeToken) == nullptr)
             {
                 v.error = BindingCompileError::UnknownTargetProperty;
                 out.bindings.push_back(v);
@@ -139,7 +139,7 @@ BindingValidationResult validate_bindings(const CompiledProgram& prog, VamlcCoun
                 // S803 composite: the hop must resolve on the ROOT element
                 // type's declared owner-chain (never a bare-name lookup).
                 if (seg.kind == vaml::PropertySegmentKind::Property &&
-                    vaml::DependencyProperty::ResolveForElement(seg.name, root) == nullptr)
+                    vaml::codec::resolve_for_element(seg.name, root) == nullptr)
                 {
                     v.error = BindingCompileError::WrongHopType;
                     out.bindings.push_back(v);

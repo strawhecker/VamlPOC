@@ -11,7 +11,8 @@
 
 namespace vaml {
 
-// Auto-numbered in the manifest's owner order (dense, [0, Count)).
+// Auto-numbered from the manifest owner_id column (an opaque unique
+// key in an unordered owner map -- NOT a name-sorted position; S1582).
 enum class OwnerIDS : std::uint16_t
 {
     Adorner = 0,
@@ -107,11 +108,26 @@ enum class OwnerIDS : std::uint16_t
     KeyboardNavigation = 90,
     TextBoxBase = 91,
     TextElement = 92,
-    Count = 93,
+    Slider = 93,
+    ContentControl = 94,
+    DrawingGroup = 95,
+    GeometryDrawing = 96,
+    HeaderedContentControl = 97,
+    ImageBrush = 98,
+    ListBox = 99,
+    ListView = 100,
+    Polyline = 101,
+    ProgressBar = 102,
+    RadioButton = 103,
+    RectangleGeometry = 104,
+    ScrollViewer = 105,
+    Thumb = 106,
+    VamlTestSupport = 107,
+    Count = 108,
 };
 
 // VAML_LIMIT == the product-owner count == OwnerIDS::Count.
-inline constexpr std::uint16_t VAML_LIMIT = 93;
+inline constexpr std::uint16_t VAML_LIMIT = 108;
 // TEST_BLOCK = next_pow2(max vaml owner id + 1): the test-owner band base.
 // PRESUMPTIVE / NOT PRESCRIPTIVE -- the base + rounding depend on the
 // deferred 11h `S520` allocation shape (see the S520 contract below).
@@ -177,7 +193,7 @@ constexpr std::uint16_t parent_of(std::uint16_t owner) noexcept
     case static_cast<std::uint16_t>(OwnerIDS::AutomationProperties): return PARENT_OF_ROOT;
     case static_cast<std::uint16_t>(OwnerIDS::Border): return static_cast<std::uint16_t>(OwnerIDS::FrameworkElement);
     case static_cast<std::uint16_t>(OwnerIDS::Button): return static_cast<std::uint16_t>(OwnerIDS::ButtonBase);
-    case static_cast<std::uint16_t>(OwnerIDS::ButtonBase): return static_cast<std::uint16_t>(OwnerIDS::Control);
+    case static_cast<std::uint16_t>(OwnerIDS::ButtonBase): return static_cast<std::uint16_t>(OwnerIDS::ContentControl);
     case static_cast<std::uint16_t>(OwnerIDS::Calendar): return static_cast<std::uint16_t>(OwnerIDS::FrameworkElement);
     case static_cast<std::uint16_t>(OwnerIDS::CalendarButton): return static_cast<std::uint16_t>(OwnerIDS::FrameworkElement);
     case static_cast<std::uint16_t>(OwnerIDS::CalendarDayButton): return static_cast<std::uint16_t>(OwnerIDS::FrameworkElement);
@@ -187,13 +203,13 @@ constexpr std::uint16_t parent_of(std::uint16_t owner) noexcept
     case static_cast<std::uint16_t>(OwnerIDS::ComboBox): return static_cast<std::uint16_t>(OwnerIDS::Selector);
     case static_cast<std::uint16_t>(OwnerIDS::ContextMenu): return static_cast<std::uint16_t>(OwnerIDS::FrameworkElement);
     case static_cast<std::uint16_t>(OwnerIDS::Control): return static_cast<std::uint16_t>(OwnerIDS::FrameworkElement);
-    case static_cast<std::uint16_t>(OwnerIDS::DataGrid): return static_cast<std::uint16_t>(OwnerIDS::FrameworkElement);
+    case static_cast<std::uint16_t>(OwnerIDS::DataGrid): return static_cast<std::uint16_t>(OwnerIDS::Selector);
     case static_cast<std::uint16_t>(OwnerIDS::DatePicker): return static_cast<std::uint16_t>(OwnerIDS::FrameworkElement);
     case static_cast<std::uint16_t>(OwnerIDS::DatePickerTextBox): return static_cast<std::uint16_t>(OwnerIDS::FrameworkElement);
     case static_cast<std::uint16_t>(OwnerIDS::DockPanel): return static_cast<std::uint16_t>(OwnerIDS::Panel);
     case static_cast<std::uint16_t>(OwnerIDS::DocumentViewerBase): return static_cast<std::uint16_t>(OwnerIDS::FrameworkElement);
-    case static_cast<std::uint16_t>(OwnerIDS::Ellipse): return static_cast<std::uint16_t>(OwnerIDS::FrameworkElement);
-    case static_cast<std::uint16_t>(OwnerIDS::Expander): return static_cast<std::uint16_t>(OwnerIDS::FrameworkElement);
+    case static_cast<std::uint16_t>(OwnerIDS::Ellipse): return static_cast<std::uint16_t>(OwnerIDS::Shape);
+    case static_cast<std::uint16_t>(OwnerIDS::Expander): return static_cast<std::uint16_t>(OwnerIDS::HeaderedContentControl);
     case static_cast<std::uint16_t>(OwnerIDS::Frame): return static_cast<std::uint16_t>(OwnerIDS::FrameworkElement);
     case static_cast<std::uint16_t>(OwnerIDS::FrameworkElement): return static_cast<std::uint16_t>(OwnerIDS::UIElement);
     case static_cast<std::uint16_t>(OwnerIDS::Geometry): return PARENT_OF_ROOT;
@@ -202,16 +218,16 @@ constexpr std::uint16_t parent_of(std::uint16_t owner) noexcept
     case static_cast<std::uint16_t>(OwnerIDS::GridSplitter): return static_cast<std::uint16_t>(OwnerIDS::FrameworkElement);
     case static_cast<std::uint16_t>(OwnerIDS::GridView): return PARENT_OF_ROOT;
     case static_cast<std::uint16_t>(OwnerIDS::GridViewColumnHeader): return static_cast<std::uint16_t>(OwnerIDS::FrameworkElement);
-    case static_cast<std::uint16_t>(OwnerIDS::GroupBox): return static_cast<std::uint16_t>(OwnerIDS::FrameworkElement);
+    case static_cast<std::uint16_t>(OwnerIDS::GroupBox): return static_cast<std::uint16_t>(OwnerIDS::HeaderedContentControl);
     case static_cast<std::uint16_t>(OwnerIDS::GroupItem): return static_cast<std::uint16_t>(OwnerIDS::FrameworkElement);
     case static_cast<std::uint16_t>(OwnerIDS::Icon): return static_cast<std::uint16_t>(OwnerIDS::FrameworkElement);
     case static_cast<std::uint16_t>(OwnerIDS::Image): return static_cast<std::uint16_t>(OwnerIDS::FrameworkElement);
     case static_cast<std::uint16_t>(OwnerIDS::InkCanvas): return static_cast<std::uint16_t>(OwnerIDS::FrameworkElement);
     case static_cast<std::uint16_t>(OwnerIDS::InkPresenter): return static_cast<std::uint16_t>(OwnerIDS::FrameworkElement);
     case static_cast<std::uint16_t>(OwnerIDS::ItemsControl): return static_cast<std::uint16_t>(OwnerIDS::Control);
-    case static_cast<std::uint16_t>(OwnerIDS::Label): return static_cast<std::uint16_t>(OwnerIDS::FrameworkElement);
-    case static_cast<std::uint16_t>(OwnerIDS::Line): return static_cast<std::uint16_t>(OwnerIDS::FrameworkElement);
-    case static_cast<std::uint16_t>(OwnerIDS::ListBoxItem): return static_cast<std::uint16_t>(OwnerIDS::Control);
+    case static_cast<std::uint16_t>(OwnerIDS::Label): return static_cast<std::uint16_t>(OwnerIDS::ContentControl);
+    case static_cast<std::uint16_t>(OwnerIDS::Line): return static_cast<std::uint16_t>(OwnerIDS::Shape);
+    case static_cast<std::uint16_t>(OwnerIDS::ListBoxItem): return static_cast<std::uint16_t>(OwnerIDS::ContentControl);
     case static_cast<std::uint16_t>(OwnerIDS::MediaElement): return static_cast<std::uint16_t>(OwnerIDS::FrameworkElement);
     case static_cast<std::uint16_t>(OwnerIDS::Menu): return static_cast<std::uint16_t>(OwnerIDS::FrameworkElement);
     case static_cast<std::uint16_t>(OwnerIDS::MenuItem): return static_cast<std::uint16_t>(OwnerIDS::FrameworkElement);
@@ -219,29 +235,29 @@ constexpr std::uint16_t parent_of(std::uint16_t owner) noexcept
     case static_cast<std::uint16_t>(OwnerIDS::ObservableObject): return PARENT_OF_ROOT;
     case static_cast<std::uint16_t>(OwnerIDS::Page): return static_cast<std::uint16_t>(OwnerIDS::FrameworkElement);
     case static_cast<std::uint16_t>(OwnerIDS::Panel): return static_cast<std::uint16_t>(OwnerIDS::FrameworkElement);
-    case static_cast<std::uint16_t>(OwnerIDS::PasswordBox): return static_cast<std::uint16_t>(OwnerIDS::FrameworkElement);
+    case static_cast<std::uint16_t>(OwnerIDS::PasswordBox): return static_cast<std::uint16_t>(OwnerIDS::Control);
     case static_cast<std::uint16_t>(OwnerIDS::Path): return static_cast<std::uint16_t>(OwnerIDS::Shape);
     case static_cast<std::uint16_t>(OwnerIDS::PathGeometry): return static_cast<std::uint16_t>(OwnerIDS::Geometry);
     case static_cast<std::uint16_t>(OwnerIDS::Polygon): return static_cast<std::uint16_t>(OwnerIDS::Shape);
     case static_cast<std::uint16_t>(OwnerIDS::Popup): return static_cast<std::uint16_t>(OwnerIDS::FrameworkElement);
     case static_cast<std::uint16_t>(OwnerIDS::RangeBase): return static_cast<std::uint16_t>(OwnerIDS::Control);
-    case static_cast<std::uint16_t>(OwnerIDS::Rectangle): return static_cast<std::uint16_t>(OwnerIDS::FrameworkElement);
+    case static_cast<std::uint16_t>(OwnerIDS::Rectangle): return static_cast<std::uint16_t>(OwnerIDS::Shape);
     case static_cast<std::uint16_t>(OwnerIDS::RepeatButton): return static_cast<std::uint16_t>(OwnerIDS::ButtonBase);
     case static_cast<std::uint16_t>(OwnerIDS::RichTextBox): return static_cast<std::uint16_t>(OwnerIDS::TextBoxBase);
     case static_cast<std::uint16_t>(OwnerIDS::ScrollBar): return static_cast<std::uint16_t>(OwnerIDS::RangeBase);
     case static_cast<std::uint16_t>(OwnerIDS::SelectiveScrollingGrid): return static_cast<std::uint16_t>(OwnerIDS::Grid);
     case static_cast<std::uint16_t>(OwnerIDS::Selector): return static_cast<std::uint16_t>(OwnerIDS::ItemsControl);
-    case static_cast<std::uint16_t>(OwnerIDS::Separator): return static_cast<std::uint16_t>(OwnerIDS::FrameworkElement);
+    case static_cast<std::uint16_t>(OwnerIDS::Separator): return static_cast<std::uint16_t>(OwnerIDS::Control);
     case static_cast<std::uint16_t>(OwnerIDS::Shape): return static_cast<std::uint16_t>(OwnerIDS::FrameworkElement);
     case static_cast<std::uint16_t>(OwnerIDS::SinglePageViewer): return static_cast<std::uint16_t>(OwnerIDS::FrameworkElement);
     case static_cast<std::uint16_t>(OwnerIDS::SolidColorBrush): return PARENT_OF_ROOT;
     case static_cast<std::uint16_t>(OwnerIDS::StackPanel): return static_cast<std::uint16_t>(OwnerIDS::Panel);
-    case static_cast<std::uint16_t>(OwnerIDS::StatusBar): return static_cast<std::uint16_t>(OwnerIDS::FrameworkElement);
+    case static_cast<std::uint16_t>(OwnerIDS::StatusBar): return static_cast<std::uint16_t>(OwnerIDS::Control);
     case static_cast<std::uint16_t>(OwnerIDS::StickyNote): return static_cast<std::uint16_t>(OwnerIDS::FrameworkElement);
     case static_cast<std::uint16_t>(OwnerIDS::StickyNoteInkCanvas): return static_cast<std::uint16_t>(OwnerIDS::FrameworkElement);
     case static_cast<std::uint16_t>(OwnerIDS::StickyNoteRichTextBox): return static_cast<std::uint16_t>(OwnerIDS::FrameworkElement);
     case static_cast<std::uint16_t>(OwnerIDS::TabControl): return static_cast<std::uint16_t>(OwnerIDS::Selector);
-    case static_cast<std::uint16_t>(OwnerIDS::TabItem): return static_cast<std::uint16_t>(OwnerIDS::Control);
+    case static_cast<std::uint16_t>(OwnerIDS::TabItem): return static_cast<std::uint16_t>(OwnerIDS::HeaderedContentControl);
     case static_cast<std::uint16_t>(OwnerIDS::TextBlock): return static_cast<std::uint16_t>(OwnerIDS::FrameworkElement);
     case static_cast<std::uint16_t>(OwnerIDS::TextBox): return static_cast<std::uint16_t>(OwnerIDS::TextBoxBase);
     case static_cast<std::uint16_t>(OwnerIDS::TickBar): return static_cast<std::uint16_t>(OwnerIDS::FrameworkElement);
@@ -258,13 +274,28 @@ constexpr std::uint16_t parent_of(std::uint16_t owner) noexcept
     case static_cast<std::uint16_t>(OwnerIDS::Viewbox): return static_cast<std::uint16_t>(OwnerIDS::FrameworkElement);
     case static_cast<std::uint16_t>(OwnerIDS::VirtualizingPanel): return static_cast<std::uint16_t>(OwnerIDS::Panel);
     case static_cast<std::uint16_t>(OwnerIDS::VirtualizingStackPanel): return static_cast<std::uint16_t>(OwnerIDS::VirtualizingPanel);
-    case static_cast<std::uint16_t>(OwnerIDS::Window): return static_cast<std::uint16_t>(OwnerIDS::FrameworkElement);
+    case static_cast<std::uint16_t>(OwnerIDS::Window): return static_cast<std::uint16_t>(OwnerIDS::ContentControl);
     case static_cast<std::uint16_t>(OwnerIDS::WrapPanel): return static_cast<std::uint16_t>(OwnerIDS::Panel);
     case static_cast<std::uint16_t>(OwnerIDS::Block): return static_cast<std::uint16_t>(OwnerIDS::TextElement);
     case static_cast<std::uint16_t>(OwnerIDS::Inline): return static_cast<std::uint16_t>(OwnerIDS::TextElement);
     case static_cast<std::uint16_t>(OwnerIDS::KeyboardNavigation): return PARENT_OF_ROOT;
     case static_cast<std::uint16_t>(OwnerIDS::TextBoxBase): return static_cast<std::uint16_t>(OwnerIDS::Control);
     case static_cast<std::uint16_t>(OwnerIDS::TextElement): return PARENT_OF_ROOT;
+    case static_cast<std::uint16_t>(OwnerIDS::Slider): return static_cast<std::uint16_t>(OwnerIDS::RangeBase);
+    case static_cast<std::uint16_t>(OwnerIDS::ContentControl): return static_cast<std::uint16_t>(OwnerIDS::Control);
+    case static_cast<std::uint16_t>(OwnerIDS::DrawingGroup): return PARENT_OF_ROOT;
+    case static_cast<std::uint16_t>(OwnerIDS::GeometryDrawing): return PARENT_OF_ROOT;
+    case static_cast<std::uint16_t>(OwnerIDS::HeaderedContentControl): return static_cast<std::uint16_t>(OwnerIDS::ContentControl);
+    case static_cast<std::uint16_t>(OwnerIDS::ImageBrush): return PARENT_OF_ROOT;
+    case static_cast<std::uint16_t>(OwnerIDS::ListBox): return static_cast<std::uint16_t>(OwnerIDS::Selector);
+    case static_cast<std::uint16_t>(OwnerIDS::ListView): return static_cast<std::uint16_t>(OwnerIDS::ListBox);
+    case static_cast<std::uint16_t>(OwnerIDS::Polyline): return static_cast<std::uint16_t>(OwnerIDS::Shape);
+    case static_cast<std::uint16_t>(OwnerIDS::ProgressBar): return static_cast<std::uint16_t>(OwnerIDS::RangeBase);
+    case static_cast<std::uint16_t>(OwnerIDS::RadioButton): return static_cast<std::uint16_t>(OwnerIDS::ToggleButton);
+    case static_cast<std::uint16_t>(OwnerIDS::RectangleGeometry): return static_cast<std::uint16_t>(OwnerIDS::Geometry);
+    case static_cast<std::uint16_t>(OwnerIDS::ScrollViewer): return static_cast<std::uint16_t>(OwnerIDS::FrameworkElement);
+    case static_cast<std::uint16_t>(OwnerIDS::Thumb): return PARENT_OF_ROOT;
+    case static_cast<std::uint16_t>(OwnerIDS::VamlTestSupport): return PARENT_OF_ROOT;
     default: return PARENT_OF_ROOT;   // root / unknown (e.g. test owners)
     }
 }
@@ -373,5 +404,20 @@ static_assert(parent_of_root_of(static_cast<std::uint16_t>(OwnerIDS::Inline)) ==
 static_assert(parent_of_root_of(static_cast<std::uint16_t>(OwnerIDS::KeyboardNavigation)) == PARENT_OF_ROOT, "owner hierarchy from KeyboardNavigation does not terminate at DependencyObject");
 static_assert(parent_of_root_of(static_cast<std::uint16_t>(OwnerIDS::TextBoxBase)) == PARENT_OF_ROOT, "owner hierarchy from TextBoxBase does not terminate at DependencyObject");
 static_assert(parent_of_root_of(static_cast<std::uint16_t>(OwnerIDS::TextElement)) == PARENT_OF_ROOT, "owner hierarchy from TextElement does not terminate at DependencyObject");
+static_assert(parent_of_root_of(static_cast<std::uint16_t>(OwnerIDS::Slider)) == PARENT_OF_ROOT, "owner hierarchy from Slider does not terminate at DependencyObject");
+static_assert(parent_of_root_of(static_cast<std::uint16_t>(OwnerIDS::ContentControl)) == PARENT_OF_ROOT, "owner hierarchy from ContentControl does not terminate at DependencyObject");
+static_assert(parent_of_root_of(static_cast<std::uint16_t>(OwnerIDS::DrawingGroup)) == PARENT_OF_ROOT, "owner hierarchy from DrawingGroup does not terminate at DependencyObject");
+static_assert(parent_of_root_of(static_cast<std::uint16_t>(OwnerIDS::GeometryDrawing)) == PARENT_OF_ROOT, "owner hierarchy from GeometryDrawing does not terminate at DependencyObject");
+static_assert(parent_of_root_of(static_cast<std::uint16_t>(OwnerIDS::HeaderedContentControl)) == PARENT_OF_ROOT, "owner hierarchy from HeaderedContentControl does not terminate at DependencyObject");
+static_assert(parent_of_root_of(static_cast<std::uint16_t>(OwnerIDS::ImageBrush)) == PARENT_OF_ROOT, "owner hierarchy from ImageBrush does not terminate at DependencyObject");
+static_assert(parent_of_root_of(static_cast<std::uint16_t>(OwnerIDS::ListBox)) == PARENT_OF_ROOT, "owner hierarchy from ListBox does not terminate at DependencyObject");
+static_assert(parent_of_root_of(static_cast<std::uint16_t>(OwnerIDS::ListView)) == PARENT_OF_ROOT, "owner hierarchy from ListView does not terminate at DependencyObject");
+static_assert(parent_of_root_of(static_cast<std::uint16_t>(OwnerIDS::Polyline)) == PARENT_OF_ROOT, "owner hierarchy from Polyline does not terminate at DependencyObject");
+static_assert(parent_of_root_of(static_cast<std::uint16_t>(OwnerIDS::ProgressBar)) == PARENT_OF_ROOT, "owner hierarchy from ProgressBar does not terminate at DependencyObject");
+static_assert(parent_of_root_of(static_cast<std::uint16_t>(OwnerIDS::RadioButton)) == PARENT_OF_ROOT, "owner hierarchy from RadioButton does not terminate at DependencyObject");
+static_assert(parent_of_root_of(static_cast<std::uint16_t>(OwnerIDS::RectangleGeometry)) == PARENT_OF_ROOT, "owner hierarchy from RectangleGeometry does not terminate at DependencyObject");
+static_assert(parent_of_root_of(static_cast<std::uint16_t>(OwnerIDS::ScrollViewer)) == PARENT_OF_ROOT, "owner hierarchy from ScrollViewer does not terminate at DependencyObject");
+static_assert(parent_of_root_of(static_cast<std::uint16_t>(OwnerIDS::Thumb)) == PARENT_OF_ROOT, "owner hierarchy from Thumb does not terminate at DependencyObject");
+static_assert(parent_of_root_of(static_cast<std::uint16_t>(OwnerIDS::VamlTestSupport)) == PARENT_OF_ROOT, "owner hierarchy from VamlTestSupport does not terminate at DependencyObject");
 
 } // namespace vaml

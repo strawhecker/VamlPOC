@@ -44,6 +44,7 @@
 #include <unordered_set>
 #include <vector>
 
+#include "VamlTestDp.h"
 using vaml::DependencyProperty;
 using vaml::PropertyFlags;
 using vaml::PropertyMetadata;
@@ -65,10 +66,10 @@ const DependencyProperty& registerS288Global(const std::string& name, ValueType 
 {
     if (s288_seen().insert(name).second)
     {
-        return DependencyProperty::Register(name, type, "FrameworkElement",
+        return vaml_test::Register(name, type, "FrameworkElement",
                                             PropertyMetadata::WithDefault(def, flags));
     }
-    return DependencyProperty::Get(name, "FrameworkElement");
+    return vaml_test::Get(name, "FrameworkElement");
 }
 
 void registerS288Properties()

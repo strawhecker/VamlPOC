@@ -55,6 +55,7 @@ namespace vaml {
 class VAML_CORE_EXPORT Slider final : public RangeBase
 {
 public:
+    #include "vaml/core/generated/property/ids_Slider.inc"
     Slider();
 
     // --- Value / Minimum / Maximum (REAL DPs; Double) ----------------------

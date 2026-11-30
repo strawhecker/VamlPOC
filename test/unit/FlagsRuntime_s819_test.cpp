@@ -36,6 +36,7 @@
 #include "vaml/core/ObservableObject.h"
 #include "vaml/core/PropertyFlags.h"
 #include "vaml/core/PropertyId.h"
+#include "vaml/core/PropertyCodec.h"
 #include "vaml/core/PropertyKey.h"
 #include "vaml/core/PropertyMetadata.h"
 
@@ -45,6 +46,7 @@
 #include <unordered_set>
 #include <vector>
 
+#include "VamlTestDp.h"
 using vaml::BindingExpression;
 using vaml::BindingExpressionSpec;
 using vaml::BindingMode;
@@ -107,11 +109,11 @@ const DependencyProperty& s819_register(const char* name, PropertyFlags flags, V
 {
     if (s819_seen().insert(name).second)
     {
-        return DependencyProperty::Register(
+        return vaml_test::Register(
             name, t, kOwner, PropertyMetadata::WithDefault(
                 (t == ValueType::String) ? Value::String("DEFAULT") : Value::Int32(0), flags));
     }
-    return DependencyProperty::Get(name, kOwner);
+    return vaml_test::Get(name, kOwner);
 }
 
 // A real DependencyObject target that mirrors the S819 global DPs onto its own
@@ -119,7 +121,7 @@ const DependencyProperty& s819_register(const char* name, PropertyFlags flags, V
 // be authored). Mirrors `name` under the S819Test owner with the SAME flags.
 void mirror_property(DependencyObject& obj, const char* name, PropertyFlags flags, Value def)
 {
-    PropertyKey key(name, def.type(), kTestOwner, flags);
+    PropertyKey key = ::vaml_test::make_key(name, def.type(), kTestOwner, flags);
     (void)obj.register_property(std::move(key), PropertyMetadata::WithDefault(def, flags));
 }
 
@@ -153,7 +155,7 @@ TEST_CASE("S819(a) NotDataBindable: create REFUSES the target -> nullptr + NotDa
     (void)s819_register(kNotBindable, PropertyFlags::NotDataBindable, ValueType::String);
 
     ObservableObject vm;
-    (void)vm.Set(PropertyId::cold_of(kSourceKey, ::vaml::owner_id_of(kTestOwner)), Value::String("hello"));
+    (void)vm.Set(::vaml::codec::cold_of(kSourceKey, ::vaml::owner_id_of(kTestOwner)), Value::String("hello"));
 
     DependencyObject target;
     mirror_property(target, kNormal, PropertyFlags::None, Value::String("DEFAULT"));
@@ -183,7 +185,7 @@ TEST_CASE("S819(a) NotDataBindable: a NON-NotDataBindable target still creates +
     (void)s819_register(kNormal, PropertyFlags::None, ValueType::String);
 
     ObservableObject vm;
-    (void)vm.Set(PropertyId::cold_of(kSourceKey, ::vaml::owner_id_of(kTestOwner)), Value::String("hello"));
+    (void)vm.Set(::vaml::codec::cold_of(kSourceKey, ::vaml::owner_id_of(kTestOwner)), Value::String("hello"));
 
     DependencyObject target;
     mirror_property(target, kNormal, PropertyFlags::None, Value::String("DEFAULT"));
@@ -214,7 +216,7 @@ TEST_CASE("S819(a) NotDataBindable: the refusal NEVER throws under Strict (Class
     (void)s819_register(kNotBindable, PropertyFlags::NotDataBindable, ValueType::String);
 
     ObservableObject vm;
-    (void)vm.Set(PropertyId::cold_of(kSourceKey, ::vaml::owner_id_of(kTestOwner)), Value::String("hello"));
+    (void)vm.Set(::vaml::codec::cold_of(kSourceKey, ::vaml::owner_id_of(kTestOwner)), Value::String("hello"));
 
     DependencyObject target;
     mirror_property(target, kNormal, PropertyFlags::None, Value::String("DEFAULT"));
@@ -249,7 +251,7 @@ TEST_CASE("S819(b) BindsTwoWayByDefault: no Mode= + flagged target -> mode DEFAU
     (void)s819_register(kTwoWayDefault, PropertyFlags::BindsTwoWayByDefault, ValueType::String);
 
     ObservableObject vm;
-    (void)vm.Set(PropertyId::cold_of(kSourceKey, ::vaml::owner_id_of(kTestOwner)), Value::String("hello"));
+    (void)vm.Set(::vaml::codec::cold_of(kSourceKey, ::vaml::owner_id_of(kTestOwner)), Value::String("hello"));
 
     DependencyObject target;
     mirror_property(target, kTwoWayDefault, PropertyFlags::BindsTwoWayByDefault, Value::String("DEFAULT"));
@@ -277,7 +279,7 @@ TEST_CASE("S819(b) BindsTwoWayByDefault: an explicit Mode= always wins (stays On
     (void)s819_register(kTwoWayDefault, PropertyFlags::BindsTwoWayByDefault, ValueType::String);
 
     ObservableObject vm;
-    (void)vm.Set(PropertyId::cold_of(kSourceKey, ::vaml::owner_id_of(kTestOwner)), Value::String("hello"));
+    (void)vm.Set(::vaml::codec::cold_of(kSourceKey, ::vaml::owner_id_of(kTestOwner)), Value::String("hello"));
 
     DependencyObject target;
     mirror_property(target, kTwoWayDefault, PropertyFlags::BindsTwoWayByDefault, Value::String("DEFAULT"));
@@ -304,7 +306,7 @@ TEST_CASE("S819(b) no BindsTwoWayByDefault flag: no Mode= -> defaults to OneWay 
     (void)s819_register(kPlain, PropertyFlags::None, ValueType::String);
 
     ObservableObject vm;
-    (void)vm.Set(PropertyId::cold_of(kSourceKey, ::vaml::owner_id_of(kTestOwner)), Value::String("hello"));
+    (void)vm.Set(::vaml::codec::cold_of(kSourceKey, ::vaml::owner_id_of(kTestOwner)), Value::String("hello"));
 
     DependencyObject target;
     mirror_property(target, kPlain, PropertyFlags::None, Value::String("DEFAULT"));
@@ -332,7 +334,7 @@ TEST_CASE("S819(b) programmatic explicit modes stay verbatim (S242 parity)")
     (void)s819_register(kNormal, PropertyFlags::None, ValueType::String);
 
     ObservableObject vm;
-    (void)vm.Set(PropertyId::cold_of(kSourceKey, ::vaml::owner_id_of(kTestOwner)), Value::String("hello"));
+    (void)vm.Set(::vaml::codec::cold_of(kSourceKey, ::vaml::owner_id_of(kTestOwner)), Value::String("hello"));
 
     DependencyObject target;
     mirror_property(target, kNormal, PropertyFlags::None, Value::String("DEFAULT"));
@@ -388,7 +390,7 @@ TEST_CASE("S819(c) OverridesInheritanceBehavior: the inherited-lookup resolution
                     Value::Int32(0));
     child.set_parent(&parent);
 
-    const PropertyId id = PropertyId::cold_of(kInheritOIB, ::vaml::owner_id_of(kTestOwner));
+    const PropertyId id = ::vaml::codec::cold_of(kInheritOIB, ::vaml::owner_id_of(kTestOwner));
 
     // No local on either -> default.
     SHOULD(ShouldlyString(child.GetEffectiveValue(id)).ShouldBe(Value::Int32(0)));

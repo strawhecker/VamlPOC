@@ -17,7 +17,7 @@
 //   1. the emitted alias table and the emitted runtime binding table have EQUAL
 //      censuses — they come out of the SAME `assign_addowner` pass;
 //   2. for EVERY committed alias row: `codec::alias_property_id` == its id ==
-//      `PropertyId::cold_of` == `PropertyId::find`, and decoding that id reports
+//      `::vaml::codec::cold_of` == `::vaml::codec::find`, and decoding that id reports
 //      the DECLARER's (owner, name) — one id, many pairs;
 //   3. probing an unknown pair mints NOTHING and writes no registry row (the
 //      S1577 `detail::bind_alias_id` pre-bind is DEMOLISHED: the committed tables
@@ -35,6 +35,7 @@
 //
 // ZERO new locks (ADR-018). NO MINIMAL REAL.
 #include "doctest/doctest.h"
+#include "VamlTestDp.h"
 
 #include "vaml_test_stringmakers.h"
 #include <vaml/assert/Shouldly.h>
@@ -62,6 +63,7 @@
 // `assign_addowner` pass as the production tables.
 #include "generated/PropertyIdAliasFixture.inc"
 
+#include "vaml/core/PropertyCodec.h"
 using vaml::AddOwnerBinding;
 using vaml::AddOwnerMetadataFactory;
 using vaml::ApplyOutcome;
@@ -148,11 +150,11 @@ TEST_CASE("S1579: EVERY committed alias row resolves to its declarer's raw (exha
         SHOULD(ShouldlyString(viaCodec->raw()).ShouldBe(row.id.raw()));
 
         // (b) the cold seam agrees with the codec, and does NOT mint a second id.
-        SHOULD(ShouldlyString(PropertyId::cold_of(row.name, row.secondary).raw())
+        SHOULD(ShouldlyString(::vaml::codec::cold_of(row.name, row.secondary).raw())
                    .ShouldBe(row.id.raw()));
 
         // (c) the non-minting probe agrees too (find() never mints).
-        SHOULD(ShouldlyString(PropertyId::find(row.name, row.secondary).raw())
+        SHOULD(ShouldlyString(::vaml::codec::find(row.name, row.secondary).raw())
                    .ShouldBe(row.id.raw()));
 
         // (d) the id's textual identity belongs to the DECLARER (one id, many
@@ -176,7 +178,7 @@ TEST_CASE("S1579: probing an unknown pair mints nothing and binds nothing")
     const OwnerID owner = vaml::owner_id_of("S1577DeclarerOwner");
     SHOULD(ShouldlyString(vaml::codec::alias_property_id("S1579UnseenProp", owner).has_value())
                .ShouldBe(false));
-    SHOULD(ShouldlyString(PropertyId::find("S1579UnseenProp", owner).valid()).ShouldBe(false));
+    SHOULD(ShouldlyString(::vaml::codec::find("S1579UnseenProp", owner).valid()).ShouldBe(false));
 
     // No mint, no alias write: the probe is side-effect free (the demolished
     // S1577 seam would have written the mint registry here).
@@ -229,8 +231,7 @@ TEST_CASE("S1579: the fixture assignment agrees with the manifest and does not l
 
 TEST_CASE("S1579: the apply engine reproduces BOTH AddOwner overloads, then idempotent")
 {
-    DependencyProperty& decl = DependencyProperty::Register(
-        "S1579EngineProp", ValueType::Int32, "S1577DeclarerOwner", int_meta(3));
+    DependencyProperty& decl = vaml_test::Register("S1579EngineProp", ValueType::Int32, "S1577DeclarerOwner", int_meta(3));
     const PropertyId declarerId = decl.property_id();
     const OwnerID noneOwner = vaml::owner_id_of("S1577BindOwner");
     const OwnerID metaOwner = vaml::owner_id_of("S1577SecondaryOwner");
@@ -261,10 +262,10 @@ TEST_CASE("S1579: the apply engine reproduces BOTH AddOwner overloads, then idem
         // PropertyFromName[(name, ownerType)]), so this is where the declarer DP
         // MUST be reachable from the secondary owner.
         const DependencyProperty* viaAlias =
-            DependencyProperty::TryGet("S1579EngineProp", secondaryName);
+            vaml_test::TryGet("S1579EngineProp", secondaryName);
         REQUIRE(viaAlias != nullptr);
         SHOULD(ShouldlyString(viaAlias == &decl).ShouldBe(true));
-        SHOULD(ShouldlyString(PropertyId::cold_of("S1579EngineProp", secondary).raw())
+        SHOULD(ShouldlyString(::vaml::codec::cold_of("S1579EngineProp", secondary).raw())
                    .ShouldBe(declarerId.raw()));
 
         // ... and NO phantom second identity exists AT the alias id: one
@@ -308,17 +309,14 @@ TEST_CASE("S1579: a pair already owned by a DIFFERENT DP THROWS (WPF :754-757)")
 {
     // Two DISTINCT DPs, deliberately sharing a property NAME (a same-name /
     // different-owner pair is a DISTINCT property — the composite identity).
-    DependencyProperty& first = DependencyProperty::Register(
-        "S1579CollideProp", ValueType::Int32, "S1577DupDeclarer", int_meta(1));
-    DependencyProperty& second = DependencyProperty::Register(
-        "S1579CollideProp", ValueType::Int32, "S1577AdvDeclarer", int_meta(2));
+    DependencyProperty& first = vaml_test::Register("S1579CollideProp", ValueType::Int32, "S1577DupDeclarer", int_meta(1));
+    DependencyProperty& second = vaml_test::Register("S1579CollideProp", ValueType::Int32, "S1577AdvDeclarer", int_meta(2));
     const OwnerID secondary = vaml::owner_id_of("S1577DupSecondary");
 
     // FIRST owns the alias pair.
     (void)PropertyRegistry::global().register_alias(
-        PropertyKey("S1579CollideProp", ValueType::Int32, "S1577DupSecondary",
-                    PropertyFlags::None, first.property_id()));
-    SHOULD(ShouldlyString(PropertyId::cold_of("S1579CollideProp", secondary).raw())
+        ::vaml::PropertyKey(first.property_id(), ValueType::Int32, ::vaml::owner_id_of("S1577DupSecondary"), PropertyFlags::None));
+    SHOULD(ShouldlyString(::vaml::codec::cold_of("S1579CollideProp", secondary).raw())
                .ShouldBe(first.property_id().raw()));
 
     // SECOND must not be able to steal it: WPF's pair-precheck throws.
@@ -330,7 +328,7 @@ TEST_CASE("S1579: a pair already owned by a DIFFERENT DP THROWS (WPF :754-757)")
     }));
 
     // ... and the registration is UNCHANGED by the rejected attempt.
-    SHOULD(ShouldlyString(PropertyId::cold_of("S1579CollideProp", secondary).raw())
+    SHOULD(ShouldlyString(::vaml::codec::cold_of("S1579CollideProp", secondary).raw())
                .ShouldBe(first.property_id().raw()));
 }
 
@@ -343,8 +341,7 @@ TEST_CASE("S1579: a metadata-presence MISMATCH is a hard error, never a downgrad
     //     AddOwner(ownerType, metadata) (:742-772); silently falling back to
     //     AddOwner(ownerType) (:730-734) would change the observable contract.
     {
-        DependencyProperty& decl = DependencyProperty::Register(
-            "S1579MetaNoFactory", ValueType::Int32, "S1577ManifestAliasOwner", int_meta(5));
+        DependencyProperty& decl = vaml_test::Register("S1579MetaNoFactory", ValueType::Int32, "S1577ManifestAliasOwner", int_meta(5));
         const PropertyId id = decl.property_id();
         const AddOwnerMetadataFactory previous = install_factory(nullptr);
         const AddOwnerBinding row{declarerOwner, id.obj(), secondary,
@@ -357,8 +354,7 @@ TEST_CASE("S1579: a metadata-presence MISMATCH is a hard error, never a downgrad
 
     // (b) `supplied` with a factory that supplies NOTHING: likewise a hard error.
     {
-        DependencyProperty& decl = DependencyProperty::Register(
-            "S1579MetaNullFactory", ValueType::Int32, "S1577ManifestAliasOwner", int_meta(6));
+        DependencyProperty& decl = vaml_test::Register("S1579MetaNullFactory", ValueType::Int32, "S1577ManifestAliasOwner", int_meta(6));
         const PropertyId id = decl.property_id();
         g_factory_active = false; // returns std::nullopt
         const AddOwnerMetadataFactory previous = install_factory(&test_factory);
@@ -375,8 +371,7 @@ TEST_CASE("S1579: a metadata-presence MISMATCH is a hard error, never a downgrad
     //     GLOBAL factory must not make a mixed table unapplicable (that is exactly
     //     the flaw a global on/off switch would have had).
     {
-        DependencyProperty& decl = DependencyProperty::Register(
-            "S1579MetaNoneWithFactory", ValueType::Int32, "S1578_2Declarer", int_meta(7));
+        DependencyProperty& decl = vaml_test::Register("S1579MetaNoneWithFactory", ValueType::Int32, "S1578_2Declarer", int_meta(7));
         const PropertyId id = decl.property_id();
         g_factory_default = 55;
         g_factory_active = true;

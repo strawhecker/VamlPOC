@@ -11,6 +11,7 @@
 //      lookup/registration path (the refactor-gate contract must survive).
 
 #include "doctest/doctest.h"
+#include "VamlTestDp.h"
 
 #include <vaml/assert/Shouldly.h>
 
@@ -20,6 +21,7 @@
 #include "vaml/core/HeapStats.h"     // S146 public counters
 #include "vaml/core/Intern.h"        // vaml::intern() (audit + churn)
 #include "vaml/core/PropertyId.h"
+#include "vaml/core/PropertyCodec.h"
 #include "vaml/core/PropertyRegistry.h"
 #include "vaml/core/UIElement.h"
 #include "vaml/core/FrameworkElement.h"
@@ -108,16 +110,16 @@ TEST_CASE("S146: public API accepts string_view literals and intern() views (reg
     const std::string_view interned = intern(lit);
     (void)interned; // keep the intern()-produced view's reachability explicit
 
-    SHOULD(ShouldlyPointer(DependencyProperty::TryGet("Opacity", "UIElement")).ShouldNotBeNull());
-    SHOULD(ShouldlyPointer(DependencyProperty::TryGet("Opacity", "UIElement")).ShouldNotBeNull());
-    (void)DependencyProperty::Get("Opacity", "UIElement"); // Compilation proof: a string_view enters GetByName().
+    SHOULD(ShouldlyPointer(vaml_test::TryGet("Opacity", "UIElement")).ShouldNotBeNull());
+    SHOULD(ShouldlyPointer(vaml_test::TryGet("Opacity", "UIElement")).ShouldNotBeNull());
+    (void)vaml_test::Get("Opacity", "UIElement"); // Compilation proof: a string_view enters GetByName().
 
     // PropertyRegistry (S032/S039) composite loads need a real (name, owner)
     // pair — audit against the registered Opacity owner via the global DP.
     const PropertyRegistry& reg = PropertyRegistry::global();
-    const vaml::DependencyProperty* opDp = DependencyProperty::TryGet("Opacity", "UIElement");
+    const vaml::DependencyProperty* opDp = vaml_test::TryGet("Opacity", "UIElement");
     REQUIRE(opDp != nullptr);
-    const std::string opOwner = opDp->owner_type_name();
+    const std::string opOwner = vaml_test::owner_type_name(*opDp);
     SHOULD(ShouldlyPointer(reg.try_find("Opacity", ::vaml::owner_id_of(opOwner))).ShouldNotBeNull());
     SHOULD(ShouldlyPointer(reg.try_find("Opacity", ::vaml::owner_id_of(opOwner))).ShouldNotBeNull());
     (void)reg.find("Opacity", ::vaml::owner_id_of(opOwner));       // Compilation proof.
@@ -126,7 +128,7 @@ TEST_CASE("S146: public API accepts string_view literals and intern() views (reg
 
     // S1574: the id is numeric; its NAME comes from the COLD diagnostics seam
     // (a table lookup, no runtime string -> id on the hot path).
-    SHOULD(ShouldlyString(std::string(vaml::PropertyId::diagnostic_name(reg.id_of("Opacity", ::vaml::owner_id_of(opOwner))))).ShouldBe(std::string("Opacity")));
+    SHOULD(ShouldlyString(std::string(::vaml::codec::diagnostic_name(reg.id_of("Opacity", ::vaml::owner_id_of(opOwner))))).ShouldBe(std::string("Opacity")));
 
     // VamlReader::Load takes a string_view (this kMarkup is exactly that) and
     // named()/names() take string_view. Compilation + runtime proof.

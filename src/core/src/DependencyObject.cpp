@@ -30,6 +30,7 @@
 #include "ObjectPool.h"                  // S145: the thread-local object block pool
 
 #include "vaml/core/DependencyProperty.h" // global descriptor for S039 inheritance
+#include "vaml/core/PropertyCodec.h"      // S1582-4b: the ONE cold text edge (diagnostic_*)
 #include "vaml/core/DependencyPropertyExpression.h" // S811: the expression-as-value interface
 #include "vaml/core/Intern.h"            // S140: affinity-thread interned name keys (string_view)
 
@@ -416,11 +417,14 @@ const PropertyKey& DependencyObject::register_property(PropertyKey key, Property
     // `owner.name` form + the offending default.
     if (!metadata.validate(metadata.defaultValue()))
     {
+        // S1582-4b: the canonical `owner.name` text comes from the codec's cold
+        // edge (the ONE text composition) — the key owns no string.
+        const std::string dotted =
+            codec::diagnostic_owner(key.id()) + "." + codec::diagnostic_name(key.id());
         throw InvalidPropertyValueException(
-            "DependencyObject::register_property: default value for property " +
-                std::string(key.ownerTypeId()) + "." + std::string(key.name()) +
+            "DependencyObject::register_property: default value for property " + dotted +
                 " failed its ValidateFunc at registration (DefaultValueInvalid)",
-            std::string(key.ownerTypeId()) + "." + std::string(key.name()),
+            dotted,
             render_value_for_diagnostic(metadata.defaultValue()));
     }
 
@@ -538,8 +542,8 @@ Value DependencyObject::GetEffectiveValue(PropertyId id) const
         // an error path, never a hot one) so a missing registration is
         // immediately identifiable.
         throw PropertyNotFound(("DependencyObject::GetEffectiveValue: no property registered with id " +
-                                PropertyId::diagnostic_owner(id) + "." +
-                                PropertyId::diagnostic_name(id) + " (0x" +
+                                codec::diagnostic_owner(id) + "." +
+                                codec::diagnostic_name(id) + " (0x" +
                                 std::to_string(id.raw()) + ")").c_str());
     }
     const PropertyMetadata& md = *mdPtr;
@@ -749,7 +753,7 @@ SetResult DependencyObject::Set(PropertyId id, const Value& input)
     if (!md.validate(input))
     {
         const std::string canonical =
-            PropertyId::diagnostic_owner(id) + "." + PropertyId::diagnostic_name(id);
+            codec::diagnostic_owner(id) + "." + codec::diagnostic_name(id);
         throw InvalidPropertyValueException(
             "DependencyObject::Set: invalid value for property " + canonical,
             canonical,
@@ -768,7 +772,7 @@ SetResult DependencyObject::Set(PropertyId id, const Value& input)
     if (!md.validate(coerced))
     {
         const std::string canonical =
-            PropertyId::diagnostic_owner(id) + "." + PropertyId::diagnostic_name(id);
+            codec::diagnostic_owner(id) + "." + codec::diagnostic_name(id);
         throw InvalidPropertyValueException(
             "DependencyObject::Set: coerced value for property " + canonical +
                 " failed validation",
@@ -788,9 +792,11 @@ SetResult DependencyObject::Set(PropertyId id, const Value& input)
         // The attached entry keeps a stable, OWNED PropertyKey node (the
         // returned-reference contract), but its STORE KEY is the numeric id —
         // nothing in the slot is a string_view (S1574).
+        // S1582: numeric PropertyKey — no stored/projected text at construction.
+        // The key's identity IS `id`; its owner is the declarer (`id.owner()`),
+        // which is what the retired string ctor derived via cold_of(name, owner).
         PropertyKey* attachedKey = new PropertyKey(
-            std::string(PropertyId::diagnostic_name(id)), globalDp.metadata().boundType(),
-            std::string(PropertyId::diagnostic_owner(id)), globalDp.flags());
+            id, globalDp.metadata().boundType(), id.owner(), globalDp.flags());
         entry = store_.emplace(PD{
             id.raw(),
             Value::Null(),

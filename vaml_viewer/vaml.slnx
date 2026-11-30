@@ -1,0 +1,7 @@
+<Solution>
+  <Folder Name="/vaml_ui/">
+    <Folder Name="/vaml_ui/VamlViewer/">
+      <Project Path="vaml_viewer\vaml_viewer.vcxproj" />
+    </Folder>
+  </Folder>
+</Solution>

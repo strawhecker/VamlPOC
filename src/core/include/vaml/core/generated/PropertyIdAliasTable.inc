@@ -8,7 +8,7 @@
 // anchors and the runtime AddOwner binding table, so the three cannot drift.
 // Sorted by (name, secondary owner id). `AliasRow` + `kAliasPairs` are
 // declared by the consumer (src/core/src/PropertyCodec.cpp).
-inline constexpr std::array<AliasRow, 24> kAliasPairs{{
+inline constexpr std::array<AliasRow, 35> kAliasPairs{{
     { "AcceptsReturn", 91, 0x005A0000u },   // KeyboardNavigation.AcceptsReturn -> TextBoxBase
     { "Background", 3, 0x002E0000u },   // Panel.Background -> Border
     { "Background", 45, 0x002E0000u },   // Panel.Background -> Page
@@ -24,13 +24,24 @@ inline constexpr std::array<AliasRow, 24> kAliasPairs{{
     { "FontWeight", 14, 0x005C0006u },   // TextElement.FontWeight -> Control
     { "Foreground", 14, 0x005C0001u },   // TextElement.Foreground -> Control
     { "Foreground", 45, 0x005C0001u },   // TextElement.Foreground -> Page
+    { "HorizontalScrollBarVisibility", 15, 0x00690001u },   // ScrollViewer.HorizontalScrollBarVisibility -> DataGrid
+    { "HorizontalScrollBarVisibility", 91, 0x00690001u },   // ScrollViewer.HorizontalScrollBarVisibility -> TextBoxBase
+    { "IsSelectionActive", 79, 0x003A0005u },   // Selector.IsSelectionActive -> TreeViewItem
+    { "IsSelectionRangeEnabled", 72, 0x005D0008u },   // Slider.IsSelectionRangeEnabled -> TickBar
     { "Orientation", 87, 0x003F0000u },   // StackPanel.Orientation -> WrapPanel
     { "Padding", 70, 0x00580002u },   // Block.Padding -> TextBlock
+    { "SelectionEnd", 72, 0x005D000Au },   // Slider.SelectionEnd -> TickBar
+    { "SelectionStart", 72, 0x005D0009u },   // Slider.SelectionStart -> TickBar
     { "StaysOpen", 13, 0x00330003u },   // Popup.StaysOpen -> ContextMenu
     { "Stretch", 40, 0x00530000u },   // Viewbox.Stretch -> MediaElement
     { "StretchDirection", 40, 0x00530001u },   // Viewbox.StretchDirection -> MediaElement
+    { "Template", 45, 0x000E000Au },   // Control.Template -> Page
     { "TextAlignment", 71, 0x00580003u },   // Block.TextAlignment -> TextBox
     { "TextDecorations", 70, 0x00590001u },   // Inline.TextDecorations -> TextBlock
     { "TextDecorations", 71, 0x00590001u },   // Inline.TextDecorations -> TextBox
     { "TextWrapping", 71, 0x00460004u },   // TextBlock.TextWrapping -> TextBox
+    { "TickFrequency", 72, 0x005D0006u },   // Slider.TickFrequency -> TickBar
+    { "Ticks", 72, 0x005D0007u },   // Slider.Ticks -> TickBar
+    { "VerticalScrollBarVisibility", 15, 0x00690004u },   // ScrollViewer.VerticalScrollBarVisibility -> DataGrid
+    { "VerticalScrollBarVisibility", 91, 0x00690004u },   // ScrollViewer.VerticalScrollBarVisibility -> TextBoxBase
 }};

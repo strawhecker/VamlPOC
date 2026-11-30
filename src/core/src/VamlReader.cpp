@@ -19,7 +19,8 @@
 #include "vaml/core/ItemCollection.h"          // S1503: Items/ItemsSource (ItemCollection) + item_collection_from_string
 #include "vaml/core/Intern.h"                  // S140/S144: interned string_view keys for the x:Name registry
 #include "vaml/core/ParsedElement.h"           // ParsedElement/ParsedAttribute + parse_vaml
-#include "vaml/core/PropertyId.h"              // PropertyId
+#include "vaml/core/PropertyId.h"
+#include "vaml/core/PropertyCodec.h"              // PropertyId
 #include "vaml/core/PropertyPath.h"            // S454: DataTrigger Binding path (S240)
 #include "vaml/core/ResourceDictionary.h"      // S361: x:Key capture -> element Resources
 #include "vaml/core/ResourceMarkup.h"          // S361: parse_resource_markup (Static/Dynamic)
@@ -241,7 +242,7 @@ void ensure_startup_registrations()
 //   * DOTTED key -> TryGet(tail, prefix) — explicit (name, owner), NO chain
 //     (the dot is split-only; WPF-faithful: owner is the declaring type, name
 //     is the bare tail).
-//   * BARE key  -> DependencyProperty::ResolveForElement(name, elementTypeName)
+//   * BARE key  -> codec::resolve_for_element(name, elementTypeName)
 //     walks the element-type's DECLARED OWNER-CHAIN (the SINGLE shared
 //     authority in DependencyProperty.cpp) calling TryGet(name, owner) at each
 //     level — WPF's XAML type-inheritance DP resolution. NO TryGetByName, NO
@@ -258,7 +259,7 @@ void ensure_startup_registrations()
     //     `RadioButton.IsChecked` resolves the ToggleButton-declared shared DP
     //     through the honest single-authority base-owner registration.
     //   * BARE key -> the element type's declared owner-chain.
-    return vaml::DependencyProperty::ResolveForElement(key, elementTypeName);
+    return vaml::codec::resolve_for_element(key, elementTypeName);
 }
 
 // S803 — a DOUBLE math-literal converter for the drawing/geometry resource
@@ -3281,8 +3282,8 @@ std::size_t VamlReader::BindExtensions()
         if (const vaml::DependencyProperty* targetDp =
                 lookup_dp_for_attr(ext.key, ext.elementTypeName))
         {
-            spec.targetProp  = vaml::PropertyId::diagnostic_name(targetDp->property_id());
-            spec.targetOwner = targetDp->owner_type_name();
+            spec.targetProp  = vaml::codec::diagnostic_name(targetDp->property_id());
+            spec.targetOwner = std::string(vaml::codec::owner_name(targetDp->owner_type_id()));
         }
         spec.policy     = vaml::view_binding_policy_default();   // Fallback (S250_1)
         // WPF-faithful: {Binding} without Mode= is OneWay (the S819(b) engine

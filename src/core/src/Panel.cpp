@@ -31,27 +31,21 @@ namespace {
 //                                       OnZIndexPropertyChanged)).
 void register_panel_properties()
 {
-    if (DependencyProperty::TryGet("Background", "Panel") == nullptr)
+    if (DependencyProperty::FromId(::vaml::ids::Panel::Background) == nullptr)
     {
-        (void)DependencyProperty::Register(
-            "Background", ValueType::Brush, "Panel",
-            PropertyMetadata::WithDefault(
+        (void)DependencyProperty::Register(::vaml::ids::Panel::Background, ValueType::Brush, PropertyMetadata::WithDefault(
                 Value::Brush(std::shared_ptr<Brush>{}),
                 PropertyFlags::AffectsRender |
                     PropertyFlags::SubPropertiesDoNotAffectRender));
     }
-    if (DependencyProperty::TryGet("IsItemsHost", "Panel") == nullptr)
+    if (DependencyProperty::FromId(::vaml::ids::Panel::IsItemsHost) == nullptr)
     {
-        (void)DependencyProperty::Register(
-            "IsItemsHost", ValueType::Bool, "Panel",
-            PropertyMetadata::WithDefault(Value::Bool(false),
+        (void)DependencyProperty::Register(::vaml::ids::Panel::IsItemsHost, ValueType::Bool, PropertyMetadata::WithDefault(Value::Bool(false),
                                           PropertyFlags::NotDataBindable));
     }
-    if (DependencyProperty::TryGet("ZIndex", "Panel") == nullptr)
+    if (DependencyProperty::FromId(::vaml::ids::Panel::ZIndex) == nullptr)
     {
-        (void)DependencyProperty::Register(
-            "ZIndex", ValueType::Int32, "Panel",
-            PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+        (void)DependencyProperty::Register(::vaml::ids::Panel::ZIndex, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
     }
 }
 
@@ -95,7 +89,7 @@ std::shared_ptr<Brush> Panel::background() const
 const DependencyProperty& Panel::background_property()
 {
     detail::ensure_panel_properties_registered();
-    return DependencyProperty::Get("Background", "Panel");
+    return DependencyProperty::Get(::vaml::ids::Panel::Background);
 }
 
 const DependencyProperty& Panel::resolve_background_property(const DependencyObject& obj)
@@ -112,7 +106,7 @@ const DependencyProperty& Panel::resolve_background_property(const DependencyObj
             return panel_dp;
         }
     }
-    return DependencyProperty::Get("Background", "Control");
+    return DependencyProperty::Get(::vaml::ids::Control::Background);
 }
 
 Value Panel::resolve_background(const DependencyObject& obj)
@@ -144,7 +138,7 @@ bool Panel::is_items_host() const
 const DependencyProperty& Panel::is_items_host_property()
 {
     detail::ensure_panel_properties_registered();
-    return DependencyProperty::Get("IsItemsHost", "Panel");
+    return DependencyProperty::Get(::vaml::ids::Panel::IsItemsHost);
 }
 
 void Panel::on_is_items_host_changed(bool oldValue, bool newValue)
@@ -187,7 +181,7 @@ std::int32_t Panel::z_index(const DependencyObject& obj)
 const DependencyProperty& Panel::z_index_property()
 {
     detail::ensure_panel_properties_registered();
-    return DependencyProperty::Get("ZIndex", "Panel");
+    return DependencyProperty::Get(::vaml::ids::Panel::ZIndex);
 }
 
 // Panel.cs:859-891 — OnVisualChildrenChanged dirties THIS panel's z state

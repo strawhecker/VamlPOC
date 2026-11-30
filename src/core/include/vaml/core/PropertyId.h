@@ -35,12 +35,10 @@
 //
 // THE COLD SEAM (the ONLY place a property name meets an id)
 //   `cold_of(name, owner)`  — the build-time static `name <-> id` table,
-//                             consulted at the REGISTRATION / PARSE seam. A hit
-//                             yields the assigned id; a miss MINTS a fresh id in
-//                             the open band [DYNAMIC_BASE, SENTINEL_OWNER)
-//                             (process-stable, single-threaded, ADR-018: zero
-//                             locks). This is a TABLE LOOKUP, not runtime
-//                             hashing.
+//                             consulted at the REGISTRATION / PARSE seam. It is a
+//                             COMMITTED TABLE LOOKUP: a hit yields the assigned
+//                             id; a miss is an ERROR (never mints, never invents
+//                             an id). A table lookup, not runtime hashing.
 //   `find(name, owner)`     — hit or `kInvalid`. Never mints.
 //   `diagnostic_name(id)` / `diagnostic_owner(id)` — the COLD `id -> info`
 //                             table, for diagnostics only (unknown id yields a
@@ -52,9 +50,8 @@
 //   slot and no way to reach a name.
 //
 // S520 CONTRACT (binding, see vaml/core/generated/OwnerIds.h)
-//   The dynamic-mint band base is re-derived per build from the committed
-//   manifest, so an 11h owner that is added AS A MANIFEST PAIR pushes the band
-//   above itself. A manifest-bypassing owner id at/above DYNAMIC_BASE fails the
+//   Ids are COMMITTED (compile-time) only — there is NO dynamic/mint band and
+//   no runtime id invention. A manifest-bypassing owner id fails the
 //   static_asserts in OwnerIds.h — the overlap becomes a red build, not a
 //   silent aliasing bug.
 
@@ -119,7 +116,7 @@ private:
 // via the single generated table. Reserved for the parse / registration boundary.
 //
 // `find_owner_id` is the NON-throwing companion used only where "not registered"
-// must read as "no such DP" (DependencyProperty::TryGet / ResolveForElement),
+// must read as "no such DP" (codec::resolve_attribute / the test harness),
 // preserving the existing nullptr-not-throw contract.
 //
 // `owner_name_of` is the ONLY OwnerID->name projection, for DIAGNOSTICS ONLY
@@ -192,23 +189,6 @@ public:
         return a.raw_ != b.raw_;
     }
 
-    // --- the COLD seam (see the header comment) -------------------------
-    // S1578_1 (D1b-1) -- the owner axis is NUMERIC (an OwnerID), never a string.
-    // Resolve (name, ownerId) to its assigned id; MINT a process-stable SLOT in
-    // the open band on a manifest miss (the OWNER is always known — never
-    // minted). Cold: registration / parse only — NEVER the hot store path. Not
-    // noexcept (a miss allocates).
-    [[nodiscard]] static PropertyId cold_of(std::string_view name, OwnerID owner);
-
-    // Table lookup only. Returns kInvalid when the pair is not in the build-time
-    // table (never mints). noexcept.
-    [[nodiscard]] static PropertyId find(std::string_view name, OwnerID owner) noexcept;
-
-    // Cold diagnostics: the property's name / declaring-owner name. An unknown
-    // or invalid id yields a stable placeholder (never throws).
-    [[nodiscard]] static std::string diagnostic_name(PropertyId id);
-    [[nodiscard]] static std::string diagnostic_owner(PropertyId id);
-
 private:
     explicit constexpr PropertyId(std::uint32_t raw) noexcept : raw_(raw) {}
 
@@ -231,8 +211,8 @@ static_assert(!PropertyId::make(ObjectID{0}, OwnerID{0}).valid() == false,
 // identity — one id, many pairs).
 //
 // S1577 shipped a `detail::bind_alias_id` / `detail::alias_bind_conflicts` pair
-// that pre-populated the mint registry's reverse `(ownerId \0 name) -> raw` map so
-// a later `cold_of(name, secondary)` would short-circuit before minting.
+// that pre-populated a reverse `(ownerId \0 name) -> raw` map so
+// a later `cold_of(name, secondary)` would short-circuit the alias lookup.
 //
 // S1579 (dep:S1578_6) DEMOLISHED that seam — it is a SECOND AUTHORITY over a
 // decision the committed table already makes, i.e. a drift class:

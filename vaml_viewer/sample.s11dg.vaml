@@ -1,0 +1,81 @@
+<!-- vaml_viewer -- Sprint 11dg (S1582_9') VIEWER-GROWTH sample: SAME-NAME x
+     DIFFERENT-OWNER THROUGH THE **NUMERIC** STORE.
+
+     S1582_1'..S1582_8' moved DP identity onto the numeric axis (PropertyId =
+     owner<<16|slot; the text name lives only at the COLD seam + the test
+     harness). This sample is the LIVE proof that the numeric store carries
+     same-name/different-owner coexistence WITHOUT the text name on the read
+     path, and it proves the two DIFFERENT faces of the WPF contract that a
+     name-only key conflates:
+
+     (i) DECLARED-TWICE names -> DISTINCT numeric ids. Four pairs, each side a
+         real declarer carrying its OWN id (WPF Register: one DP per type):
+           1. Slider.Delay             (Slider.cs:295)       vs
+              RepeatButton.Delay       (RepeatButton.cs:49)
+           2. ComboBox.IsOpen         (ComboBox.cs)         vs
+              Popup.IsOpen             (Popup.cs:794)
+           3. Image.StretchDirection  (Image.cs:135)       vs
+              Viewbox.StretchDirection (Viewbox.cs:501)
+           4. Border.Padding          (Border.cs:142)       vs
+              Control.Padding          (Control.cs)
+         Both sides of each pair are authored at once with DIFFERENT values; each
+         control must read its OWN value back through its OWN numeric id.
+
+     (ii) AddOwner ALIASES -> the SAME numeric id (ADR-022 shared identity):
+           - MediaElement.StretchDirection =
+             Viewbox.StretchDirectionProperty.AddOwner (MediaElement.cs:288)
+             -> Viewbox and MediaElement share ONE id, while Image (its own
+                Register) carries a DIFFERENT one.
+           - ContextMenu.StaysOpen = Popup.StaysOpenProperty.AddOwner
+             (ContextMenu.cs:290)
+             -> Popup and ContextMenu share ONE id.
+         ONE id, MANY pairs -- the shared-identity face.
+
+     Conflating (i) and (ii) is what a name-only key does; the headless proof
+     (vaml_viewer/viewer_growth_s11dg.h + test/unit/ViewerGrowthS11dg_test.cpp)
+     FAILS if either face collapses. The LIVE WINDOW display stays the
+     on-machine [both-apps, not CI] gate; the seam is the CI-checkable half of
+     the exact code path.
+
+     ADR-021 consumer path. NO MINIMAL REAL. ADR-018 ZERO new locks. -->
+
+<StackPanel xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+            x:Name="Root" Width="720" Height="520" Margin="6"
+            Background="#F0F0F0">
+  <TextBlock Text="11dg -- same-name x different-owner through the numeric store"
+             FontSize="16" Margin="4"/>
+
+  <!-- PAIR 1 -- Slider.Delay (its OWN numeric id) vs RepeatButton.Delay (its
+       OWN numeric id). 500 and 120 must never collide. -->
+  <StackPanel Orientation="0" Margin="4">
+    <Slider x:Name="NumericSliderDelay" Minimum="0" Maximum="1000" Value="40"
+            Width="300" Height="28" Delay="500"/>
+    <RepeatButton x:Name="NumericRepeatDelay" Delay="120" Interval="80"
+                  Width="300" Height="24" Margin="2"/>
+  </StackPanel>
+
+  <!-- PAIR 2 -- ComboBox.IsOpen vs Popup.IsOpen: the same NAME on two distinct
+       declarers, two distinct numeric ids. Both register ValueType::Int32 with
+       default 0 (ElementDetail ComboBox/Popup registration), so the authored
+       form is the numeric 1 (the S206 Int32 convention), never "true". -->
+  <StackPanel Orientation="1" Margin="4">
+    <ComboBox x:Name="NumericComboIsOpen" IsOpen="1" Width="160" Height="26"/>
+    <Popup x:Name="NumericPopupIsOpen" IsOpen="1" AllowsTransparency="true"
+           Width="140" Height="60" HorizontalOffset="4" VerticalOffset="4"/>
+  </StackPanel>
+
+  <!-- PAIR 3 -- Image.StretchDirection vs Viewbox.StretchDirection: distinct
+       declarers, distinct numeric ids. WPF StretchDirection ordinals:
+       UpOnly=0, DownOnly=1, Both=2 -- so 1 and 2 are distinct authored values.
+       (MediaElement.StretchDirection is the AddOwner secondary that SHARES
+       Viewbox's id; proven by numeric id identity in the headless seam, so no
+       MediaElement instance is required here.) -->
+  <StackPanel Orientation="0" Margin="4">
+    <Image x:Name="NumericImageSD" StretchDirection="1" Source="11dg-sample.png"
+           Width="80" Height="60"/>
+    <Viewbox x:Name="NumericViewboxSD" StretchDirection="2" Width="100" Height="60">
+      <Border x:Name="NumericBorderPad" Padding="4" BorderThickness="2"
+              CornerRadius="2" Width="80" Height="40" Background="#CCCCFF"/>
+    </Viewbox>
+  </StackPanel>
+</StackPanel>

@@ -1,4 +1,5 @@
 #include "generated/TestPropertyIds.h"
+#include "VamlTestDp.h" // S1582: vaml_test::make_key (numeric PropertyKey)
 // S245_1 (dep:S245) — Binding-FAILURE test suite: the harness SUBSCRIBES to the
 // sink and asserts the EXACT reasonCode per Class (not just fallback values);
 // detach/lifecycle (S245) is a Class-B-tagged, silenced non-error; Diagnostics
@@ -104,7 +105,7 @@ const char* kNullLead = "S245_1NullLead"; // two-segment path lead holding a sto
 
 PropertyKey key(const std::string& name, ValueType t)
 {
-    return PropertyKey(name, t, "S245_1Test", PropertyFlags::None);
+    return ::vaml_test::make_key(name, t, "S245_1Test", PropertyFlags::None);
 }
 
 // RAII guard: swaps in the recorder, restores the PERMANENT default sink at

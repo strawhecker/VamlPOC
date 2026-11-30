@@ -54,6 +54,7 @@
 #include "vaml/core/GridLength.h"         // S621: GridLength::Pixel (a non-zero track default)
 #include "vaml/core/ObservableObject.h"   // ObservableObject (the SEED data-context VM)
 #include "vaml/core/PropertyId.h"         // PropertyId::of
+#include "vaml/core/PropertyCodec.h"
 #include "vaml/core/ResourceDictionary.h" // S643a: register_element_brush (seed brush registration)
 #include "vaml/core/Thickness.h"          // S621: Thickness (a 1px inset default)
 #include "vaml/core/UIElement.h"          // S643a: the seed-brush registration target (ext.target)
@@ -108,7 +109,7 @@ struct ViewerSeedPlanResult
 
 // S620 — seeds a plain ObservableObject from the reader's deferred SINGLE-SEGMENT
 // {Binding} extensions: for each well-formed `{Binding <path>}` whose path has NO
-// dot (a leaf property name), `vm.Set(PropertyId::cold_of(path), Value::String(path))`
+// dot (a leaf property name), `vm.Set(::vaml::codec::cold_of(path), Value::String(path))`
 // — the property name AS TEXT. (A multi-hop path is NOT seeded here — recorded
 // S620 scope.) Returns the number of paths seeded. Deterministic: same doc ->
 // same seed. Pure over the reader's deferred registry.
@@ -136,7 +137,7 @@ seed_string_bindings(vaml::VamlReader& reader, vaml::ObservableObject& vm)
         // A leaf path -> seed the property name AS TEXT (S620 root B1). If the
         // same name is authored on multiple targets, Set is idempotent on the
         // VM (real-change discipline) — the single seed value serves them all.
-        const vaml::PropertyId id = vaml::PropertyId::cold_of(m.path, ::vaml::owner_id_of("ObservableObject"));
+        const vaml::PropertyId id = ::vaml::codec::cold_of(m.path, ::vaml::owner_id_of("ObservableObject"));
         (void)vm.Set(id, vaml::Value::String(std::string(m.path)));
         ++n;
     }
@@ -330,7 +331,7 @@ seed_typed_bindings(vaml::VamlReader& reader, vaml::ObservableObject& vm)
         // bare-name global lookup survives.
         vaml::ValueType boundType = vaml::ValueType::String;   // B1 default
         if (const vaml::DependencyProperty* dp =
-                vaml::DependencyProperty::ResolveForElement(ext.key, ext.elementTypeName))
+                vaml::codec::resolve_for_element(ext.key, ext.elementTypeName))
         {
             boundType = dp->metadata().boundType();
         }
@@ -373,7 +374,7 @@ seed_typed_bindings(vaml::VamlReader& reader, vaml::ObservableObject& vm)
         {
             continue;   // no seed for this bound type (Bool/pointer/etc.)
         }
-        const vaml::PropertyId id = vaml::PropertyId::cold_of(m.path, ::vaml::owner_id_of("ObservableObject"));
+        const vaml::PropertyId id = ::vaml::codec::cold_of(m.path, ::vaml::owner_id_of("ObservableObject"));
         (void)vm.Set(id, seed);
         ++n;
     }

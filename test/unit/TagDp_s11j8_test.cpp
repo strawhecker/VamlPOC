@@ -17,6 +17,7 @@
 // Headless (Rail 1).
 
 #include "vaml/core/DependencyObject.h"
+#include "VamlTestDp.h"
 #include "vaml/core/DependencyProperty.h"
 #include "vaml/core/Element.h"       // Button / StackPanel etc.
 #include "vaml/core/PropertyId.h"
@@ -32,7 +33,7 @@ using namespace vaml;
 TEST_CASE("11j-8: Tag is a registered element-base DP (default: empty/no tag)")
 {
     Button b; // ensures the FrameworkElement base props (incl. Tag) are registered
-    const DependencyProperty* tag = DependencyProperty::TryGet("Tag", "FrameworkElement");
+    const DependencyProperty* tag = vaml_test::TryGet("Tag", "FrameworkElement");
     REQUIRE(tag != nullptr);
 
     // Default is the empty String (no tag).

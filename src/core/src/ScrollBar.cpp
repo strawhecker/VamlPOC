@@ -93,16 +93,16 @@ double ScrollBar::maximum() const
 VAML_CORE_EXPORT
 SetResult ScrollBar::set_orientation(Orientation o)
 {
-    // Reuses the SHARED GLOBAL bare "Orientation" property (StackPanel-owner;
-    // see register_scrollbar_properties — no ScrollBar.Orientation registration).
-    return Set(::vaml::ids::StackPanel::Orientation,
+    // S1582_2 - ScrollBar's OWN Orientation DP (WPF ScrollBar.cs:91); no longer
+    // the shared StackPanel reuse.
+    return Set(::vaml::ids::ScrollBar::Orientation,
                Value::Int32(static_cast<std::int32_t>(o)));
 }
 
 VAML_CORE_EXPORT
 Orientation ScrollBar::orientation() const
 {
-    return static_cast<Orientation>(Get(::vaml::ids::StackPanel::Orientation).get<std::int32_t>());
+    return static_cast<Orientation>(Get(::vaml::ids::ScrollBar::Orientation).get<std::int32_t>());
 }
 
 VAML_CORE_EXPORT

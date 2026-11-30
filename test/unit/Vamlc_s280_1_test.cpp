@@ -34,6 +34,7 @@
 #include <string>
 #include <unordered_set>
 
+#include "VamlTestDp.h"
 using vaml::DependencyProperty;
 using vaml::PropertyFlags;
 using vaml::PropertyMetadata;
@@ -57,10 +58,10 @@ const DependencyProperty& registerGlobal(const std::string& name, vaml::ValueTyp
 {
     if (seen_names().insert(name).second)
     {
-        return DependencyProperty::Register(name, type, "FrameworkElement",
+        return vaml_test::Register(name, type, "FrameworkElement",
                                             PropertyMetadata::WithDefault(def, flags));
     }
-    return DependencyProperty::Get(name, "FrameworkElement");
+    return vaml_test::Get(name, "FrameworkElement");
 }
 
 // Registers the S280_1-unique global DPs (a target + a hop) so bindings have a

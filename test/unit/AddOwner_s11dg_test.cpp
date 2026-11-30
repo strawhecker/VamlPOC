@@ -16,12 +16,14 @@
 //
 // doctest main comes from smoke_test.cpp. This TU only declares tests.
 #include "doctest/doctest.h"
+#include "VamlTestDp.h"
 
 #include "vaml/core/DependencyObject.h"
 #include "vaml/core/DependencyProperty.h"
 #include "vaml/core/Element.h"
 #include "vaml/core/PropertyAddOwnerBindings.h"
 #include "vaml/core/PropertyId.h"
+#include "vaml/core/PropertyCodec.h"
 #include "vaml/core/PropertyMetadata.h"
 #include "vaml/core/PropertyRegistry.h"
 #include "vaml/core/TextBox.h"
@@ -58,8 +60,8 @@ TEST_CASE("S1581 D5: value round-trips through declarer and secondary ids on ONE
     vaml::register_builtin_elements();
     (void)vaml::ensure_all_element_properties_registered();
 
-    const DependencyProperty* decl = DependencyProperty::TryGet("TextWrapping", "TextBlock");
-    const DependencyProperty* sec  = DependencyProperty::TryGet("TextWrapping", "TextBox");
+    const DependencyProperty* decl = vaml_test::TryGet("TextWrapping", "TextBlock");
+    const DependencyProperty* sec  = vaml_test::TryGet("TextWrapping", "TextBox");
     REQUIRE(decl != nullptr);
     REQUIRE(sec != nullptr);
 
@@ -89,8 +91,8 @@ TEST_CASE("S1581 D5: FromName(TextWrapping, TextBox) == TextBlock id + owner()==
     vaml::register_builtin_elements();
     (void)vaml::ensure_all_element_properties_registered();
 
-    const DependencyProperty* decl = DependencyProperty::TryGet("TextWrapping", "TextBlock");
-    const DependencyProperty* sec  = DependencyProperty::TryGet("TextWrapping", "TextBox");
+    const DependencyProperty* decl = vaml_test::TryGet("TextWrapping", "TextBlock");
+    const DependencyProperty* sec  = vaml_test::TryGet("TextWrapping", "TextBox");
     REQUIRE(decl != nullptr);
     REQUIRE(sec != nullptr);
     const PropertyId declId = decl->property_id();
@@ -101,9 +103,9 @@ TEST_CASE("S1581 D5: FromName(TextWrapping, TextBox) == TextBlock id + owner()==
 
     // No fragmentation: the cold numeric path yields the SAME one raw -- a shared
     // property is ONE id, never a second minted pair.
-    CHECK(PropertyId::cold_of("TextWrapping", owner_id_of("TextBox")) == declId);
+    CHECK(::vaml::codec::cold_of("TextWrapping", owner_id_of("TextBox")) == declId);
     CHECK(PropertyRegistry::global().try_id("TextWrapping", owner_id_of("TextBox")) == declId);
-    CHECK(PropertyId::find("TextWrapping", owner_id_of("TextBlock")) == declId);
+    CHECK(::vaml::codec::find("TextWrapping", owner_id_of("TextBlock")) == declId);
 }
 TEST_CASE("S1581 D5: Register dup throws; same-name/different-owner coexists as distinct ids")
 {
@@ -113,7 +115,7 @@ TEST_CASE("S1581 D5: Register dup throws; same-name/different-owner coexists as 
     // A duplicate (name, owner) Register throws PropertyAlreadyRegistered,
     // leaving the already-registered pair intact (WPF pair-precheck :754-757).
     auto reg_dup = [] {
-        (void)DependencyProperty::Register("TextWrapping", ValueType::Int32, "TextBlock", int_meta(0));
+        (void)vaml_test::Register("TextWrapping", ValueType::Int32, "TextBlock", int_meta(0));
     };
     CHECK_THROWS_AS(reg_dup(), PropertyAlreadyRegistered);
 
@@ -123,20 +125,20 @@ TEST_CASE("S1581 D5: Register dup throws; same-name/different-owner coexists as 
     // (FontSize/FontFamily/Padding), so both owners of FontSize are live.
     vaml::TextBlock tbtmp;
     (void)tbtmp;
-    const DependencyProperty* fsTb   = DependencyProperty::TryGet("FontSize", "TextBlock");
-    const DependencyProperty* fsCtrl = DependencyProperty::TryGet("FontSize", "Control");
+    const DependencyProperty* fsTb   = vaml_test::TryGet("FontSize", "TextBlock");
+    const DependencyProperty* fsCtrl = vaml_test::TryGet("FontSize", "Control");
     REQUIRE(fsTb != nullptr);
     REQUIRE(fsCtrl != nullptr);
     CHECK(fsTb->property_id() != fsCtrl->property_id());
     CHECK(fsTb->owner_type_id() != fsCtrl->owner_type_id());
 }
-TEST_CASE("S1581 D5: B3 metadata surfaces + PropertyId::find/try_id + invalid sentinel")
+TEST_CASE("S1581 D5: B3 metadata surfaces + ::vaml::codec::find/try_id + invalid sentinel")
 {
     vaml::register_builtin_elements();
     (void)vaml::ensure_all_element_properties_registered();
 
     // B3: PropertyMetadata surfaces on a real declarer (TextBlock.TextWrapping).
-    const DependencyProperty* tw = DependencyProperty::TryGet("TextWrapping", "TextBlock");
+    const DependencyProperty* tw = vaml_test::TryGet("TextWrapping", "TextBlock");
     REQUIRE(tw != nullptr);
     const PropertyMetadata& md = tw->metadata();
     CHECK(md.boundType() == ValueType::Int32);
@@ -147,9 +149,9 @@ TEST_CASE("S1581 D5: B3 metadata surfaces + PropertyId::find/try_id + invalid se
     const PropertyMetadata& gsec = tw->GetMetadata(owner_id_of("TextBox"));
     CHECK(gsec.boundType() == ValueType::Int32);
 
-    // PropertyId::find is a pure manifest lookup (hit or kInvalid; never mints).
-    CHECK(PropertyId::find("TextWrapping", owner_id_of("TextBlock")) == tw->property_id());
-    CHECK(PropertyId::find("NoSuchPropertyZZZ", owner_id_of("TextBlock")).raw() == PropertyId::kInvalid);
+    // ::vaml::codec::find is a pure manifest lookup (hit or kInvalid; never mints).
+    CHECK(::vaml::codec::find("TextWrapping", owner_id_of("TextBlock")) == tw->property_id());
+    CHECK(::vaml::codec::find("NoSuchPropertyZZZ", owner_id_of("TextBlock")).raw() == PropertyId::kInvalid);
     CHECK(PropertyRegistry::global().try_id("TextWrapping", owner_id_of("TextBlock")) == tw->property_id());
 
     // The invalid sentinel resolves to NO DP.
@@ -170,8 +172,8 @@ TEST_CASE("S1581 D5: B3 metadata surfaces + PropertyId::find/try_id + invalid se
 // {
 //     vaml::register_builtin_elements();
 //     (void)vaml::ensure_all_element_properties_registered();
-//     const DependencyProperty* base = DependencyProperty::TryGet("AcceptsReturn", "TextBoxBase");
-//     const DependencyProperty* rtb  = DependencyProperty::TryGet("AcceptsReturn", "RichTextBox");
+//     const DependencyProperty* base = vaml_test::TryGet("AcceptsReturn", "TextBoxBase");
+//     const DependencyProperty* rtb  = vaml_test::TryGet("AcceptsReturn", "RichTextBox");
 //     REQUIRE(base != nullptr);
 //     REQUIRE(rtb != nullptr);
 //     CHECK(rtb->property_id() == base->property_id());

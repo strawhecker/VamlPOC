@@ -1,4 +1,5 @@
 #include "generated/TestPropertyIds.h"
+#include "VamlTestDp.h" // S1582: vaml_test::make_key (numeric PropertyKey)
 // S242_1 (dep:S242) — BindingPolicy { Strict | Fallback } on BindingExpression.
 // Sprint 6.
 //
@@ -74,7 +75,7 @@ const char* kNameNope   = "S2421Nope";   // absent source name (MissingProperty)
 
 PropertyKey key(const std::string& name, ValueType t)
 {
-    return PropertyKey(name, t, "S2421Test", PropertyFlags::None);
+    return ::vaml_test::make_key(name, t, "S2421Test", PropertyFlags::None);
 }
 
 DependencyObject make_target()

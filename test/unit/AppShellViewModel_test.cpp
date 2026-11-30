@@ -40,6 +40,7 @@
 #include <string>
 #include <vector>
 
+#include "vaml/core/PropertyCodec.h"
 using vaml::ICommand;
 using vaml::Value;
 using vaml::viewer::AppShellDemoService;
@@ -115,7 +116,7 @@ TEST_CASE("S441: props are real-change-only (same-value set -> no store write, n
     // set_Text fired exactly one signal.
     std::size_t textSignals = 0;
     for (auto& e : rec.entries)
-        if (std::string(vaml::PropertyId::diagnostic_name(e.id)) == "Text") ++textSignals;
+        if (std::string(::vaml::codec::diagnostic_name(e.id)) == "Text") ++textSignals;
     SHOULD(ShouldlyIntegral(textSignals).ShouldBe(1u));
 }
 

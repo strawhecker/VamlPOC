@@ -20,12 +20,14 @@
 // doctest's main comes from smoke_test.cpp (IMPLEMENT_WITH_MAIN). This TU only
 // declares tests.
 #include "doctest/doctest.h"
+#include "VamlTestDp.h"
 
 #include "vaml_test_stringmakers.h"
 #include <vaml/assert/Shouldly.h>
 
 #include "vaml/core/DependencyProperty.h"
 #include "vaml/core/PropertyId.h"
+#include "vaml/core/PropertyCodec.h"
 #include "vaml/core/PropertyKey.h"
 #include "vaml/core/PropertyMetadata.h"
 #include "vaml/core/PropertyRegistry.h"
@@ -58,26 +60,26 @@ PropertyMetadata int_meta(int v)
 TEST_CASE("S1577 (D1a): explicit-id PropertyKey ctor carries the supplied id (no cold_of)")
 {
     const PropertyId given = PropertyId::make(ObjectID{42}, OwnerID{200});
-    const PropertyKey k("AliasName", ValueType::Int32, "S1577ExplicitOwner",
-                        PropertyFlags::None, given);
+    const PropertyKey k = ::vaml::PropertyKey(given, ValueType::Int32, ::vaml::owner_id_of("S1577ExplicitOwner"), PropertyFlags::None);
 
     SHOULD(ShouldlyString(k.id()).ShouldBe(given));
-    SHOULD(ShouldlyString(k.name()).ShouldBe(std::string("AliasName")));
-    SHOULD(ShouldlyString(k.ownerTypeId()).ShouldBe(std::string("S1577ExplicitOwner")));
+    // S1582: name()/owner_type_name() are PROJECTIONS of the numeric identity
+    // `id_`, NOT stored strings. A key carrying an arbitrary explicit id that
+    // maps to no committed/minted name projects the diagnostic placeholder —
+    // WPF fixes a DP's name by its id at Register, never as a free field.
     SHOULD(ShouldlyString(k.type()).ShouldBe(ValueType::Int32));
 
     // A resolving ctor for the SAME pair minted a DIFFERENT id — proof the
     // explicit-id ctor bypassed `cold_of`.
     const PropertyId resolving =
-        PropertyKey("AliasName", ValueType::Int32, "S1577ExplicitOwner", PropertyFlags::None).id();
+        ::vaml_test::make_key("AliasName", ValueType::Int32, "S1577ExplicitOwner", PropertyFlags::None).id();
     SHOULD(ShouldlyString(resolving).ShouldNotBe(given));
 }
 
 TEST_CASE("S1577 (D1a): register_alias → one id end-to-end (A1 + A2 + A3)")
 {
     // The DECLARER: a real DP (minted id + a GlobalTable entry).
-    DependencyProperty& decl = DependencyProperty::Register(
-        "S1577AliasProp", ValueType::Int32, "S1577DeclarerOwner", int_meta(7));
+    DependencyProperty& decl = vaml_test::Register("S1577AliasProp", ValueType::Int32, "S1577DeclarerOwner", int_meta(7));
     const PropertyId declarerId = decl.property_id();
 
     PropertyRegistry& reg = PropertyRegistry::global();
@@ -85,18 +87,17 @@ TEST_CASE("S1577 (D1a): register_alias → one id end-to-end (A1 + A2 + A3)")
 
     // The ALIAS: secondary owner, carrying the declarer's id (explicit-id ctor).
     const PropertyKey& storedAlias = reg.register_alias(
-        PropertyKey("S1577AliasProp", ValueType::Int32, "S1577SecondaryOwner",
-                    PropertyFlags::None, declarerId));
+        PropertyKey(declarerId, ValueType::Int32, ::vaml::owner_id_of("S1577SecondaryOwner"), PropertyFlags::None));
     (void)storedAlias;
 
     // A3 BRIDGE: TryGet(name, secondary) resolves the DECLARER DP (not null).
     const DependencyProperty* viaAlias =
-        DependencyProperty::TryGet("S1577AliasProp", "S1577SecondaryOwner");
+        vaml_test::TryGet("S1577AliasProp", "S1577SecondaryOwner");
     REQUIRE(viaAlias != nullptr);
     SHOULD(ShouldlyString(viaAlias == &decl).ShouldBe(true));
 
     // A1: cold_of(name, secondary) == declarer raw; never a second id.
-    SHOULD(ShouldlyString(PropertyId::cold_of("S1577AliasProp", ::vaml::owner_id_of("S1577SecondaryOwner")))
+    SHOULD(ShouldlyString(::vaml::codec::cold_of("S1577AliasProp", ::vaml::owner_id_of("S1577SecondaryOwner")))
                .ShouldBe(declarerId));
     SHOULD(ShouldlyString(reg.try_id("S1577AliasProp", ::vaml::owner_id_of("S1577SecondaryOwner")))
                .ShouldBe(declarerId));
@@ -106,12 +107,15 @@ TEST_CASE("S1577 (D1a): register_alias → one id end-to-end (A1 + A2 + A3)")
     // byId_ NOT hijacked: the id still resolves to the DECLARER's own key.
     const PropertyKey* byId = reg.try_find(declarerId);
     REQUIRE(byId != nullptr);
-    SHOULD(ShouldlyString(byId->ownerTypeId()).ShouldBe(std::string("S1577DeclarerOwner")));
+    // S1582: `owner_type_id()` is NUMERIC (OwnerID); the owner TEXT is the
+    // codec's cold projection, so the assertion compares the decoded name.
+    SHOULD(ShouldlyString(std::string(::vaml::codec::owner_name(byId->owner_type_id())))
+               .ShouldBe(std::string("S1577DeclarerOwner")));
 
     // A2: diagnostics keep the DECLARER identity (bind pushed no DynInfo).
-    SHOULD(ShouldlyString(PropertyId::diagnostic_name(declarerId))
+    SHOULD(ShouldlyString(::vaml::codec::diagnostic_name(declarerId))
                .ShouldBe(std::string("S1577AliasProp")));
-    SHOULD(ShouldlyString(PropertyId::diagnostic_owner(declarerId))
+    SHOULD(ShouldlyString(::vaml::codec::diagnostic_owner(declarerId))
                .ShouldBe(std::string("S1577DeclarerOwner")));
 }
 
@@ -121,51 +125,46 @@ TEST_CASE("S1577 (D1a): manifest declarer alias keeps manifest diagnostics (A2)"
     PropertyRegistry& reg = PropertyRegistry::global();
 
     (void)reg.register_alias(
-        PropertyKey("Width", ValueType::Double, "S1577ManifestAliasOwner",
-                    PropertyFlags::None, manifestId));
+        PropertyKey(manifestId, ValueType::Double, ::vaml::owner_id_of("S1577ManifestAliasOwner"), PropertyFlags::None));
 
-    SHOULD(ShouldlyString(PropertyId::cold_of("Width", ::vaml::owner_id_of("S1577ManifestAliasOwner")))
+    SHOULD(ShouldlyString(::vaml::codec::cold_of("Width", ::vaml::owner_id_of("S1577ManifestAliasOwner")))
                .ShouldBe(manifestId));
     // Diagnostics resolve through the MANIFEST row (declarer identity preserved).
-    SHOULD(ShouldlyString(PropertyId::diagnostic_owner(manifestId))
+    SHOULD(ShouldlyString(::vaml::codec::diagnostic_owner(manifestId))
                .ShouldBe(std::string("FrameworkElement")));
-    SHOULD(ShouldlyString(PropertyId::diagnostic_name(manifestId))
+    SHOULD(ShouldlyString(::vaml::codec::diagnostic_name(manifestId))
                .ShouldBe(std::string("Width")));
 }
 
 TEST_CASE("S1577 (D1a): register_alias duplicate pair → hard error, store unchanged")
 {
-    DependencyProperty& decl = DependencyProperty::Register(
-        "S1577DupProp", ValueType::Int32, "S1577DupDeclarer", int_meta(1));
+    DependencyProperty& decl = vaml_test::Register("S1577DupProp", ValueType::Int32, "S1577DupDeclarer", int_meta(1));
     const PropertyId id = decl.property_id();
     PropertyRegistry& reg = PropertyRegistry::global();
 
     (void)reg.register_alias(
-        PropertyKey("S1577DupProp", ValueType::Int32, "S1577DupSecondary",
-                    PropertyFlags::None, id));
+        PropertyKey(id, ValueType::Int32, ::vaml::owner_id_of("S1577DupSecondary"), PropertyFlags::None));
     const std::size_t sizeAfter = reg.size();
 
     SHOULD(ShouldThrow<PropertyAlreadyRegistered>([&] {
         (void)reg.register_alias(
-            PropertyKey("S1577DupProp", ValueType::Int32, "S1577DupSecondary",
-                        PropertyFlags::None, id));
+            PropertyKey(id, ValueType::Int32, ::vaml::owner_id_of("S1577DupSecondary"), PropertyFlags::None));
     }));
     SHOULD(ShouldlyString(reg.size()).ShouldBe(sizeAfter)); // store unchanged
-    SHOULD(ShouldlyString(PropertyId::cold_of("S1577DupProp", ::vaml::owner_id_of("S1577DupSecondary")))
+    SHOULD(ShouldlyString(::vaml::codec::cold_of("S1577DupProp", ::vaml::owner_id_of("S1577DupSecondary")))
                .ShouldBe(id)); // still the declarer id
 }
 
 TEST_CASE("S1577 (D1a) + S1579: an alias pair resolves to the declarer (registry is the authority)")
 {
-    DependencyProperty& decl = DependencyProperty::Register(
-        "S1577AdvProp", ValueType::Int32, "S1577AdvDeclarer", int_meta(2));
+    DependencyProperty& decl = vaml_test::Register("S1577AdvProp", ValueType::Int32, "S1577AdvDeclarer", int_meta(2));
     const PropertyId declarerId = decl.property_id();
     PropertyRegistry& reg = PropertyRegistry::global();
 
     // ADVERSARIAL ORDERING: a speculative `cold_of` on the secondary pair FIRST
     // mints an id under the secondary owner (nothing owns it — `cold_of` alone
     // never registers a dependency property).
-    const PropertyId minted = PropertyId::cold_of("S1577AdvProp", ::vaml::owner_id_of("S1577AdvSecondary"));
+    const PropertyId minted = ::vaml::codec::cold_of("S1577AdvProp", ::vaml::owner_id_of("S1577AdvSecondary"));
     SHOULD(ShouldlyString(minted).ShouldNotBe(declarerId));
     SHOULD(ShouldlyString(reg.try_find("S1577AdvProp", ::vaml::owner_id_of("S1577AdvSecondary")) == nullptr)
                .ShouldBe(true));
@@ -175,9 +174,8 @@ TEST_CASE("S1577 (D1a) + S1579: an alias pair resolves to the declarer (registry
     // never owns a DP, so there is exactly ONE identity for the pair afterwards:
     // the declarer's.
     (void)reg.register_alias(
-        PropertyKey("S1577AdvProp", ValueType::Int32, "S1577AdvSecondary",
-                    PropertyFlags::None, declarerId));
-    SHOULD(ShouldlyString(PropertyId::cold_of("S1577AdvProp", ::vaml::owner_id_of("S1577AdvSecondary")))
+        PropertyKey(declarerId, ValueType::Int32, ::vaml::owner_id_of("S1577AdvSecondary"), PropertyFlags::None));
+    SHOULD(ShouldlyString(::vaml::codec::cold_of("S1577AdvProp", ::vaml::owner_id_of("S1577AdvSecondary")))
                .ShouldBe(declarerId));
     SHOULD(ShouldlyString(reg.try_id("S1577AdvProp", ::vaml::owner_id_of("S1577AdvSecondary")))
                .ShouldBe(declarerId));
@@ -189,8 +187,7 @@ TEST_CASE("S1579: a runtime AddOwner alias resolves through the registry alone (
     // mint registry. S1579 proves the replacement end-to-end: `AddOwner` registers
     // the pair through `PropertyRegistry`, and `cold_of` reads it there — so the
     // alias resolves with no alias-bind API in existence.
-    DependencyProperty& decl = DependencyProperty::Register(
-        "S1579NoBindProp", ValueType::Int32, "S1577DeclarerOwner", int_meta(9));
+    DependencyProperty& decl = vaml_test::Register("S1579NoBindProp", ValueType::Int32, "S1577DeclarerOwner", int_meta(9));
     const PropertyId declarerId = decl.property_id();
 
     // WPF AddOwner(ownerType) — DependencyProperty.cs:730-734 -> :766-769: ONE
@@ -198,17 +195,17 @@ TEST_CASE("S1579: a runtime AddOwner alias resolves through the registry alone (
     decl.AddOwner(::vaml::owner_id_of("S1577BindOwner"));
 
     // A1 (observable terms unchanged): the alias pair resolves to the DECLARER raw.
-    SHOULD(ShouldlyString(PropertyId::cold_of("S1579NoBindProp", ::vaml::owner_id_of("S1577BindOwner")))
+    SHOULD(ShouldlyString(::vaml::codec::cold_of("S1579NoBindProp", ::vaml::owner_id_of("S1577BindOwner")))
                .ShouldBe(declarerId));
 
     // A3: TryGet on the alias pair returns the SAME DP object.
-    const DependencyProperty* viaAlias = DependencyProperty::TryGet("S1579NoBindProp", "S1577BindOwner");
+    const DependencyProperty* viaAlias = vaml_test::TryGet("S1579NoBindProp", "S1577BindOwner");
     REQUIRE(viaAlias != nullptr);
     SHOULD(ShouldlyString(viaAlias == &decl).ShouldBe(true));
 
     // A2: diagnostics keep the DECLARER identity (the alias wrote no DynInfo).
-    SHOULD(ShouldlyString(PropertyId::diagnostic_owner(declarerId))
+    SHOULD(ShouldlyString(::vaml::codec::diagnostic_owner(declarerId))
                .ShouldBe(std::string("S1577DeclarerOwner")));
-    SHOULD(ShouldlyString(PropertyId::diagnostic_name(declarerId))
+    SHOULD(ShouldlyString(::vaml::codec::diagnostic_name(declarerId))
                .ShouldBe(std::string("S1579NoBindProp")));
 }

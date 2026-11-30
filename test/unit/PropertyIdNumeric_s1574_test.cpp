@@ -24,10 +24,12 @@
 #include "doctest/doctest.h"
 
 #include "vaml_test_stringmakers.h"
+#include "VamlTestDp.h" // S1582: vaml_test::make_key — the harness's numeric PropertyKey builder
 #include <vaml/assert/Shouldly.h>
 
 #include "vaml/core/DependencyObject.h"
 #include "vaml/core/PropertyId.h"
+#include "vaml/core/PropertyCodec.h"
 #include "vaml/core/PropertyKey.h"
 #include "vaml/core/PropertyMetadata.h"
 #include "vaml/core/generated/OwnerIds.h"
@@ -60,8 +62,14 @@ static_assert(static_cast<std::uint16_t>(OwnerIDS::Count) == vaml::VAML_LIMIT,
               "OwnerIDS::Count must equal VAML_LIMIT (dense product block)");
 static_assert(static_cast<std::uint16_t>(OwnerIDS::Adorner) == 0,
               "the product block starts at 0 (manifest owner order)");
-static_assert(static_cast<std::uint16_t>(OwnerIDS::TextElement) == vaml::VAML_LIMIT - 1,
-              "the product block is dense through VAML_LIMIT - 1");
+// S1582: owner ids are opaque unique keys in an unordered owner map -- NOT a
+// name-sorted position. Do NOT pin density to a specific owner NAME
+// (e.g. `TextElement == VAML_LIMIT-1`); that tied identity to sort order and
+// broke when the product owner `Slider` appended at id VAML_LIMIT-1. The
+// generator emits one DISTINCT id per product owner, all < VAML_LIMIT, with
+// Count == VAML_LIMIT (asserted above); the appended owner lives in range:
+static_assert(static_cast<std::uint16_t>(OwnerIDS::Slider) < vaml::VAML_LIMIT,
+              "appended product owner Slider sits inside [0, VAML_LIMIT)");
 static_assert(vaml::TEST_BLOCK >= vaml::VAML_LIMIT,
               "the test band must not overlap the product block");
 static_assert(vaml::DYNAMIC_BASE > vaml::MAX_MANIFEST_OWNER_ID,
@@ -93,7 +101,7 @@ TEST_CASE("S1574: the S520 onboarding contract is emitted and pinned")
                .ShouldBe(true));
     SHOULD(ShouldlyString(vaml::DYNAMIC_BASE).ShouldBe(std::uint16_t{ 256 }));
     SHOULD(ShouldlyString(vaml::TEST_BLOCK).ShouldBe(std::uint16_t{ 128 }));
-    SHOULD(ShouldlyString(vaml::VAML_LIMIT).ShouldBe(std::uint16_t{ 93 }));
+    SHOULD(ShouldlyString(vaml::VAML_LIMIT).ShouldBe(std::uint16_t{ 108 }));
 }
 
 TEST_CASE("S1574: the bijection rule — test owners never enter the product block")
@@ -126,15 +134,15 @@ TEST_CASE("S1574: the store probe finds every stored id, misses an absent one")
     for (int i = 0; i < 8; ++i)
     {
         (void)obj.register_property(
-            PropertyKey("S1574Probe" + std::to_string(i), ValueType::Int32,
-                        "S1574ProbeOwner", PropertyFlags::None),
+            ::vaml_test::make_key("S1574Probe" + std::to_string(i), ValueType::Int32,
+                                  "S1574ProbeOwner", PropertyFlags::None),
             PropertyMetadata::WithDefault(Value::Int32(i), PropertyFlags::None));
     }
     // All eight are present and each resolves to its own value (the wide compare
     // distinguishes every one of them).
     for (int i = 0; i < 8; ++i)
     {
-        const PropertyId id = PropertyId::cold_of("S1574Probe" + std::to_string(i), ::vaml::owner_id_of("S1574ProbeOwner"));
+        const PropertyId id = ::vaml::codec::cold_of("S1574Probe" + std::to_string(i), ::vaml::owner_id_of("S1574ProbeOwner"));
         SHOULD(ShouldlyString(obj.Get(id)).ShouldBe(Value::Int32(i)));
     }
     // An id that was never registered is NOT found by the probe (the sentinel
@@ -152,13 +160,13 @@ TEST_CASE("S1574: the probe survives the inline -> overflow boundary")
     for (int i = 0; i < 12; ++i)
     {
         (void)obj.register_property(
-            PropertyKey("S1574Overflow" + std::to_string(i), ValueType::Int32,
-                        "S1574OverflowOwner", PropertyFlags::None),
+            ::vaml_test::make_key("S1574Overflow" + std::to_string(i), ValueType::Int32,
+                                  "S1574OverflowOwner", PropertyFlags::None),
             PropertyMetadata::WithDefault(Value::Int32(i), PropertyFlags::None));
     }
     for (int i = 0; i < 12; ++i)
     {
-        const PropertyId id = PropertyId::cold_of("S1574Overflow" + std::to_string(i), ::vaml::owner_id_of("S1574OverflowOwner"));
+        const PropertyId id = ::vaml::codec::cold_of("S1574Overflow" + std::to_string(i), ::vaml::owner_id_of("S1574OverflowOwner"));
         SHOULD(ShouldlyString(obj.Get(id)).ShouldBe(Value::Int32(i)));
     }
 }
@@ -169,14 +177,14 @@ TEST_CASE("S1574: same-name/different-owner pairs coexist in the store")
     // The WPF `(name, ownerType)` identity, now numerically: two entries with
     // the SAME name under DIFFERENT owners are distinct slots.
     (void)obj.register_property(
-        PropertyKey("Width", ValueType::Int32, "S1574OwnerA", PropertyFlags::None),
+        ::vaml_test::make_key("Width", ValueType::Int32, "S1574OwnerA", PropertyFlags::None),
         PropertyMetadata::WithDefault(Value::Int32(1), PropertyFlags::None));
     (void)obj.register_property(
-        PropertyKey("Width", ValueType::Int32, "S1574OwnerB", PropertyFlags::None),
+        ::vaml_test::make_key("Width", ValueType::Int32, "S1574OwnerB", PropertyFlags::None),
         PropertyMetadata::WithDefault(Value::Int32(2), PropertyFlags::None));
 
-    const PropertyId a = PropertyId::cold_of("Width", ::vaml::owner_id_of("S1574OwnerA"));
-    const PropertyId b = PropertyId::cold_of("Width", ::vaml::owner_id_of("S1574OwnerB"));
+    const PropertyId a = ::vaml::codec::cold_of("Width", ::vaml::owner_id_of("S1574OwnerA"));
+    const PropertyId b = ::vaml::codec::cold_of("Width", ::vaml::owner_id_of("S1574OwnerB"));
     SHOULD(ShouldlyString(a).ShouldNotBe(b));
     SHOULD(ShouldlyString(obj.Get(a)).ShouldBe(Value::Int32(1)));
     SHOULD(ShouldlyString(obj.Get(b)).ShouldBe(Value::Int32(2)));

@@ -8,6 +8,7 @@
 // classes (no phantoms). Also proves the shared command DP resolves on the real
 // base owner and the inherited ICommandSource works via ButtonBase.
 #include "doctest/doctest.h"
+#include "VamlTestDp.h"
 
 #include "vaml/core/Button.h"
 #include "vaml/core/RepeatButton.h"
@@ -63,17 +64,17 @@ TEST_CASE("S1502: the owner-strings name REAL classes — the ButtonBase/ToggleB
     Button b;
     CHECK(typeid(*static_cast<ButtonBase*>(&b)) == typeid(Button));
     // The shared "ButtonBase"-owner Command DP is armed (registered) by construction.
-    CHECK(DependencyProperty::TryGet("Command", "ButtonBase") != nullptr);
-    CHECK(DependencyProperty::TryGet("CommandParameter", "ButtonBase") != nullptr);
-    CHECK(DependencyProperty::TryGet("CommandTarget", "ButtonBase") != nullptr);
+    CHECK(vaml_test::TryGet("Command", "ButtonBase") != nullptr);
+    CHECK(vaml_test::TryGet("CommandParameter", "ButtonBase") != nullptr);
+    CHECK(vaml_test::TryGet("CommandTarget", "ButtonBase") != nullptr);
 }
 
 TEST_CASE("S1502: ToggleButton constructs and arms the shared ToggleButton-owner DPs (concrete base)")
 {
     ToggleButton tb;
     CHECK(dynamic_cast<ButtonBase*>(&tb) != nullptr);
-    CHECK(DependencyProperty::TryGet("IsChecked", "ToggleButton") != nullptr);
-    CHECK(DependencyProperty::TryGet("IsThreeState", "ToggleButton") != nullptr);
+    CHECK(vaml_test::TryGet("IsChecked", "ToggleButton") != nullptr);
+    CHECK(vaml_test::TryGet("IsThreeState", "ToggleButton") != nullptr);
 }
 
 TEST_CASE("S1502: ICommandSource is inherited via ButtonBase (CheckBox is-a ICommandSource, neutral null command)")

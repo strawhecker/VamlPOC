@@ -55,8 +55,8 @@ constexpr OwnerID owner(std::uint16_t raw) noexcept
 // ---------------------------------------------------------------------------
 static_assert(parent_of(owner(OwnerIDS::Button)) == owner(OwnerIDS::ButtonBase),
               "Button must walk to ButtonBase");
-static_assert(parent_of(owner(OwnerIDS::ButtonBase)) == owner(OwnerIDS::Control),
-              "ButtonBase must walk to Control (ButtonBase:ContentControl:Control)");
+static_assert(parent_of(owner(OwnerIDS::ButtonBase)) == owner(OwnerIDS::ContentControl),
+              "ButtonBase must walk to ContentControl (ButtonBase:ContentControl:Control)");
 static_assert(parent_of(owner(OwnerIDS::Control)) == owner(OwnerIDS::FrameworkElement),
               "Control must walk to FrameworkElement");
 static_assert(parent_of(owner(OwnerIDS::FrameworkElement)) == owner(OwnerIDS::UIElement),
@@ -69,8 +69,8 @@ static_assert(parent_of(owner(OwnerIDS::PathGeometry)) == owner(OwnerIDS::Geomet
               "PathGeometry must walk to Geometry");
 static_assert(parent_of(owner(OwnerIDS::SolidColorBrush)) == owner(PARENT_OF_ROOT),
               "SolidColorBrush (Brush:Freezable:DependencyObject) is a hierarchy root");
-static_assert(parent_of(owner(OwnerIDS::TabItem)) == owner(OwnerIDS::Control),
-              "TabItem must walk to Control (HeaderedContentControl collapsed)");
+static_assert(parent_of(owner(OwnerIDS::TabItem)) == owner(OwnerIDS::HeaderedContentControl),
+              "TabItem must walk to HeaderedContentControl (TabItem:HeaderedContentControl:ContentControl:Control)");
 static_assert(PARENT_OF_ROOT == SENTINEL_OWNER,
               "PARENT_OF_ROOT is the never-a-live-owner sentinel");
 
@@ -80,7 +80,7 @@ TEST_CASE("S1578_0: parent_of resolves the nearest registered-owner ancestor")
     CHECK(parent_of(owner(OwnerIDS::Button)) == owner(OwnerIDS::ButtonBase));
     CHECK(parent_of(owner(OwnerIDS::RepeatButton)) == owner(OwnerIDS::ButtonBase));
     CHECK(parent_of(owner(OwnerIDS::ToggleButton)) == owner(OwnerIDS::ButtonBase));
-    CHECK(parent_of(owner(OwnerIDS::ButtonBase)) == owner(OwnerIDS::Control));
+    CHECK(parent_of(owner(OwnerIDS::ButtonBase)) == owner(OwnerIDS::ContentControl));
     CHECK(parent_of(owner(OwnerIDS::ItemsControl)) == owner(OwnerIDS::Control));
     CHECK(parent_of(owner(OwnerIDS::Selector)) == owner(OwnerIDS::ItemsControl));
     CHECK(parent_of(owner(OwnerIDS::ComboBox)) == owner(OwnerIDS::Selector));

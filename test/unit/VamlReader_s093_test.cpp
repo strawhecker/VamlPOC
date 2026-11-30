@@ -36,6 +36,7 @@
 #include <string>
 #include <unordered_set>
 
+#include "VamlTestDp.h"
 using vaml::Button;
 using vaml::DependencyObject;
 using vaml::DependencyProperty;
@@ -66,10 +67,10 @@ const DependencyProperty& registerGlobal(const std::string& name, ValueType type
 {
     if (seen_names().insert(name).second)
     {
-        return DependencyProperty::Register(name, type, "S093_Owner",
+        return vaml_test::Register(name, type, "S093_Owner",
                                             PropertyMetadata::WithDefault(def, flags));
     }
-    return DependencyProperty::Get(name, "S093_Owner");
+    return vaml_test::Get(name, "S093_Owner");
 }
 
 // S093 fixture: registers the S093-unique global DPs the S093 document sets from

@@ -32,6 +32,7 @@
 // doctest's main comes from smoke_test.cpp.
 
 #include "doctest/doctest.h"
+#include "VamlTestDp.h"
 
 #include "vaml_test_stringmakers.h"
 #include <vaml/assert/Shouldly.h>
@@ -88,7 +89,7 @@ private:
 
 TEST_CASE("S834: ClipToBounds DP — UIElement owner, Bool, default false, AffectsArrange, not inherited")
 {
-    const DependencyProperty& dp = DependencyProperty::Get("ClipToBounds", "UIElement");
+    const DependencyProperty& dp = vaml_test::Get("ClipToBounds", "UIElement");
     CHECK(static_cast<int>(dp.metadata().boundType()) == static_cast<int>(ValueType::Bool));
     CHECK(dp.metadata().defaultValue().get<bool>() == false);            // default FALSE
     // UIElement.cs:3347-3356 — InvalidateArrange on change = AffectsArrange.

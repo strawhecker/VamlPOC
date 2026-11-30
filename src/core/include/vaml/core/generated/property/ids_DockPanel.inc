@@ -4,8 +4,10 @@
 enum class Slot : std::uint16_t
 {
     Dock = 0,
-    SlotCount = 1,
+    LastChildFill = 1,
+    SlotCount = 2,
 };
 // Dock: the identifier shadows a TYPE or a member FUNCTION of this
 // class, so it is NOT injected here -- reference
 // ::vaml::ids::DockPanel::Dock instead.
+static constexpr ::vaml::PropertyId LastChildFill = ::vaml::ids::DockPanel::LastChildFill;

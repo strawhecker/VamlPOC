@@ -19,7 +19,16 @@ enum class Slot : std::uint16_t
     UseLayoutRounding = 29,
     VerticalAlignment = 30,
     Width = 31,
-    SlotCount = 16,
+    ContextMenu = 32,
+    Cursor = 33,
+    DataContext = 34,
+    FocusVisualStyle = 35,
+    ForceCursor = 36,
+    InputScope = 37,
+    Language = 38,
+    OverridesDefaultStyle = 39,
+    ToolTip = 40,
+    SlotCount = 41,
 };
 static constexpr ::vaml::PropertyId BypassLayoutPolicies = ::vaml::ids::FrameworkElement::BypassLayoutPolicies;
 static constexpr ::vaml::PropertyId DoNotApplyLayoutRoundingToMarginsAndBorderThickness = ::vaml::ids::FrameworkElement::DoNotApplyLayoutRoundingToMarginsAndBorderThickness;
@@ -41,3 +50,18 @@ static constexpr ::vaml::PropertyId UseLayoutRounding = ::vaml::ids::FrameworkEl
 // class, so it is NOT injected here -- reference
 // ::vaml::ids::FrameworkElement::VerticalAlignment instead.
 static constexpr ::vaml::PropertyId Width = ::vaml::ids::FrameworkElement::Width;
+// ContextMenu: the identifier shadows a TYPE or a member FUNCTION of this
+// class, so it is NOT injected here -- reference
+// ::vaml::ids::FrameworkElement::ContextMenu instead.
+// Cursor: the identifier shadows a TYPE or a member FUNCTION of this
+// class, so it is NOT injected here -- reference
+// ::vaml::ids::FrameworkElement::Cursor instead.
+static constexpr ::vaml::PropertyId DataContext = ::vaml::ids::FrameworkElement::DataContext;
+static constexpr ::vaml::PropertyId FocusVisualStyle = ::vaml::ids::FrameworkElement::FocusVisualStyle;
+static constexpr ::vaml::PropertyId ForceCursor = ::vaml::ids::FrameworkElement::ForceCursor;
+static constexpr ::vaml::PropertyId InputScope = ::vaml::ids::FrameworkElement::InputScope;
+static constexpr ::vaml::PropertyId Language = ::vaml::ids::FrameworkElement::Language;
+static constexpr ::vaml::PropertyId OverridesDefaultStyle = ::vaml::ids::FrameworkElement::OverridesDefaultStyle;
+// ToolTip: the identifier shadows a TYPE or a member FUNCTION of this
+// class, so it is NOT injected here -- reference
+// ::vaml::ids::FrameworkElement::ToolTip instead.

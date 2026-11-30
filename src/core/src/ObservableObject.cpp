@@ -2,6 +2,7 @@
 // (INotifyPropertyChanged-analogue). See ObservableObject.h.
 
 #include "vaml/core/ObservableObject.h"
+#include "vaml/core/PropertyCodec.h"
 
 #include <algorithm>
 
@@ -102,7 +103,7 @@ PropertyReader observable_object_reader()
         // analog: PropertyChangedEventArgs.PropertyName has no owner Type), so
         // the composite id carries the owning type here as the source axis'
         // faithful S800 owner — the read (has/Get) resolves on name alone.
-        const PropertyId id = PropertyId::cold_of(segment.name, ::vaml::owner_id_of("ObservableObject"));
+        const PropertyId id = codec::cold_of(segment.name, ::vaml::owner_id_of("ObservableObject"));
         if (!obj->has(id))
         {
             // Absent name -> Class B MissingProperty (NEVER a raw throw, per

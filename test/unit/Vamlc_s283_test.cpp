@@ -11,6 +11,7 @@
 // ADR-018 zero locks.
 
 #include "doctest/doctest.h"
+#include "VamlTestDp.h"
 
 #include "vaml_test_stringmakers.h"
 #include <vaml/assert/Shouldly.h>
@@ -55,7 +56,7 @@ void registerS283Properties()
     done = true;
     try
     {
-        (void)DependencyProperty::Register("S280_1Text", vaml::ValueType::String,
+        (void)vaml_test::Register("S280_1Text", vaml::ValueType::String,
                                            "FrameworkElement",
                                            PropertyMetadata::WithDefault(Value::String(""), PropertyFlags::None));
     }

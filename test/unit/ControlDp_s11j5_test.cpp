@@ -15,9 +15,11 @@
 // Headless (Rail 1).
 
 #include "vaml/core/DependencyObject.h"
+#include "VamlTestDp.h"
 #include "vaml/core/Element.h"     // Button / TextBox / TextBlock / Border / Label
 #include "vaml/core/DependencyProperty.h"
 #include "vaml/core/PropertyId.h"
+#include "vaml/core/PropertyCodec.h"
 #include "vaml/core/Value.h"
 
 #include "doctest/doctest.h"
@@ -36,26 +38,26 @@ namespace {
 // the element owner-chain when the concrete element type is known.
 void expectInt32(DependencyObject& o, const char* name, std::int32_t want)
 {
-    const DependencyProperty* dp = DependencyProperty::TryGet(name, "Control");
+    const DependencyProperty* dp = vaml_test::TryGet(name, "Control");
     REQUIRE(dp != nullptr);
-    (void)o.Set(PropertyId::cold_of(name, ::vaml::owner_id_of("Control")), Value::Int32(want));
-    CHECK(o.Get(PropertyId::cold_of(name, ::vaml::owner_id_of("Control"))).get<std::int32_t>() == want);
+    (void)o.Set(::vaml::codec::cold_of(name, ::vaml::owner_id_of("Control")), Value::Int32(want));
+    CHECK(o.Get(::vaml::codec::cold_of(name, ::vaml::owner_id_of("Control"))).get<std::int32_t>() == want);
 }
 
 void expectDouble(DependencyObject& o, const char* name, double want)
 {
-    const DependencyProperty* dp = DependencyProperty::TryGet(name, "Control");
+    const DependencyProperty* dp = vaml_test::TryGet(name, "Control");
     REQUIRE(dp != nullptr);
-    (void)o.Set(PropertyId::cold_of(name, ::vaml::owner_id_of("Control")), Value::Double(want));
-    CHECK(o.Get(PropertyId::cold_of(name, ::vaml::owner_id_of("Control"))).get<double>() == want);
+    (void)o.Set(::vaml::codec::cold_of(name, ::vaml::owner_id_of("Control")), Value::Double(want));
+    CHECK(o.Get(::vaml::codec::cold_of(name, ::vaml::owner_id_of("Control"))).get<double>() == want);
 }
 
 void expectString(DependencyObject& o, const char* name, const std::string& want)
 {
-    const DependencyProperty* dp = DependencyProperty::TryGet(name, "Control");
+    const DependencyProperty* dp = vaml_test::TryGet(name, "Control");
     REQUIRE(dp != nullptr);
-    (void)o.Set(PropertyId::cold_of(name, ::vaml::owner_id_of("Control")), Value::String(want));
-    CHECK(o.Get(PropertyId::cold_of(name, ::vaml::owner_id_of("Control"))).get<std::string>() == want);
+    (void)o.Set(::vaml::codec::cold_of(name, ::vaml::owner_id_of("Control")), Value::String(want));
+    CHECK(o.Get(::vaml::codec::cold_of(name, ::vaml::owner_id_of("Control"))).get<std::string>() == want);
 }
 
 } // namespace
@@ -70,7 +72,7 @@ TEST_CASE("11j-5: the shared Control base names resolve UNPREFIXED COMPOSITE on 
     TextBlock text0; // ensure the bundle is registered (Text ctor depends on it)
     DependencyObject o;
 
-    const DependencyProperty* pPadding = DependencyProperty::TryGet("Padding", "Control");
+    const DependencyProperty* pPadding = vaml_test::TryGet("Padding", "Control");
     REQUIRE(pPadding != nullptr);
     CHECK(pPadding->metadata().boundType() == ValueType::Thickness);
     (void)o.Set(::vaml::ids::Control::Padding, Value::Thickness(vaml::Thickness{1, 2, 3, 4}));
@@ -133,10 +135,10 @@ TEST_CASE("11j-5/11s: the Control bundle COEXISTS with the per-owner re-addition
     Border border;
 
     // TextBlock owns ITS FontSize (TextBlock.cs:776) — distinct from Control's.
-    CHECK(DependencyProperty::TryGet("FontSize", "TextBlock") != nullptr);
-    CHECK(DependencyProperty::TryGet("FontSize", "Control") != nullptr);
-    CHECK(DependencyProperty::TryGet("FontSize", "TextBlock") !=
-          DependencyProperty::TryGet("FontSize", "Control"));
+    CHECK(vaml_test::TryGet("FontSize", "TextBlock") != nullptr);
+    CHECK(vaml_test::TryGet("FontSize", "Control") != nullptr);
+    CHECK(vaml_test::TryGet("FontSize", "TextBlock") !=
+          vaml_test::TryGet("FontSize", "Control"));
     // The TextBlock accessor writes+reads its OWN owner (independent of Control).
     (void)text.set_font_size(33.0);
     CHECK(text.font_size() == 33.0);
@@ -146,10 +148,10 @@ TEST_CASE("11j-5/11s: the Control bundle COEXISTS with the per-owner re-addition
     CHECK(o.Get(::vaml::ids::Control::FontSize).get<double>() == 12.0);
 
     // Border owns ITS Padding (Border.cs:142) — distinct from Control's.
-    CHECK(DependencyProperty::TryGet("Padding", "Border") != nullptr);
-    CHECK(DependencyProperty::TryGet("Padding", "Control") != nullptr);
-    CHECK(DependencyProperty::TryGet("Padding", "Border") !=
-          DependencyProperty::TryGet("Padding", "Control"));
+    CHECK(vaml_test::TryGet("Padding", "Border") != nullptr);
+    CHECK(vaml_test::TryGet("Padding", "Control") != nullptr);
+    CHECK(vaml_test::TryGet("Padding", "Border") !=
+          vaml_test::TryGet("Padding", "Control"));
     (void)border.set_padding(vaml::Thickness{2, 3, 4, 5});
     CHECK(border.padding() == vaml::Thickness{2, 3, 4, 5});
     // Control's own Padding default (0) is independent of Border's.

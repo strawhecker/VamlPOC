@@ -40,6 +40,7 @@
 #include <string>
 #include <unordered_set>
 
+#include "VamlTestDp.h"
 using vaml::DataTrigger;
 using vaml::DependencyObject;
 using vaml::DependencyProperty;
@@ -77,10 +78,10 @@ const DependencyProperty& registerS363Int(std::string_view name)
 {
     if (s363_names().insert(std::string(name)).second)
     {
-        return DependencyProperty::Register(name, ValueType::Int32, "S363_Owner",
+        return vaml_test::Register(name, ValueType::Int32, "S363_Owner",
                                             PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
     }
-    return DependencyProperty::Get(name, "S363_Owner");
+    return vaml_test::Get(name, "S363_Owner");
 }
 
 } // namespace

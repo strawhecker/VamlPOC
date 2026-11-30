@@ -48,9 +48,14 @@ const PropertyKey& PropertyRegistry::register_key(PropertyKey key)
     // empty key). Copying first keeps the NameTable's owned composite key
     // correct. (S146: the NameTable is the BY-VALUE member; S801: composite;
     // S1578_1: the owner is a numeric OwnerID.)
-    std::string ownerName = key.owner_type_name();
+    // S1582: the key stores NO text; `name()` is a COLD projection of the numeric
+    // id (codec decode), so the store's owned composite key is materialized HERE
+    // from that projection. The owner text in the diagnostic is the codec's cold
+    // owner decode of THIS key's owner (`owner_type_id()`, the secondary for an
+    // alias pair) — one text source, no stored string on the identity type.
+    std::string ownerName(codec::owner_name(key.owner_type_id()));
     OwnerID     ownerId   = key.owner_type_id();
-    std::string name      = key.name();
+    std::string name(key.name());
     std::string original  = name;
     std::string origOwner = ownerName;
 
@@ -77,9 +82,9 @@ const PropertyKey& PropertyRegistry::register_alias(PropertyKey key)
 {
     // S1577 (D1a) — capture identity up front (before the key is moved into the
     // store, the S146 argument-evaluation discipline), and the shared id.
-    std::string ownerName = key.owner_type_name();
+    std::string ownerName(codec::owner_name(key.owner_type_id()));
     OwnerID     ownerId   = key.owner_type_id();
-    std::string name      = key.name();
+    std::string name(key.name());
     std::string original  = name;
     std::string origOwner = ownerName;
 

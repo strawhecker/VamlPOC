@@ -38,6 +38,7 @@
 #include <type_traits>
 #include <typeinfo>
 
+#include "vaml/core/PropertyCodec.h"
 namespace vaml
 {
 namespace test
@@ -740,8 +741,8 @@ namespace test
     // Failure is routed through the same pluggable sink as every other predicate (default: throw
     // TestFailureException). That means ShouldThrow composes with the SHOULD(...) doctest seam:
     //
-    //      SHOULD( ShouldThrow<vaml::PropertyNotFound>([&]{ obj.Get(PropertyId::cold_of("Nope", "Owner")); }) )
-    //      SHOULD( ShouldThrow<vaml::PropertyNotFound>([&]{ obj.Get(PropertyId::cold_of("Nope", "Owner")); }, "expected message") )
+    //      SHOULD( ShouldThrow<vaml::PropertyNotFound>([&]{ obj.Get(::vaml::codec::cold_of("Nope", "Owner")); }) )
+    //      SHOULD( ShouldThrow<vaml::PropertyNotFound>([&]{ obj.Get(::vaml::codec::cold_of("Nope", "Owner")); }, "expected message") )
     //
     // Pass  : Ex is thrown (and, for the message-matcher overload, its what() equals expected).
     // Fail 1: nothing thrown  -> "expected <Ex> but nothing was thrown".

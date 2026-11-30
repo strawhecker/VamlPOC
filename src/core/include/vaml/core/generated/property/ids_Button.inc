@@ -4,6 +4,12 @@
 enum class Slot : std::uint16_t
 {
     IsEnabled = 0,
-    SlotCount = 1,
+    IsCancel = 1,
+    IsDefault = 2,
+    IsDefaulted = 3,
+    SlotCount = 4,
 };
 static constexpr ::vaml::PropertyId IsEnabled = ::vaml::ids::Button::IsEnabled;
+static constexpr ::vaml::PropertyId IsCancel = ::vaml::ids::Button::IsCancel;
+static constexpr ::vaml::PropertyId IsDefault = ::vaml::ids::Button::IsDefault;
+static constexpr ::vaml::PropertyId IsDefaulted = ::vaml::ids::Button::IsDefaulted;

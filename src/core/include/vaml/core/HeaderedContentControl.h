@@ -26,6 +26,7 @@ namespace vaml {
 class VAML_CORE_EXPORT HeaderedContentControl : public ContentControl
 {
 public:
+    #include "vaml/core/generated/property/ids_HeaderedContentControl.inc"
     HeaderedContentControl();
     ~HeaderedContentControl() override;
 };

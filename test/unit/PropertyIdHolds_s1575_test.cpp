@@ -34,10 +34,12 @@
 #include "doctest/doctest.h"
 
 #include "vaml_test_stringmakers.h"
+#include "VamlTestDp.h" // S1582: vaml_test::make_key — the harness's numeric PropertyKey builder
 #include <vaml/assert/Shouldly.h>
 
 #include "vaml/core/DependencyObject.h"
 #include "vaml/core/PropertyId.h"
+#include "vaml/core/PropertyCodec.h"
 #include "vaml/core/PropertyKey.h"
 #include "vaml/core/Value.h"
 #include "vaml/core/generated/OwnerIds.h"
@@ -118,19 +120,19 @@ TEST_CASE("S1575 HOLDS: the three Width ids are distinct and name/owner recover 
     SHOULD(ShouldlyString(kFeWidth).ShouldNotBe(kNoteWidth));
 
     // Each id carries the SAME diagnostic name "Width" ...
-    SHOULD(ShouldlyString(vaml::PropertyId::diagnostic_name(kFeWidth))
+    SHOULD(ShouldlyString(::vaml::codec::diagnostic_name(kFeWidth))
                .ShouldBe(std::string("Width")));
-    SHOULD(ShouldlyString(vaml::PropertyId::diagnostic_name(kIconWidth))
+    SHOULD(ShouldlyString(::vaml::codec::diagnostic_name(kIconWidth))
                .ShouldBe(std::string("Width")));
-    SHOULD(ShouldlyString(vaml::PropertyId::diagnostic_name(kNoteWidth))
+    SHOULD(ShouldlyString(::vaml::codec::diagnostic_name(kNoteWidth))
                .ShouldBe(std::string("Width")));
 
     // ... but a DIFFERENT declaring owner (the composite identity).
-    SHOULD(ShouldlyString(vaml::PropertyId::diagnostic_owner(kFeWidth))
+    SHOULD(ShouldlyString(::vaml::codec::diagnostic_owner(kFeWidth))
                .ShouldBe(std::string("FrameworkElement")));
-    SHOULD(ShouldlyString(vaml::PropertyId::diagnostic_owner(kIconWidth))
+    SHOULD(ShouldlyString(::vaml::codec::diagnostic_owner(kIconWidth))
                .ShouldBe(std::string("Icon")));
-    SHOULD(ShouldlyString(vaml::PropertyId::diagnostic_owner(kNoteWidth))
+    SHOULD(ShouldlyString(::vaml::codec::diagnostic_owner(kNoteWidth))
                .ShouldBe(std::string("StickyNote")));
 }
 
@@ -139,9 +141,9 @@ TEST_CASE("S1575 HOLDS: the three Width ids are distinct and name/owner recover 
 // ---------------------------------------------------------------------------
 TEST_CASE("S1575 HOLDS: find(name, owner) resolves each Width to its OWN owner's id")
 {
-    const PropertyId fe = PropertyId::find("Width", ::vaml::owner_id_of("FrameworkElement"));
-    const PropertyId ic = PropertyId::find("Width", ::vaml::owner_id_of("Icon"));
-    const PropertyId sn = PropertyId::find("Width", ::vaml::owner_id_of("StickyNote"));
+    const PropertyId fe = ::vaml::codec::find("Width", ::vaml::owner_id_of("FrameworkElement"));
+    const PropertyId ic = ::vaml::codec::find("Width", ::vaml::owner_id_of("Icon"));
+    const PropertyId sn = ::vaml::codec::find("Width", ::vaml::owner_id_of("StickyNote"));
 
     SHOULD(ShouldlyString(fe).ShouldBe(kFeWidth));
     SHOULD(ShouldlyString(ic).ShouldBe(kIconWidth));
@@ -154,10 +156,10 @@ TEST_CASE("S1575 HOLDS: find(name, owner) resolves each Width to its OWN owner's
     SHOULD(ShouldlyString(fe).ShouldNotBe(sn));
 
     // cold_of (the registration/parse seam) resolves the SAME assigned ids.
-    SHOULD(ShouldlyString(PropertyId::cold_of("Width", ::vaml::owner_id_of("FrameworkElement")))
+    SHOULD(ShouldlyString(::vaml::codec::cold_of("Width", ::vaml::owner_id_of("FrameworkElement")))
                .ShouldBe(kFeWidth));
-    SHOULD(ShouldlyString(PropertyId::cold_of("Width", ::vaml::owner_id_of("Icon"))).ShouldBe(kIconWidth));
-    SHOULD(ShouldlyString(PropertyId::cold_of("Width", ::vaml::owner_id_of("StickyNote")))
+    SHOULD(ShouldlyString(::vaml::codec::cold_of("Width", ::vaml::owner_id_of("Icon"))).ShouldBe(kIconWidth));
+    SHOULD(ShouldlyString(::vaml::codec::cold_of("Width", ::vaml::owner_id_of("StickyNote")))
                .ShouldBe(kNoteWidth));
 }
 
@@ -173,7 +175,10 @@ TEST_CASE("S1575 HOLDS: an owner id above Count is legal (open space, no exhaust
                .ShouldBe(static_cast<std::uint16_t>(vaml::DYNAMIC_BASE + 3)));
     // The product block is dense [0, Count): the first + last product owners.
     SHOULD(ShouldlyString(static_cast<std::uint16_t>(OwnerIDS::Adorner)).ShouldBe(std::uint16_t{0}));
-    SHOULD(ShouldlyString(static_cast<std::uint16_t>(OwnerIDS::TextElement))
+    // S1582: do not pin density to a specific owner NAME; `Slider` is the
+    // current max-id product owner after the source-faithful Slider self-DP
+    // append (an opaque-key append, not a renumber).
+    SHOULD(ShouldlyString(static_cast<std::uint16_t>(OwnerIDS::VamlTestSupport))
                .ShouldBe(static_cast<std::uint16_t>(vaml::VAML_LIMIT - 1)));
 }
 
@@ -208,11 +213,11 @@ TEST_CASE("S1575 HOLDS: the three Width ids coexist as distinct per-object store
         return PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None);
     };
     (void)obj.register_property(
-        PropertyKey("Width", ValueType::Double, "FrameworkElement", PropertyFlags::None), widthMd());
+        ::vaml_test::make_key("Width", ValueType::Double, "FrameworkElement", PropertyFlags::None), widthMd());
     (void)obj.register_property(
-        PropertyKey("Width", ValueType::Double, "Icon", PropertyFlags::None), widthMd());
+        ::vaml_test::make_key("Width", ValueType::Double, "Icon", PropertyFlags::None), widthMd());
     (void)obj.register_property(
-        PropertyKey("Width", ValueType::Double, "StickyNote", PropertyFlags::None), widthMd());
+        ::vaml_test::make_key("Width", ValueType::Double, "StickyNote", PropertyFlags::None), widthMd());
 
     // Set each; read each back independently.
     SHOULD(ShouldlyString(obj.Set(kFeWidth, Value::Double(120.0))).ShouldBe(vaml::SetResult::APPLIED));

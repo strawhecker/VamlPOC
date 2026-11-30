@@ -4,6 +4,16 @@
 enum class Slot : std::uint16_t
 {
     IsOpen = 0,
-    SlotCount = 1,
+    IsEditable = 1,
+    MaxDropDownHeight = 2,
+    ShouldPreserveUserEnteredPrefix = 3,
+    StaysOpenOnEdit = 4,
+    IsReadOnly = 5,
+    SlotCount = 6,
 };
 static constexpr ::vaml::PropertyId IsOpen = ::vaml::ids::ComboBox::IsOpen;
+static constexpr ::vaml::PropertyId IsEditable = ::vaml::ids::ComboBox::IsEditable;
+static constexpr ::vaml::PropertyId MaxDropDownHeight = ::vaml::ids::ComboBox::MaxDropDownHeight;
+static constexpr ::vaml::PropertyId ShouldPreserveUserEnteredPrefix = ::vaml::ids::ComboBox::ShouldPreserveUserEnteredPrefix;
+static constexpr ::vaml::PropertyId StaysOpenOnEdit = ::vaml::ids::ComboBox::StaysOpenOnEdit;
+static constexpr ::vaml::PropertyId IsReadOnly = ::vaml::ids::ComboBox::IsReadOnly;

@@ -11,3 +11,4 @@ static constexpr ::vaml::PropertyId Background = ::vaml::ids::Page::Background;
 static constexpr ::vaml::PropertyId FontFamily = ::vaml::ids::Page::FontFamily;
 static constexpr ::vaml::PropertyId FontSize = ::vaml::ids::Page::FontSize;
 static constexpr ::vaml::PropertyId Foreground = ::vaml::ids::Page::Foreground;
+static constexpr ::vaml::PropertyId Template = ::vaml::ids::Page::Template;

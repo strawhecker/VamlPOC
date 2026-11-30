@@ -20,6 +20,7 @@
 
 // doctest's main comes from smoke_test.cpp (DO doctest IMPLEMENT_WITH_MAIN).
 #include "doctest/doctest.h"
+#include "VamlTestDp.h"
 
 #include "vaml_test_stringmakers.h"
 #include <vaml/assert/Shouldly.h>
@@ -28,6 +29,7 @@
 
 #include <string>
 
+#include "vaml/core/PropertyCodec.h"
 using vaml::DependencyProperty;
 using vaml::PropertyAlreadyRegistered;
 using vaml::PropertyFlags;
@@ -43,49 +45,49 @@ TEST_CASE("S039/S801: DependencyProperty::Register installs a global property; G
     // Fresh, unique name to avoid cross-TEST_CASE interference in the shared
     // global table.
     const std::string name = "ThemeColor_S039_A";
-    const DependencyProperty& dp = DependencyProperty::Register(
+    const DependencyProperty& dp = vaml_test::Register(
         name, ValueType::Int32, "TestOwner",
         PropertyMetadata::WithDefault(Value::Int32(3), PropertyFlags::Inherits));
 
-    SHOULD(ShouldlyString(vaml::PropertyId::diagnostic_name(dp.property_id())).ShouldBe(name));
+    SHOULD(ShouldlyString(::vaml::codec::diagnostic_name(dp.property_id())).ShouldBe(name));
     SHOULD(ShouldlyString(dp.flags() == PropertyFlags::Inherits).ShouldBe(true));
     SHOULD(ShouldlyString(dp.metadata().defaultValue()).ShouldBe(Value::Int32(3)));
 
     // Read path: the SAME definition is reachable via the composite pair.
-    const DependencyProperty* got = DependencyProperty::TryGet(name, "TestOwner");
+    const DependencyProperty* got = vaml_test::TryGet(name, "TestOwner");
     SHOULD(ShouldlyString(got != nullptr).ShouldBe(true));
     if (got != nullptr)
     {
         SHOULD(ShouldlyString(got->metadata().defaultValue()).ShouldBe(Value::Int32(3)));
     }
-    const DependencyProperty& viaGet = DependencyProperty::Get(name, "TestOwner");
-    SHOULD(ShouldlyString(vaml::PropertyId::diagnostic_name(viaGet.property_id())).ShouldBe(name));
+    const DependencyProperty& viaGet = vaml_test::Get(name, "TestOwner");
+    SHOULD(ShouldlyString(::vaml::codec::diagnostic_name(viaGet.property_id())).ShouldBe(name));
 }
 
 TEST_CASE("S039/S801: Register is (name, owner)-unique — same-pair throws, coexistence holds")
 {
     const std::string name = "ThemeColor_S039_B";
     // First registration with a distinct default.
-    (void)DependencyProperty::Register(
+    (void)vaml_test::Register(
         name, ValueType::Int32, "OwnerOne",
         PropertyMetadata::WithDefault(Value::Int32(11), PropertyFlags::Inherits));
 
     // Re-registering the SAME (name, owner) PAIR (even with different metadata)
     // throws PropertyAlreadyRegistered and leaves the original intact.
     SHOULD(ShouldThrow<PropertyAlreadyRegistered>([&] {
-        (void)DependencyProperty::Register(
+        (void)vaml_test::Register(
             name, ValueType::Int32, "OwnerOne",
             PropertyMetadata::WithDefault(Value::Int32(99), PropertyFlags::None));
     }));
 
-    const DependencyProperty& dp = DependencyProperty::Get(name, "OwnerOne");
+    const DependencyProperty& dp = vaml_test::Get(name, "OwnerOne");
     SHOULD(ShouldlyString(dp.metadata().defaultValue()).ShouldBe(Value::Int32(11))); // original kept
 
     // A same-name DIFFERENT-owner pair COEXISTS as a distinct DP (S801).
-    (void)DependencyProperty::Register(
+    (void)vaml_test::Register(
         name, ValueType::Int32, "OwnerTwo",
         PropertyMetadata::WithDefault(Value::Int32(42), PropertyFlags::None));
-    SHOULD(ShouldlyString(DependencyProperty::Get(name, "OwnerTwo")
+    SHOULD(ShouldlyString(vaml_test::Get(name, "OwnerTwo")
                               .metadata().defaultValue())
               .ShouldBe(Value::Int32(42)));
 }
@@ -95,20 +97,20 @@ TEST_CASE("S039/S801: Register enforces type coherence between key type and meta
     const std::string name = "ThemeColor_S039_C";
     // key type Int32 but metadata bound to Double -> ValueTypeMismatch, nothing stored.
     SHOULD(ShouldThrow<ValueTypeMismatch>([&] {
-        (void)DependencyProperty::Register(
+        (void)vaml_test::Register(
             name, ValueType::Int32, "Owner",
             PropertyMetadata::WithDefault(Value::Double(1.5), PropertyFlags::None));
     }));
 
     // Nothing was stored (the failed Register did not reserve the pair).
-    SHOULD(ShouldlyString(DependencyProperty::TryGet(name, "Owner") == nullptr).ShouldBe(true));
+    SHOULD(ShouldlyString(vaml_test::TryGet(name, "Owner") == nullptr).ShouldBe(true));
 }
 
 TEST_CASE("S039/S801: TryGet returns null / Get throws for an unregistered pair")
 {
-    SHOULD(ShouldlyString(DependencyProperty::TryGet("NoSuchProperty_S039", "Owner") == nullptr).ShouldBe(true));
+    SHOULD(ShouldlyString(vaml_test::TryGet("NoSuchProperty_S039", "Owner") == nullptr).ShouldBe(true));
     SHOULD(ShouldThrow<PropertyNotFound>([&] {
-        (void)DependencyProperty::Get("NoSuchProperty_S039", "Owner");
+        (void)vaml_test::Get("NoSuchProperty_S039", "Owner");
     }));
 }
 
@@ -119,11 +121,11 @@ TEST_CASE("S039/S801: flags() round-trips multiple surviving flags")
     // surviving multi-flag combination (Inherits | ReadOnly | BindsTwoWayByDefault).
     const auto combined = PropertyFlags::Inherits | PropertyFlags::ReadOnly
                         | PropertyFlags::BindsTwoWayByDefault;
-    (void)DependencyProperty::Register(
+    (void)vaml_test::Register(
         name, ValueType::Int32, "Owner",
         PropertyMetadata::WithDefault(Value::Int32(0), combined));
 
-    const DependencyProperty& dp = DependencyProperty::Get(name, "Owner");
+    const DependencyProperty& dp = vaml_test::Get(name, "Owner");
     SHOULD(ShouldlyString(has_flag(dp.flags(), PropertyFlags::Inherits)).ShouldBe(true));
     SHOULD(ShouldlyString(has_flag(dp.flags(), PropertyFlags::ReadOnly)).ShouldBe(true));
     SHOULD(ShouldlyString(has_flag(dp.flags(), PropertyFlags::BindsTwoWayByDefault)).ShouldBe(true));
@@ -145,11 +147,11 @@ TEST_CASE("S039/S801: flags() round-trips the S818 framework arms")
                      | PropertyFlags::NotDataBindable
                      | PropertyFlags::Journal
                      | PropertyFlags::SubPropertiesDoNotAffectRender;
-    (void)DependencyProperty::Register(
+    (void)vaml_test::Register(
         name, ValueType::Int32, "Owner",
         PropertyMetadata::WithDefault(Value::Int32(0), broad));
 
-    const DependencyProperty& dp = DependencyProperty::Get(name, "Owner");
+    const DependencyProperty& dp = vaml_test::Get(name, "Owner");
     SHOULD(ShouldlyString(has_flag(dp.flags(), PropertyFlags::AffectsMeasure)).ShouldBe(true));
     SHOULD(ShouldlyString(has_flag(dp.flags(), PropertyFlags::AffectsArrange)).ShouldBe(true));
     SHOULD(ShouldlyString(has_flag(dp.flags(), PropertyFlags::AffectsParentMeasure)).ShouldBe(true));
@@ -185,22 +187,22 @@ TEST_CASE("S810_2: Register rejects a default that fails its ValidateFunc (Defau
         .with_validate([](const Value& v) { return v.get<std::int32_t>() >= 0 && v.get<std::int32_t>() <= 10; });
 
     SHOULD(ShouldThrow<vaml::InvalidPropertyValueException>([&] {
-        (void)DependencyProperty::Register(
+        (void)vaml_test::Register(
             name, ValueType::Int32, "S810_2Owner",
             std::move(md));
     }));
 
     // ATOMICITY: the failed Register installed NO GlobalTable entry. The pair
     // is still free (TryGet == nullptr) so a valid Registrer can later take it.
-    SHOULD(ShouldlyString(DependencyProperty::TryGet(name, "S810_2Owner") == nullptr).ShouldBe(true));
+    SHOULD(ShouldlyString(vaml_test::TryGet(name, "S810_2Owner") == nullptr).ShouldBe(true));
 
     // The same pair registers fine once the default satisfies the func — proof
     // the gate is what refused it, not the pair being reserved.
-    (void)DependencyProperty::Register(
+    (void)vaml_test::Register(
         name, ValueType::Int32, "S810_2Owner",
         PropertyMetadata::WithDefault(Value::Int32(5), PropertyFlags::None)
             .with_validate([](const Value& v) { return v.get<std::int32_t>() >= 0 && v.get<std::int32_t>() <= 10; }));
-    SHOULD(ShouldlyString(DependencyProperty::TryGet(name, "S810_2Owner") != nullptr).ShouldBe(true));
+    SHOULD(ShouldlyString(vaml_test::TryGet(name, "S810_2Owner") != nullptr).ShouldBe(true));
 }
 
 TEST_CASE("S810_2: Register rejects a wrong-typed default (DefaultValuePropertyTypeMismatch)")
@@ -210,13 +212,13 @@ TEST_CASE("S810_2: Register rejects a wrong-typed default (DefaultValuePropertyT
     // throws ArgumentException(DefaultValuePropertyTypeMismatch). VAML's
     // type-coherence check (ValueTypeMismatch) is the established analogue.
     SHOULD(ShouldThrow<vaml::ValueTypeMismatch>([&] {
-        (void)DependencyProperty::Register(
+        (void)vaml_test::Register(
             name, ValueType::Int32, "S810_2Owner",
             PropertyMetadata::WithDefault(Value::Double(1.5), PropertyFlags::None));
     }));
 
     // ATOMICITY: nothing installed, pair not reserved.
-    SHOULD(ShouldlyString(DependencyProperty::TryGet(name, "S810_2Owner") == nullptr).ShouldBe(true));
+    SHOULD(ShouldlyString(vaml_test::TryGet(name, "S810_2Owner") == nullptr).ShouldBe(true));
 }
 
 TEST_CASE("S810_2: happy-path control — a valid default satisfying its ValidateFunc registers")
@@ -224,12 +226,12 @@ TEST_CASE("S810_2: happy-path control — a valid default satisfying its Validat
     const std::string name = "S810_2_ValidDefault_A";
     // Default 5 is inside the range; the gate runs the ValidateFunc and it
     // passes, so registration succeeds normally.
-    (void)DependencyProperty::Register(
+    (void)vaml_test::Register(
         name, ValueType::Int32, "S810_2Owner",
         PropertyMetadata::WithDefault(Value::Int32(5), PropertyFlags::None)
             .with_validate([](const Value& v) { return v.get<std::int32_t>() >= 0 && v.get<std::int32_t>() <= 10; }));
 
-    const DependencyProperty& dp = DependencyProperty::Get(name, "S810_2Owner");
+    const DependencyProperty& dp = vaml_test::Get(name, "S810_2Owner");
     SHOULD(ShouldlyString(dp.metadata().defaultValue()).ShouldBe(Value::Int32(5)));
     SHOULD(ShouldlyString(dp.metadata().validate(Value::Int32(5))).ShouldBe(true));
 }

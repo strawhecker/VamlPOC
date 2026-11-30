@@ -1,4 +1,5 @@
 #include "generated/TestPropertyIds.h"
+#include "VamlTestDp.h" // S1582: vaml_test::make_key (numeric PropertyKey)
 // S037 (corrected by S811) — DependencyObject wrong-thread access THROWS tests
 // (marshalling foundation, dep:S036_5). CONSUMES S036's thread-affinity marker
 // (thread_affinity_id / is_affine_to_current_thread) as the basis for
@@ -50,7 +51,7 @@ namespace {
 
 PropertyKey int32Key(const std::string& name)
 {
-    return PropertyKey(name, ValueType::Int32, "TestOwner", PropertyFlags::None);
+    return ::vaml_test::make_key(name, ValueType::Int32, "TestOwner", PropertyFlags::None);
 }
 
 // A non-affine Set() on an Int32 property, executed on a fresh thread; the throw

@@ -28,6 +28,7 @@
 #include "doctest/doctest.h"
 
 #include "vaml_test_stringmakers.h"
+#include "VamlTestDp.h" // S1582: vaml_test::make_key — the harness's numeric PropertyKey builder
 #include <vaml/assert/Shouldly.h>
 
 #include "vaml/core/DependencyObject.h"
@@ -37,6 +38,7 @@
 #include <string>
 #include <vector>
 
+#include "vaml/core/PropertyCodec.h"
 using vaml::DependencyObject;
 using vaml::PropertyAlreadyRegistered;
 using vaml::PropertyFlags;
@@ -60,7 +62,10 @@ PropertyMetadata int32Md(std::int32_t defaultValue)
 
 PropertyKey int32Key(const std::string& name)
 {
-    return PropertyKey(name, ValueType::Int32, "S142Owner", PropertyFlags::None);
+    // S1582: PropertyKey is numeric-only; the (name, owner) pair resolves through
+    // the harness's ONE cold seam (`id_of`), which is what the retired string
+    // ctor did internally.
+    return ::vaml_test::make_key(name, ValueType::Int32, "S142Owner", PropertyFlags::None);
 }
 
 } // namespace
@@ -76,16 +81,16 @@ TEST_CASE("S142: inline path — properties within kInline register/Set/Get with
     // All defaults applied (no local overrides) — inline store, zero overflow.
     for (std::size_t i = 0; i < n; ++i)
     {
-        SHOULD(ShouldlyString(obj.Get(PropertyId::cold_of("P" + std::to_string(i), ::vaml::owner_id_of("S142Owner"))))
+        SHOULD(ShouldlyString(obj.Get(::vaml::codec::cold_of("P" + std::to_string(i), ::vaml::owner_id_of("S142Owner"))))
                    .ShouldBe(Value::Int32(0)));
     }
     // Set + Get each independently through the inline store.
     for (std::size_t i = 0; i < n; ++i)
     {
         const Value v = Value::Int32(static_cast<std::int32_t>(100 + i));
-        SHOULD(ShouldlyString(obj.Set(PropertyId::cold_of("P" + std::to_string(i), ::vaml::owner_id_of("S142Owner")), v))
+        SHOULD(ShouldlyString(obj.Set(::vaml::codec::cold_of("P" + std::to_string(i), ::vaml::owner_id_of("S142Owner")), v))
                    .ShouldBe(SetResult::APPLIED));
-        SHOULD(ShouldlyString(obj.Get(PropertyId::cold_of("P" + std::to_string(i), ::vaml::owner_id_of("S142Owner")))).ShouldBe(v));
+        SHOULD(ShouldlyString(obj.Get(::vaml::codec::cold_of("P" + std::to_string(i), ::vaml::owner_id_of("S142Owner")))).ShouldBe(v));
     }
     // NO_CHANGE on a redundant write still works (real-change only).
     SHOULD(ShouldlyString(obj.Set(::vaml_test_ids::S142Owner::P0, Value::Int32(100)))
@@ -109,16 +114,16 @@ TEST_CASE("S142: overflow growth — >kInline properties all work through the re
     // All defaults present across inline + overflow.
     for (std::size_t i = 0; i < n; ++i)
     {
-        SHOULD(ShouldlyString(obj.Get(PropertyId::cold_of("OverflowP" + std::to_string(i), ::vaml::owner_id_of("S142Owner"))))
+        SHOULD(ShouldlyString(obj.Get(::vaml::codec::cold_of("OverflowP" + std::to_string(i), ::vaml::owner_id_of("S142Owner"))))
                    .ShouldBe(Value::Int32(0)));
     }
     // Write distinct values; each must APPLY (real change) and read back.
     for (std::size_t i = 0; i < n; ++i)
     {
         const Value v = Value::Int32(static_cast<std::int32_t>(i * 7 + 1));
-        SHOULD(ShouldlyString(obj.Set(PropertyId::cold_of("OverflowP" + std::to_string(i), ::vaml::owner_id_of("S142Owner")), v))
+        SHOULD(ShouldlyString(obj.Set(::vaml::codec::cold_of("OverflowP" + std::to_string(i), ::vaml::owner_id_of("S142Owner")), v))
                    .ShouldBe(SetResult::APPLIED));
-        SHOULD(ShouldlyString(obj.Get(PropertyId::cold_of("OverflowP" + std::to_string(i), ::vaml::owner_id_of("S142Owner")))).ShouldBe(v));
+        SHOULD(ShouldlyString(obj.Get(::vaml::codec::cold_of("OverflowP" + std::to_string(i), ::vaml::owner_id_of("S142Owner")))).ShouldBe(v));
     }
     // A property in the overflow region still dedupes/rejects by name.
     SHOULD(ShouldThrow<PropertyAlreadyRegistered>([&] {
@@ -168,7 +173,7 @@ TEST_CASE("S142: move preserves values + stable key (Store is move-aware)")
     // The stable key node is heap-owned, so the reference it returned is still
     // valid after the move AND still resolves through the destination's store.
     SHOULD(ShouldlyString(srcStable.name()).ShouldBe(std::string("Move0")));
-    SHOULD(ShouldlyString(dst.Get(PropertyId::cold_of(srcStable.name(), ::vaml::owner_id_of("S142Owner")))).ShouldBe(Value::Int32(5)));
+    SHOULD(ShouldlyString(dst.Get(::vaml::codec::cold_of(srcStable.name(), ::vaml::owner_id_of("S142Owner")))).ShouldBe(Value::Int32(5)));
     // S1574: the key's numeric id is the store key, so the same entry is
     // reachable both by the key and by its cold-resolved id.
     SHOULD(ShouldlyString(dst.Get(srcStable.id())).ShouldBe(Value::Int32(5)));

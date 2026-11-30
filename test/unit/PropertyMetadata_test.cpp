@@ -1,4 +1,5 @@
 #include "generated/TestPropertyIds.h"
+#include "VamlTestDp.h" // S1582: vaml_test::make_key (numeric PropertyKey)
 // S034 — PropertyMetadata tests.
 // Scope: the metadata bundle mirrors the roadmap field set — defaultValue,
 // flags (inherits|readonly|bindsTwoWayByDefault), changed cb, coerce,
@@ -222,7 +223,7 @@ TEST_CASE("S810_2: register_property rejects a default that fails its ValidateFu
 
     SHOULD(ShouldThrow<InvalidPropertyValueException>([&] {
         (void)obj.register_property(
-            PropertyKey("S810_2ObjDefault_A", ValueType::Int32, "S810_2Owner", PropertyFlags::None),
+            ::vaml_test::make_key("S810_2ObjDefault_A", ValueType::Int32, "S810_2Owner", PropertyFlags::None),
             std::move(md));
     }));
 
@@ -243,7 +244,7 @@ TEST_CASE("S810_2: register_property rejects a wrong-typed default (DefaultValue
     // analogue. Nothing stored.
     SHOULD(ShouldThrow<ValueTypeMismatch>([&] {
         (void)obj.register_property(
-            PropertyKey("S810_2ObjWrongType_A", ValueType::Int32, "S810_2Owner", PropertyFlags::None),
+            ::vaml_test::make_key("S810_2ObjWrongType_A", ValueType::Int32, "S810_2Owner", PropertyFlags::None),
             PropertyMetadata::WithDefault(Value::Double(1.5), PropertyFlags::None));
     }));
 
@@ -258,7 +259,7 @@ TEST_CASE("S810_2: register_property happy path — a valid default satisfying i
     // Default 5 is inside [0,10]; the gate runs the ValidateFunc and it passes,
     // so the property registers + Get returns the default.
     (void)obj.register_property(
-        PropertyKey("S810_2ObjValid_A", ValueType::Int32, "S810_2Owner", PropertyFlags::None),
+        ::vaml_test::make_key("S810_2ObjValid_A", ValueType::Int32, "S810_2Owner", PropertyFlags::None),
         PropertyMetadata::WithDefault(Value::Int32(5), PropertyFlags::None)
             .with_validate([](const Value& v) { return v.get<std::int32_t>() >= 0 && v.get<std::int32_t>() <= 10; }));
 

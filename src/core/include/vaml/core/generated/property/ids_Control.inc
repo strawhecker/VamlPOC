@@ -9,7 +9,12 @@ enum class Slot : std::uint16_t
     HorizontalContentAlignment = 3,
     Padding = 4,
     VerticalContentAlignment = 5,
-    SlotCount = 6,
+    BorderBrush = 6,
+    BorderThickness = 7,
+    IsTabStop = 8,
+    TabIndex = 9,
+    Template = 10,
+    SlotCount = 11,
 };
 static constexpr ::vaml::PropertyId Background = ::vaml::ids::Control::Background;
 static constexpr ::vaml::PropertyId FontFamily = ::vaml::ids::Control::FontFamily;
@@ -17,6 +22,11 @@ static constexpr ::vaml::PropertyId FontSize = ::vaml::ids::Control::FontSize;
 static constexpr ::vaml::PropertyId HorizontalContentAlignment = ::vaml::ids::Control::HorizontalContentAlignment;
 static constexpr ::vaml::PropertyId Padding = ::vaml::ids::Control::Padding;
 static constexpr ::vaml::PropertyId VerticalContentAlignment = ::vaml::ids::Control::VerticalContentAlignment;
+static constexpr ::vaml::PropertyId BorderBrush = ::vaml::ids::Control::BorderBrush;
+static constexpr ::vaml::PropertyId BorderThickness = ::vaml::ids::Control::BorderThickness;
+static constexpr ::vaml::PropertyId IsTabStop = ::vaml::ids::Control::IsTabStop;
+static constexpr ::vaml::PropertyId TabIndex = ::vaml::ids::Control::TabIndex;
+static constexpr ::vaml::PropertyId Template = ::vaml::ids::Control::Template;
 static constexpr ::vaml::PropertyId FontStretch = ::vaml::ids::Control::FontStretch;
 static constexpr ::vaml::PropertyId FontStyle = ::vaml::ids::Control::FontStyle;
 static constexpr ::vaml::PropertyId FontWeight = ::vaml::ids::Control::FontWeight;

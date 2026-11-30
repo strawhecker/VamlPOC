@@ -11,9 +11,11 @@
 // Headless (Rail 1) — no window/runtime, no Vulkan.
 
 #include "vaml/core/DependencyObject.h"
+#include "VamlTestDp.h"
 #include "vaml/core/DependencyProperty.h"
 #include "vaml/core/Element.h"      // Window
 #include "vaml/core/PropertyId.h"
+#include "vaml/core/PropertyCodec.h"
 #include "vaml/core/Value.h"
 #include "vaml/core/VamlReader.h"   // the text load path (name->enum proof)
 
@@ -28,18 +30,18 @@ namespace {
 // these "unprefixed" names are expressed with declaring owner "Window".
 void expectInt32(DependencyObject& o, const char* name, std::int32_t want)
 {
-    const DependencyProperty* dp = DependencyProperty::TryGet(name, "Window");
+    const DependencyProperty* dp = vaml_test::TryGet(name, "Window");
     REQUIRE(dp != nullptr);
-    (void)o.Set(PropertyId::cold_of(name, ::vaml::owner_id_of("Window")), Value::Int32(want));
-    CHECK(o.Get(PropertyId::cold_of(name, ::vaml::owner_id_of("Window"))).get<std::int32_t>() == want);
+    (void)o.Set(::vaml::codec::cold_of(name, ::vaml::owner_id_of("Window")), Value::Int32(want));
+    CHECK(o.Get(::vaml::codec::cold_of(name, ::vaml::owner_id_of("Window"))).get<std::int32_t>() == want);
 }
 
 void expectBool(DependencyObject& o, const char* name, std::int32_t want)
 {
-    const DependencyProperty* dp = DependencyProperty::TryGet(name, "Window");
+    const DependencyProperty* dp = vaml_test::TryGet(name, "Window");
     REQUIRE(dp != nullptr);
-    (void)o.Set(PropertyId::cold_of(name, ::vaml::owner_id_of("Window")), Value::Bool(want != 0));
-    CHECK(o.Get(PropertyId::cold_of(name, ::vaml::owner_id_of("Window"))).get<bool>() == (want != 0));
+    (void)o.Set(::vaml::codec::cold_of(name, ::vaml::owner_id_of("Window")), Value::Bool(want != 0));
+    CHECK(o.Get(::vaml::codec::cold_of(name, ::vaml::owner_id_of("Window"))).get<bool>() == (want != 0));
 }
 
 } // namespace
@@ -64,7 +66,7 @@ TEST_CASE("11j-4: the Window-owner DPs resolve UNPREFIXED on a plain DependencyO
 TEST_CASE("11j-4: the Window-owner DPs carry the WPF-faithful DEFAULTS")
 {
     Window window;
-    const DependencyProperty* p = DependencyProperty::TryGet("WindowStartupLocation", "Window");
+    const DependencyProperty* p = vaml_test::TryGet("WindowStartupLocation", "Window");
     REQUIRE(p != nullptr);
     CHECK(window.Get(::vaml::ids::Window::AllowsTransparency).get<bool>() == false);
     CHECK(window.Get(::vaml::ids::Window::WindowStartupLocation).get<std::int32_t>() == 0); // Manual

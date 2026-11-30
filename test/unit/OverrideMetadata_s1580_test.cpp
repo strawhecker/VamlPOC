@@ -10,6 +10,7 @@
 // the OverrideMetadata axis (default + PropertyFlags) cannot silently drift.
 
 #include "doctest/doctest.h"
+#include "VamlTestDp.h"
 
 #include <vaml/core/DependencyProperty.h>
 #include <vaml/core/PropertyMetadata.h>
@@ -24,11 +25,11 @@ TEST_CASE("S1580_3 — Viewbox Stretch/StretchDirection: WPF defaults + AffectsM
     CHECK(vb.stretch() == 2);           // Stretch.Uniform
     CHECK(vb.stretch_direction() == 2); // StretchDirection.Both
 
-    const DependencyProperty* s = DependencyProperty::TryGet("Stretch", "Viewbox");
+    const DependencyProperty* s = vaml_test::TryGet("Stretch", "Viewbox");
     REQUIRE(s != nullptr);
     CHECK((static_cast<unsigned>(s->flags()) & static_cast<unsigned>(PropertyFlags::AffectsMeasure)) != 0u);
 
-    const DependencyProperty* sd = DependencyProperty::TryGet("StretchDirection", "Viewbox");
+    const DependencyProperty* sd = vaml_test::TryGet("StretchDirection", "Viewbox");
     REQUIRE(sd != nullptr);
     CHECK((static_cast<unsigned>(sd->flags()) & static_cast<unsigned>(PropertyFlags::AffectsMeasure)) != 0u);
 }
@@ -51,7 +52,7 @@ TEST_CASE("S1580_5 - M1b parity reachable rows")
 {
     Viewbox vb;
     for (const M1bRow& r : kM1bRows) {
-        const DependencyProperty* dp = DependencyProperty::TryGet(r.dp, r.owner);
+        const DependencyProperty* dp = vaml_test::TryGet(r.dp, r.owner);
         REQUIRE(dp != nullptr);
         CHECK(dp->metadata().defaultValue().get<int>() == r.default_int);
         const bool am = (static_cast<unsigned>(dp->flags()) & static_cast<unsigned>(PropertyFlags::AffectsMeasure)) != 0u;

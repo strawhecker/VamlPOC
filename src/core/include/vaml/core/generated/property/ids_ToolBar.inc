@@ -7,9 +7,17 @@ enum class Slot : std::uint16_t
     BandIndex = 1,
     HasOverflowItems = 2,
     IsOverflowOpen = 3,
-    SlotCount = 4,
+    Orientation = 4,
+    IsOverflowItem = 5,
+    OverflowMode = 6,
+    SlotCount = 7,
 };
 static constexpr ::vaml::PropertyId Band = ::vaml::ids::ToolBar::Band;
 static constexpr ::vaml::PropertyId BandIndex = ::vaml::ids::ToolBar::BandIndex;
 static constexpr ::vaml::PropertyId HasOverflowItems = ::vaml::ids::ToolBar::HasOverflowItems;
 static constexpr ::vaml::PropertyId IsOverflowOpen = ::vaml::ids::ToolBar::IsOverflowOpen;
+// Orientation: the identifier shadows a TYPE or a member FUNCTION of this
+// class, so it is NOT injected here -- reference
+// ::vaml::ids::ToolBar::Orientation instead.
+static constexpr ::vaml::PropertyId IsOverflowItem = ::vaml::ids::ToolBar::IsOverflowItem;
+static constexpr ::vaml::PropertyId OverflowMode = ::vaml::ids::ToolBar::OverflowMode;

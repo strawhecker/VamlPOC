@@ -1,4 +1,5 @@
 #include "generated/TestPropertyIds.h"
+#include "VamlTestDp.h" // S1582: vaml_test::make_key (numeric PropertyKey)
 // S802 (dep:S801) — PER-OBJECT STORE + RESOLUTION over the composite (name, owner).
 //
 // S801 re-keyed the GLOBAL registry (PropertyRegistry + DependencyProperty::GlobalTable)
@@ -17,8 +18,8 @@
 // Proves:
 //   1. COEXISTENCE (headline): register "Prop" under {ownerA, ownerB} on ONE
 //      object -> both coexist in the per-object store (two distinct entries).
-//   2. INDEPENDENT WRITE/READ: Set(PropertyId::cold_of("Prop","ownerA")) does not
-//      touch Get(PropertyId::cold_of("Prop","ownerB")); has_local_value is distinct
+//   2. INDEPENDENT WRITE/READ: Set(::vaml::codec::cold_of("Prop","ownerA")) does not
+//      touch Get(::vaml::codec::cold_of("Prop","ownerB")); has_local_value is distinct
 //      per pair; each resolves its own local override / default.
 //   3. INDEPENDENT DEFAULTS: the two pairs carry distinct defaultValue and
 //      resolve independently (ownerA default 1, ownerB default 9).
@@ -47,6 +48,7 @@
 #include <cstdint>
 #include <string>
 
+#include "vaml/core/PropertyCodec.h"
 using vaml::DependencyObject;
 using vaml::PropertyAlreadyRegistered;
 using vaml::PropertyFlags;
@@ -62,7 +64,7 @@ namespace {
 
 PropertyKey int32Key(const std::string& name, const std::string& owner)
 {
-    return PropertyKey(name, ValueType::Int32, owner, PropertyFlags::None);
+    return ::vaml_test::make_key(name, ValueType::Int32, owner, PropertyFlags::None);
 }
 
 PropertyMetadata int32Md(std::int32_t defaultValue)

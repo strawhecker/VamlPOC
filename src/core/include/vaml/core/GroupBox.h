@@ -1,6 +1,7 @@
 #pragma once
 // S1500 — per-class header for GroupBox (segmented from Element.h).
 #include "vaml/core/ElementTypes.h"
+#include "vaml/core/HeaderedContentControl.h" // S1582 C — WPF `GroupBox : HeaderedContentControl` base-fidelity re-base
 #include "vaml/core/Brush.h"          // S643b-1 — Brush (object paint accessors)
 #include "vaml/core/DependencyObject.h"
 #include "vaml/core/FlowDocument.h" // 11k_12 — the RichTextBox flow-content model (FlowDocument/Paragraph/Run/Span/Section), WPF Documents\*.cs
@@ -25,7 +26,7 @@ namespace vaml {
 //     child. Classifier -> Solid + Border.
 //   - Expander: a header + expandable content, with IsExpanded (Int32 bool,
 //     WPF-faithful). Classifier -> Solid (the expand chevron = S649).
-class VAML_CORE_EXPORT GroupBox final : public FrameworkElement
+class VAML_CORE_EXPORT GroupBox final : public HeaderedContentControl
 {
 public:
     #include "vaml/core/generated/property/ids_GroupBox.inc"

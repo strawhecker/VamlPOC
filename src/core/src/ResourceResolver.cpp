@@ -38,7 +38,7 @@ namespace {
         // hardcode unresolvable). Set via the resolved DP's property_id so the
         // correct owner is honored (WPF FromName semantics).
         const DependencyProperty* dp =
-            DependencyProperty::ResolveForElement(prop, "UIElement");
+            ::vaml::codec::resolve_for_element(prop, "UIElement");
         if (dp == nullptr)
         {
             *outOk = false;

@@ -45,6 +45,7 @@
 #include <string>
 #include <vector>
 
+#include "vaml/core/PropertyCodec.h"
 namespace vaml::viewer {
 
 // The outcome of the 11g viewer growth plan run.
@@ -93,7 +94,7 @@ run_viewer_growth_11g_plan(const std::string& text)
         move->set_duration(2.0);
         auto fade = std::make_unique<vaml::DoubleAnimation>();
         fade->set_target_name("Ball");
-        fade->set_target_property(vaml::PropertyId::cold_of("Opacity", ::vaml::owner_id_of("UIElement")));
+        fade->set_target_property(::vaml::codec::cold_of("Opacity", ::vaml::owner_id_of("UIElement")));
         fade->set_from(1.0);
         fade->set_to(0.3);
         fade->set_duration(2.0);

@@ -49,6 +49,7 @@
 #include <type_traits>
 #include <vector>
 
+#include "vaml/core/PropertyCodec.h"
 namespace vaml::viewer {
 
 // The outcome of the 11s viewer growth (coexistence) plan run.
@@ -61,7 +62,7 @@ struct ViewerGrowthS11sPlanResult
 
     // The coexistence resolution proofs — each pair resolves + reads its OWN
     // owner's value (the value the sample authored). Read through the same
-    // generic `DependencyObject::Get(PropertyId::cold_of(name, owner))` path the
+    // generic `DependencyObject::Get(::vaml::codec::cold_of(name, owner))` path the
     // typed accessors use (the reader authored each value under the owner its
     // composite resolution chose; reading under BOTH owners proves the two
     // same-name DPs are physically separate stores).
@@ -85,7 +86,7 @@ template <typename T>
 inline bool reads_as(const vaml::DependencyObject& o, const char* name,
                      const char* owner, T want)
 {
-    const PropertyId id = PropertyId::cold_of(name, ::vaml::owner_id_of(owner));
+    const PropertyId id = ::vaml::codec::cold_of(name, ::vaml::owner_id_of(owner));
     try
     {
         const vaml::Value v = o.Get(id);

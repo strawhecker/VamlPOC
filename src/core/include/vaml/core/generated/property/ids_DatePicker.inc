@@ -6,8 +6,14 @@ enum class Slot : std::uint16_t
     DisplayDate = 0,
     IsDropDownOpen = 1,
     SelectedDate = 2,
-    SlotCount = 3,
+    FirstDayOfWeek = 3,
+    IsTodayHighlighted = 4,
+    SelectedDateFormat = 5,
+    SlotCount = 6,
 };
 static constexpr ::vaml::PropertyId DisplayDate = ::vaml::ids::DatePicker::DisplayDate;
 static constexpr ::vaml::PropertyId IsDropDownOpen = ::vaml::ids::DatePicker::IsDropDownOpen;
 static constexpr ::vaml::PropertyId SelectedDate = ::vaml::ids::DatePicker::SelectedDate;
+static constexpr ::vaml::PropertyId FirstDayOfWeek = ::vaml::ids::DatePicker::FirstDayOfWeek;
+static constexpr ::vaml::PropertyId IsTodayHighlighted = ::vaml::ids::DatePicker::IsTodayHighlighted;
+static constexpr ::vaml::PropertyId SelectedDateFormat = ::vaml::ids::DatePicker::SelectedDateFormat;

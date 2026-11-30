@@ -1,4 +1,5 @@
 #include "generated/TestPropertyIds.h"
+#include "VamlTestDp.h" // S1582: vaml_test::make_key (numeric PropertyKey)
 // S242 — BindingExpression (dep:S241). Sprint 6.
 //
 // Proves the S242 headline against the REAL vaml::BindingExpression:
@@ -86,7 +87,7 @@ const char* kNameValidated = "S242Validated"; // Int32 target with validate [0,1
 
 PropertyKey key(const std::string& name, ValueType t)
 {
-    return PropertyKey(name, t, "S242Test", PropertyFlags::None);
+    return ::vaml_test::make_key(name, t, "S242Test", PropertyFlags::None);
 }
 
 DependencyObject make_target()

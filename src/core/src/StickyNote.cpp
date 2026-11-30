@@ -194,27 +194,13 @@ namespace {
 
 void register_stickynote_properties()
 {
-    (void)DependencyProperty::Register(
-        "IsExpanded", ValueType::Int32, "StickyNote",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "Author", ValueType::String, "StickyNote",
-        PropertyMetadata::WithDefault(Value::String(""), PropertyFlags::ReadOnly));
-    (void)DependencyProperty::Register(
-        "Type", ValueType::Int32, "StickyNote",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "Width", ValueType::Double, "StickyNote",
-        PropertyMetadata::WithDefault(Value::Double(std::nan("")), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "Height", ValueType::Double, "StickyNote",
-        PropertyMetadata::WithDefault(Value::Double(std::nan("")), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "ZOrder", ValueType::Int32, "StickyNote",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "PositionTransform", ValueType::Matrix2D, "StickyNote",
-        PropertyMetadata::WithDefault(Value::Matrix2D(Matrix2D::identity()), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::StickyNote::IsExpanded, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::StickyNote::Author, ValueType::String, PropertyMetadata::WithDefault(Value::String(""), PropertyFlags::ReadOnly));
+    (void)DependencyProperty::Register(::vaml::ids::StickyNote::Type, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::StickyNote::Width, ValueType::Double, PropertyMetadata::WithDefault(Value::Double(std::nan("")), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::StickyNote::Height, ValueType::Double, PropertyMetadata::WithDefault(Value::Double(std::nan("")), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::StickyNote::ZOrder, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::StickyNote::PositionTransform, ValueType::Matrix2D, PropertyMetadata::WithDefault(Value::Matrix2D(Matrix2D::identity()), PropertyFlags::None));
 }
 
 void ensure_stickynote_properties_registered()

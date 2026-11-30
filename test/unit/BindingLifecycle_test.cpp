@@ -1,4 +1,5 @@
 #include "generated/TestPropertyIds.h"
+#include "VamlTestDp.h" // S1582: vaml_test::make_key (numeric PropertyKey)
 // S245 (dep:S244) — BindingExpression EXPRESSION LIFECYCLE: detach on element destroy.
 // Sprint 6.
 //
@@ -72,7 +73,7 @@ const char* kText = "S245Text"; // source String / target String (two-way axis)
 
 PropertyKey key(const std::string& name, ValueType t)
 {
-    return PropertyKey(name, t, "S245Test", PropertyFlags::None);
+    return ::vaml_test::make_key(name, t, "S245Test", PropertyFlags::None);
 }
 
 PropertyMetadata string_default(const char* def)

@@ -1,4 +1,5 @@
 #include "generated/TestPropertyIds.h"
+#include "VamlTestDp.h"
 // S361 (dep:S360) — StaticResource/DynamicResource resolution; merge precedence;
 // missing-key errors. RESOLVES the S092 x:Key -> S361 deferral + the S252/S253
 // MarkupExtensionKind::None -> StaticResource/DynamicResource deferral.
@@ -80,10 +81,10 @@ const DependencyProperty& registerS361Tint()
 {
     if (s361_names().insert("S361Tint").second)
     {
-        return DependencyProperty::Register("S361Tint", ValueType::Int32, "S361_Owner",
+        return vaml_test::Register("S361Tint", ValueType::Int32, "S361_Owner",
                                             PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
     }
-    return DependencyProperty::Get("S361Tint", "S361_Owner");
+    return vaml_test::Get("S361Tint", "S361_Owner");
 }
 
 } // namespace
@@ -137,7 +138,7 @@ TEST_CASE("S361: Static resolution applies a Plain resource to the target DP onc
 
     ResourceResolver resolver;
     std::vector<DynamicResourceLink> links;
-    const std::size_t applied = resolver.apply_markup(el, "S361Tint", "{StaticResource TintFive}", links);
+    const std::size_t applied = resolver.apply_markup(el, "S361_Owner.S361Tint", "{StaticResource TintFive}", links);
 
     SHOULD(ShouldlyString(applied).ShouldBe(1u));
     SHOULD(ShouldlyString(links.size()).ShouldBe(0u)); // static records no dynamic link
@@ -154,7 +155,7 @@ TEST_CASE("S361: a MISSING static key throws the SHARED ResourceLookupException(
     bool threw = false;
     try
     {
-        (void)resolver.apply_markup(el, "S361Tint", "{StaticResource NoSuch}", links);
+        (void)resolver.apply_markup(el, "S361_Owner.S361Tint", "{StaticResource NoSuch}", links);
     }
     catch (const ResourceLookupException& e)
     {
@@ -179,7 +180,7 @@ TEST_CASE("S361: merge precedence through markup — a merged child supplies the
 
     ResourceResolver resolver;
     std::vector<DynamicResourceLink> links;
-    const std::size_t applied = resolver.apply_markup(el, "S361Tint", "{StaticResource MergedKey}", links);
+    const std::size_t applied = resolver.apply_markup(el, "S361_Owner.S361Tint", "{StaticResource MergedKey}", links);
     SHOULD(ShouldlyString(applied).ShouldBe(1u));
     SHOULD(ShouldlyString(el.Get(::vaml_test_ids::S361_Owner::S361Tint)).ShouldBe(Value::Int32(9)));
 }
@@ -194,7 +195,7 @@ TEST_CASE("S361: Dynamic applies now + records a link; reapply re-pushes on a so
 
     ResourceResolver resolver;
     std::vector<DynamicResourceLink> links;
-    const std::size_t first = resolver.apply_markup(el, "S361Tint", "{DynamicResource DynTint}", links);
+    const std::size_t first = resolver.apply_markup(el, "S361_Owner.S361Tint", "{DynamicResource DynTint}", links);
     SHOULD(ShouldlyString(first).ShouldBe(1u));
     SHOULD(ShouldlyString(links.size()).ShouldBe(1u));
     SHOULD(ShouldlyString(el.Get(::vaml_test_ids::S361_Owner::S361Tint)).ShouldBe(Value::Int32(1)));
@@ -220,7 +221,7 @@ TEST_CASE("S361: Dynamic NEVER throws on a transiently-missing key (holds)")
     ResourceResolver resolver;
     std::vector<DynamicResourceLink> links;
     // Must NOT throw (dynamic holds on a transiently-missing source).
-    const std::size_t applied = resolver.apply_markup(el, "S361Tint", "{DynamicResource Gone}", links);
+    const std::size_t applied = resolver.apply_markup(el, "S361_Owner.S361Tint", "{DynamicResource Gone}", links);
     SHOULD(ShouldlyString(applied).ShouldBe(0u));
     SHOULD(ShouldlyString(links.size()).ShouldBe(1u)); // the link is still recorded
 

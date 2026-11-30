@@ -5,7 +5,7 @@
 // property by its IDENTITY. VAML's identity is the numeric
 // `(owner<<16)|slot` `PropertyId` (S1574), so the object-model lookup is a
 // numeric one — `FromId(PropertyId)` — and the name→id step is confined to the
-// COLD codec seam (`PropertyId::cold_of`, S1578_7). A four-library scan
+// COLD codec seam (`::vaml::codec::cold_of`, S1578_7). A four-library scan
 // (Microsoft.Xaml.Behaviors / MaterialDesignThemes / DotNetProjects.Input.Toolkit
 // / gong-wpf-dragdrop, ~1240 .cs files) found ZERO `DependencyProperty.FromName`
 // calls, so VAML deliberately exposes no `FromName`: the string pair APIs
@@ -25,12 +25,14 @@
 //
 // doctest main comes from smoke_test.cpp. This TU only declares tests.
 #include "doctest/doctest.h"
+#include "VamlTestDp.h"
 
 #include "vaml_test_stringmakers.h"
 #include <vaml/assert/Shouldly.h>
 
 #include "vaml/core/DependencyProperty.h"
 #include "vaml/core/PropertyId.h"
+#include "vaml/core/PropertyCodec.h"
 #include "vaml/core/PropertyKey.h"
 #include "vaml/core/PropertyMetadata.h"
 #include "vaml/core/Value.h"
@@ -64,7 +66,7 @@ int as_int(const Value& v) { return static_cast<int>(v.get<std::int32_t>()); }
 TEST_CASE("S1578_5: FromId resolves the declarer by its numeric id")
 {
     DependencyProperty& decl =
-        DependencyProperty::Register("S1578_5PropA", ValueType::Int32, "S1578_2Declarer", int_meta(11));
+        vaml_test::Register("S1578_5PropA", ValueType::Int32, "S1578_2Declarer", int_meta(11));
     const PropertyId id = decl.property_id();
 
     const DependencyProperty* const found = DependencyProperty::FromId(id);
@@ -77,13 +79,13 @@ TEST_CASE("S1578_5: FromId resolves the declarer by its numeric id")
 TEST_CASE("S1578_5: FromId resolves an ALIAS id to the SAME declarer (one id, many owners)")
 {
     DependencyProperty& decl =
-        DependencyProperty::Register("S1578_5PropAlias", ValueType::Int32, "S1578_2Declarer", int_meta(1));
+        vaml_test::Register("S1578_5PropAlias", ValueType::Int32, "S1578_2Declarer", int_meta(1));
     decl.AddOwner(owner_id_of("S1578_2Secondary"), int_meta(2));
 
     // The secondary pair shares the declarer's numeric id (S1577 A1) — so the
     // NUMERIC lookup reaches the declarer DP with no owner knowledge at all.
     const PropertyId aliasId =
-        PropertyId::cold_of("S1578_5PropAlias", owner_id_of("S1578_2Secondary"));
+        ::vaml::codec::cold_of("S1578_5PropAlias", owner_id_of("S1578_2Secondary"));
     SHOULD(ShouldlyString(aliasId).ShouldBe(decl.property_id()));
 
     const DependencyProperty* const found = DependencyProperty::FromId(aliasId);
@@ -108,7 +110,7 @@ TEST_CASE("S1578_5: FromId is nullptr for the invalid token and an unregistered 
 TEST_CASE("S1578_5: FromId and TryGet(PropertyId) are the ONE body (alias parity)")
 {
     DependencyProperty& decl =
-        DependencyProperty::Register("S1578_5PropParity", ValueType::Int32, "S1578_2Declarer", int_meta(3));
+        vaml_test::Register("S1578_5PropParity", ValueType::Int32, "S1578_2Declarer", int_meta(3));
     const PropertyId id = decl.property_id();
 
     SHOULD(ShouldlyString(DependencyProperty::FromId(id))
@@ -121,7 +123,7 @@ TEST_CASE("S1578_5: the FromId-resolved DP drives the numeric GetMetadata walk")
 {
     // REAL product-owner hierarchy so `parent_of` has a genuine chain.
     DependencyProperty& decl =
-        DependencyProperty::Register("S1578_5PropWalk", ValueType::Int32, "FrameworkElement", int_meta(10));
+        vaml_test::Register("S1578_5PropWalk", ValueType::Int32, "FrameworkElement", int_meta(10));
     decl.OverrideMetadata(owner_id_of("Control"), int_meta(20));
 
     const DependencyProperty* const found = DependencyProperty::FromId(decl.property_id());
@@ -143,7 +145,7 @@ TEST_CASE("S1578_5: the object-model resolution type contract (numeric, const, n
     static_assert(std::is_invocable_v<decltype(&DependencyProperty::FromId), PropertyId>,
                   "FromId takes the numeric PropertyId (never a name/string)");
     // A string cannot be passed to the object-model resolution: the name->id
-    // step is the COLD codec seam (PropertyId::cold_of), not a DP API.
+    // step is the COLD codec seam (::vaml::codec::cold_of), not a DP API.
     static_assert(!std::is_invocable_v<decltype(&DependencyProperty::FromId), const char*>,
                   "FromId must NOT accept a string — no FromName on the object model");
     SHOULD(ShouldlyString(true).ShouldBe(true)); // keep the case non-empty

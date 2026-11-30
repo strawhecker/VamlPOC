@@ -20,6 +20,7 @@
 // Uses the standing Shouldly-for-doctest vocabulary (S036_5 convention).
 
 #include "vaml_test_stringmakers.h"
+#include "VamlTestDp.h"
 #include <vaml/assert/Shouldly.h>
 
 #include "doctest/doctest.h"
@@ -218,7 +219,7 @@ TEST_CASE("S400: TextBlock is a real UIElement (S087 seed re-based) + DPs round-
     // canonical owner used for the plain-DO read is "TextBlock" (owner of the
     // non-interactive Text affordance). There is no bare-name global lookup.
     vaml::DependencyObject plain;
-    const auto dp = vaml::DependencyProperty::TryGet("Text", "TextBlock");
+    const auto dp = vaml_test::TryGet("Text", "TextBlock");
     SHOULD(ShouldlyIntegral(dp != nullptr).ShouldBe(true));
     const vaml::Value v = plain.Get(::vaml::ids::TextBlock::Text);
     SHOULD(ShouldlyString(v.type() == vaml::ValueType::String).ShouldBe(true));

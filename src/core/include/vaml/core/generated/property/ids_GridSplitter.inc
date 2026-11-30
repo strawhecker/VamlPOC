@@ -7,9 +7,11 @@ enum class Slot : std::uint16_t
     KeyboardIncrement = 1,
     ResizeBehavior = 2,
     ResizeDirection = 3,
-    SlotCount = 4,
+    ShowsPreview = 4,
+    SlotCount = 5,
 };
 static constexpr ::vaml::PropertyId DragIncrement = ::vaml::ids::GridSplitter::DragIncrement;
 static constexpr ::vaml::PropertyId KeyboardIncrement = ::vaml::ids::GridSplitter::KeyboardIncrement;
 static constexpr ::vaml::PropertyId ResizeBehavior = ::vaml::ids::GridSplitter::ResizeBehavior;
 static constexpr ::vaml::PropertyId ResizeDirection = ::vaml::ids::GridSplitter::ResizeDirection;
+static constexpr ::vaml::PropertyId ShowsPreview = ::vaml::ids::GridSplitter::ShowsPreview;

@@ -8,10 +8,16 @@ enum class Slot : std::uint16_t
     Placement = 2,
     StaysOpen = 3,
     VerticalOffset = 4,
-    SlotCount = 5,
+    PopupAnimation = 5,
+    AllowsTransparency = 6,
+    SlotCount = 7,
 };
 static constexpr ::vaml::PropertyId HorizontalOffset = ::vaml::ids::Popup::HorizontalOffset;
 static constexpr ::vaml::PropertyId IsOpen = ::vaml::ids::Popup::IsOpen;
 static constexpr ::vaml::PropertyId Placement = ::vaml::ids::Popup::Placement;
 static constexpr ::vaml::PropertyId StaysOpen = ::vaml::ids::Popup::StaysOpen;
 static constexpr ::vaml::PropertyId VerticalOffset = ::vaml::ids::Popup::VerticalOffset;
+// PopupAnimation: the identifier shadows a TYPE or a member FUNCTION of this
+// class, so it is NOT injected here -- reference
+// ::vaml::ids::Popup::PopupAnimation instead.
+static constexpr ::vaml::PropertyId AllowsTransparency = ::vaml::ids::Popup::AllowsTransparency;

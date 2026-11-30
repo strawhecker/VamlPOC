@@ -47,6 +47,7 @@ namespace vaml {
 class VAML_CORE_EXPORT ScrollViewer final : public FrameworkElement
 {
 public:
+    #include "vaml/core/generated/property/ids_ScrollViewer.inc"
     ScrollViewer();
 
     // --- Content offset (Double; clamps to [0, scrollable]) ----------------

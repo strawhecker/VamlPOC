@@ -433,6 +433,7 @@ def resolve_parent_of(owner, owner_set, owner_base, full_graph):
 # --------------------------------------------------------------------------
 REG_PATTERNS = [
     re.compile(r"DependencyProperty\s*::\s*Register\s*\(\s*\"([^\"]+)\"\s*,\s*[^,]+,\s*\"([^\"]+)\""),
+    re.compile(r"vaml_test\s*::\s*Register\s*\(\s*\"([^\"]+)\"\s*,\s*[^,]+,\s*\"([^\"]+)\""),
     re.compile(r"dp_register_guard\s*\(\s*\"([^\"]+)\"\s*,\s*[^,]+,\s*\"([^\"]+)\""),
     re.compile(r"register_property\s*\(\s*PropertyKey\s*\(\s*\"([^\"]+)\"\s*,\s*[^,]+,\s*\"([^\"]+)\""),
 ]
@@ -475,6 +476,12 @@ _OWNER_ARG_FORMS = [
     (re.compile(r"\btry_id\s*\("), 1, 2),
     (re.compile(r"\btry_find\s*\("), 1, 2),
     (re.compile(r"DependencyProperty\s*::\s*Register\s*\("), 2, 3),
+    # S1582: the DP object model is NUMERIC, so a test's string registration now
+    # goes through the TEST HARNESS (`vaml_test::Register(name, type, owner, md)`,
+    # test/unit/VamlTestDp.h). Its owner literal is exactly as authoritative as
+    # the retired `DependencyProperty::Register` one: the owner map must carry it,
+    # else the fail-closed `owner_id_of` throws at run time.
+    (re.compile(r"\bvaml_test\s*::\s*Register\s*\("), 2, 3),
     (re.compile(r"\bdp_register_guard\s*\("), 2, 3),
     (re.compile(r"\bPropertyKey\s*\("), 2, 3),
 ]
@@ -942,11 +949,17 @@ def render_owner_ids(info):
     out.append("")
     out.append("namespace vaml {")
     out.append("")
-    out.append("// Auto-numbered in the manifest's owner order (dense, [0, Count)).")
+    out.append("// Auto-numbered from the manifest owner_id column (an opaque unique")
+    out.append("// key in an unordered owner map -- NOT a name-sorted position; S1582).")
     out.append("enum class OwnerIDS : std::uint16_t")
     out.append("{")
-    for idx, owner in enumerate(product_owners):
-        out.append("    %s = %d," % (owner, idx))
+    # S1582: emit each owner's OWN manifest owner_id (the same value `raw` uses),
+    # not its enumerate() position. Owner ids are opaque unique keys in an
+    # unordered map, so a new product owner APPENDS at max+1 without renumbering
+    # peers. Ordering here is cosmetic (sorted by id for readability).
+    _owner_ids = info["product_owner_ids"]
+    for _owner in sorted(product_owners, key=lambda o: _owner_ids[o]):
+        out.append("    %s = %d," % (_owner, _owner_ids[_owner]))
     out.append("    Count = %d," % n_vaml)
     out.append("};")
     out.append("")
@@ -1175,7 +1188,10 @@ def render_fragment(root, info, owner):
     out.append("{")
     for r in rows:
         out.append("    %s = %d," % (member_ident(owner, r["name"]), r["slot_id"]))
-    out.append("    SlotCount = %d," % len(rows))
+    # S1582_2 (F3/4b): SlotCount = max(slot)+1 -- PRESERVE committed holes (no re-slot);
+    # a dense owner stays byte-identical (max+1 == len). A holed owner (DataGrid 0,1,2,7) reports 8.
+    _slot_count = (max(r["slot_id"] for r in rows) + 1) if rows else 0
+    out.append("    SlotCount = %d," % _slot_count)
     out.append("};")
     for r in rows:
         ident = member_ident(test_struct_name(r["owner"]), r["name"])
@@ -1232,9 +1248,47 @@ def _owner_id_all(info):
     return owner_ids
 
 
-def render_owner_map(info):
-    """Owner name -> numeric id, sorted by name (owner_id_of's backing table)."""
+def _class_root_map(info):
+    """S1582_1' (dep:11dg) -- CLASS -> numeric id of its nearest DP-OWNER ancestor.
+
+    A bare-name resolve (`Margin` authored on a `ContentPresenter`) needs a
+    NUMERIC starting point on the owner chain before `parent_of` can be walked.
+    `OwnerIDS` is deliberately a DP-OWNER bijection (S1574), and adding a row to
+    it would renumber the sorted product block, so a class that owns no pair does
+    NOT get an id here: it ALIASES onto the id of the nearest ancestor that does.
+
+    The walk is `resolve_parent_of` -- the SAME function `parent_of` is generated
+    from (one authority, no second copy of the class graph). A class whose walk
+    roots at DependencyObject aliases onto DependencyObject (owner id 0).
+
+    FORWARD-ONLY: `PropertyIdOwnerIdMap.inc` (id -> name) stays a strict 1:1 over
+    DP owners, so `owner_name_of` can never report a collapsed class name.
+    `check_owner_maps` proves name-sorted, name-unique, value-reachable and
+    zero overlap with pair owners."""
     owner_ids = _owner_id_all(info)
+    graph = info.get("full_graph") or {}
+    owner_set = set(info["product_owners"])
+    owner_base = info.get("owner_base_col") or {}
+    root_id = owner_ids.get("DependencyObject", 0)
+    roots = {}
+    for cls in sorted(graph):
+        if cls in owner_ids:
+            continue  # a real DP owner keeps its own id and is never aliased
+        parent = resolve_parent_of(cls, owner_set, owner_base, graph)
+        roots[cls] = owner_ids[parent] if parent in owner_ids else root_id
+    return roots
+
+
+def render_owner_map(info):
+    """Owner name -> numeric id, sorted by name (owner_id_of's backing table).
+
+    S1582_1' (dep:11dg) -- also carries the CLASS-ROOT rows: every class in the
+    C++ graph that owns no pair maps to an existing owner id (its nearest
+    DP-owner ancestor), so `owner_id_of("ContentPresenter")` resolves without a
+    single new owner id being minted. Forward-only; see `_class_root_map`."""
+    owner_ids = dict(_owner_id_all(info))
+    for cls, oid in _class_root_map(info).items():
+        owner_ids.setdefault(cls, oid)
     out = []
     for name in sorted(owner_ids):
         out.append("    { %s, %d }," % (_cpp_str(name), owner_ids[name]))
@@ -2122,6 +2176,128 @@ def do_check_addowner(root, info, problems):
             "classes": classes}
 
 
+def _function_body_span(text, name):
+    """(start, end) of the brace span of `name`'s DEFINITION in `text`, or None.
+
+    Handles both a function definition (`name(...) { ... }`) and a
+    `struct`/`class name { ... }` definition. Used by the codec zero-alloc gate:
+    the invariant is per-DEFINITION, not per-file, because the cold TEXT edge is
+    allowed to allocate (it produces/stores text) while every lookup view is not."""
+    span = None
+    matchers = (r"\b%s\s*\(" % re.escape(name),
+                r"\b(?:struct|class)\s+%s\b" % re.escape(name))
+    for pat in matchers:
+        for m in re.finditer(pat, text):
+            if pat.endswith(r"\s*\("):
+                i = m.end() - 1
+                depth = 0
+                j = i
+                while j < len(text):
+                    if text[j] == "(":
+                        depth += 1
+                    elif text[j] == ")":
+                        depth -= 1
+                        if depth == 0:
+                            break
+                    j += 1
+                k = j + 1
+            else:
+                k = m.end()
+            while k < len(text) and text[k] in " \t\r\n":
+                k += 1
+            while k < len(text) and text[k] != "{":
+                if text[k] == ";":
+                    k = -1
+                    break
+                k += 1
+            if k < 0 or k >= len(text):
+                continue
+            depth = 0
+            e = k
+            while e < len(text):
+                if text[e] == "{":
+                    depth += 1
+                elif text[e] == "}":
+                    depth -= 1
+                    if depth == 0:
+                        break
+                e += 1
+            # The DECLARATION's own line carries the return type / storage
+            # (`std::string diagnostic_name(...)`, `std::string name;`), so the
+            # span starts at the beginning of that line, not at the brace.
+            line_start = text.rfind("\n", 0, m.start()) + 1
+            span = (line_start, e + 1)
+    return span
+
+
+# S1582-8 -- THE CODEC ALLOCATION CONTRACT, per function.
+#
+# The S1579 invariant ("the codec surface is zero-alloc") was authored when the
+# codec held ONLY views. S1582 gave it a COLD seam that legitimately owns text,
+# and WPF ground truth has exactly the same split in one type: identity is the
+# numeric `GlobalIndex` (DependencyProperty.GetUniqueGlobalIndex,
+# DependencyProperty.cs:1050-1064) while `_name` (a `string`, :1169
+# `PropertyFromName`) is text used for diagnostics. So the contract is stated
+# where it is TRUE instead of being dropped:
+#   * every LOOKUP VIEW below must allocate NOTHING (no owned std::string);
+#   * the COLD TEXT EDGE below is the ONLY place an owned std::string may
+#     appear, and each of those sites MUST still be present (a stale allowance
+#     is a lie in the other direction).
+CODEC_LOOKUP_ZERO_ALLOC = (
+    "owner_by_name", "lookup_name", "mint_lookup_pair", "find_owner_id",
+    "owner_name_of", "owner_id", "owner_name", "type_id", "type_name",
+    "property_id", "property_id_dotted", "resolve_attribute", "resolve_dotted",
+    "lookup_alias", "alias_property_id", "resolve_for_element", "find",
+)
+CODEC_COLD_TEXT_EDGE = (
+    "MintRow",           # the cold allocator's arena ROW (it stores the name it minted)
+    "owner_id_of",       # registration boundary: the NOT-FOUND message only
+    "cold_of",           # the COLD allocator (WPF GetUniqueGlobalIndex analogue)
+    "diagnostic_owner",  # text projection (WPF `_name` for ToString/errors)
+    "diagnostic_name",
+)
+
+
+def _codec_alloc_contract(codec_text, codec_rel, problems):
+    """Enforce CODEC_LOOKUP_ZERO_ALLOC / CODEC_COLD_TEXT_EDGE on the codec TU."""
+    owned = re.compile(r"std::string(?!_)")
+    allowed_spans = []
+    for fn in CODEC_COLD_TEXT_EDGE:
+        span = _function_body_span(codec_text, fn)
+        if span is None:
+            problems.append("codec alloc contract: cold-text edge `%s` is MISSING from %s "
+                            "-- the allowance is stale" % (fn, codec_rel))
+            continue
+        body = codec_text[span[0]:span[1]]
+        if not owned.search(body):
+            problems.append("codec alloc contract: cold-text edge `%s` no longer owns text "
+                            "(declared allowance is stale)" % fn)
+        allowed_spans.append(span)
+    for fn in CODEC_LOOKUP_ZERO_ALLOC:
+        span = _function_body_span(codec_text, fn)
+        if span is None:
+            problems.append("codec alloc contract: lookup `%s(` is MISSING from %s"
+                            % (fn, codec_rel))
+            continue
+        body = codec_text[span[0]:span[1]]
+        if owned.search(body):
+            problems.append("codec alloc contract: LOOKUP `%s(` owns a std::string -- the "
+                            "lookup surface must stay zero-alloc (%s)" % (fn, codec_rel))
+        allowed_spans.append(span)
+    # Anything owned-std::string OUTSIDE the declared cold edge (data members of
+    # the mint arena included) is unaccounted for.
+    masked = list(codec_text)
+    for start, end in allowed_spans:
+        for i in range(start, end):
+            if masked[i] != "\n":
+                masked[i] = " "
+    remaining = "".join(masked)
+    for m in owned.finditer(remaining):
+        line = remaining.count("\n", 0, m.start()) + 1
+        problems.append("codec alloc contract: unaccounted owned std::string at %s:%d -- "
+                        "only the declared cold-text edge may own text" % (codec_rel, line))
+
+
 def do_audit_alias_surface(root):
     """The ALIAS SURFACE gates (D4/D9/D10) -- tool-side so BOTH lanes enforce them.
 
@@ -2162,11 +2338,13 @@ def do_audit_alias_surface(root):
     codec_path = os.path.join(root, *codec_rel.split("/"))
     if os.path.isfile(codec_path):
         codec_text = strip_comments(read_text(codec_path))
-        # `std::string_view` is the zero-alloc view type; an OWNED std::string
-        # would mean the cold probe allocates.
-        if re.search(r"std::string(?!_)", codec_text):
-            problems.append("std::string (owned) on the alias/codec surface (%s must stay "
-                            "zero-alloc)" % codec_rel)
+        # S1582-8: the old blanket "no `std::string(?!_)` anywhere in the codec"
+        # check was WRONG the day the codec grew its cold seam -- it would have
+        # forced the cold TEXT edge (WPF `_name` / GetUniqueGlobalIndex analogue)
+        # out of the one authority that owns it, or forced the invariant into a
+        # lie. The contract is now enforced PER DEFINITION: every lookup view is
+        # zero-alloc, and the cold-text edge is the only place that owns text.
+        _codec_alloc_contract(codec_text, codec_rel, problems)
     else:
         problems.append("missing %s" % codec_rel)
     if problems:
@@ -2174,7 +2352,8 @@ def do_audit_alias_surface(root):
             sys.stderr.write(p + "\n")
         return 9
     print("audit-alias-surface OK: no bind_alias_id; lookup_alias x2 (both in %s); "
-          "codec surface zero-alloc; no MINIMAL REAL" % codec_rel)
+          "codec alloc contract holds (every lookup view zero-alloc; owned text only at "
+          "the declared cold-text edge); no MINIMAL REAL" % codec_rel)
     return 0
 
 
@@ -2784,6 +2963,290 @@ def validate_hierarchy(root, problems):
             cur = parent.get(cur)
 
 
+def _parse_forward_rows(text):
+    """Parse `PropertyIdOwnerMap.inc` rows: `    { "Name", <id> },` -> [(name, id)].
+
+    Deliberately strict: an unparsable row raises, because the forward map is
+    binary-searched (`PropertyId.cpp:221`) and a malformed row is a hard defect.
+    Names may be C++-qualified (`"::vaml_test::Foo"`) so the match is anchored."""
+    rows = []
+    for ln in text.splitlines():
+        s = ln.strip()
+        if not s.startswith("{"):
+            continue
+        m = re.match(r'\{\s*"((?:[^"\\]|\\.)*)"\s*,\s*(\d+)\s*\},?\s*$', s)
+        if not m:
+            raise ValueError("unparsable forward row: %r" % ln)
+        rows.append((m.group(1), int(m.group(2))))
+    return rows
+
+
+def _parse_reverse_rows(text):
+    """Parse `PropertyIdOwnerIdMap.inc` rows: `    { <id>, "Name" },` -> [(id, name)]."""
+    rows = []
+    for ln in text.splitlines():
+        s = ln.strip()
+        if not s.startswith("{"):
+            continue
+        m = re.match(r'\{\s*(\d+)\s*,\s*"((?:[^"\\]|\\.)*)"\s*\},?\s*$', s)
+        if not m:
+            raise ValueError("unparsable reverse row: %r" % ln)
+        rows.append((int(m.group(1)), m.group(2)))
+    return rows
+
+
+def check_owner_maps(root, info, problems):
+    """S1582_1' (dep:11dg) -- the owner-map proofs. Every one of these can fail.
+
+    The FIRST version of this gate only inspected `info` and `render_owner_map(info)`,
+    i.e. it compared the generator to itself and could not fail. It now reads the
+    COMMITTED artifacts off disk, so a stale emit, a partial emit, a hand edit, a
+    duplicate name or a non-aliasing class-root row all go red.
+
+    (1) The EMITTED forward map (`PropertyIdOwnerMap.inc`) is binary-searched BY
+        NAME (`PropertyId.cpp:221`), so it must be strictly name-sorted and
+        name-unique -- proven on the rendered text, not on the input dict.
+    (2) Every value must be an id the REVERSE map knows: a class-root row may
+        ALIAS a real owner but can never invent one.
+    (3) The REVERSE map (`PropertyIdOwnerIdMap.inc`) stays a strict 1:1 over DP
+        owners -- `owner_name_of` must remain a function of the id.
+    (4) A class-root row may NEVER share a name with a pair owner. This is
+        SELF-INVALIDATING and intentional: the moment a class gains a real DP it
+        becomes a real owner, this check goes red, and the row must be removed.
+    """
+    fwd_rel = OWNER_MAP_REL
+    rev_rel = OWNER_ID_MAP_REL
+    try:
+        fwd_text = read_text(os.path.join(root, fwd_rel))
+        rev_text = read_text(os.path.join(root, rev_rel))
+    except OSError as exc:
+        problems.append("CHECK-OWNER-MAPS: cannot read map artifact: %s" % exc)
+        return
+    try:
+        fwd_rows = _parse_forward_rows(fwd_text)
+        rev_rows = _parse_reverse_rows(rev_text)
+    except ValueError as exc:
+        problems.append("CHECK-OWNER-MAPS: %s" % exc)
+        return
+
+    # (1) the forward map is binary-searched BY NAME -- must be strictly sorted
+    # and name-unique. Proven on the COMMITTED text, not on the generator's dict.
+    names = [n for (n, _o) in fwd_rows]
+    if len(set(names)) != len(names):
+        dup = sorted({n for n in names if names.count(n) > 1})
+        problems.append("CHECK-OWNER-MAPS: committed forward map has duplicate "
+                        "name(s) %r" % dup)
+    if names != sorted(names):
+        offenders = [(a, b) for a, b in zip(names, names[1:]) if a > b][:5]
+        problems.append("CHECK-OWNER-MAPS: committed forward map is not "
+                        "name-sorted (first inversions %r)" % offenders)
+    fwd = dict(fwd_rows)
+
+    # (2) the reverse map must stay a strict function id -> name
+    rev = {}
+    for oid, nm in rev_rows:
+        if oid in rev and rev[oid] != nm:
+            problems.append("CHECK-OWNER-MAPS: reverse map id %d carries both %r "
+                            "and %r (id -> name must be 1:1)" % (oid, rev[oid], nm))
+        rev[oid] = nm
+
+    # (3) a forward value may ALIAS a real owner id but never invent one
+    stray = sorted({o for o in fwd.values() if o not in rev})
+    if stray:
+        problems.append("CHECK-OWNER-MAPS: forward value(s) %r absent from the "
+                        "reverse map (a root may only alias an existing owner)" % stray)
+
+    # (4) coverage: every class in the C++ graph resolves to some owner id
+    graph = info.get("full_graph") or {}
+    missing = sorted(set(graph) - set(fwd))
+    if missing:
+        problems.append("CHECK-OWNER-MAPS: class(es) with no forward row "
+                        "(stale/partial emit?): %r" % missing[:20])
+
+    # (5) alias-only: a row naming a REAL pair owner must carry that owner's own
+    # id. Self-invalidating -- the moment a class gains a DP it becomes an owner
+    # and the class-root row must be removed, not left shadowing.
+    owner_ids = _owner_id_all(info)
+    for name, oid in sorted(fwd.items()):
+        if name in owner_ids and oid != owner_ids[name]:
+            problems.append("CHECK-OWNER-MAPS: row %r aliases id %d but %r is a "
+                            "real owner (its own id is %d) -- class-root rows may "
+                            "not shadow DP owners"
+                            % (name, oid, name, owner_ids[name]))
+
+    # (6) the committed artifact must equal what the manifest demands
+    if fwd_text != render_owner_map(info):
+        problems.append("CHECK-OWNER-MAPS: committed %s != generated from the "
+                        "manifest (run --emit)" % fwd_rel)
+
+
+def do_check_owner_maps(root):
+    problems = []
+    info = manifest_to_info(root)
+    check_owner_maps(root, info, problems)
+    problems = [p for p in problems if p]
+    if problems:
+        for p in problems:
+            sys.stderr.write(p + "\n")
+        return 4
+    owner_ids = _owner_id_all(info)
+    roots = _class_root_map(info)
+    print("check-owner-maps OK: %d forward rows (%d DP-owner ids + %d class roots), "
+          "name-sorted/unique, reverse 1:1, zero overlap with pair owners"
+          % (len(owner_ids) + len(roots), len(owner_ids), len(roots)))
+    return 0
+
+
+# ---------------------------------------------------------------------------
+# S1582-8 -- THE REAL NO-STRING-INTERFACE GATE (`--gate-no-string`).
+#
+# This REPLACES the PLACEBO [2/4] block that used to live in
+# build/verify_s11dg.cmd: that check only grepped two comment strings
+# ("deliberately NO" / "name() does not exist") inside DependencyProperty.h, so
+# it stayed GREEN with the ENTIRE string interface restored. A gate that cannot
+# fail is not a gate. This one reads the STRIPPED (comment-free) text, so a
+# comment can never satisfy it, and it fails on:
+#
+#   (1) DependencyProperty.h — the HOT object model:
+#       * any `std::string` / `std::string_view` in CODE (the DP stores numbers
+#         only: `PropertyId id_` + `PropertyMetadata metadata_`);
+#       * any of Register/TryGet/Get/FromId/AddOwner/GetMetadata whose FIRST
+#         parameter is not `PropertyId`/`OwnerID` (i.e. a name_view overload);
+#       * any re-declaration of the S1582-8 deleted surface
+#         (`owner_type_name(`, `describe(`, `ResolveForElement(`).
+#   (2) PropertyId.h — the COLD seam boundary: no `std::string` at all, and
+#       `std::string_view` is confined to the owner-axis entries in
+#       COLD_AXIS_ENTRIES (the ONLY string face, exactly WPF's
+#       `FromNameKey(name, ownerType)` cold key).
+#   (3) PropertyKey.h — no STORED text: `std::string name_` /
+#       `std::string ownerTypeId_` members are gone (a transient ctor parameter
+#       is allowed: WPF's Register still takes a string name and resolves it to
+#       the numeric id ONCE, then drops it).
+#   (4) the BUILT tree — zero string-form call sites
+#       (`DependencyProperty::Register("…")` / `TryGet("…")` / `Get("…")` /
+#       `dp_register_guard("…")`). Files carrying the VAML-SCAN-ONLY contract
+#       token are excluded BY THEIR OWN DECLARED CONTRACT (they are never built).
+#
+# Exit 6 on any problem. Proven RED-FIRST (an injected `std::string_view` in
+# Register( flips it to 6) and GREEN on the committed tree.
+# ---------------------------------------------------------------------------
+DP_HOT_REL = os.path.join("src", "core", "include", "vaml", "core", "DependencyProperty.h")
+PID_COLD_REL = os.path.join("src", "core", "include", "vaml", "core", "PropertyId.h")
+PKEY_REL = os.path.join("src", "core", "include", "vaml", "core", "PropertyKey.h")
+
+# The ONLY string-view entries permitted on the cold seam (PropertyId.h).
+COLD_AXIS_ENTRIES = ("owner_id_of", "find_owner_id", "owner_name_of")
+
+# Symbols S1582-8 DELETED from the DependencyProperty object model.
+DELETED_DP_SYMBOLS = ("owner_type_name", "describe", "ResolveForElement")
+
+_HOT_CALLABLE_RE = re.compile(
+    r"\b(Register|TryGet|Get|FromId|AddOwner|GetMetadata)\s*\(([^;{}]*)\)")
+_STRING_FORM_CALL_RE = re.compile(
+    r"\b(?:DependencyProperty::(?:Register|TryGet|Get)|dp_register_guard)\s*\(\s*\"")
+_STORED_TEXT_MEMBER_RE = re.compile(r"\bstd::string\s+(name_|ownerTypeId_)\b")
+
+
+def gate_no_string(root, problems):
+    """Populate `problems` with every violation of the numeric hot interface."""
+    dp_path = os.path.join(root, DP_HOT_REL)
+    pid_path = os.path.join(root, PID_COLD_REL)
+    pkey_path = os.path.join(root, PKEY_REL)
+    for p, rel in ((dp_path, DP_HOT_REL), (pid_path, PID_COLD_REL), (pkey_path, PKEY_REL)):
+        if not os.path.isfile(p):
+            problems.append("GATE-NO-STRING: missing hot-interface header %s" % rel)
+    if problems:
+        return 0
+
+    # ---- (1) DependencyProperty.h : numeric hot object model --------------
+    dp = strip_comments(read_text(dp_path))
+    for tok in ("std::string_view", "std::string"):
+        if tok in dp:
+            for idx, line in enumerate(dp.splitlines(), 1):
+                if tok in line:
+                    problems.append(
+                        "GATE-NO-STRING: %s:%d carries `%s` in CODE (%s) -- the DP "
+                        "object model stores NUMBERS only"
+                        % (DP_HOT_REL, idx, tok, line.strip()))
+    hot_sigs = 0
+    for m in _HOT_CALLABLE_RE.finditer(dp):
+        hot_sigs += 1
+        args = [a for a in split_top_commas(m.group(2)) if a.strip()]
+        if not args:
+            continue
+        first = args[0].strip()
+        if "PropertyId" not in first and "OwnerID" not in first:
+            problems.append(
+                "GATE-NO-STRING: %s `%s(...)` first parameter is `%s` -- the hot "
+                "interface takes PropertyId/OwnerID" % (DP_HOT_REL, m.group(1), first))
+    for gone in DELETED_DP_SYMBOLS:
+        if re.search(r"\b%s\s*\(" % re.escape(gone), dp):
+            problems.append(
+                "GATE-NO-STRING: %s still declares `%s(` -- DELETED by S1582-8 "
+                "(the cold seam + the test harness own those projections)"
+                % (DP_HOT_REL, gone))
+
+    # ---- (2) PropertyId.h : the cold seam boundary ------------------------
+    pid = strip_comments(read_text(pid_path))
+    if re.search(r"\bstd::string\b", pid):
+        problems.append(
+            "GATE-NO-STRING: %s carries `std::string` -- the identity header stores "
+            "no text (names live in the committed cold tables)" % PID_COLD_REL)
+    cold_entries = 0
+    for idx, line in enumerate(pid.splitlines(), 1):
+        if "string_view" not in line:
+            continue
+        if line.lstrip().startswith("#include"):
+            continue
+        if not any(a in line for a in COLD_AXIS_ENTRIES):
+            problems.append(
+                "GATE-NO-STRING: %s:%d `%s` -- std::string_view is confined to the "
+                "owner-axis cold entries %s"
+                % (PID_COLD_REL, idx, line.strip(), ", ".join(COLD_AXIS_ENTRIES)))
+        else:
+            cold_entries += 1
+
+    # ---- (3) PropertyKey.h : no STORED text ------------------------------
+    pkey = strip_comments(read_text(pkey_path))
+    for m in _STORED_TEXT_MEMBER_RE.finditer(pkey):
+        problems.append(
+            "GATE-NO-STRING: %s stores `std::string %s` -- text is a PROJECTION of "
+            "the numeric id, never a stored member" % (PKEY_REL, m.group(1)))
+
+    # ---- (4) the BUILT tree : zero string-form call sites ----------------
+    scanned = 0
+    for path in iter_source_files(root):
+        raw = read_text(path)
+        if "VAML-SCAN-ONLY" in raw:
+            continue
+        stripped = strip_comments(raw)
+        scanned += 1
+        for m in _STRING_FORM_CALL_RE.finditer(stripped):
+            problems.append(
+                "GATE-NO-STRING: string-form call site %s:%d `%s`"
+                % (relpath(root, path), line_of(stripped, m.start()),
+                   m.group(0).strip()))
+    return (hot_sigs, cold_entries, scanned)
+
+
+def do_gate_no_string(root):
+    problems = []
+    stats = gate_no_string(root, problems)
+    problems = [p for p in problems if p]
+    if problems:
+        for p in problems:
+            sys.stderr.write(p + "\n")
+        sys.stderr.write("GATE-NO-STRING FAIL: %d violation(s)\n" % len(problems))
+        return 6
+    hot_sigs, cold_entries, scanned = stats
+    print("gate-no-string OK: DependencyProperty.h numeric-only (%d hot signatures, "
+          "0 std::string/string_view, 0 deleted symbols); PropertyId.h string_view "
+          "confined to %d cold owner-axis entries; PropertyKey.h stores no text; "
+          "0 string-form call sites across %d built files"
+          % (hot_sigs, cold_entries, scanned))
+    return 0
+
+
 def do_check(root):
     problems = []
     rows = check_manifest_invariants(root, problems)
@@ -2795,6 +3258,8 @@ def do_check(root):
     problems.append(diff_text(root, INFO_TABLE_REL, render_info_table(info)))
     problems.append(diff_text(root, OWNER_MAP_REL, render_owner_map(info)))
     problems.append(diff_text(root, OWNER_ID_MAP_REL, render_owner_id_map(info)))
+    # S1582_1' (dep:11dg): the forward map now carries CLASS-ROOT rows.
+    check_owner_maps(root, info, problems)
     problems.append(diff_text(root, TEST_IDS_REL, render_test_ids(root, info)))
     problems.append(diff_text(root, MANIFEST_CHECK_REL, render_manifest_check(info)))
     for r in info["rows"]:
@@ -2907,6 +3372,107 @@ def do_audit_sites(root):
     return 0
 
 
+_REGISTER_FORMS = [
+    (re.compile(r"DependencyProperty\s*::\s*Register\s*\("), 3),
+    (re.compile(r"\bdp_register_guard\s*\("), 3),
+]
+
+
+def _iter_register_sites(root):
+    """Yield (path, line, start, end, parts, minargs) for every Register form.
+
+    Covers `DependencyProperty::Register(name, type, owner, meta)` and
+    `dp_register_guard(name, type, owner, meta)` -- the two string registration
+    seams S1582_6' migrates onto the numeric `Register(PropertyId, type, meta)`."""
+    for path in iter_source_files(root):
+        stripped = strip_comments(read_text(path))
+        for pat, minargs in _REGISTER_FORMS:
+            for m in pat.finditer(stripped):
+                _paren, end, args = _find_call_span(stripped, m)
+                yield (path, line_of(stripped, m.start()), m.start(), end,
+                       split_top_commas(args), minargs)
+
+
+def do_audit_register(root):
+    """S1582_6' GATE: zero string-literal (name, owner) args across Register forms.
+
+    Red-first: this MUST report FAIL (exit 5) before the migration, GREEN after.
+    Complements `--audit-sites` (which covers only `PropertyId::of`)."""
+    bad = 0
+    for path, line, _s, _e, parts, minargs in _iter_register_sites(root):
+        # S1582_6' gate is PRODUCT-scope only: test-scope owners are dynamic test
+        # DPs registered by string on purpose, not product identity. Mirrors
+        # do_rewrite_register's `scope_of == "product"` filter.
+        if scope_of(relpath(root, path)) != "product":
+            continue
+        if len(parts) < minargs:
+            continue
+        v0 = literal_value(parts[0])
+        v2 = literal_value(parts[2])
+        if v0 is not None and v2 is not None:
+            sys.stderr.write("LITERAL Register SITE: %s:%d %s.%s\n"
+                             % (relpath(root, path), line, v2, v0))
+            bad += 1
+    if bad:
+        return 5
+    print("audit-register OK: 0 string-literal (name, owner) args across Register forms")
+    return 0
+
+
+def do_rewrite_register(root, apply):
+    """S1582_6' transform: `Register("<n>", <T>, "<O>", <meta>)` ->
+    `Register(::vaml::ids::<O>::<member>, <T>, <meta>)` for every manifest pair.
+
+    Fails loud (UNMAPPED) on a literal (name, owner) that is not a manifest pair,
+    so a non-manifest registration is surfaced, never silently mis-rewritten.
+    Only PRODUCT registrations (src/) are transformed; default is DRY-RUN."""
+    info = manifest_to_info(root)
+    table = {}
+    for r in info["rows"]:
+        if not r["product"]:
+            continue
+        ident = member_ident(test_struct_name(r["owner"]), r["name"])
+        table[(r["owner"], r["name"])] = "::vaml::ids::%s::%s" % (r["owner"], ident)
+    rewritable = 0
+    unmapped = []
+    edits_by_path = {}
+    for path, line, start, end, parts, minargs in _iter_register_sites(root):
+        if scope_of(relpath(root, path)) != "product":
+            continue
+        if len(parts) < 3:
+            continue
+        v0 = literal_value(parts[0])
+        v2 = literal_value(parts[2])
+        if v0 is None or v2 is None:
+            continue
+        expr = table.get((v2, v0))
+        if expr is None:
+            unmapped.append("%s:%d %s.%s" % (relpath(root, path), line, v2, v0))
+            continue
+        rest = [parts[1]] + parts[3:]          # type + metadata (drop the owner arg)
+        new_args = ", ".join([expr] + rest)
+        span = read_text(path)[start:end]
+        paren = span.index("(")
+        prefix = span[:paren + 1]
+        replacement = prefix + new_args + ")"
+        edits_by_path.setdefault(path, []).append((start, end, replacement))
+        rewritable += 1
+    print("rewrite-register: %d site(s) %s, %d unmapped"
+          % (rewritable, "rewritten" if apply else "DRY-RUN (pass --apply-register to write)",
+             len(unmapped)))
+    for u in unmapped[:40]:
+        sys.stderr.write("  UNMAPPED %s\n" % u)
+    if apply:
+        for path, edits in edits_by_path.items():
+            text = read_text(path)
+            for start, end, replacement in sorted(edits, reverse=True):
+                text = text[:start] + replacement + text[end:]
+            with open(path, "w", encoding="utf-8", newline="") as fh:
+                fh.write(text)
+        print("rewrite-register: applied %d file(s)" % len(edits_by_path))
+    return 1 if unmapped else 0
+
+
 def main(argv):
     ap = argparse.ArgumentParser(description="S1573/S1574 name<->id codegen")
     ap.add_argument("--root", default=None, help="repo root (default: parent of this script)")
@@ -2920,8 +3486,17 @@ def main(argv):
     g.add_argument("--apply", action="store_true")
     g.add_argument("--classify", action="store_true")
     g.add_argument("--check", action="store_true")
+    # S1582-8: the REAL no-string-interface gate (replaces the verify_s11dg.cmd
+    # placebo [2/4] block, which could not fail).
+    g.add_argument("--gate-no-string", action="store_true")
+    # S1582_1' (dep:11dg) -- the owner-map proofs (forward sorted/unique,
+    # reverse 1:1, class-root rows alias-only and never overlapping a pair owner).
+    g.add_argument("--check-owner-maps", action="store_true")
     g.add_argument("--audit-owners", action="store_true")
     g.add_argument("--audit-sites", action="store_true")
+    # S1582_6' -- the Register -> numeric Register(PropertyId) transform + gate.
+    g.add_argument("--audit-register", action="store_true")
+    g.add_argument("--rewrite-register", action="store_true")
     # S1579 (dep:S1578_6) -- the AddOwner / alias surface.
     g.add_argument("--audit-addowner", action="store_true")
     g.add_argument("--audit-alias-surface", action="store_true")
@@ -2930,6 +3505,8 @@ def main(argv):
     g.add_argument("--verify-citations", action="store_true")
     ap.add_argument("--wpf-root", default=None,
                     help="--extract-addowner-candidates: the WPF source tree")
+    ap.add_argument("--apply-register", action="store_true",
+                    help="--rewrite-register: perform the edit (default is dry-run)")
     args = ap.parse_args(argv)
 
     root = args.root or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -3000,11 +3577,28 @@ def main(argv):
     if args.check:
         return do_check(root)
 
+    # S1582_1' (dep:11dg) -- was DECLARED above but never dispatched, i.e. a gate
+    # that could not run. Wired here; proven red-first in
+    # PropertyIdOwnerMap_s1582_test.cpp's fixture.
+    if args.check_owner_maps:
+        return do_check_owner_maps(root)
+
+    # S1582-8 -- the REAL no-string-interface gate (was a placebo in the .cmd).
+    if args.gate_no_string:
+        return do_gate_no_string(root)
+
     if args.audit_owners:
         return do_audit_owners(root)
 
     if args.audit_sites:
         return do_audit_sites(root)
+
+    # S1582_6' -- the numeric Register migration gate + transform.
+    if args.audit_register:
+        return do_audit_register(root)
+
+    if args.rewrite_register:
+        return do_rewrite_register(root, args.apply_register)
 
     # ---- S1579 (dep:S1578_6): the AddOwner / alias surface ----------------
     if args.audit_addowner:

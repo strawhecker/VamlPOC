@@ -2,6 +2,7 @@
 // generated owner graph (parent_of / owner_name_of); this pins Name/BaseType/
 // IsAssignableFrom/IsSubclassOf against a real, registered DP's declaring owner.
 #include <doctest/doctest.h>
+#include "VamlTestDp.h"
 
 #include <string_view>
 
@@ -15,7 +16,7 @@ TEST_CASE("S1580_2 — DependencyObjectType derives Name/BaseType from the owner
 {
     Viewbox vb;  // ensures the Viewbox DP surface is registered
 
-    const DependencyProperty* stretch = DependencyProperty::TryGet("Stretch", "Viewbox");
+    const DependencyProperty* stretch = vaml_test::TryGet("Stretch", "Viewbox");
     REQUIRE(stretch != nullptr);
 
     const DependencyObjectType viewbox = DependencyObjectType::FromId(stretch->owner_type_id());

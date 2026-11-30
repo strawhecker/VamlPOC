@@ -64,6 +64,7 @@
 #include <cstdint>
 #include <string>
 
+#include "vaml/core/PropertyCodec.h"
 namespace vaml {
 
 // Arms the FE-surface + layout-slot DP registrations (owner "FrameworkElement")
@@ -92,7 +93,7 @@ public:
     // Measure/Arrange pass and must read the slot. Their DP OWNER is re-keyed
     // to "FrameworkElement" (the WPF observable contract); the accessors read
     ///
-    //     PropertyId::cold_of(name, "FrameworkElement")  // S1574: the cold seam
+    //     ::vaml::codec::cold_of(name, "FrameworkElement")  // S1574: the cold seam
     ///
     // so the FE-owned DPs are the single source, and a FrameworkElement (or
     // any FE-derived element) reads its WPF-true slot. FrameworkElement is the

@@ -39,6 +39,7 @@ namespace vaml {
 class VAML_CORE_EXPORT ProgressBar final : public RangeBase
 {
 public:
+    #include "vaml/core/generated/property/ids_ProgressBar.inc"
     ProgressBar();
 
     [[nodiscard]] SetResult set_value(double v);

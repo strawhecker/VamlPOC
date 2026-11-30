@@ -46,6 +46,7 @@
 #include <unordered_set>
 #include <vector>
 
+#include "VamlTestDp.h"
 using vaml::Button;
 using vaml::DependencyObject;
 using vaml::DependencyProperty;
@@ -79,10 +80,10 @@ const DependencyProperty& registerGlobal(const std::string& name, ValueType type
 {
     if (seen_names().insert(name).second)
     {
-        return DependencyProperty::Register(name, type, "S092_Owner",
+        return vaml_test::Register(name, type, "S092_Owner",
                                             PropertyMetadata::WithDefault(def, flags));
     }
-    return DependencyProperty::Get(name, "S092_Owner");
+    return vaml_test::Get(name, "S092_Owner");
 }
 
 // S092 fixture: registers the S092-unique global DP the docs use to prove an

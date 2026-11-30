@@ -60,6 +60,7 @@
 #include <unordered_set>
 #include <utility>
 
+#include "VamlTestDp.h"
 using vaml::BindingConversion;
 using vaml::BooleanToVisibilityConverter;
 using vaml::DependencyObject;
@@ -92,10 +93,10 @@ const DependencyProperty& registerGlobal(const std::string& name, ValueType type
 {
     if (seen_names().insert(name).second)
     {
-        return DependencyProperty::Register(name, type, "S501_Converter_Owner",
+        return vaml_test::Register(name, type, "S501_Converter_Owner",
                                             PropertyMetadata::WithDefault(def, flags));
     }
-    return DependencyProperty::Get(name, "S501_Converter_Owner");
+    return vaml_test::Get(name, "S501_Converter_Owner");
 }
 
 void registerS501Properties()
@@ -276,7 +277,7 @@ TEST_CASE("S501: {Binding Bool, Converter={StaticResource BoolVis}} pushes Visib
     reader.register_converter("BoolVis", std::make_shared<BooleanToVisibilityConverter>());
 
     std::unique_ptr<DependencyObject> root = reader.Load(
-        "<StackPanel S501Visible=\"{Binding IsAvailable, Converter={StaticResource BoolVis}}\"/>");
+        "<StackPanel S501_Converter_Owner.S501Visible=\"{Binding IsAvailable, Converter={StaticResource BoolVis}}\"/>");
     SHOULD(ShouldlyIntegral(reader.deferred_extensions().size()).ShouldBe(1u));
 
     const std::size_t bound = reader.BindExtensions();
@@ -303,7 +304,7 @@ TEST_CASE("S501: {Binding Bool, Converter=BoolVis} — bare-key form binds too")
     reader.register_converter("BoolVis", std::make_shared<BooleanToVisibilityConverter>());
 
     std::unique_ptr<DependencyObject> root = reader.Load(
-        "<StackPanel S501Visible=\"{Binding IsAvailable, Converter=BoolVis}\"/>");
+        "<StackPanel S501_Converter_Owner.S501Visible=\"{Binding IsAvailable, Converter=BoolVis}\"/>");
     SHOULD(ShouldlyIntegral(reader.BindExtensions()).ShouldBe(1u));
     const DependencyObject* target = reader.deferred_extensions()[0].target;
     SHOULD(ShouldlyIntegral(target->Get(::vaml_test_ids::S501_Converter_Owner::S501Visible).get<std::int32_t>())
@@ -320,7 +321,7 @@ TEST_CASE("S501: an UNRESOLVED Converter= key is a Class A reader error (never s
     // NOTE: `BoolVis` is NOT registered -> the reader must fail loud.
 
     std::unique_ptr<DependencyObject> root = reader.Load(
-        "<StackPanel S501Visible=\"{Binding IsAvailable, Converter=BoolVis}\"/>");
+        "<StackPanel S501_Converter_Owner.S501Visible=\"{Binding IsAvailable, Converter=BoolVis}\"/>");
     bool threw = false;
     bool named_key = false;
     try
@@ -350,7 +351,7 @@ TEST_CASE("S501: {Binding X, Converter=...} authoring — register_converter is 
     reader.register_converter("BoolVis", std::make_shared<BooleanToVisibilityConverter>()); // repeat -> first wins
 
     std::unique_ptr<DependencyObject> root = reader.Load(
-        "<StackPanel S501Visible=\"{Binding IsAvailable, Converter=BoolVis}\"/>");
+        "<StackPanel S501_Converter_Owner.S501Visible=\"{Binding IsAvailable, Converter=BoolVis}\"/>");
     SHOULD(ShouldlyIntegral(reader.BindExtensions()).ShouldBe(1u));
     const DependencyObject* target = reader.deferred_extensions()[0].target;
     SHOULD(ShouldlyIntegral(target->Get(::vaml_test_ids::S501_Converter_Owner::S501Visible).get<std::int32_t>())

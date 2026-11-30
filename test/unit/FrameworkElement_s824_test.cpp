@@ -27,6 +27,7 @@
 // Headless (Rail 1).
 
 #include "vaml/core/DependencyProperty.h"
+#include "VamlTestDp.h"
 #include "vaml/core/Element.h"
 #include "vaml/core/FrameworkElement.h"
 #include "vaml/core/LayoutSlot.h"
@@ -63,17 +64,17 @@ TEST_CASE("S824: layout-slot DPs resolve under owner FrameworkElement (composite
 {
     // TryGet under the FE owner resolves; the OLD UIElement-owner registration
     // for the moved slot DPs is GONE (the structural divergence is removed).
-    CHECK(DependencyProperty::TryGet("Margin", "FrameworkElement") != nullptr);
-    CHECK(DependencyProperty::TryGet("Width", "FrameworkElement") != nullptr);
-    CHECK(DependencyProperty::TryGet("Height", "FrameworkElement") != nullptr);
-    CHECK(DependencyProperty::TryGet("HorizontalAlignment", "FrameworkElement") != nullptr);
-    CHECK(DependencyProperty::TryGet("VerticalAlignment", "FrameworkElement") != nullptr);
-    CHECK(DependencyProperty::TryGet("Tag", "FrameworkElement") != nullptr);
+    CHECK(vaml_test::TryGet("Margin", "FrameworkElement") != nullptr);
+    CHECK(vaml_test::TryGet("Width", "FrameworkElement") != nullptr);
+    CHECK(vaml_test::TryGet("Height", "FrameworkElement") != nullptr);
+    CHECK(vaml_test::TryGet("HorizontalAlignment", "FrameworkElement") != nullptr);
+    CHECK(vaml_test::TryGet("VerticalAlignment", "FrameworkElement") != nullptr);
+    CHECK(vaml_test::TryGet("Tag", "FrameworkElement") != nullptr);
 
     // The old UIElement-owner registration for the moved DPs is absent.
-    CHECK(DependencyProperty::TryGet("Margin", "UIElement") == nullptr);
-    CHECK(DependencyProperty::TryGet("Width", "UIElement") == nullptr);
-    CHECK(DependencyProperty::TryGet("Tag", "UIElement") == nullptr);
+    CHECK(vaml_test::TryGet("Margin", "UIElement") == nullptr);
+    CHECK(vaml_test::TryGet("Width", "UIElement") == nullptr);
+    CHECK(vaml_test::TryGet("Tag", "UIElement") == nullptr);
 }
 
 TEST_CASE("S824: typed slot + FE-surface accessors read the FE-owner DPs on a real element")

@@ -19,6 +19,7 @@
 // doctest's main comes from smoke_test.cpp.
 
 #include "doctest/doctest.h"
+#include "VamlTestDp.h"
 
 #include "vaml_test_stringmakers.h"
 #include <vaml/assert/Shouldly.h>
@@ -349,8 +350,8 @@ TEST_CASE("S824a: alignment DPs carry AffectsArrange (WPF FE.cs:3748)")
     // PropertyFlags::AffectsArrange — the WPF FE.cs:3748 flag — so a change
     // dirties the OWN arrange axis through the S818 Affects* invalidation
     // engine (no new mechanism, 11aa S818).
-    const DependencyProperty& h = DependencyProperty::Get("HorizontalAlignment", "FrameworkElement");
-    const DependencyProperty& v = DependencyProperty::Get("VerticalAlignment", "FrameworkElement");
+    const DependencyProperty& h = vaml_test::Get("HorizontalAlignment", "FrameworkElement");
+    const DependencyProperty& v = vaml_test::Get("VerticalAlignment", "FrameworkElement");
     SHOULD(ShouldlyString(has_flag(h.flags(), PropertyFlags::AffectsArrange)).ShouldBe(true));
     SHOULD(ShouldlyString(has_flag(v.flags(), PropertyFlags::AffectsArrange)).ShouldBe(true));
 }

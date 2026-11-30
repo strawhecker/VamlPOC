@@ -13,60 +13,57 @@
 //     a stable name is debuggable and satisfies S043 (attached properties,
 //     where owner != the class the value is stored on). S033's constexpr-safe
 //     static id layers on top of this without changing the fields.
-//   - Keys are distinct (operator==) on all four fields, but the *registry*
-//     uniques on NAME alone (WPF-style global uniqueness); ownerTypeId stays as
-//     identity metadata inside the key, not a second registry dimension. This
+//   - Keys are distinct (operator==) on all four fields, but the *pair*
+//     (name, ownerTypeId) is the identity the store uniques on; ownerTypeId
+//     stays as identity metadata inside the key, not a second dimension. This
 //     gives S033 a crisp duplicate->throw contract.
+//
+// S1582 (S1582-4b) — NUMERIC-ONLY. The key stores NO text: one 4-byte
+// `PropertyId` carries the identity, `ownerTypeId_` carries THIS key's owner
+// (equal to `id_.owner()` for a declarer, distinct only for an AddOwner alias
+// pair — exactly WPF's `FromNameKey(name, ownerType)` keying a shared
+// `DependencyProperty`). The three string constructors, the string accessors
+// (`owner_type_name()` / `ownerTypeId()`) and `describe()` are GONE: text is a
+// COLD projection the codec (`codec::property_names` / `codec::diagnostic_*`)
+// owns, so the identity type carries no owning string at all. One text source,
+// one store, nothing to drift.
 
 #include "vaml/core/PropertyFlags.h"
 #include "vaml/core/PropertyId.h" // S1574: the numeric identity derived from the pair
 #include "vaml/core/Value.h" // ValueType (property value type)
 
-#include <string>
+#include <string_view>
 
 namespace vaml {
 
 class VAML_CORE_EXPORT PropertyKey
 {
 public:
-    PropertyKey(std::string name, ValueType type, std::string ownerTypeId, PropertyFlags flags);
-
-    // S1577 (D1a) — EXPLICIT-ID constructor: carries a caller-supplied numeric
-    // identity (typically the DECLARER's id) instead of resolving one through
-    // `cold_of`. This is the ALIAS-key path: a secondary-owner `(name, owner)`
-    // pair whose `id()` is the declarer's — so building the alias key never
-    // `cold_of`s the secondary pair (which would mint a second id). The four
-    // identity fields still describe the alias pair (its own name + owner);
-    // only `id_` is the shared declarer id. Registered via
-    // `PropertyRegistry::register_alias`.
-    PropertyKey(std::string name, ValueType type, std::string ownerTypeId, PropertyFlags flags,
-                PropertyId id);
-
-    // S1578_2 (D1b-2) — NUMERIC-OWNER explicit-id constructor. Same ALIAS-key
-    // path as above, but the owner is already a resolved `OwnerID` (never
-    // re-projected through `owner_id_of(name)`). This keeps the owner axis
-    // DE-STRINGED end-to-end: `DependencyProperty::AddOwner(OwnerID, md)` builds
-    // the secondary-owner alias key with the declarer's `id()` and the secondary
-    // `OwnerID` directly. No `cold_of`, no string owner round-trip.
-    PropertyKey(std::string name, ValueType type, OwnerID ownerTypeId, PropertyFlags flags,
-                PropertyId id);
+    // S1582 — THE ONE constructor. The numeric identity IS the key: `id` carries
+    // the (declarer owner, slot) pair, `ownerTypeId` is THIS key's owner. No
+    // string is taken, resolved or stored, so building a key is allocation-free
+    // and cannot mint (the id is supplied, never derived here).
+    //
+    // Why the owner is a parameter rather than `id.owner()`: an AddOwner ALIAS
+    // key carries the DECLARER's `id` while its owner is the SECONDARY type
+    // (WPF keys `PropertyFromName` by `(name, secondaryOwner)` and points it at
+    // the one declarer `DependencyProperty`). Deriving the owner from `id` would
+    // erase that pair, which is the coexistence contract (S801/S804).
+    PropertyKey(PropertyId id, ValueType type, OwnerID ownerTypeId, PropertyFlags flags);
 
     // --- Getters (immutable API) ---------------------------------------
-    [[nodiscard]] const std::string& name() const noexcept { return name_; }
+    // S1582: the NAME is a COLD PROJECTION of the numeric identity `id_` (the
+    // codec's decode of the manifest rows / the cold-seam arena), never a stored
+    // field. Empty for an id no table or arena carries.
+    [[nodiscard]] std::string_view name() const noexcept;
     [[nodiscard]] ValueType type() const noexcept { return type_; }
 
     // S1578_1 (D1b-1): the owner identity is NUMERIC. `owner_type_id()` is the
-    // canonical accessor (an `OwnerID`); `owner_type_name()` is the DIAGNOSTIC
-    // name projection (via the generated owner table) — it projects THIS key's
-    // owner (`ownerTypeId_`, the secondary/alias owner), NEVER the declarer
-    // (`id_`). `ownerTypeId()` is retained as a string alias of the projection
-    // for the diagnostics/error-message call sites.
+    // ONLY accessor — it projects THIS key's owner (`ownerTypeId_`, the
+    // secondary/alias owner), NEVER the declarer (`id_`). The former string
+    // projections are gone; a caller wanting text asks the codec
+    // (`codec::owner_name(id)` / `codec::diagnostic_owner(id)`).
     [[nodiscard]] OwnerID owner_type_id() const noexcept { return ownerTypeId_; }
-    [[nodiscard]] std::string owner_type_name() const
-    {
-        return std::string(owner_name_of(ownerTypeId_));
-    }
-    [[nodiscard]] std::string ownerTypeId() const { return owner_type_name(); }
     [[nodiscard]] PropertyFlags flags() const noexcept { return flags_; }
 
     // S1574: the numeric identity of this key's (name, owner) pair, resolved
@@ -82,12 +79,14 @@ public:
         return !(*this == other);
     }
 
-    // Human-readable "Name (Type, owner 'Owner') [+flags]" line for error
-    // messages and diagnostics. Defined out-of-line in PropertyKey.cpp.
-    [[nodiscard]] std::string describe() const;
+    // S1582 (S1582-4b): `describe()` is DELETED. It was an owning-string
+    // diagnostic living on the IDENTITY type; the same text is composed from the
+    // codec's cold edge (`codec::diagnostic_owner(id)` + `codec::diagnostic_name
+    // (id)`) by the few call sites that print a property, so the identity type
+    // owns no string and there is ONE text composition.
 
 private:
-    std::string      name_;
+    // S1582: NO stored name — the string is projected from `id_` on read.
     ValueType        type_;
     OwnerID          ownerTypeId_; // S1578_1: numeric owner identity (declaring class)
     PropertyFlags    flags_;

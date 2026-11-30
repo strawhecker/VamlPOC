@@ -38,6 +38,7 @@
 #include <unordered_set>
 #include <utility>
 
+#include "VamlTestDp.h"
 using vaml::BindingMode;
 using vaml::DependencyObject;
 using vaml::DependencyProperty;
@@ -67,10 +68,10 @@ const DependencyProperty& registerGlobal(const std::string& name, ValueType type
 {
     if (seen_names().insert(name).second)
     {
-        return DependencyProperty::Register(name, type, "S252_Binding_Owner",
+        return vaml_test::Register(name, type, "S252_Binding_Owner",
                                             PropertyMetadata::WithDefault(def, flags));
     }
-    return DependencyProperty::Get(name, "S252_Binding_Owner");
+    return vaml_test::Get(name, "S252_Binding_Owner");
 }
 
 void registerS252Properties()
@@ -108,7 +109,7 @@ TEST_CASE("S252: BindExtensions resolves {Binding Title} onto a real VM + target
     reader.set_data_context(&vm);
 
     // Load a doc whose extension is recorded (deferred), then bind it.
-    std::unique_ptr<DependencyObject> root = reader.Load("<StackPanel S252Text=\"{Binding Title}\"/>");
+    std::unique_ptr<DependencyObject> root = reader.Load("<StackPanel S252_Binding_Owner.S252Text=\"{Binding Title}\"/>");
     SHOULD(ShouldlyIntegral(reader.deferred_extensions().size()).ShouldBe(1u));
 
     const std::size_t bound = reader.BindExtensions();
@@ -139,7 +140,7 @@ TEST_CASE("S252: {Binding Title, Mode=TwoWay} binds two-way through markup")
     reader.set_data_context(&vm);
 
     std::unique_ptr<DependencyObject> root = reader.Load(
-        "<StackPanel S252Text=\"{Binding Title, Mode=TwoWay}\"/>");
+        "<StackPanel S252_Binding_Owner.S252Text=\"{Binding Title, Mode=TwoWay}\"/>");
     const std::size_t bound = reader.BindExtensions();
     SHOULD(ShouldlyIntegral(bound).ShouldBe(1u));
 
@@ -172,7 +173,7 @@ TEST_CASE("S252: a no-path {Binding} is a VALID Direct self-binding (Sprint 11af
     reader.set_data_context(&vm);
 
     std::unique_ptr<DependencyObject> root = reader.Load(
-        "<StackPanel S252Text=\"{Binding}\"/>"); // no path -> Direct
+        "<StackPanel S252_Binding_Owner.S252Text=\"{Binding}\"/>"); // no path -> Direct
     SHOULD(ShouldlyIntegral(reader.deferred_extensions().size()).ShouldBe(1u));
 
     // BindExtensions succeeds (bound == 1) — no MalformedBindingMarkup throw.
@@ -192,7 +193,7 @@ TEST_CASE("S252: malformed {Binding} — ShouldThrow form")
 {
     registerS252Properties();
     VamlReader reader;
-    (void)reader.Load("<StackPanel S252Text=\"{Binding , Mode=TwoWay}\"/>");
+    (void)reader.Load("<StackPanel S252_Binding_Owner.S252Text=\"{Binding , Mode=TwoWay}\"/>");
     SHOULD(ShouldThrow<VamlReaderException>([&] { (void)reader.BindExtensions(); }));
 }
 
@@ -208,7 +209,7 @@ TEST_CASE("S252: {StaticResource X} stays deferred (kind None), not bound")
     reader.set_data_context(&vm);
 
     std::unique_ptr<DependencyObject> root = reader.Load(
-        "<StackPanel S252Text=\"{StaticResource SomeBrush}\"/>");
+        "<StackPanel S252_Binding_Owner.S252Text=\"{StaticResource SomeBrush}\"/>");
     const std::size_t bound = reader.BindExtensions();
     SHOULD(ShouldlyIntegral(bound).ShouldBe(0u));
     SHOULD(ShouldlyIntegral(reader.live_bindings().size()).ShouldBe(0u));

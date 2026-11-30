@@ -1,4 +1,5 @@
 #include "generated/TestPropertyIds.h"
+#include "VamlTestDp.h"
 // S091 (dep:S090) — VamlReader: build a LIVE dependency-object tree from parsed
 // VAML, setting properties and linking children to parents. The runtime reader
 // entry point consuming S088 resolution + S089/S090 value conversion over the
@@ -83,10 +84,10 @@ const DependencyProperty& registerGlobal(const std::string& name, ValueType type
 {
     if (seen_names().insert(name).second)
     {
-        return DependencyProperty::Register(name, type, "S091_Owner",
+        return vaml_test::Register(name, type, "S091_Owner",
                                             PropertyMetadata::WithDefault(def, flags));
     }
-    return DependencyProperty::Get(name, "S091_Owner");
+    return vaml_test::Get(name, "S091_Owner");
 }
 
 // S091 fixture: registers the S091-unique global DPs the docs use in tests.
@@ -105,9 +106,9 @@ void registerS091Properties()
     // lands on whatever object Set is called on (S043 attached-aware).
     // Idempotent across TEST_CASEs: the (name, owner) pair is process-global, so
     // only register once (a same-pair re-register throws PropertyAlreadyRegistered).
-    if (DependencyProperty::TryGet("Row", "S091Grid") == nullptr)
+    if (vaml_test::TryGet("Row", "S091Grid") == nullptr)
     {
-        (void)DependencyProperty::Register("Row", ValueType::Int32, "S091Grid",
+        (void)vaml_test::Register("Row", ValueType::Int32, "S091Grid",
                                            PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
     }
 }

@@ -5,7 +5,9 @@ enum class Slot : std::uint16_t
 {
     Content = 0,
     Foreground = 1,
-    SlotCount = 2,
+    Target = 2,
+    SlotCount = 3,
 };
 static constexpr ::vaml::PropertyId Content = ::vaml::ids::Label::Content;
 static constexpr ::vaml::PropertyId Foreground = ::vaml::ids::Label::Foreground;
+static constexpr ::vaml::PropertyId Target = ::vaml::ids::Label::Target;

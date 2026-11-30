@@ -11,3 +11,4 @@ enum class Slot : std::uint16_t
 static constexpr ::vaml::PropertyId Header = ::vaml::ids::TreeViewItem::Header;
 static constexpr ::vaml::PropertyId IsExpanded = ::vaml::ids::TreeViewItem::IsExpanded;
 static constexpr ::vaml::PropertyId IsSelected = ::vaml::ids::TreeViewItem::IsSelected;
+static constexpr ::vaml::PropertyId IsSelectionActive = ::vaml::ids::TreeViewItem::IsSelectionActive;

@@ -40,6 +40,7 @@
 #include <unordered_map>
 #include <utility>
 #include <vector>
+#include "vaml/core/PropertyCodec.h"
 #include <limits>   // std::numeric_limits (Width/Height DP auto-NaN sentinel)
 
 namespace vaml {
@@ -75,12 +76,10 @@ void register_uielement_properties()
     // disposition — matching WPF's ArgumentException(InvalidPropertyValue) at
     // DependencyObject.cs:653. 0/1/2 all resolve. The Int32-rides-enum mapping
     // (S120/S600/S648) is UNCHANGED — only the WPF validate callback is added.
-    (void)DependencyProperty::Register(
-        "Visibility", ValueType::Int32, "UIElement",
-        std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
+    (void)DependencyProperty::Register(::vaml::ids::UIElement::Visibility, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
             .with_validate([](const Value& v) {
                 const int x = v.get<int>();
-                return x == 0 || x == 1 || x == 2; // Visible/Hidden/Collapsed
+                return x == 0 || x == 1 || x == 2;                            
             }));
 
     // Opacity: default 1.0, NOT inherited, NO [0,1] validation (PropertyFlags::
@@ -95,9 +94,7 @@ void register_uielement_properties()
     // 2689-2691 — a child under an Opacity=0.5 panel renders at 0.5 × its OWN
     // opacity) is reached by the S208 encoder's ancestor-chain PRODUCT at
     // encode time (effective_opacity), NOT by DP inheritance.
-    (void)DependencyProperty::Register(
-        "Opacity", ValueType::Double, "UIElement",
-        PropertyMetadata::WithDefault(Value::Double(1.0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::UIElement::Opacity, ValueType::Double, PropertyMetadata::WithDefault(Value::Double(1.0), PropertyFlags::None));
 
     // S824 (dep:S823): the layout-slot DPs (Margin/alignments/Width/Height)
     // + Tag are NO LONGER registered here — they are re-based onto the REAL
@@ -105,7 +102,7 @@ void register_uielement_properties()
     // (register_framework_element_properties, FrameworkElement.cpp) per the
     // WPF ground truth (FE.cs:3466+ owns the layout slot; FE.cs:3218 owns
     // Tag). The typed accessors remain on UIElement (which runs the
-    // Measure/Arrange pass) but read PropertyId::cold_of(name, "FrameworkElement"),
+    // Measure/Arrange pass) but read ::vaml::codec::cold_of(name, "FrameworkElement"),
     // so the FE-owned DPs are the single source and the observable WPF
     // contract (layout-slot DP ownership on FrameworkElement) is closed.
 
@@ -117,25 +114,19 @@ void register_uielement_properties()
     // finite-validity gate `is_transform_valid` is RE-SCOPED to the S208 raster/
     // encode boundary only (never here). NOT inherited (PropertyFlags::None).
     // Set triggers InvalidateArrange (see accessor).
-    (void)DependencyProperty::Register(
-        "RenderTransform", ValueType::Transform, "UIElement",
-        PropertyMetadata::WithDefault(
+    (void)DependencyProperty::Register(::vaml::ids::UIElement::RenderTransform, ValueType::Transform, PropertyMetadata::WithDefault(
             Value::Transform(vaml::Transform::identity()), PropertyFlags::None));
 
     // RenderTransformOrigin (S823, UIElement.cs:1378): a Point, default (0,0),
     // NOT inherited. The normalized-fraction center the transform operates about.
-    (void)DependencyProperty::Register(
-        "RenderTransformOrigin", ValueType::Point, "UIElement",
-        PropertyMetadata::WithDefault(Value::Point(vaml::Point{}), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::UIElement::RenderTransformOrigin, ValueType::Point, PropertyMetadata::WithDefault(Value::Point(vaml::Point{}), PropertyFlags::None));
 
     // Focusable (S325): default true, NOT inherited. Declares whether THIS
     // element can take keyboard focus (WPF-faithful: a focusable leaf is true;
     // a container/panel is set false by its author or default). The Int32
     // value path (Bool rides Int32? — Value uses Int32 as the closest to a
     // bool tag; keep 0/1 semantics).
-    (void)DependencyProperty::Register(
-        "Focusable", ValueType::Int32, "UIElement",
-        PropertyMetadata::WithDefault(Value::Int32(1), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::UIElement::Focusable, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(1), PropertyFlags::None));
 
     // IsHitTestVisible (S595a / dep:S595): WPF-faithful UIElement.IsHitTestVisible.
     // Bool, default TRUE, NOT inherited (per-element input hit-test transparency).
@@ -144,9 +135,7 @@ void register_uielement_properties()
     // HitTestAt skip is in UIElement::HitTestAt (const). Bool payload so the corpus
     // authoring `IsHitTestVisible="true"/"false"` converts via the Bool converter
     // (the AllowsTransparency/Topmost precedent, Element.cpp). ZERO new locks.
-    (void)DependencyProperty::Register(
-        "IsHitTestVisible", ValueType::Bool, "UIElement",
-        PropertyMetadata::WithDefault(Value::Bool(true), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::UIElement::IsHitTestVisible, ValueType::Bool, PropertyMetadata::WithDefault(Value::Bool(true), PropertyFlags::None));
 
     // ClipToBounds (S834 / dep:S833): WPF-faithful UIElement.ClipToBounds.
     // Bool, default FALSE, NOT inherited, AffectsArrange. WPF ground truth —
@@ -163,9 +152,7 @@ void register_uielement_properties()
     // `needs_clip() || clip_to_bounds()`. Bool payload so the corpus authoring
     // `ClipToBounds="true"/"false"` converts via the Bool converter. ZERO new
     // locks.
-    (void)DependencyProperty::Register(
-        "ClipToBounds", ValueType::Bool, "UIElement",
-        PropertyMetadata::WithDefault(Value::Bool(false), PropertyFlags::AffectsArrange));
+    (void)DependencyProperty::Register(::vaml::ids::UIElement::ClipToBounds, ValueType::Bool, PropertyMetadata::WithDefault(Value::Bool(false), PropertyFlags::AffectsArrange));
 
     // Tag (11j-8) has been MOVED to the FrameworkElement base (owner
     // "FrameworkElement", register_framework_element_properties) per the WPF

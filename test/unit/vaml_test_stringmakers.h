@@ -20,6 +20,7 @@
 
 #include "vaml/core/DependencyObject.h" // SetResult
 #include "vaml/core/PropertyId.h"       // PropertyId
+#include "vaml/core/PropertyCodec.h"
 #include "vaml/core/PropertyKey.h"      // PropertyKey
 #include "vaml/core/Transform.h"        // Matrix2D (S208)
 #include "vaml/core/GridLength.h"       // GridLength (11k-3)
@@ -48,7 +49,10 @@ namespace vaml {
 
 inline std::ostream& operator<<(std::ostream& os, PropertyKey const& k)
 {
-    return os << k.describe(); // human-readable (name/type/owner/flags) via the core describe()
+    // S1582: `PropertyKey::describe()` is GONE (the identity type owns no text).
+    // The same human-readable identity is the codec's canonical cold dotted form.
+    return os << ::vaml::codec::diagnostic_owner(k.id()) << "."
+              << ::vaml::codec::diagnostic_name(k.id());
 }
 
 inline std::ostream& operator<<(std::ostream& os, Color const& c)
@@ -151,7 +155,7 @@ inline std::ostream& operator<<(std::ostream& os, PropertyId const& id)
         // S1574: the id carries no string; the name comes from the COLD
         // diagnostic seam (id -> info), which is exactly what a failure message
         // wants and never touches a hot path.
-        os << "0x" << std::hex << id.raw() << std::dec << " " << PropertyId::diagnostic_name(id);
+        os << "0x" << std::hex << id.raw() << std::dec << " " << ::vaml::codec::diagnostic_name(id);
     }
     else
     {
@@ -257,7 +261,7 @@ struct StringMaker<vaml::PropertyId>
         if (id.valid())
         {
             return (std::string("PropertyId(0x") + std::to_string(id.raw()) + " " +
-                    vaml::PropertyId::diagnostic_name(id) + ")").c_str();
+                    ::vaml::codec::diagnostic_name(id) + ")").c_str();
         }
         return "PropertyId(empty)";
     }

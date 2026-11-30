@@ -7,7 +7,7 @@
 // CALL SITE (:730-734 forwards null -> no OverrideMetadata; :742-772
 // overrides); the CONTENT comes from the installed factory (a global
 // switch could not collapse a per-call distinction).
-inline constexpr std::array<::vaml::AddOwnerBinding, 24>
+inline constexpr std::array<::vaml::AddOwnerBinding, 35>
     kGeneratedAddOwnerBindings{{
         { ::vaml::OwnerID{90}, ::vaml::ObjectID{0}, ::vaml::OwnerID{91}, ::vaml::MetadataPresence::none },   // KeyboardNavigation.AcceptsReturn -> TextBoxBase
         { ::vaml::OwnerID{46}, ::vaml::ObjectID{0}, ::vaml::OwnerID{3}, ::vaml::MetadataPresence::supplied },   // Panel.Background -> Border
@@ -24,13 +24,24 @@ inline constexpr std::array<::vaml::AddOwnerBinding, 24>
         { ::vaml::OwnerID{92}, ::vaml::ObjectID{6}, ::vaml::OwnerID{14}, ::vaml::MetadataPresence::supplied },   // TextElement.FontWeight -> Control
         { ::vaml::OwnerID{92}, ::vaml::ObjectID{1}, ::vaml::OwnerID{14}, ::vaml::MetadataPresence::supplied },   // TextElement.Foreground -> Control
         { ::vaml::OwnerID{92}, ::vaml::ObjectID{1}, ::vaml::OwnerID{45}, ::vaml::MetadataPresence::none },   // TextElement.Foreground -> Page
+        { ::vaml::OwnerID{105}, ::vaml::ObjectID{1}, ::vaml::OwnerID{15}, ::vaml::MetadataPresence::supplied },   // ScrollViewer.HorizontalScrollBarVisibility -> DataGrid
+        { ::vaml::OwnerID{105}, ::vaml::ObjectID{1}, ::vaml::OwnerID{91}, ::vaml::MetadataPresence::supplied },   // ScrollViewer.HorizontalScrollBarVisibility -> TextBoxBase
+        { ::vaml::OwnerID{58}, ::vaml::ObjectID{5}, ::vaml::OwnerID{79}, ::vaml::MetadataPresence::none },   // Selector.IsSelectionActive -> TreeViewItem
+        { ::vaml::OwnerID{93}, ::vaml::ObjectID{8}, ::vaml::OwnerID{72}, ::vaml::MetadataPresence::supplied },   // Slider.IsSelectionRangeEnabled -> TickBar
         { ::vaml::OwnerID{63}, ::vaml::ObjectID{0}, ::vaml::OwnerID{87}, ::vaml::MetadataPresence::supplied },   // StackPanel.Orientation -> WrapPanel
         { ::vaml::OwnerID{88}, ::vaml::ObjectID{2}, ::vaml::OwnerID{70}, ::vaml::MetadataPresence::supplied },   // Block.Padding -> TextBlock
+        { ::vaml::OwnerID{93}, ::vaml::ObjectID{10}, ::vaml::OwnerID{72}, ::vaml::MetadataPresence::supplied },   // Slider.SelectionEnd -> TickBar
+        { ::vaml::OwnerID{93}, ::vaml::ObjectID{9}, ::vaml::OwnerID{72}, ::vaml::MetadataPresence::supplied },   // Slider.SelectionStart -> TickBar
         { ::vaml::OwnerID{51}, ::vaml::ObjectID{3}, ::vaml::OwnerID{13}, ::vaml::MetadataPresence::none },   // Popup.StaysOpen -> ContextMenu
         { ::vaml::OwnerID{83}, ::vaml::ObjectID{0}, ::vaml::OwnerID{40}, ::vaml::MetadataPresence::none },   // Viewbox.Stretch -> MediaElement
         { ::vaml::OwnerID{83}, ::vaml::ObjectID{1}, ::vaml::OwnerID{40}, ::vaml::MetadataPresence::none },   // Viewbox.StretchDirection -> MediaElement
+        { ::vaml::OwnerID{14}, ::vaml::ObjectID{10}, ::vaml::OwnerID{45}, ::vaml::MetadataPresence::supplied },   // Control.Template -> Page
         { ::vaml::OwnerID{88}, ::vaml::ObjectID{3}, ::vaml::OwnerID{71}, ::vaml::MetadataPresence::none },   // Block.TextAlignment -> TextBox
         { ::vaml::OwnerID{89}, ::vaml::ObjectID{1}, ::vaml::OwnerID{70}, ::vaml::MetadataPresence::supplied },   // Inline.TextDecorations -> TextBlock
         { ::vaml::OwnerID{89}, ::vaml::ObjectID{1}, ::vaml::OwnerID{71}, ::vaml::MetadataPresence::supplied },   // Inline.TextDecorations -> TextBox
         { ::vaml::OwnerID{70}, ::vaml::ObjectID{4}, ::vaml::OwnerID{71}, ::vaml::MetadataPresence::supplied },   // TextBlock.TextWrapping -> TextBox
+        { ::vaml::OwnerID{93}, ::vaml::ObjectID{6}, ::vaml::OwnerID{72}, ::vaml::MetadataPresence::supplied },   // Slider.TickFrequency -> TickBar
+        { ::vaml::OwnerID{93}, ::vaml::ObjectID{7}, ::vaml::OwnerID{72}, ::vaml::MetadataPresence::supplied },   // Slider.Ticks -> TickBar
+        { ::vaml::OwnerID{105}, ::vaml::ObjectID{4}, ::vaml::OwnerID{15}, ::vaml::MetadataPresence::supplied },   // ScrollViewer.VerticalScrollBarVisibility -> DataGrid
+        { ::vaml::OwnerID{105}, ::vaml::ObjectID{4}, ::vaml::OwnerID{91}, ::vaml::MetadataPresence::supplied },   // ScrollViewer.VerticalScrollBarVisibility -> TextBoxBase
     }};

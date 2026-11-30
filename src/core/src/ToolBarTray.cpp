@@ -47,24 +47,23 @@ VAML_CORE_EXPORT
 ToolBarTray::ToolBarTray()
 {
     ensure_toolbartray_properties_registered();
-    // The ToolBarTray's WPF-faithful default is Horizontal, but the SHARED
-    // global "Orientation" DP defaults to Vertical (StackPanel's default). A
-    // ToolBarTray therefore self-sets Horizontal at construction.
-    (void)set_orientation(Orientation::Horizontal);
+    // S1582_2 - ToolBarTray.Orientation is now its OWN DP defaulted Horizontal
+    // (WPF ToolBarTray.cs:88), so no construction-time self-set is needed.
 }
 
 VAML_CORE_EXPORT
 SetResult ToolBarTray::set_orientation(Orientation o)
 {
-    // Reuses the SHARED GLOBAL bare "Orientation" property (StackPanel-owner).
-    return Set(::vaml::ids::StackPanel::Orientation,
+    // S1582_2 - ToolBarTray's OWN Orientation DP (WPF ToolBarTray.cs:88); no
+    // longer the shared StackPanel reuse.
+    return Set(::vaml::ids::ToolBarTray::Orientation,
                Value::Int32(static_cast<std::int32_t>(o)));
 }
 
 VAML_CORE_EXPORT
 Orientation ToolBarTray::orientation() const
 {
-    return static_cast<Orientation>(Get(::vaml::ids::StackPanel::Orientation).get<std::int32_t>());
+    return static_cast<Orientation>(Get(::vaml::ids::ToolBarTray::Orientation).get<std::int32_t>());
 }
 
 VAML_CORE_EXPORT

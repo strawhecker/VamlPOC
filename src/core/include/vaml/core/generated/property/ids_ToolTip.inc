@@ -7,9 +7,15 @@ enum class Slot : std::uint16_t
     IsOpen = 1,
     Placement = 2,
     VerticalOffset = 3,
-    SlotCount = 4,
+    HasDropShadow = 4,
+    PlacementRectangle = 5,
+    StaysOpen = 6,
+    SlotCount = 7,
 };
 static constexpr ::vaml::PropertyId HorizontalOffset = ::vaml::ids::ToolTip::HorizontalOffset;
 static constexpr ::vaml::PropertyId IsOpen = ::vaml::ids::ToolTip::IsOpen;
 static constexpr ::vaml::PropertyId Placement = ::vaml::ids::ToolTip::Placement;
 static constexpr ::vaml::PropertyId VerticalOffset = ::vaml::ids::ToolTip::VerticalOffset;
+static constexpr ::vaml::PropertyId HasDropShadow = ::vaml::ids::ToolTip::HasDropShadow;
+static constexpr ::vaml::PropertyId PlacementRectangle = ::vaml::ids::ToolTip::PlacementRectangle;
+static constexpr ::vaml::PropertyId StaysOpen = ::vaml::ids::ToolTip::StaysOpen;

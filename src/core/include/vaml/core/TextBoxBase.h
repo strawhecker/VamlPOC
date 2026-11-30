@@ -26,6 +26,7 @@ namespace vaml {
 class VAML_CORE_EXPORT TextBoxBase : public Control
 {
 public:
+    #include "vaml/core/generated/property/ids_TextBoxBase.inc"
     TextBoxBase();
     ~TextBoxBase() override;
 };

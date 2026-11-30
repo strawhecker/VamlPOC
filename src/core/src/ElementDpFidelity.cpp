@@ -44,23 +44,22 @@
 namespace vaml {
 namespace detail {
 
-// Guarded registration: register `name` (WPF-faithful ValueType + default) ONLY
-// if it is not already in the global table. This is the idempotent, never-
-// throwing closure primitive — safe against the shared/base names owned by
-// 11j-5. Returns the canonical DependencyProperty (existing or new).
+// S1582 C — the string (name, owner) guarded-registration form is DELETED; the
+// sole guard is the numeric one below (idempotent by the committed PropertyId),
+// which is what every closure call site already uses.
+//
+// S1582_6 numeric form — register by the COMMITTED id only (no string owner).
+// Idempotent by NUMERIC identity (FromId, the canonical hot lookup); delegates
+// to the numeric Register. The caller already holds the generated
+// `ids::<Owner>::<Name>`.
 inline const DependencyProperty& dp_register_guard(
-    const char* name, ValueType type, std::string_view owner,
-    PropertyMetadata metadata)
+    PropertyId id, ValueType type, PropertyMetadata metadata)
 {
-    // S801/S803 composite store: idempotence check by the (name, owner) PAIR —
-    // a same-pair registration already exists -> keep the canonical DP. A
-    // same-name/different-owner pair is DISTINCT (coexist), so it is NOT
-    // skipped (WPF-faithful). Never a bare-name lookup.
-    if (const DependencyProperty* p = DependencyProperty::TryGet(name, owner))
+    if (const DependencyProperty* p = DependencyProperty::FromId(id))
     {
         return *p;
     }
-    return DependencyProperty::Register(name, type, owner, std::move(metadata));
+    return DependencyProperty::Register(id, type, std::move(metadata));
 }
 
 inline void event_register(const char* name, RouteEventDirection dir)
@@ -87,8 +86,7 @@ void run_dp_fidelity_closure()
 
     // UIElement (beyond the shared Visibility/Opacity/Focusable/RenderTransform
     // already registered) — WPF-faithful base surface.
-    dp_register_guard("AllowDrop",           ValueType::Int32,  "UIElement",
-        std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
+    dp_register_guard(::vaml::ids::UIElement::AllowDrop, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
             .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
     // ClipToBounds is NOW a REAL UIElement-owned Bool DP registered at S834
     // (UIElement.cpp: ValueType::Bool, default false, NOT inherited,
@@ -98,8 +96,7 @@ void run_dp_fidelity_closure()
     // `ClipToBounds="true"/"false"` resolves through the Bool converter onto
     // that real DP, and FrameworkElement.GetLayoutClip (FE.cs:4874) ORs it into
     // the layout-clip gate (`NeedsClipBounds || ClipToBounds`).
-    dp_register_guard("SnapsToDevicePixels", ValueType::Int32,  "UIElement",
-        std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
+    dp_register_guard(::vaml::ids::UIElement::SnapsToDevicePixels, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
             .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
     // IsHitTestVisible is NOW a REAL UIElement-owned Bool DP registered at S595a
     // (UIElement.cpp, guarded + ValueType::Bool) — it is REMOVED from the fidelity
@@ -108,21 +105,14 @@ void run_dp_fidelity_closure()
     // Topmost precedent; the audited authoring `IsHitTestVisible="true"/"false"`
     // resolves through the Bool converter). It stays AUTHORED-resolvable (the 11k-9
     // closure intent) via that real registration.
-    dp_register_guard("IsManipulationEnabled", ValueType::Int32, "UIElement",
-        std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
+    dp_register_guard(::vaml::ids::UIElement::IsManipulationEnabled, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
             .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
-    dp_register_guard("Uid",                 ValueType::String, "UIElement",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
-    dp_register_guard("OpacityMask",         ValueType::BrushId, "UIElement",
-        PropertyMetadata::WithDefault(Value::BrushId(0), PropertyFlags::None));
-    dp_register_guard("CacheMode",           ValueType::String, "UIElement",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
-    dp_register_guard("BitmapEffect",        ValueType::String, "UIElement",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
-    dp_register_guard("BitmapEffectInput",   ValueType::String, "UIElement",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
-    dp_register_guard("Effect",              ValueType::String, "UIElement",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::UIElement::Uid, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::UIElement::OpacityMask, ValueType::BrushId, PropertyMetadata::WithDefault(Value::BrushId(0), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::UIElement::CacheMode, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::UIElement::BitmapEffect, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::UIElement::BitmapEffectInput, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::UIElement::Effect, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
     // S823 — RenderTransformOrigin is REMOVED from this fidelity table: the real
     // Point-typed UIElement DP (owner "UIElement", default (0,0), NOT inherited)
     // is the SINGLE canonical registration, delivered by UIElement.cpp (S823).
@@ -132,77 +122,54 @@ void run_dp_fidelity_closure()
 
     // FrameworkElement (beyond Width/Height/Margin/alignment/Tag already
     // shared) — WPF-faithful base surface.
-    dp_register_guard("Name",                ValueType::String, "FrameworkElement",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
-    dp_register_guard("DataContext",         ValueType::UntypedPtr, "FrameworkElement",
-        PropertyMetadata::WithDefault(Value::UntypedPtr(nullptr), PropertyFlags::None));
-    dp_register_guard("Language",            ValueType::String, "FrameworkElement",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
-    dp_register_guard("InputScope",          ValueType::String, "FrameworkElement",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
-    dp_register_guard("FlowDirection",       ValueType::Int32,  "FrameworkElement",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::FrameworkElement::Name, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::FrameworkElement::DataContext, ValueType::UntypedPtr, PropertyMetadata::WithDefault(Value::UntypedPtr(nullptr), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::FrameworkElement::Language, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::FrameworkElement::InputScope, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::FrameworkElement::FlowDirection, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
     // UseLayoutRounding is NOW a REAL FrameworkElement-owned Bool DP registered
     // at S842a (FrameworkElement.cpp: ValueType::Bool, default false,
     // Inherits|AffectsMeasure, no Validate) — REMOVED from the fidelity table so
     // the S842a registration owns the single canonical row (the S595a/S834
     // precedent). The audited authoring `UseLayoutRounding="true"/"false"`
     // resolves through the Bool converter onto that real DP.
-    dp_register_guard("OverridesDefaultStyle", ValueType::Int32, "FrameworkElement",
-        std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
+    dp_register_guard(::vaml::ids::FrameworkElement::OverridesDefaultStyle, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
             .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
-    dp_register_guard("FocusVisualStyle",    ValueType::String, "FrameworkElement",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
-    dp_register_guard("Cursor",              ValueType::String, "FrameworkElement",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
-    dp_register_guard("ForceCursor",         ValueType::Int32,  "FrameworkElement",
-        std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
+    dp_register_guard(::vaml::ids::FrameworkElement::FocusVisualStyle, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::FrameworkElement::Cursor, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::FrameworkElement::ForceCursor, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
             .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
-    dp_register_guard("ToolTip",             ValueType::String, "FrameworkElement",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
-    dp_register_guard("ContextMenu",         ValueType::String, "FrameworkElement",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::FrameworkElement::ToolTip, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::FrameworkElement::ContextMenu, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
 
     // Control (beyond the shared 11j-5 bundle) — WPF-faithful.
-    dp_register_guard("BorderBrush",         ValueType::Brush, "Control",
-        PropertyMetadata::WithDefault(Value::Brush(default_black_brush()), PropertyFlags::None));
-    dp_register_guard("BorderThickness",     ValueType::Thickness, "Control",
-        PropertyMetadata::WithDefault(Value::Thickness(vaml::Thickness{}), PropertyFlags::None));
-    dp_register_guard("Background",          ValueType::Brush, "Control",
-        PropertyMetadata::WithDefault(Value::Brush(default_black_brush()), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::Control::BorderBrush, ValueType::Brush, PropertyMetadata::WithDefault(Value::Brush(default_black_brush()), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::Control::BorderThickness, ValueType::Thickness, PropertyMetadata::WithDefault(Value::Thickness(vaml::Thickness{}), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::Control::Background, ValueType::Brush, PropertyMetadata::WithDefault(Value::Brush(default_black_brush()), PropertyFlags::None));
     // InkCanvas also owns a Background brush (Element.cpp:3894, lazy). Register
     // here by guard so `of("Background","InkCanvas")` resolves WITHOUT
     // constructing a real InkCanvas (S803 composite; the 11k-9 audit pin + the
     // Button/ControlTemplate suites read it explicitly by owner).
-    dp_register_guard("Background",          ValueType::Brush, "InkCanvas",
-        PropertyMetadata::WithDefault(Value::Brush(default_black_brush()), PropertyFlags::None));
-    dp_register_guard("TabIndex",            ValueType::Int32,  "Control",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
-    dp_register_guard("IsTabStop",           ValueType::Int32,  "Control",
-        std::move(PropertyMetadata::WithDefault(Value::Int32(1), PropertyFlags::None))
+    dp_register_guard(::vaml::ids::InkCanvas::Background, ValueType::Brush, PropertyMetadata::WithDefault(Value::Brush(default_black_brush()), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::Control::TabIndex, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::Control::IsTabStop, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(1), PropertyFlags::None))
             .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
     // Template (Control.TemplateProperty) is a ControlTemplate OBJECT (WPF
     // `ControlTemplate`), not a String — the honest object type is UntypedPtr
     // (the pre-Rule-4 String phantom is demolished).
-    dp_register_guard("Template",            ValueType::UntypedPtr, "Control",
-        PropertyMetadata::WithDefault(Value::UntypedPtr(nullptr), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::Control::Template, ValueType::UntypedPtr, PropertyMetadata::WithDefault(Value::UntypedPtr(nullptr), PropertyFlags::None));
 
     // ContentControl surface. Content is object-typed (UntypedPtr — the WPF
     // `object Content`); HasContent a read-only bool. ContentTemplate /
     // ContentTemplateSelector / ContentStringFormat are TEMPLATE/object DPs
     // (WPF DataTemplate / DataTemplateSelector / string) — the template ones are
     // the honest OBJECT type (UntypedPtr), NOT the pre-Rule-4 String phantom.
-    dp_register_guard("Content",             ValueType::UntypedPtr, "ContentControl",
-        PropertyMetadata::WithDefault(Value::UntypedPtr(nullptr), PropertyFlags::None));
-    dp_register_guard("HasContent",          ValueType::Int32,  "ContentControl",
-        std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
+    dp_register_guard(::vaml::ids::ContentControl::Content, ValueType::UntypedPtr, PropertyMetadata::WithDefault(Value::UntypedPtr(nullptr), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::ContentControl::HasContent, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
             .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
-    dp_register_guard("ContentTemplate",     ValueType::UntypedPtr, "ContentControl",
-        PropertyMetadata::WithDefault(Value::UntypedPtr(nullptr), PropertyFlags::None));
-    dp_register_guard("ContentTemplateSelector", ValueType::UntypedPtr, "ContentControl",
-        PropertyMetadata::WithDefault(Value::UntypedPtr(nullptr), PropertyFlags::None));
-    dp_register_guard("ContentStringFormat", ValueType::String, "ContentControl",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::ContentControl::ContentTemplate, ValueType::UntypedPtr, PropertyMetadata::WithDefault(Value::UntypedPtr(nullptr), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::ContentControl::ContentTemplateSelector, ValueType::UntypedPtr, PropertyMetadata::WithDefault(Value::UntypedPtr(nullptr), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::ContentControl::ContentStringFormat, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
 
     // RangeBase (Value/Min/Max are per-control dotted; register the shared
     // change event + LargeChange/SmallChange ~ the value surface).
@@ -211,28 +178,21 @@ void run_dp_fidelity_closure()
     // (detail::register_rangebase_properties) regardless of which registers
     // first — the single "RangeBase" authority always rejects a negative /
     // non-finite Small/LargeChange.
-    dp_register_guard("LargeChange",         ValueType::Double, "RangeBase",
-        std::move(PropertyMetadata::WithDefault(Value::Double(1.0), PropertyFlags::None))
+    dp_register_guard(::vaml::ids::RangeBase::LargeChange, ValueType::Double, std::move(PropertyMetadata::WithDefault(Value::Double(1.0), PropertyFlags::None))
             .with_validate([](const Value& v) { const double x = v.get<double>(); return std::isfinite(x) && x >= 0.0; }));
-    dp_register_guard("SmallChange",         ValueType::Double, "RangeBase",
-        std::move(PropertyMetadata::WithDefault(Value::Double(0.1), PropertyFlags::None))
+    dp_register_guard(::vaml::ids::RangeBase::SmallChange, ValueType::Double, std::move(PropertyMetadata::WithDefault(Value::Double(0.1), PropertyFlags::None))
             .with_validate([](const Value& v) { const double x = v.get<double>(); return std::isfinite(x) && x >= 0.0; }));
 
     // ButtonBase (the shared ICommandSource surface — ClickEvent already shared).
     // CORRECT value types (the pre-Rule-4 phantoms typed Command/CommandTarget
     // as String; they hold the REAL vaml::ICommand* / DependencyObject* via
     // UntypedPtr — CommandParameter stays the authored String literal domain).
-    dp_register_guard("Command",             ValueType::UntypedPtr, "ButtonBase",
-        PropertyMetadata::WithDefault(Value::UntypedPtr(nullptr), PropertyFlags::None));
-    dp_register_guard("CommandParameter",    ValueType::String, "ButtonBase",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
-    dp_register_guard("CommandTarget",       ValueType::UntypedPtr, "ButtonBase",
-        PropertyMetadata::WithDefault(Value::UntypedPtr(nullptr), PropertyFlags::None));
-    dp_register_guard("ClickMode",           ValueType::Int32,  "ButtonBase",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::ButtonBase::Command, ValueType::UntypedPtr, PropertyMetadata::WithDefault(Value::UntypedPtr(nullptr), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::ButtonBase::CommandParameter, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::ButtonBase::CommandTarget, ValueType::UntypedPtr, PropertyMetadata::WithDefault(Value::UntypedPtr(nullptr), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::ButtonBase::ClickMode, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
     // IsPressed (ButtonBase.cs:225) — shared, ONCE under ButtonBase.
-    dp_register_guard("IsPressed",           ValueType::Int32,  "ButtonBase",
-        std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
+    dp_register_guard(::vaml::ids::ButtonBase::IsPressed, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
             .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
 
     // Selector (per-control SelectedIndex/Item exist; the shared surface).
@@ -241,31 +201,23 @@ void run_dp_fidelity_closure()
     // `ComboBox.SelectedIndex` / bare `SelectedIndex=` resolve to the true base
     // owner WITHOUT constructing a selector (never-lazy pin), coexisting with
     // ensure_selector_properties_registered by (name, owner) idempotence.
-    dp_register_guard("SelectedIndex",       ValueType::Int32,  "Selector",
-        PropertyMetadata::WithDefault(Value::Int32(-1), PropertyFlags::None));
-    dp_register_guard("SelectedItem",        ValueType::Object, "Selector",
-        PropertyMetadata::WithDefault(Value::Object(std::string{}), PropertyFlags::None));
-    dp_register_guard("IsSelectionActive",   ValueType::Int32,  "Selector",
-        std::move(PropertyMetadata::WithDefault(Value::Int32(1), PropertyFlags::None))
+    dp_register_guard(::vaml::ids::Selector::SelectedIndex, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(-1), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::Selector::SelectedItem, ValueType::Object, PropertyMetadata::WithDefault(Value::Object(std::string{}), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::Selector::IsSelectionActive, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(1), PropertyFlags::None))
             .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
-    dp_register_guard("IsSynchronizedWithCurrentItem", ValueType::Int32, "Selector",
-        std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
+    dp_register_guard(::vaml::ids::Selector::IsSynchronizedWithCurrentItem, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
             .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
-    dp_register_guard("SelectedValue",       ValueType::Object, "Selector",
-        PropertyMetadata::WithDefault(Value::Object(std::string{}), PropertyFlags::None));
-    dp_register_guard("SelectedValuePath",   ValueType::String, "Selector",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::Selector::SelectedValue, ValueType::Object, PropertyMetadata::WithDefault(Value::Object(std::string{}), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::Selector::SelectedValuePath, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
 
     // ToggleButton (the shared IsChecked/IsThreeState surface, DECLARED ON
     // ToggleButton.cs and registered ONCE under the true base owner; CheckBox /
     // RadioButton resolve via the owner-chain). Correct value type: IsChecked is
     // the nullable three-state Int32 {0/1/2}; IsThreeState a bool-via-Int32.
     // Guarded (dp_register_guard) so the CheckBox/RadioButton ctors coexist.
-    dp_register_guard("IsChecked",           ValueType::Int32,  "ToggleButton",
-        std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
+    dp_register_guard(::vaml::ids::ToggleButton::IsChecked, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
             .with_validate([](const Value& v) { const int x = v.get<int>(); return x >= 0 && x <= 2; }));
-    dp_register_guard("IsThreeState",        ValueType::Int32,  "ToggleButton",
-        std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
+    dp_register_guard(::vaml::ids::ToggleButton::IsThreeState, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
             .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
     // Register the shared event names.
     event_register("Checked",    RouteEventDirection::Bubble);
@@ -273,48 +225,34 @@ void run_dp_fidelity_closure()
     event_register("Indeterminate", RouteEventDirection::Bubble);
 
     // Thumb.
-    dp_register_guard("IsDragging",          ValueType::Int32,  "Thumb",
-        std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
+    dp_register_guard(::vaml::ids::Thumb::IsDragging, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
             .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
     event_register("DragStarted",  RouteEventDirection::Bubble);
     event_register("DragDelta",    RouteEventDirection::Bubble);
     event_register("DragCompleted", RouteEventDirection::Bubble);
 
     // HeaderedContentControl / HeaderedItemsControl (Header already per-owner).
-    dp_register_guard("HasHeader",           ValueType::Int32,  "HeaderedContentControl",
-        std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
+    dp_register_guard(::vaml::ids::HeaderedContentControl::HasHeader, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
             .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
-    dp_register_guard("HeaderTemplate",      ValueType::String, "HeaderedContentControl",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
-    dp_register_guard("HeaderTemplateSelector", ValueType::String, "HeaderedContentControl",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
-    dp_register_guard("HeaderStringFormat",  ValueType::String, "HeaderedContentControl",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::HeaderedContentControl::HeaderTemplate, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::HeaderedContentControl::HeaderTemplateSelector, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::HeaderedContentControl::HeaderStringFormat, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
 
     // ItemsControl shared surface.
     // S1503 — Items / ItemsSource / ItemTemplate are OWNED by ItemsControl (WPF
     // ItemsControl.cs:46); registered here (guarded) so authored `ComboBox.Items`
     // / bare `Items=` resolve to the true base owner without constructing a
     // control (never-lazy pin).
-    dp_register_guard("Items",               ValueType::ItemCollection, "ItemsControl",
-        PropertyMetadata::WithDefault(Value::ItemCollection(nullptr), PropertyFlags::None));
-    dp_register_guard("ItemsSource",         ValueType::ItemCollection, "ItemsControl",
-        PropertyMetadata::WithDefault(Value::ItemCollection(nullptr), PropertyFlags::None));
-    dp_register_guard("ItemTemplate",        ValueType::UntypedPtr, "ItemsControl",
-        PropertyMetadata::WithDefault(Value::UntypedPtr(nullptr), PropertyFlags::None));
-    dp_register_guard("HasItems",            ValueType::Int32,  "ItemsControl",
-        std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
+    dp_register_guard(::vaml::ids::ItemsControl::Items, ValueType::ItemCollection, PropertyMetadata::WithDefault(Value::ItemCollection(nullptr), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::ItemsControl::ItemsSource, ValueType::ItemCollection, PropertyMetadata::WithDefault(Value::ItemCollection(nullptr), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::ItemsControl::ItemTemplate, ValueType::UntypedPtr, PropertyMetadata::WithDefault(Value::UntypedPtr(nullptr), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::ItemsControl::HasItems, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
             .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
-    dp_register_guard("DisplayMemberPath",   ValueType::String, "ItemsControl",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
-    dp_register_guard("ItemTemplateSelector", ValueType::String, "ItemsControl",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
-    dp_register_guard("ItemStringFormat",    ValueType::String, "ItemsControl",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
-    dp_register_guard("ItemsPanel",          ValueType::String, "ItemsControl",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
-    dp_register_guard("IsGrouping",          ValueType::Int32,  "ItemsControl",
-        std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
+    dp_register_guard(::vaml::ids::ItemsControl::DisplayMemberPath, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::ItemsControl::ItemTemplateSelector, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::ItemsControl::ItemStringFormat, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::ItemsControl::ItemsPanel, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::ItemsControl::IsGrouping, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
             .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
 
     // =====================================================================
@@ -322,28 +260,21 @@ void run_dp_fidelity_closure()
     // =====================================================================
 
     // ---- Button (ButtonBase + own: IsDefault/IsCancel/IsDefaulted) ----
-    dp_register_guard("IsDefault",           ValueType::Int32,  "Button",
-        std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
+    dp_register_guard(::vaml::ids::Button::IsDefault, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
             .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
-    dp_register_guard("IsCancel",            ValueType::Int32,  "Button",
-        std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
+    dp_register_guard(::vaml::ids::Button::IsCancel, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
             .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
-    dp_register_guard("IsDefaulted",         ValueType::Int32,  "Button",
-        std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
+    dp_register_guard(::vaml::ids::Button::IsDefaulted, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
             .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
 
     // ---- TextBox (TextBoxBase + own; Text/AcceptsReturn already owned) ----
     // S1581-A: TextBox.TextWrapping is an AddOwner alias of TextBlock.TextWrapping
     // (WPF TextBox.cs:576); registered by PropertyAddOwnerBindings, not here.
     // [MINIMAL REAL removed] the distinct registration is RETIRED, not retained.
-    dp_register_guard("MinLines",            ValueType::Int32,  "TextBox",
-        PropertyMetadata::WithDefault(Value::Int32(1), PropertyFlags::None));
-    dp_register_guard("MaxLines",            ValueType::Int32,  "TextBox",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
-    dp_register_guard("CharacterCasing",     ValueType::Int32,  "TextBox",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
-    dp_register_guard("MaxLength",           ValueType::Int32,  "TextBox",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::TextBox::MinLines, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(1), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::TextBox::MaxLines, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::TextBox::CharacterCasing, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::TextBox::MaxLength, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
     // S1581-A: TextBox.TextAlignment is an AddOwner alias of Block.TextAlignment
     // (WPF TextBox.cs:743); registered by PropertyAddOwnerBindings, not here.
     // [MINIMAL REAL removed] the distinct registration is RETIRED, not retained.
@@ -361,80 +292,55 @@ void run_dp_fidelity_closure()
     // Re-registered here by guard so the 11k-9 audit pin (dp_exists) sees them
     // WITHOUT constructing a Slider (never-lazy pin) — dp_register_guard is
     // idempotent by the (name, owner) pair, so it coexists with the ctor.
-    dp_register_guard("Delay",   ValueType::Int32,  "Slider",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
-    dp_register_guard("Interval",ValueType::Int32,  "Slider",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::Slider::Delay, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::Slider::Interval, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
     // The remaining Slider-only guards stay under Slider.
-    dp_register_guard("IsDirectionReversed", ValueType::Int32,  "Slider",
-        std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
+    dp_register_guard(::vaml::ids::Slider::IsDirectionReversed, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
             .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
-    dp_register_guard("IsSnapToTickEnabled", ValueType::Int32,  "Slider",
-        std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
+    dp_register_guard(::vaml::ids::Slider::IsSnapToTickEnabled, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
             .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
-    dp_register_guard("TickPlacement",       ValueType::Int32,  "Slider",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
-    dp_register_guard("TickFrequency",       ValueType::Double, "Slider",
-        PropertyMetadata::WithDefault(Value::Double(1.0), PropertyFlags::None));
-    dp_register_guard("Ticks",               ValueType::String, "Slider",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
-    dp_register_guard("IsSelectionRangeEnabled", ValueType::Int32, "Slider",
-        std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
+    dp_register_guard(::vaml::ids::Slider::TickPlacement, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::Slider::TickFrequency, ValueType::Double, PropertyMetadata::WithDefault(Value::Double(1.0), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::Slider::Ticks, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::Slider::IsSelectionRangeEnabled, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
             .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
-    dp_register_guard("SelectionStart",      ValueType::Double, "Slider",
-        PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None));
-    dp_register_guard("SelectionEnd",        ValueType::Double, "Slider",
-        PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None));
-    dp_register_guard("IsMoveToPointEnabled", ValueType::Int32, "Slider",
-        std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
+    dp_register_guard(::vaml::ids::Slider::SelectionStart, ValueType::Double, PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::Slider::SelectionEnd, ValueType::Double, PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::Slider::IsMoveToPointEnabled, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
             .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
 
     // ---- ScrollViewer (own; offset + visibility) ----
-    dp_register_guard("HorizontalScrollBarVisibility", ValueType::Int32, "ScrollViewer",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
-    dp_register_guard("VerticalScrollBarVisibility",   ValueType::Int32, "ScrollViewer",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
-    dp_register_guard("CanContentScroll",    ValueType::Int32,  "ScrollViewer",
-        std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
+    dp_register_guard(::vaml::ids::ScrollViewer::HorizontalScrollBarVisibility, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::ScrollViewer::VerticalScrollBarVisibility, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::ScrollViewer::CanContentScroll, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
             .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
-    dp_register_guard("IsDeferredScrollingEnabled", ValueType::Int32, "ScrollViewer",
-        std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
+    dp_register_guard(::vaml::ids::ScrollViewer::IsDeferredScrollingEnabled, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
             .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
-    dp_register_guard("PanningMode",         ValueType::Int32,  "ScrollViewer",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::ScrollViewer::PanningMode, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
 
     // ---- Label (ContentControl b/; Content/Foreground already owned) ----
-    dp_register_guard("Target",              ValueType::String, "Label",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::Label::Target, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
 
     // ---- ProgressBar (RangeBase + own: IsIndeterminate/Orientation) ----
-    dp_register_guard("IsIndeterminate",     ValueType::Int32,  "ProgressBar",
-        std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
+    dp_register_guard(::vaml::ids::ProgressBar::IsIndeterminate, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
             .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
 
     // ---- ComboBox (Selector + ItemsControl + own) ----
-    dp_register_guard("MaxDropDownHeight",   ValueType::Double, "ComboBox",
-        PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None));
-    dp_register_guard("IsEditable",          ValueType::Int32,  "ComboBox",
-        std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
+    dp_register_guard(::vaml::ids::ComboBox::MaxDropDownHeight, ValueType::Double, PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::ComboBox::IsEditable, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
             .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
-    dp_register_guard("IsReadOnly",          ValueType::Int32,  "ComboBox",
-        std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
+    dp_register_guard(::vaml::ids::ComboBox::IsReadOnly, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
             .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
-    dp_register_guard("ShouldPreserveUserEnteredPrefix", ValueType::Int32, "ComboBox",
-        std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
+    dp_register_guard(::vaml::ids::ComboBox::ShouldPreserveUserEnteredPrefix, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
             .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
-    dp_register_guard("StaysOpenOnEdit",     ValueType::Int32,  "ComboBox",
-        std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
+    dp_register_guard(::vaml::ids::ComboBox::StaysOpenOnEdit, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
             .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
 
     // ---- ListBox (Selector + own: SelectionMode) ----
-    dp_register_guard("SelectionMode",       ValueType::Int32,  "ListBox",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::ListBox::SelectionMode, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
 
     // ---- ListView: View ----
-    dp_register_guard("View",                ValueType::String, "ListView",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::ListView::View, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
 
     // ---- ScrollBar: Orientation present; nothing more (ViewportSize owned) ----
     // (RangeBase LargeChange/SmallChange registered above under "RangeBase".)
@@ -446,119 +352,86 @@ void run_dp_fidelity_closure()
     // ctor's register_repeatbutton_properties, whichever runs first). They
     // coexist with the 11s-re-added Slider.Delay/Slider.Interval by the
     // composite key (WPF Slider.cs:295/320 AddOwner).
-    dp_register_guard("Delay",   ValueType::Int32,  "RepeatButton",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
-    dp_register_guard("Interval",ValueType::Int32,  "RepeatButton",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::RepeatButton::Delay, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::RepeatButton::Interval, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
 
     // ---- Viewbox: Stretch/StretchDirection (11k-2, lazily in ctor) ----
     // 11s re-registers Viewbox.StretchDirection HERE by guard so the audit pin
     // (dp_exists) sees Viewbox's own owner WITHOUT constructing a Viewbox
     // (never-lazy; idempotent with the ctor). It coexists with the 11s-re-added
     // Image.StretchDirection by the composite key (WPF Image.cs:135 AddOwner).
-    dp_register_guard("StretchDirection", ValueType::Int32,  "Viewbox",
-        PropertyMetadata::WithDefault(Value::Int32(2), PropertyFlags::AffectsMeasure));
+    dp_register_guard(::vaml::ids::Viewbox::StretchDirection, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(2), PropertyFlags::AffectsMeasure));
     // (Image.StretchDirection itself is a 11s re-addition — guard just above.)
-    dp_register_guard("StretchDirection", ValueType::Int32,  "Image",
-        PropertyMetadata::WithDefault(Value::Int32(2), PropertyFlags::AffectsMeasure));
+    dp_register_guard(::vaml::ids::Image::StretchDirection, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(2), PropertyFlags::AffectsMeasure));
 
     // ---- ToolBar (own: IsOverflowItem/OverflowMode missing beyond 11k-2) ----
-    dp_register_guard("IsOverflowItem",      ValueType::Int32,  "ToolBar",
-        std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
+    dp_register_guard(::vaml::ids::ToolBar::IsOverflowItem, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
             .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
-    dp_register_guard("OverflowMode",        ValueType::Int32,  "ToolBar",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::ToolBar::OverflowMode, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
 
     // ---- Expander (ExpandDirection beyond IsExpanded owned) ----
-    dp_register_guard("ExpandDirection",     ValueType::Int32,  "Expander",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::Expander::ExpandDirection, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
     // IsExpanded/Expander (+ Header) are registered lazily by Element.cpp's
     // register_expander_properties() on Expander construction; re-register here
     // by guard so the 11k-9 audit pin (dp_exists) sees them WITHOUT constructing
     // an element, and to keep the closure genuinely complete (never-lazy pin).
-    dp_register_guard("Header",             ValueType::String, "Expander",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
-    dp_register_guard("IsExpanded",          ValueType::Int32,  "Expander",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::Expander::Header, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::Expander::IsExpanded, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
 
     // ---- GroupBox: header already owned; ContentControl surface via base ----
 
     // ---- ToolTip (own: HasDropShadow/StaysOpen/PlacementTarget/Rect) ----
-    dp_register_guard("HasDropShadow",       ValueType::Int32,  "ToolTip",
-        std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
+    dp_register_guard(::vaml::ids::ToolTip::HasDropShadow, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
             .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
-    dp_register_guard("StaysOpen",           ValueType::Int32,  "ToolTip",
-        std::move(PropertyMetadata::WithDefault(Value::Int32(1), PropertyFlags::None))
+    dp_register_guard(::vaml::ids::ToolTip::StaysOpen, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(1), PropertyFlags::None))
             .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
-    dp_register_guard("PlacementRectangle",  ValueType::String, "ToolTip",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::ToolTip::PlacementRectangle, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
 
     // ---- Popup (own: PopupAnimation beyond 11k-2 StaysOpen; AllowsTransparency
     //      is Popup-owned — 11s re-added under "Popup", WPF Popup.cs:794-795
     //      AddOwner, coexisting with Window.AllowsTransparency by the composite
     //      key) ----
-    dp_register_guard("PopupAnimation",      ValueType::Int32,  "Popup",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::Popup::PopupAnimation, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
     // 11s — the audit pin (dp_exists) for Popup.AllowsTransparency; re-added by
     // guard so it registers WITHOUT constructing a Popup (never-lazy pin).
-    dp_register_guard("AllowsTransparency",  ValueType::Bool,   "Popup",
-        std::move(PropertyMetadata::WithDefault(Value::Bool(false), PropertyFlags::None))
+    dp_register_guard(::vaml::ids::Popup::AllowsTransparency, ValueType::Bool, std::move(PropertyMetadata::WithDefault(Value::Bool(false), PropertyFlags::None))
             .with_validate([](const Value& v) { return v.type() == ValueType::Bool; }));
     // StaysOpen/Popup + IsOpen/Placement/HorizontalOffset/VerticalOffset are
     // registered lazily by Element.cpp's register_popup_properties() on Popup
     // construction; re-register StaysOpen here by guard so the 11k-9 audit pin
     // (dp_exists) sees it without constructing an element (never-lazy pin).
-    dp_register_guard("StaysOpen",           ValueType::Int32,  "Popup",
-        PropertyMetadata::WithDefault(Value::Int32(1), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::Popup::StaysOpen, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(1), PropertyFlags::None));
 
     // ---- Window (beyond 11j-4 set; adds Title/SizeToContent/WindowState) ----
-    dp_register_guard("Title",               ValueType::String, "Window",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
-    dp_register_guard("SizeToContent",       ValueType::Int32,  "Window",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
-    dp_register_guard("WindowState",         ValueType::Int32,  "Window",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
-    dp_register_guard("ShowInTaskbar",       ValueType::Int32,  "Window",
-        std::move(PropertyMetadata::WithDefault(Value::Int32(1), PropertyFlags::None))
+    dp_register_guard(::vaml::ids::Window::Title, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::Window::SizeToContent, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::Window::WindowState, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::Window::ShowInTaskbar, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(1), PropertyFlags::None))
             .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
-    dp_register_guard("ShowActivated",       ValueType::Int32,  "Window",
-        std::move(PropertyMetadata::WithDefault(Value::Int32(1), PropertyFlags::None))
+    dp_register_guard(::vaml::ids::Window::ShowActivated, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(1), PropertyFlags::None))
             .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
-    dp_register_guard("Top",                 ValueType::Double, "Window",
-        PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None));
-    dp_register_guard("Left",                ValueType::Double, "Window",
-        PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::Window::Top, ValueType::Double, PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::Window::Left, ValueType::Double, PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None));
 
     // ---- TextBlock (own; 11s re-added TextBlock.FontSize under its REAL WPF
     //       owner "TextBlock", WPF TextBlock.cs:776 AddOwner, coexisting with
     //       Control.FontSize by the composite key; the remaining text DPs
     //       register here per the 11k-8 TextBlock row) ----
-    dp_register_guard("FontSize",            ValueType::Double,  "TextBlock",
-        std::move(PropertyMetadata::WithDefault(Value::Double(12.0), PropertyFlags::None))
+    dp_register_guard(::vaml::ids::TextBlock::FontSize, ValueType::Double, std::move(PropertyMetadata::WithDefault(Value::Double(12.0), PropertyFlags::None))
             .with_validate([](const Value& v) { return v.get<double>() >= 0.0; }));
-    dp_register_guard("FontStyle",           ValueType::Int32,  "TextBlock",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
-    dp_register_guard("FontStretch",         ValueType::Int32,  "TextBlock",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
-    dp_register_guard("LineHeight",          ValueType::Double, "TextBlock",
-        PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None));
-    dp_register_guard("LineStackingStrategy", ValueType::Int32, "TextBlock",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
-    dp_register_guard("BaselineOffset",      ValueType::Double, "TextBlock",
-        PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None));
-    dp_register_guard("TextEffects",         ValueType::String, "TextBlock",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
-    dp_register_guard("IsHyphenationEnabled", ValueType::Int32, "TextBlock",
-        std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
+    dp_register_guard(::vaml::ids::TextBlock::FontStyle, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::TextBlock::FontStretch, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::TextBlock::LineHeight, ValueType::Double, PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::TextBlock::LineStackingStrategy, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::TextBlock::BaselineOffset, ValueType::Double, PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::TextBlock::TextEffects, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::TextBlock::IsHyphenationEnabled, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
             .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
     // TextWrapping/TextAlignment/TextTrimming are also shared TextBlock text
     // DPs — register under TextBlock so the unprefixed corpus form resolves.
-    dp_register_guard("TextWrapping",        ValueType::Int32,  "TextBlock",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
-    dp_register_guard("TextAlignment",       ValueType::Int32,  "TextBlock",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
-    dp_register_guard("TextTrimming",        ValueType::Int32,  "TextBlock",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::TextBlock::TextWrapping, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::TextBlock::TextAlignment, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::TextBlock::TextTrimming, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
 
     // ---- S1580_1.b (D1) — promote TextElement/Block/Inline (FlowDocument text
     //  tree) + KeyboardNavigation + TextBoxBase to real DP owners. MINIMAL REAL;
@@ -568,52 +441,34 @@ void run_dp_fidelity_closure()
     //  base-ref witness. WPF sources: TextElement.cs / Block.cs / Inline.cs /
     //  KeyboardNavigation.cs / TextBoxBase.cs. Additive coexist under the
     //  composite (name, ownerType) key.
-    (void)DependencyProperty::Register("FontSize", ValueType::Double, "TextElement",
-        std::move(PropertyMetadata::WithDefault(Value::Double(12.0), PropertyFlags::None))
+    (void)DependencyProperty::Register(::vaml::ids::TextElement::FontSize, ValueType::Double, std::move(PropertyMetadata::WithDefault(Value::Double(12.0), PropertyFlags::None))
             .with_validate([](const Value& v) { return v.get<double>() >= 0.0; }));
-    (void)DependencyProperty::Register("Foreground", ValueType::Brush, "TextElement",
-        PropertyMetadata::WithDefault(Value::Brush(default_black_brush()), PropertyFlags::None));
-    (void)DependencyProperty::Register("Background", ValueType::Brush, "TextElement",
-        PropertyMetadata::WithDefault(Value::Brush(default_black_brush()), PropertyFlags::None));
-    (void)DependencyProperty::Register("FontFamily", ValueType::String, "TextElement",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
-    (void)DependencyProperty::Register("FontStyle", ValueType::Int32, "TextElement",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
-    (void)DependencyProperty::Register("FontStretch", ValueType::Int32, "TextElement",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
-    (void)DependencyProperty::Register("FontWeight", ValueType::Int32, "TextElement",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::TextElement::Foreground, ValueType::Brush, PropertyMetadata::WithDefault(Value::Brush(default_black_brush()), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::TextElement::Background, ValueType::Brush, PropertyMetadata::WithDefault(Value::Brush(default_black_brush()), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::TextElement::FontFamily, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::TextElement::FontStyle, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::TextElement::FontStretch, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::TextElement::FontWeight, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
 
-    (void)DependencyProperty::Register("LineHeight", ValueType::Double, "Block",
-        PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None));
-    (void)DependencyProperty::Register("LineStackingStrategy", ValueType::Int32, "Block",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
-    (void)DependencyProperty::Register("Padding", ValueType::Thickness, "Block",
-        PropertyMetadata::WithDefault(Value::Thickness(vaml::Thickness{}), PropertyFlags::None));
-    (void)DependencyProperty::Register("TextAlignment", ValueType::Int32, "Block",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
-    (void)DependencyProperty::Register("IsHyphenationEnabled", ValueType::Int32, "Block",
-        std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
+    (void)DependencyProperty::Register(::vaml::ids::Block::LineHeight, ValueType::Double, PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::Block::LineStackingStrategy, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::Block::Padding, ValueType::Thickness, PropertyMetadata::WithDefault(Value::Thickness(vaml::Thickness{}), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::Block::TextAlignment, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::Block::IsHyphenationEnabled, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
             .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
 
-    (void)DependencyProperty::Register("BaselineOffset", ValueType::Double, "Inline",
-        PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None));
-    (void)DependencyProperty::Register("TextDecorations", ValueType::String, "Inline",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::Inline::BaselineOffset, ValueType::Double, PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::Inline::TextDecorations, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
 
-    (void)DependencyProperty::Register("AcceptsReturn", ValueType::Int32, "KeyboardNavigation",
-        std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
+    (void)DependencyProperty::Register(::vaml::ids::KeyboardNavigation::AcceptsReturn, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
             .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
 
     // S1580_3 E1 — KeyboardNavigation.BringIntoViewOnFocusChange (WPF
     // KeyboardNavigation.cs:281/288, an attached DP; default true, no options).
-    (void)DependencyProperty::Register("BringIntoViewOnFocusChange", ValueType::Int32,
-        "KeyboardNavigation",
-        std::move(PropertyMetadata::WithDefault(Value::Int32(1), PropertyFlags::None))
+    (void)DependencyProperty::Register(::vaml::ids::KeyboardNavigation::BringIntoViewOnFocusChange, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(1), PropertyFlags::None))
             .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
 
-    (void)DependencyProperty::Register("AutoWordSelection", ValueType::Int32, "TextBoxBase",
-        std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
+    (void)DependencyProperty::Register(::vaml::ids::TextBoxBase::AutoWordSelection, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
             .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
 
     // ---- Border: BorderBrush/Thickness/CornerRadius + Padding all Border-
@@ -621,17 +476,14 @@ void run_dp_fidelity_closure()
     //      (WPF Border.cs:142-143 Register), coexisting with Control.Padding by
     //      the composite key; re-registered here by guard for the audit pin
     //      (never-lazy; idempotent with the ctor). ----
-    dp_register_guard("Padding",             ValueType::Thickness, "Border",
-        PropertyMetadata::WithDefault(Value::Thickness(vaml::Thickness{}), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::Border::Padding, ValueType::Thickness, PropertyMetadata::WithDefault(Value::Thickness(vaml::Thickness{}), PropertyFlags::None));
 
     // ---- DockPanel: LastChildFill ----
-    dp_register_guard("LastChildFill",       ValueType::Int32,  "DockPanel",
-        std::move(PropertyMetadata::WithDefault(Value::Int32(1), PropertyFlags::None))
+    dp_register_guard(::vaml::ids::DockPanel::LastChildFill, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(1), PropertyFlags::None))
             .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
 
     // ---- RadioButton: GroupName ----
-    dp_register_guard("GroupName",           ValueType::String, "RadioButton",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::RadioButton::GroupName, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
 
     // ---- Image: Source/IconKey/Stretch + Width/Height; StretchDirection is
     //      Image-owned (11s — re-added under "Image", WPF Image.cs:135
@@ -640,31 +492,21 @@ void run_dp_fidelity_closure()
 
     // ---- 11k-4 brush surfaces (Geometry/Drawing common Transform already
     //      owned; the remaining 11k-8 brush rows) ----
-    dp_register_guard("ClipGeometry",        ValueType::String, "DrawingGroup",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
-    dp_register_guard("GuidelineSet",        ValueType::String, "DrawingGroup",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::DrawingGroup::ClipGeometry, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::DrawingGroup::GuidelineSet, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
 
     // ---- DataGrid (own; existing dotted set + the remaining 11k-8 rows) ----
-    dp_register_guard("CanUserResizeColumns", ValueType::Int32, "DataGrid",
-        std::move(PropertyMetadata::WithDefault(Value::Int32(1), PropertyFlags::None))
+    dp_register_guard(::vaml::ids::DataGrid::CanUserResizeColumns, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(1), PropertyFlags::None))
             .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
-    dp_register_guard("ColumnWidth",          ValueType::String, "DataGrid",
-        PropertyMetadata::WithDefault(Value::String(std::string("Auto")), PropertyFlags::None));
-    dp_register_guard("GridLinesVisibility",  ValueType::Int32,  "DataGrid",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
-    dp_register_guard("CanUserSortColumns",   ValueType::Int32,  "DataGrid",
-        std::move(PropertyMetadata::WithDefault(Value::Int32(1), PropertyFlags::None))
+    dp_register_guard(::vaml::ids::DataGrid::ColumnWidth, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string("Auto")), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::DataGrid::GridLinesVisibility, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::DataGrid::CanUserSortColumns, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(1), PropertyFlags::None))
             .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
-    dp_register_guard("FrozenColumnCount",    ValueType::Int32,  "DataGrid",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
-    dp_register_guard("CanUserReorderColumns", ValueType::Int32, "DataGrid",
-        std::move(PropertyMetadata::WithDefault(Value::Int32(1), PropertyFlags::None))
+    dp_register_guard(::vaml::ids::DataGrid::FrozenColumnCount, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::DataGrid::CanUserReorderColumns, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(1), PropertyFlags::None))
             .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
-    dp_register_guard("ClipboardCopyMode",    ValueType::Int32,  "DataGrid",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
-    dp_register_guard("EnableRowVirtualization", ValueType::Int32, "DataGrid",
-        std::move(PropertyMetadata::WithDefault(Value::Int32(1), PropertyFlags::None))
+    dp_register_guard(::vaml::ids::DataGrid::ClipboardCopyMode, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::DataGrid::EnableRowVirtualization, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(1), PropertyFlags::None))
             .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
 
     // ---- TreeView/TreeViewItem (the 11k-8 audit rows) ----
@@ -675,20 +517,13 @@ void run_dp_fidelity_closure()
     // they resolve WITHOUT constructing an element and the 11k-9 dp_exists pin
     // holds (never-lazy). The routed event stays here.
     event_register("SelectedItemChanged", RouteEventDirection::Bubble);
-    dp_register_guard("ItemsSource",         ValueType::String, "TreeView",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
-    dp_register_guard("SelectedItem",        ValueType::String, "TreeView",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
-    dp_register_guard("SelectedValue",       ValueType::String, "TreeView",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
-    dp_register_guard("SelectedValuePath",   ValueType::String, "TreeView",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
-    dp_register_guard("IsExpanded",          ValueType::Int32,  "TreeViewItem",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
-    dp_register_guard("IsSelected",          ValueType::Int32,  "TreeViewItem",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
-    dp_register_guard("Header",              ValueType::String, "TreeViewItem",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::TreeView::ItemsSource, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::TreeView::SelectedItem, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::TreeView::SelectedValue, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::TreeView::SelectedValuePath, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::TreeViewItem::IsExpanded, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::TreeViewItem::IsSelected, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::TreeViewItem::Header, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
 
     // ---- MenuItem own (already owned) + the shared HeaderedItems surface ----
     // ---- DatePicker rows (the 11k-8 audit) ----
@@ -698,20 +533,15 @@ void run_dp_fidelity_closure()
     // (never-lazy). The old guard row registered it as String and collides
     // post-flatten — REMOVED. The remaining DatePicker rows below are genuinely
     // missing from Element.cpp and stay here.
-    dp_register_guard("SelectedDate",         ValueType::Int64,  "DatePicker",
-        PropertyMetadata::WithDefault(Value::Int64(0), PropertyFlags::None));
-    dp_register_guard("SelectedDateFormat",   ValueType::Int32,  "DatePicker",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
-    dp_register_guard("FirstDayOfWeek",        ValueType::Int32,  "DatePicker",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
-    dp_register_guard("IsTodayHighlighted",   ValueType::Int32,  "DatePicker",
-        std::move(PropertyMetadata::WithDefault(Value::Int32(1), PropertyFlags::None))
+    dp_register_guard(::vaml::ids::DatePicker::SelectedDate, ValueType::Int64, PropertyMetadata::WithDefault(Value::Int64(0), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::DatePicker::SelectedDateFormat, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::DatePicker::FirstDayOfWeek, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    dp_register_guard(::vaml::ids::DatePicker::IsTodayHighlighted, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(1), PropertyFlags::None))
             .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
 
     // ---- GridSplitter own (already owned: ResizeDirection/Behavior/
     //      DragIncrement/KeyboardIncrement); ShowsPreview/PreviewStyle ----
-    dp_register_guard("ShowsPreview",         ValueType::Int32,  "GridSplitter",
-        std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
+    dp_register_guard(::vaml::ids::GridSplitter::ShowsPreview, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
             .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
 
     // ---- PasswordBox (own already owned: Password/MaxLength/PasswordChar) ----

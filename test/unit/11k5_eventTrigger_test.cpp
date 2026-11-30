@@ -34,6 +34,7 @@
 #include <string>
 #include <unordered_set>
 
+#include "VamlTestDp.h"
 using vaml::DependencyObject;
 using vaml::DependencyProperty;
 using vaml::PropertyFlags;
@@ -62,10 +63,10 @@ const DependencyProperty& registerK5Int(std::string_view name)
 {
     if (k5_names().insert(std::string(name)).second)
     {
-        return DependencyProperty::Register(name, ValueType::Int32, "Window",
+        return vaml_test::Register(name, ValueType::Int32, "FrameworkElement",
                                             PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
     }
-    return DependencyProperty::Get(name, "Window");
+    return vaml_test::Get(name, "FrameworkElement");
 }
 
 void registerK5()

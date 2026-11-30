@@ -16,6 +16,7 @@
 #include <vaml/core/PropertyFlags.h>
 #include <vaml/core/Viewbox.h>
 
+#include "VamlTestDp.h"
 using namespace vaml;
 
 namespace {
@@ -43,7 +44,7 @@ TEST_CASE("S1580_5 - M1b OverrideMetadata parity: each implemented row == WPF-ci
     Viewbox vb; // force Viewbox DP registration
 
     for (const M1bRow& r : kM1bRows) {
-        const DependencyProperty* dp = DependencyProperty::TryGet(r.dp, r.owner);
+        const DependencyProperty* dp = vaml_test::TryGet(r.dp, r.owner);
         REQUIRE(dp != nullptr);
         CHECK(dp->metadata().defaultValue().get<int>() == r.defaultInt);
         const bool am =

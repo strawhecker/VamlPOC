@@ -33,6 +33,7 @@
 #include "vaml/core/EnumDomainRegistry.h"
 #include "vaml/core/Element.h"            // StackPanel/TextBlock/DockPanel + enums
 #include "vaml/core/PropertyId.h"
+#include "vaml/core/PropertyCodec.h"
 #include "vaml/core/UIElement.h"          // HorizontalAlignment/VerticalAlignment/Visibility
 #include "vaml/core/Value.h"
 #include "vaml/core/ValueConversionError.h" // ValueConversionException
@@ -59,7 +60,7 @@ namespace {
 // under "TextBlock", Control content-alignment under "Control", etc.).
 int read_int(const DependencyObject& obj, const char* prop, const char* owner)
 {
-    return obj.Get(PropertyId::cold_of(prop, ::vaml::owner_id_of(owner))).get<std::int32_t>();
+    return obj.Get(::vaml::codec::cold_of(prop, ::vaml::owner_id_of(owner))).get<std::int32_t>();
 }
 
 } // namespace

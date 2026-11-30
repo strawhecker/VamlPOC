@@ -78,7 +78,7 @@ void collect_bindings(const TemplatePart& part,
                         // composite (name, owner) pair. When unresolvable, skip
                         // the wrong-tag prop (report, never throw) as before.
                         const vaml::DependencyProperty* dp =
-                            vaml::DependencyProperty::ResolveForElement(prop, part.typeName);
+                            vaml::codec::resolve_for_element(prop, part.typeName);
                         if (dp == nullptr)
                         {
                             continue;
@@ -161,7 +161,7 @@ std::size_t apply_control_template(UIElement& control, const ControlTemplate& te
         // S803: resolve the bare control-prop against the templated control's
         // owner-chain (WPF-faithful — a DP's owner is its declaring type).
         if (const vaml::DependencyProperty* cdp =
-                vaml::DependencyProperty::ResolveForElement(controlProp, "UIElement"))
+                vaml::codec::resolve_for_element(controlProp, "Control"))
         {
             const Value v = control.Get(cdp->property_id());
             (void)v;
@@ -189,7 +189,7 @@ void enter_state(UIElement& control, VisualState& state)
         // S803: resolve the state's brushProperty against the element's
         // owner-chain (WPF-faithful — a DP's owner is its declaring type).
         const vaml::DependencyProperty* dp =
-            vaml::DependencyProperty::ResolveForElement(state.brushProperty, "UIElement");
+            vaml::codec::resolve_for_element(state.brushProperty, "Control");
         if (dp == nullptr)
         {
             state.engaged = false;
@@ -226,7 +226,7 @@ void exit_state(UIElement& control, VisualState& state)
         // S803: resolve the state's brushProperty against the element's
         // owner-chain (WPF-faithful — a DP's owner is its declaring type).
         const vaml::DependencyProperty* dp =
-            vaml::DependencyProperty::ResolveForElement(state.brushProperty, "UIElement");
+            vaml::codec::resolve_for_element(state.brushProperty, "Control");
         if (dp != nullptr)
         {
             // S643b-1 (D1) + S643b-4 (D3): the state's color -> the SHARED FROZEN

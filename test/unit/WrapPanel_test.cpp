@@ -543,7 +543,10 @@ TEST_CASE("S1580_1.0: ensure_all applies the committed AddOwner table 7/0 and Or
     SHOULD(ShouldlyIntegral(r.declarer_not_registered).ShouldBe(0u));
     // S1581-A: 21 committed + 3 text-trio aliases (TextWrapping/TextAlignment/
     // TextDecorations -> TextBox, WPF TextBox.cs:576/743/920) = 24.
-    SHOULD(ShouldlyIntegral(r.applied + r.already_aliased_identical).ShouldBe(24u));
+    // S1582: 24 -> 29: the source-faithful Slider self-DP append seeded 5 new
+    // AddOwner aliases (TickBar AddOwner of Slider's IsSelectionRangeEnabled/
+    // SelectionStart/SelectionEnd/TickFrequency/Ticks -- WPF TickBar.cs:149-229).
+    SHOULD(ShouldlyIntegral(r.applied + r.already_aliased_identical).ShouldBe(35u));
 
     WrapPanel wp;
     vaml::StackPanel sp;

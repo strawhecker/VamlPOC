@@ -33,6 +33,7 @@
 #include <optional>
 #include <string>
 
+#include "vaml/core/PropertyCodec.h"
 namespace vaml::viewer {
 
 // The outcome of the S595 viewer-transparency plan run.
@@ -67,7 +68,7 @@ run_viewer_transparency_plan(const std::string& text)
         // construction; read it verbatim (default false).
         if (const auto* w = dynamic_cast<const vaml::Window*>(r.root.get()))
         {
-            r.allowsTransparency = w->Get(vaml::PropertyId::cold_of("AllowsTransparency", ::vaml::owner_id_of("Window"))).get<bool>();
+            r.allowsTransparency = w->Get(::vaml::codec::cold_of("AllowsTransparency", ::vaml::owner_id_of("Window"))).get<bool>();
         }
         r.ok = true;
     }

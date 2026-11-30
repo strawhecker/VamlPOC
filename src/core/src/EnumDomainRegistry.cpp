@@ -10,6 +10,7 @@
 // EnumDomainRegistry.h). NO-GAP: every domain rides the DP's own bound type.
 
 #include "vaml/core/EnumDomainRegistry.h"
+#include "vaml/core/PropertyCodec.h"
 
 #include <charconv>
 #include <string>
@@ -57,7 +58,7 @@ Value convert_int32_for_dp(const DependencyProperty& dp, std::string_view litera
     }
 
     // Resolve the name against the DP's DECLARED enum domain (if any).
-    const EnumDomain* domain = EnumDomainRegistry::global().try_find(vaml::PropertyId::diagnostic_name(dp.property_id()));
+    const EnumDomain* domain = EnumDomainRegistry::global().try_find(vaml::codec::diagnostic_name(dp.property_id()));
     if (domain != nullptr)
     {
         for (std::size_t i = 0; i < domain->count; ++i)
@@ -234,7 +235,7 @@ void register_builtin_enum_domains()
     // (System.Windows.Controls.Control), so its members are the SAME set+ordinals
     // as HorizontalAlignment (FrameworkElement.cs:28). The Control DP is
     // registered by its BARE name (Element.cpp:1159, owner "Control"), which is
-    // exactly what convert_int32_for_dp sees via vaml::PropertyId::diagnostic_name(dp.property_id()) — so the
+    // exactly what convert_int32_for_dp sees via vaml::codec::diagnostic_name(dp.property_id()) — so the
     // domain is keyed by that bare name. A1 A1: SplashWindow's real
     // `HorizontalContentAlignment="Center"` previously threw MalformedValue.
     registry.register_domain("HorizontalContentAlignment",
@@ -262,7 +263,7 @@ void register_builtin_enum_domains()
     // Dock { Left=0, Top=1, Right=2, Bottom=3 } (WPF Dock.cs) — REAL A1 fix:
     // `DockPanel.Dock="Left"` previously resolved to 1 (=Top) via the shared
     // Left=1 map. S803 composite identity: the DP is registered BARE "Dock"
-    // under owner "DockPanel" (Element.cpp:379), so vaml::PropertyId::diagnostic_name(dp.property_id()) ==
+    // under owner "DockPanel" (Element.cpp:379), so vaml::codec::diagnostic_name(dp.property_id()) ==
     // "Dock" — the domain is therefore keyed by that BARE name (not the dotted
     // "DockPanel.Dock", which the pre-rekey registry used). The authored dotted
     // `DockPanel.Dock` splits to TryGet("Dock","DockPanel") → name "Dock".

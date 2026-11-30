@@ -26,21 +26,11 @@ namespace {
 // to Default (0) with a validate gate (0/1/2 — the WPF OffscreenBehavior enum).
 void register_automation_properties()
 {
-    (void)DependencyProperty::Register(
-        "Name", ValueType::String, "AutomationProperties",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "AutomationId", ValueType::String, "AutomationProperties",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "HelpText", ValueType::String, "AutomationProperties",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "ItemStatus", ValueType::String, "AutomationProperties",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "IsOffscreenBehavior", ValueType::Int32, "AutomationProperties",
-        std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
+    (void)DependencyProperty::Register(::vaml::ids::AutomationProperties::Name, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::AutomationProperties::AutomationId, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::AutomationProperties::HelpText, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::AutomationProperties::ItemStatus, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::AutomationProperties::IsOffscreenBehavior, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
             .with_validate([](const Value& v) {
                 const int x = v.get<int>();
                 return x == 0 || x == 1 || x == 2;

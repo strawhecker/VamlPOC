@@ -5,7 +5,9 @@ enum class Slot : std::uint16_t
 {
     Header = 0,
     IsExpanded = 1,
-    SlotCount = 2,
+    ExpandDirection = 2,
+    SlotCount = 3,
 };
 static constexpr ::vaml::PropertyId Header = ::vaml::ids::Expander::Header;
 static constexpr ::vaml::PropertyId IsExpanded = ::vaml::ids::Expander::IsExpanded;
+static constexpr ::vaml::PropertyId ExpandDirection = ::vaml::ids::Expander::ExpandDirection;

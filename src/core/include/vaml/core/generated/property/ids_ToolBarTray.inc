@@ -4,7 +4,11 @@
 enum class Slot : std::uint16_t
 {
     IsLocked = 0,
-    SlotCount = 1,
+    Orientation = 1,
+    SlotCount = 2,
 };
 static constexpr ::vaml::PropertyId IsLocked = ::vaml::ids::ToolBarTray::IsLocked;
+// Orientation: the identifier shadows a TYPE or a member FUNCTION of this
+// class, so it is NOT injected here -- reference
+// ::vaml::ids::ToolBarTray::Orientation instead.
 static constexpr ::vaml::PropertyId Background = ::vaml::ids::ToolBarTray::Background;

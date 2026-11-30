@@ -1,6 +1,7 @@
 #pragma once
 // S1500 — per-class header for Rectangle (segmented from Element.h).
 #include "vaml/core/ElementTypes.h"
+#include "vaml/core/Shape.h"       // S1582 C — WPF `Rectangle : Shape` base-fidelity re-base
 #include "vaml/core/Brush.h"          // S643b-1 — Brush (object paint accessors)
 #include "vaml/core/DependencyObject.h"
 #include "vaml/core/FlowDocument.h" // 11k_12 — the RichTextBox flow-content model (FlowDocument/Paragraph/Run/Span/Section), WPF Documents\*.cs
@@ -36,7 +37,7 @@ namespace vaml {
 // outline is the S209/S649 curved-shape continuation, NOT fabricated). Line
 // classifies to Solid/Border (a thin stroke rect along its axis; a zero-length
 // Line is skipped by ui_item_degenerate).
-class VAML_CORE_EXPORT Rectangle final : public FrameworkElement
+class VAML_CORE_EXPORT Rectangle final : public Shape
 {
 public:
     #include "vaml/core/generated/property/ids_Rectangle.inc"

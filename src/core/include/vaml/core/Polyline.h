@@ -24,6 +24,7 @@ namespace vaml {
 class VAML_CORE_EXPORT Polyline : public Shape
 {
 public:
+    #include "vaml/core/generated/property/ids_Polyline.inc"
     Polyline();
 
     // `Points` — authored point list (see Polygon). Open (no closing figure).

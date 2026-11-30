@@ -45,11 +45,13 @@
 #include "vaml/core/DependencyObject.h"
 #include "vaml/core/DependencyProperty.h"
 #include "vaml/core/PropertyId.h"
+#include "vaml/core/PropertyCodec.h"
 #include "vaml/core/PropertyKey.h"
 
 #include <string>
 #include <unordered_set>
 
+#include "VamlTestDp.h"
 using vaml::DependencyObject;
 using vaml::DependencyProperty;
 using vaml::PropertyFlags;
@@ -79,15 +81,15 @@ void hostInherited(DependencyObject& obj, const std::string& name, PropertyFlags
 {
     if (global_seen().insert(name).second)
     {
-        (void)DependencyProperty::Register(name, ValueType::Int32, "PropOwner", PropertyMetadata::WithDefault(def, flags));
+        (void)vaml_test::Register(name, ValueType::Int32, "PropOwner", PropertyMetadata::WithDefault(def, flags));
     }
-    PropertyKey key(name, ValueType::Int32, "PropOwner", flags);
+    PropertyKey key = ::vaml_test::make_key(name, ValueType::Int32, "PropOwner", flags);
     (void)obj.register_property(std::move(key), PropertyMetadata::WithDefault(def, flags));
 }
 
 PropertyKey intKey(const std::string& name, PropertyFlags flags)
 {
-    return PropertyKey(name, ValueType::Int32, "TestOwner", flags);
+    return ::vaml_test::make_key(name, ValueType::Int32, "TestOwner", flags);
 }
 
 } // namespace
@@ -115,11 +117,11 @@ TEST_CASE("S039: plain Inherits, one level — child inherits parent's local ove
     hostInherited(parent, name, PropertyFlags::Inherits, Value::Int32(0));
     hostInherited(child, name, PropertyFlags::Inherits, Value::Int32(0));
 
-    (void)parent.Set(PropertyId::cold_of(name, ::vaml::owner_id_of("PropOwner")), Value::Int32(5));
+    (void)parent.Set(::vaml::codec::cold_of(name, ::vaml::owner_id_of("PropOwner")), Value::Int32(5));
     child.set_parent(&parent);
 
     // Child has no local -> inherits parent's local 5.
-    SHOULD(ShouldlyString(child.GetEffectiveValue(PropertyId::cold_of(name, ::vaml::owner_id_of("PropOwner")))).ShouldBe(Value::Int32(5)));
+    SHOULD(ShouldlyString(child.GetEffectiveValue(::vaml::codec::cold_of(name, ::vaml::owner_id_of("PropOwner")))).ShouldBe(Value::Int32(5)));
 }
 
 TEST_CASE("S039: plain Inherits, multi-level — child inherits from a great-grandparent")
@@ -131,12 +133,12 @@ TEST_CASE("S039: plain Inherits, multi-level — child inherits from a great-gra
         hostInherited(*o, name, PropertyFlags::Inherits, Value::Int32(0));
     }
 
-    (void)g1.Set(PropertyId::cold_of(name, ::vaml::owner_id_of("PropOwner")), Value::Int32(42));
+    (void)g1.Set(::vaml::codec::cold_of(name, ::vaml::owner_id_of("PropOwner")), Value::Int32(42));
     g2.set_parent(&g1);
     g3.set_parent(&g2);
     leaf.set_parent(&g3);
 
-    SHOULD(ShouldlyString(leaf.GetEffectiveValue(PropertyId::cold_of(name, ::vaml::owner_id_of("PropOwner")))).ShouldBe(Value::Int32(42)));
+    SHOULD(ShouldlyString(leaf.GetEffectiveValue(::vaml::codec::cold_of(name, ::vaml::owner_id_of("PropOwner")))).ShouldBe(Value::Int32(42)));
 }
 
 TEST_CASE("S039: nearest-ancestor-with-value — intermediate empty local defers to ITS ancestor")
@@ -149,14 +151,14 @@ TEST_CASE("S039: nearest-ancestor-with-value — intermediate empty local defers
     }
 
     // grandparent holds a local; parent has NO local; child inherits.
-    (void)grandparent.Set(PropertyId::cold_of(name, ::vaml::owner_id_of("PropOwner")), Value::Int32(9));
+    (void)grandparent.Set(::vaml::codec::cold_of(name, ::vaml::owner_id_of("PropOwner")), Value::Int32(9));
     parent.set_parent(&grandparent);
     child.set_parent(&parent);
 
     // parent's effective = grandparent's 9; child's effective = parent's 9
     // (which itself is inherited from grandparent).
-    SHOULD(ShouldlyString(parent.GetEffectiveValue(PropertyId::cold_of(name, ::vaml::owner_id_of("PropOwner")))).ShouldBe(Value::Int32(9)));
-    SHOULD(ShouldlyString(child.GetEffectiveValue(PropertyId::cold_of(name, ::vaml::owner_id_of("PropOwner")))).ShouldBe(Value::Int32(9)));
+    SHOULD(ShouldlyString(parent.GetEffectiveValue(::vaml::codec::cold_of(name, ::vaml::owner_id_of("PropOwner")))).ShouldBe(Value::Int32(9)));
+    SHOULD(ShouldlyString(child.GetEffectiveValue(::vaml::codec::cold_of(name, ::vaml::owner_id_of("PropOwner")))).ShouldBe(Value::Int32(9)));
 }
 
 TEST_CASE("S039/S814: inheriting child's local override WINS over the inherited ancestor value")
@@ -166,16 +168,16 @@ TEST_CASE("S039/S814: inheriting child's local override WINS over the inherited 
     hostInherited(parent, name, PropertyFlags::Inherits, Value::Int32(0));
     hostInherited(child, name, PropertyFlags::Inherits, Value::Int32(0));
 
-    (void)parent.Set(PropertyId::cold_of(name, ::vaml::owner_id_of("PropOwner")), Value::Int32(7));
+    (void)parent.Set(::vaml::codec::cold_of(name, ::vaml::owner_id_of("PropOwner")), Value::Int32(7));
     child.set_parent(&parent);
 
     // Child has NO local -> inherits parent's 7.
-    SHOULD(ShouldlyString(child.GetEffectiveValue(PropertyId::cold_of(name, ::vaml::owner_id_of("PropOwner")))).ShouldBe(Value::Int32(7)));
+    SHOULD(ShouldlyString(child.GetEffectiveValue(::vaml::codec::cold_of(name, ::vaml::owner_id_of("PropOwner")))).ShouldBe(Value::Int32(7)));
 
     // Child sets its OWN local override -> it WINS (WPF-faithful: local wins
     // over the inherited ancestor value).
-    (void)child.Set(PropertyId::cold_of(name, ::vaml::owner_id_of("PropOwner")), Value::Int32(100));
-    SHOULD(ShouldlyString(child.GetEffectiveValue(PropertyId::cold_of(name, ::vaml::owner_id_of("PropOwner")))).ShouldBe(Value::Int32(100)));
+    (void)child.Set(::vaml::codec::cold_of(name, ::vaml::owner_id_of("PropOwner")), Value::Int32(100));
+    SHOULD(ShouldlyString(child.GetEffectiveValue(::vaml::codec::cold_of(name, ::vaml::owner_id_of("PropOwner")))).ShouldBe(Value::Int32(100)));
 }
 
 TEST_CASE("S039/S814: inheriting child with a local and no ancestor falls back to default only when no local")
@@ -185,9 +187,9 @@ TEST_CASE("S039/S814: inheriting child with a local and no ancestor falls back t
     hostInherited(child, name, PropertyFlags::Inherits, Value::Int32(3));
     // No parent. A local override is honored; only the absence of a local
     // falls back to the default.
-    SHOULD(ShouldlyString(child.GetEffectiveValue(PropertyId::cold_of(name, ::vaml::owner_id_of("PropOwner")))).ShouldBe(Value::Int32(3))); // default, no local
-    (void)child.Set(PropertyId::cold_of(name, ::vaml::owner_id_of("PropOwner")), Value::Int32(77));
-    SHOULD(ShouldlyString(child.GetEffectiveValue(PropertyId::cold_of(name, ::vaml::owner_id_of("PropOwner")))).ShouldBe(Value::Int32(77))); // local wins
+    SHOULD(ShouldlyString(child.GetEffectiveValue(::vaml::codec::cold_of(name, ::vaml::owner_id_of("PropOwner")))).ShouldBe(Value::Int32(3))); // default, no local
+    (void)child.Set(::vaml::codec::cold_of(name, ::vaml::owner_id_of("PropOwner")), Value::Int32(77));
+    SHOULD(ShouldlyString(child.GetEffectiveValue(::vaml::codec::cold_of(name, ::vaml::owner_id_of("PropOwner")))).ShouldBe(Value::Int32(77))); // local wins
 }
 
 TEST_CASE("S039: empty parent chain — inheriting property resolves to default")
@@ -195,7 +197,7 @@ TEST_CASE("S039: empty parent chain — inheriting property resolves to default"
     DependencyObject orphan;
     const std::string name = "InhColor_S039_6";
     hostInherited(orphan, name, PropertyFlags::Inherits, Value::Int32(4));
-    SHOULD(ShouldlyString(orphan.GetEffectiveValue(PropertyId::cold_of(name, ::vaml::owner_id_of("PropOwner")))).ShouldBe(Value::Int32(4)));
+    SHOULD(ShouldlyString(orphan.GetEffectiveValue(::vaml::codec::cold_of(name, ::vaml::owner_id_of("PropOwner")))).ShouldBe(Value::Int32(4)));
 }
 
 TEST_CASE("S039: Get() delegates to GetEffectiveValue for an inheriting property")
@@ -205,9 +207,9 @@ TEST_CASE("S039: Get() delegates to GetEffectiveValue for an inheriting property
     hostInherited(parent, name, PropertyFlags::Inherits, Value::Int32(0));
     hostInherited(child, name, PropertyFlags::Inherits, Value::Int32(0));
 
-    (void)parent.Set(PropertyId::cold_of(name, ::vaml::owner_id_of("PropOwner")), Value::Int32(13));
+    (void)parent.Set(::vaml::codec::cold_of(name, ::vaml::owner_id_of("PropOwner")), Value::Int32(13));
     child.set_parent(&parent);
-    SHOULD(ShouldlyString(child.Get(PropertyId::cold_of(name, ::vaml::owner_id_of("PropOwner")))).ShouldBe(Value::Int32(13)));
+    SHOULD(ShouldlyString(child.Get(::vaml::codec::cold_of(name, ::vaml::owner_id_of("PropOwner")))).ShouldBe(Value::Int32(13)));
 }
 
 TEST_CASE("S039: GetEffectiveValue throws PropertyNotFound for an unregistered property")

@@ -5,10 +5,20 @@ enum class Slot : std::uint16_t
 {
     AcceptsReturn = 0,
     Text = 1,
-    SlotCount = 2,
+    CharacterCasing = 2,
+    MaxLines = 3,
+    MinLines = 4,
+    MaxLength = 5,
+    SlotCount = 6,
 };
 static constexpr ::vaml::PropertyId AcceptsReturn = ::vaml::ids::TextBox::AcceptsReturn;
 static constexpr ::vaml::PropertyId Text = ::vaml::ids::TextBox::Text;
+// CharacterCasing: the identifier shadows a TYPE or a member FUNCTION of this
+// class, so it is NOT injected here -- reference
+// ::vaml::ids::TextBox::CharacterCasing instead.
+static constexpr ::vaml::PropertyId MaxLines = ::vaml::ids::TextBox::MaxLines;
+static constexpr ::vaml::PropertyId MinLines = ::vaml::ids::TextBox::MinLines;
+static constexpr ::vaml::PropertyId MaxLength = ::vaml::ids::TextBox::MaxLength;
 static constexpr ::vaml::PropertyId TextAlignment = ::vaml::ids::TextBox::TextAlignment;
 static constexpr ::vaml::PropertyId TextDecorations = ::vaml::ids::TextBox::TextDecorations;
 static constexpr ::vaml::PropertyId TextWrapping = ::vaml::ids::TextBox::TextWrapping;

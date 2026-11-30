@@ -1,65 +1,4 @@
 #pragma once
-// VAML PropertyCodec -- S1578_7 (D1b-7, dep:S1578_1)
-//
-// ===========================================================================
-// THE ONE NAME <-> NUMBER SOURCE.
-// ===========================================================================
-//
-// The runtime object model is NUMERIC ONLY (S1574 `PropertyId`; S1578_1 numeric
-// owner axis; S1578_6 a `DependencyProperty` that stores numbers and nothing
-// else). Text therefore has exactly ONE legal life: it is *encoded* into numbers
-// when a document is LOADED and *decoded* back out when a document is WRITTEN or
-// an error/golden/introspection edge emits it. That bijection is this codec.
-//
-// WHAT THIS IS NOT (scope pin -- load-bearing):
-//   * NOT a `DependencyProperty` API. There is no `FromName` on the object model
-//     (`DependencyProperty::FromId(PropertyId)` is the only lookup; S1578_5).
-//   * NOT an identity authority. The generated tables below are emitted from the
-//     committed manifest by `tools/property_id_gen.py`; the manifest is the
-//     single authority and the numbers are ASSIGNED, never hashed (S1574).
-//   * NOT a hot-path facility. Every entry point is COLD and ZERO-ALLOC:
-//     a `constexpr` sorted array + binary search, returning `std::optional` /
-//     `std::string_view`. No owned string is ever constructed, no lock is taken
-//     (ADR-018), nothing is cached mutable.
-//
-// THE THREE DOMAINS (both directions each):
-//   1. owner/type NAME        <-> `OwnerID`   (`owner_id` / `owner_name`)
-//   2. property NAME (+owner) <-> `PropertyId` (`property_id` / `property_names`)
-//   3. object/type NAME       <-> `OwnerID`   (`type_id`  / `type_name`)
-//
-// PLUS the S1579 ALIAS domain inside domain 2: a SECONDARY owner's pair encodes
-// to its DECLARER's id (`alias_property_id`), exactly as WPF `AddOwner` makes one
-// DependencyProperty answer to many (name, ownerType) pairs.
-//
-// DOMAIN 3 IS DOMAIN 1 -- DELIBERATELY, AND NOT SILENTLY:
-//   In the WPF model a property's declaring owner IS a CLR `Type`
-//   (`DependencyProperty.cs`: `private Type _ownerType`, `:1137`; the identity
-//   key is `FromNameKey(string name, Type ownerType)`, `:1043-1044`). VAML models
-//   that `Type` as `OwnerID`, so the "object/type name -> ObjectID" surface in
-//   the S1578_7 plan is the SAME table as the owner-name surface: a VAML object
-//   type is a declaring owner, and its id is its `OwnerID`. Emitting a second,
-//   parallel type table would be a SECOND AUTHORITY over the same names -- i.e.
-//   a drift class. `type_id`/`type_name` are therefore thin, documented aliases
-//   over the one emitted owner map, not a distinct lookup.
-//   (`ObjectID` is NOT a type id in this codebase: it is the per-owner property
-//   SLOT inside a `PropertyId` -- `(owner << 16) | slot`. The slot's textual
-//   projection is the property NAME, which domain 2 owns.)
-//
-// WHAT THIS CODEC NEITHER KNOWS NOR MINTS:
-//   * A pair the manifest does not carry returns `std::nullopt` / `PropertyId{}`.
-//     It never mints. (Runtime slot minting -- `PropertyId::cold_of`, the
-//     registration/parse seam -- is a DIFFERENT, stateful facility; the codec is
-//     the pure build-time table.)
-//   * An ALIAS pair (a secondary owner sharing a declarer's id, S1577/S1579)
-//     resolves to the DECLARER's `PropertyId`, because that is what the table
-//     carries. Decoding an id therefore reports the DECLARER's `owner`/`name`
-//     pair -- WPF `OwnerType`/`Name` belong to the declarer (one id, many
-//     pairs).
-//
-// CONSUMERS: the VBAML reader/writer (Sprint 11dh), the `describe()` text edge
-// (S1578_6, via `PropertyId::diagnostic_*`), and the tests/gates. `PropertyId`'s
-// own cold seam is implemented ON TOP of this codec -- one binary search per
-// domain, one authority, no second implementation to drift.
 
 #include "vaml/core/PropertyId.h"
 
@@ -68,28 +7,29 @@
 #include <string_view>
 
 namespace vaml {
+class DependencyProperty; // S1582: fwd decl for resolve_for_element
 namespace codec {
 
-// A property's decoded text identity: the DECLARER's owner name + the property
-// name. Both views point at generated static storage (immortal); the minted-name
-// case points at the mint registry's stable storage. Never an owned string.
-struct PropertyNames
-{
-    std::string_view owner;
-    std::string_view name;
+// Cold value structs returned by the census / decode surface. Text fields point
+// at generated static storage (immortal); never owned strings.
+struct PropertyNames { std::string_view owner; std::string_view name; };
+struct OwnerPair     { std::string_view name; OwnerID id; };
+struct PropertyPair  { std::string_view name; OwnerID owner; PropertyId id; };
+struct AliasPair     { std::string_view name; OwnerID secondary; PropertyId id; };
 
-    friend constexpr bool operator==(const PropertyNames& a,
-                                     const PropertyNames& b) noexcept
-    {
-        return a.owner == b.owner && a.name == b.name;
-    }
-};
+// S1582: WPF `DependencyProperty.FromName(name, ownerType)` (DependencyProperty.cs:959)
+// -- the cold (name, ownerType) -> DP resolver relocated off the numeric-only
+// DependencyProperty. Dotted `Owner.Name` -> resolve_dotted; bare -> resolve_attribute
+// over the element type's real ancestry (XamlTypeMapper / PropertyPath / TemplateContent).
+[[nodiscard]] const DependencyProperty* resolve_for_element(std::string_view name,
+                                                           std::string_view elementTypeName) noexcept;
+
 
 // --- domain 1: owner/type NAME <-> OwnerID ---------------------------------
 // Encode an owner name. The EMPTY name is a live, reserved key ("no explicit
 // owner", `OwnerID{0xFFFE}`) -- it encodes successfully, exactly as the seam
 // does. An unknown name is `std::nullopt`: the codec NEVER invents an owner
-// (a minted owner is a phantom that breaks the numeric `parent_of` hierarchy).
+// (an invented owner would be a phantom that breaks the numeric `parent_of`).
 [[nodiscard]] std::optional<OwnerID> owner_id(std::string_view owner) noexcept;
 
 // Decode an owner id: the emitted name, "" for the reserved empty owner, and
@@ -106,32 +46,26 @@ struct PropertyNames
 [[nodiscard]] std::optional<PropertyId> property_id(std::string_view name,
                                                     OwnerID owner) noexcept;
 
-// --- S1579 (dep:S1578_6): the ALIAS domain --------------------------------
-//
-// WPF ground truth (DependencyProperty.cs): `AddOwner(Type, PropertyMetadata)`
-// :742-772 registers a SECONDARY (name, ownerType) pair for the SAME
-// DependencyProperty -- one id, many pairs -- and `FromNameKey(name, ownerType)`
-// :1022-1046 keys on the composite pair, so the alias pair RESOLVES. An alias
-// therefore gets NO second id and NO second slot (`GetUniqueGlobalIndex` runs
-// once, :1050-1064).
-//
-// `alias_property_id` is the ONE encode for that shape: the COMMITTED manifest
-// first (a declarer's own pair), then the committed AddOwner table (an alias
-// pair), else `std::nullopt`. It NEVER mints -- the probe has no side effect, so
-// `PropertyId::cold_of` can ask "is this pair known?" before deciding to mint.
-//
-// This is the SOLE alias authority: there is no runtime id-binding store
-// (the S1577 `detail::bind_alias_id` seam is DEMOLISHED -- it would have been a
-// second authority over a decision the committed table already makes).
-//
-// An alias id IS its declarer's id, so `property_names(alias id)` reports the
-// DECLARER's (owner, name) -- WPF's `OwnerType`/`Name` belong to the declarer.
-struct AliasPair
-{
-    std::string_view name;
-    OwnerID          secondary; // the AddOwner'd (secondary) owner
-    PropertyId       id;        // the DECLARER's id (one id, many pairs)
-};
+// S1582: cold name->id as a plain PropertyId. Resolution order (ONE authority per
+// step, never a second table): (1) the committed manifest pair / committed
+// AddOwner alias row; (2) the RUNTIME registry -- WPF's own
+// `PropertyFromName`, populated by Register/AddOwner (DependencyProperty.cs:1169);
+// (3) the cold-seam identity ALLOCATOR for a pair no table carries yet, which is
+// exactly what WPF does in the DP constructor
+// (`GetUniqueGlobalIndex`, DependencyProperty.cs:1050-1064). Process-stable and
+// idempotent, so a test/app pair reads back the SAME id forever. Awaits only the
+// name==ownerType pair, never an owner invent (an unknown owner is still
+// `owner_id`'s `std::nullopt`, enforced by the caller).
+[[nodiscard]] PropertyId cold_of(std::string_view name, OwnerID owner);
+
+// S1582: the ALIAS-AWARE cold pair lookup -- WPF
+// `PropertyFromName[(name, ownerType)]` (DependencyProperty.cs:975/:1169), where
+// AddOwner inserts the SECONDARY `(name, ownerType)` key pointing at the
+// DECLARER's DependencyProperty. ONE step only: no BaseType walk (that is
+// `resolve_attribute`). `PropertyId{}` (invalid) when neither the manifest pair
+// nor a committed alias row carries the pair. The cold home of the retired
+// `PropertyId::find`.
+[[nodiscard]] PropertyId find(std::string_view name, OwnerID owner) noexcept;
 
 [[nodiscard]] std::optional<PropertyId> alias_property_id(std::string_view name,
                                                           OwnerID secondary) noexcept;
@@ -149,36 +83,71 @@ struct AliasPair
 // VAML text edge, and it is parsed here so the text edge has ONE parser.)
 [[nodiscard]] std::optional<PropertyId> property_id_dotted(std::string_view dotted) noexcept;
 
-// Decode an id to the DECLARER's `(owner, name)` pair (manifest, or the minted
-// pair's numeric owner + stored name). `std::nullopt` for `PropertyId{}` and for
-// ids that are neither manifest nor minted.
+// Decode an id to the DECLARER's `(owner, name)` pair (committed manifest only).
+// `std::nullopt` for `PropertyId{}` and for ids that are not in the manifest.
 [[nodiscard]] std::optional<PropertyNames> property_names(PropertyId id) noexcept;
+
+// --- S1582_1'(d) (dep:S1582) -- THE NUMERIC ATTRIBUTE RESOLVER -------------
+//
+// THE replacement for the string owner-chain walk (`DependencyProperty::
+// ResolveForElement` + its hand-written `collect_owner_chain` /
+// `push_concrete_owner` table), expressed over the emitted NUMERIC hierarchy
+// (`parent_of`, vaml/core/generated/OwnerIds.h) instead of a second, per-type
+// transcription of it.
+//
+// WPF ground truth: `DependencyProperty.FromName(string name, Type ownerType)`
+// (E:\GitRepos\wpf ...\DependencyProperty.cs:1022-1046) looks the pair up on
+// `ownerType` and then on `ownerType.BaseType`, walking up to DependencyObject.
+// `parent_of` IS that walk (S1578_0), generated from the real C++ class graph —
+// so the resolver carries no hand-maintained owner list to drift from the class
+// hierarchy (Rule 3: one authority over "who derives from whom").
+//
+// `resolve_attribute(name, elementType)` — a BARE authored attribute key against
+// an element type. The element type arrives already NUMERIC: `codec::owner_id`
+// resolves every authored type label, including the 134 owner-LESS class roots,
+// which now forward to their nearest DP-owner ancestor in the SAME emitted
+// forward map (S1582_1'(a)) — no new owner id, no renumber. At each step of the
+// chain the committed manifest pair AND the committed AddOwner alias table are
+// tried (`alias_property_id`), so a secondary-owner pair resolves to its
+// declarer's id exactly as WPF's `PropertyFromName[(name, ownerType)]` does.
+// `std::nullopt` when no owner in the chain carries the name — WPF parity: an
+// unknown owner type has no BaseType walk, and a name nobody registered is not a
+// property. It NEVER mints and never invents an owner.
+//
+// `resolve_dotted(dotted)` — the AUTHORED `Owner.Name` key. Split at the LAST
+// '.' (a property name is an identifier and never contains '.', while owner
+// labels the text edge accepts — `S363_Owner.S363DataMatch`, `Other.Owner` — can,
+// so the first '.' would mis-split them). The stated owner's own pair is tried
+// first, then its base chain: exactly the WPF `FromName` walk, which is why
+// `RadioButton.IsChecked` resolves the ToggleButton-DECLARED `IsChecked` instead
+// of demanding a per-control duplicate (the honest base-owner registration).
+//
+// Relation to `property_id_dotted`: that symbol stays the pure TABLE encode of
+// the EMITTED canonical form (`describe()`'s `Owner.Name`, single-identifier
+// owner, first '.'), used by the writer/round-trip edge. `resolve_dotted` is the
+// AUTHORED-text RESOLVER (chain-walking, last '.'). The emitted canonical form is
+// a strict subset of what `resolve_dotted` accepts, so this is one resolution
+// authority, not two competing parsers; retiring `property_id_dotted` (if no
+// consumer wants the table-only restriction) belongs to the step that repoints
+// its consumers, never to a silent edit here.
+//
+// Both are COLD and ZERO-ALLOC (constexpr sorted tables + binary search; no owned
+// string, no lock, no mutable state, ADR-018) and both return the NUMERIC id: the
+// object-model lookup remains `DependencyProperty::FromId` / `TryGet(PropertyId)`
+// (the codec is NOT a DependencyProperty API — see the scope pin above).
+[[nodiscard]] std::optional<PropertyId> resolve_attribute(std::string_view name,
+                                                          OwnerID elementType) noexcept;
+
+[[nodiscard]] std::optional<PropertyId> resolve_dotted(std::string_view dotted) noexcept;
 
 // --- census (what the codec covers; used by gates + exhaustive tests) ------
 [[nodiscard]] std::size_t owner_pair_count() noexcept;    // (owner-name -> OwnerID) rows
 [[nodiscard]] std::size_t property_pair_count() noexcept; // (name, owner -> raw) rows
 
-// --- row enumeration (the EXHAUSTIVE proof surface) ------------------------
-// `*_pair_count()` and `*_pair_at()` expose the emitted rows themselves, so a
-// test or a gate can round-trip EVERY row instead of trusting a sample, and so
-// the 11dh serializer can emit the table it decodes against. The views point at
-// generated static storage (immortal). An out-of-range index is UB by contract —
-// callers iterate `0 .. count()`.
-struct OwnerPair
-{
-    std::string_view name;
-    OwnerID          id;
-};
-
-struct PropertyPair
-{
-    std::string_view name;
-    OwnerID          owner;
-    PropertyId       id;
-};
-
 [[nodiscard]] OwnerPair owner_pair_at(std::size_t index) noexcept;       // sorted by name
 [[nodiscard]] PropertyPair property_pair_at(std::size_t index) noexcept; // sorted by (name, owner)
 
+[[nodiscard]] std::string diagnostic_owner(PropertyId id);
+[[nodiscard]] std::string diagnostic_name(PropertyId id);
 } // namespace codec
 } // namespace vaml

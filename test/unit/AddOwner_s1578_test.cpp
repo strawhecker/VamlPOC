@@ -19,12 +19,14 @@
 //
 // doctest main comes from smoke_test.cpp. This TU only declares tests.
 #include "doctest/doctest.h"
+#include "VamlTestDp.h"
 
 #include "vaml_test_stringmakers.h"
 #include <vaml/assert/Shouldly.h>
 
 #include "vaml/core/DependencyProperty.h"
 #include "vaml/core/PropertyId.h"
+#include "vaml/core/PropertyCodec.h"
 #include "vaml/core/PropertyKey.h"
 #include "vaml/core/PropertyMetadata.h"
 #include "vaml/core/PropertyRegistry.h"
@@ -64,7 +66,7 @@ int as_int(const Value& v) { return static_cast<int>(v.get<std::int32_t>()); }
 TEST_CASE("S1578_2: AddOwn(owner, md) returns *this + shares the declarer id")
 {
     DependencyProperty& decl =
-        DependencyProperty::Register("S1578_2PropA", ValueType::Int32, "S1578_2Declarer", int_meta(7));
+        vaml_test::Register("S1578_2PropA", ValueType::Int32, "S1578_2Declarer", int_meta(7));
     const PropertyId declarerId = decl.property_id();
 
     DependencyProperty& ret = decl.AddOwner(owner_id_of("S1578_2Secondary"), int_meta(99));
@@ -72,12 +74,12 @@ TEST_CASE("S1578_2: AddOwn(owner, md) returns *this + shares the declarer id")
 
     // A3 bridge: TryGet(name, secondary) resolves the DECLARER DP.
     const DependencyProperty* viaAlias =
-        DependencyProperty::TryGet("S1578_2PropA", "S1578_2Secondary");
+        vaml_test::TryGet("S1578_2PropA", "S1578_2Secondary");
     REQUIRE(viaAlias != nullptr);
     SHOULD(ShouldlyString(viaAlias == &decl).ShouldBe(true));
 
     // A1 / one-id: the secondary pair resolves to the declarer's numeric id.
-    SHOULD(ShouldlyString(PropertyId::cold_of("S1578_2PropA", owner_id_of("S1578_2Secondary")))
+    SHOULD(ShouldlyString(::vaml::codec::cold_of("S1578_2PropA", owner_id_of("S1578_2Secondary")))
                .ShouldBe(declarerId));
     SHOULD(ShouldlyString(PropertyRegistry::global().try_id("S1578_2PropA", owner_id_of("S1578_2Secondary")))
                .ShouldBe(declarerId));
@@ -86,7 +88,7 @@ TEST_CASE("S1578_2: AddOwn(owner, md) returns *this + shares the declarer id")
 TEST_CASE("S1578_2: owner() stays the DECLARER after AddOwn (numeric, type-pinned)")
 {
     DependencyProperty& decl =
-        DependencyProperty::Register("S1578_2PropDecl", ValueType::Int32, "S1578_2Declarer", int_meta(1));
+        vaml_test::Register("S1578_2PropDecl", ValueType::Int32, "S1578_2Declarer", int_meta(1));
     decl.AddOwner(owner_id_of("S1578_2Secondary"), int_meta(2));
 
     // The owner axis is NUMERIC (OwnerID), not a string (the S1578_1 de-string).
@@ -104,7 +106,7 @@ TEST_CASE("S1578_2: Merge combines changed (base-first), inherits coerce, seals"
                                  .with_changed([&baseChanged](const Value&, const Value&) { ++baseChanged; })
                                  .with_coerce([](const Value& v) { return v; });
     DependencyProperty& decl =
-        DependencyProperty::Register("S1578_2PropMerge", ValueType::Int32, "S1578_2Declarer", std::move(dmeta));
+        vaml_test::Register("S1578_2PropMerge", ValueType::Int32, "S1578_2Declarer", std::move(dmeta));
 
     int ovChanged = 0;
     PropertyMetadata om = PropertyMetadata::WithDefault(Value::Int32(99), PropertyFlags::None)
@@ -127,7 +129,7 @@ TEST_CASE("S1578_2: Merge combines changed (base-first), inherits coerce, seals"
 TEST_CASE("S1578_2: default inherits the base default when the override carries none")
 {
     DependencyProperty& decl =
-        DependencyProperty::Register("S1578_2PropInherit", ValueType::Int32, "S1578_2Declarer", int_meta(7));
+        vaml_test::Register("S1578_2PropInherit", ValueType::Int32, "S1578_2Declarer", int_meta(7));
 
     // Callback-only override: the 0 is a TYPE carrier; without_default() declares
     // "no explicit default" so Merge inherits the declarer's default (WPF :559-561).
@@ -145,7 +147,7 @@ TEST_CASE("S1578_2: framework flags inherit from base on Merge (WPF FPM.Merge:34
     PropertyMetadata dmeta =
         PropertyMetadata::WithDefault(Value::Int32(1), PropertyFlags::AffectsRender | PropertyFlags::Inherits);
     DependencyProperty& decl =
-        DependencyProperty::Register("S1578_2PropFlags", ValueType::Int32, "S1578_2Declarer", std::move(dmeta));
+        vaml_test::Register("S1578_2PropFlags", ValueType::Int32, "S1578_2Declarer", std::move(dmeta));
 
     // Override sets NO flags -> inherits the base's AffectsRender + Inherits.
     decl.AddOwner(owner_id_of("S1578_2Secondary"), int_meta(2));
@@ -157,11 +159,11 @@ TEST_CASE("S1578_2: framework flags inherit from base on Merge (WPF FPM.Merge:34
 TEST_CASE("S1578_2: AddOwn(owner) registers without an override (walks to declarer)")
 {
     DependencyProperty& decl =
-        DependencyProperty::Register("S1578_2PropNoMd", ValueType::Int32, "S1578_2Declarer", int_meta(7));
+        vaml_test::Register("S1578_2PropNoMd", ValueType::Int32, "S1578_2Declarer", int_meta(7));
 
     DependencyProperty& ret = decl.AddOwner(owner_id_of("S1578_2Secondary"));
     SHOULD(ShouldlyString(&ret == &decl).ShouldBe(true));
-    SHOULD(ShouldlyString(DependencyProperty::TryGet("S1578_2PropNoMd", "S1578_2Secondary") == &decl)
+    SHOULD(ShouldlyString(vaml_test::TryGet("S1578_2PropNoMd", "S1578_2Secondary") == &decl)
                .ShouldBe(true));
     // No per-owner override -> GetMetadata walks up to the declarer default.
     const PropertyMetadata& g = decl.GetMetadata(owner_id_of("S1578_2Secondary"));
@@ -172,7 +174,7 @@ TEST_CASE("S1578_2: GetMetadata numeric walk (FrameworkElement -> Control -> But
 {
     // REAL product-owner hierarchy so `parent_of` has a genuine multi-level chain.
     DependencyProperty& decl =
-        DependencyProperty::Register("S1578_2WalkProp", ValueType::Int32, "FrameworkElement", int_meta(10));
+        vaml_test::Register("S1578_2WalkProp", ValueType::Int32, "FrameworkElement", int_meta(10));
     decl.OverrideMetadata(owner_id_of("Control"), int_meta(20));
 
     SHOULD(ShouldlyString(as_int(decl.GetMetadata(owner_id_of("Control")).defaultValue())).ShouldBe(20));
@@ -186,7 +188,7 @@ TEST_CASE("S1578_2: GetMetadata numeric walk (FrameworkElement -> Control -> But
 TEST_CASE("S1578_2: double override throws TypeMetadataAlreadyRegistered")
 {
     DependencyProperty& decl =
-        DependencyProperty::Register("S1578_2PropDupMeta", ValueType::Int32, "S1578_2Declarer", int_meta(1));
+        vaml_test::Register("S1578_2PropDupMeta", ValueType::Int32, "S1578_2Declarer", int_meta(1));
     decl.AddOwner(owner_id_of("S1578_2Secondary"), int_meta(2));
 
     SHOULD(ShouldThrow<TypeMetadataAlreadyRegistered>([&] {
@@ -197,7 +199,7 @@ TEST_CASE("S1578_2: double override throws TypeMetadataAlreadyRegistered")
 TEST_CASE("S1578_2: incoming sealed metadata throws TypeMetadataAlreadyInUse")
 {
     DependencyProperty& decl =
-        DependencyProperty::Register("S1578_2PropSealedIn", ValueType::Int32, "S1578_2Declarer", int_meta(1));
+        vaml_test::Register("S1578_2PropSealedIn", ValueType::Int32, "S1578_2Declarer", int_meta(1));
 
     PropertyMetadata sealedMeta = int_meta(5);
     sealedMeta.Seal();
@@ -209,21 +211,21 @@ TEST_CASE("S1578_2: incoming sealed metadata throws TypeMetadataAlreadyInUse")
 TEST_CASE("S1578_2: metadata value-type incoherence throws, pair NOT registered")
 {
     DependencyProperty& decl =
-        DependencyProperty::Register("S1578_2PropTypeCo", ValueType::Int32, "S1578_2Declarer", int_meta(1));
+        vaml_test::Register("S1578_2PropTypeCo", ValueType::Int32, "S1578_2Declarer", int_meta(1));
 
     PropertyMetadata dbl = PropertyMetadata::WithDefault(Value::Double(1.0), PropertyFlags::None);
     SHOULD(ShouldThrow<OverridingMetadataDoesNotMatchBaseMetadataType>([&] {
         decl.AddOwner(owner_id_of("S1578_2Secondary"), std::move(dbl));
     }));
     // A rejected override leaves NO pair registered (WPF atomicity).
-    SHOULD(ShouldlyString(DependencyProperty::TryGet("S1578_2PropTypeCo", "S1578_2Secondary") == nullptr)
+    SHOULD(ShouldlyString(vaml_test::TryGet("S1578_2PropTypeCo", "S1578_2Secondary") == nullptr)
                .ShouldBe(true));
 }
 
 TEST_CASE("S1578_2: duplicate (name, owner) pair is a hard error")
 {
     DependencyProperty& decl =
-        DependencyProperty::Register("S1578_2PropDupPair", ValueType::Int32, "S1578_2Declarer", int_meta(1));
+        vaml_test::Register("S1578_2PropDupPair", ValueType::Int32, "S1578_2Declarer", int_meta(1));
     decl.AddOwner(owner_id_of("S1578_2Secondary"), int_meta(2));
 
     SHOULD(ShouldThrow<PropertyAlreadyRegistered>([&] {

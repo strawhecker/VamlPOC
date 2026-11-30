@@ -26,6 +26,7 @@
 // BindingExpression.h for the full contract.
 
 #include "vaml/core/BindingExpression.h"
+#include "vaml/core/PropertyCodec.h"
 #include "vaml/core/DependencyProperty.h" // S803 composite target-DP resolution (ResolveForElement)
 
 #include <string>
@@ -54,7 +55,7 @@ std::string policy_what(PropertyPathError kind, const std::string& path)
 }
 
 // S803 composite target-DP resolution. Historically the binding built
-// `PropertyId::cold_of(targetProp_, targetOwner_)` verbatim, which MISSES a composite
+// `codec::cold_of(targetProp_, targetOwner_)` verbatim, which MISSES a composite
 // key authored as a DOTTED targetProp with an EMPTY targetOwner (e.g.
 // `TextBox.Text` → the DP lives under ("Text","TextBox")). WPF walks the owning
 // Type (FromName); this resolves:
@@ -69,19 +70,19 @@ PropertyId resolve_target_id(const std::string& prop, const std::string& owner)
     const std::string_view ownerView = owner;
     if (!ownerView.empty())
     {
-        return PropertyId::cold_of(propView, ::vaml::owner_id_of(ownerView));
+        return codec::cold_of(propView, ::vaml::owner_id_of(ownerView));
     }
     const std::size_t dot = propView.rfind('.');
     if (dot != std::string_view::npos && dot != 0 && dot + 1 < propView.size())
     {
-        return PropertyId::cold_of(propView.substr(dot + 1), ::vaml::owner_id_of(propView.substr(0, dot)));
+        return codec::cold_of(propView.substr(dot + 1), ::vaml::owner_id_of(propView.substr(0, dot)));
     }
     if (const vaml::DependencyProperty* dp =
-            vaml::DependencyProperty::ResolveForElement(propView, "UIElement"))
+            vaml::codec::resolve_for_element(propView, "UIElement"))
     {
         return dp->property_id();
     }
-    return PropertyId::cold_of(propView, ::vaml::owner_id_of(ownerView));
+    return codec::cold_of(propView, ::vaml::owner_id_of(ownerView));
 }
 
 // The leading path segment's property name — the key the live one-way
@@ -164,7 +165,7 @@ BindingExpression::BindingExpression(BindingExpression&& other) noexcept
             forwardKey = first_segment_name(path_);
             source_->remove_property_changed(liveToken_);
             liveToken_ = source_->add_property_changed(
-                PropertyId::cold_of(forwardKey, ::vaml::owner_id_of("ObservableObject")),
+                codec::cold_of(forwardKey, ::vaml::owner_id_of("ObservableObject")),
                 [this](PropertyId, const Value&, const Value&) { transfer_one_way(); });
         }
         // S811: re-REGISTER this expression as the target DP's current value
@@ -225,7 +226,7 @@ BindingExpression& BindingExpression::operator=(BindingExpression&& other) noexc
         {
             source_->remove_property_changed(liveToken_);
             liveToken_ = source_->add_property_changed(
-                PropertyId::cold_of(first_segment_name(path_), ::vaml::owner_id_of("ObservableObject")),
+                codec::cold_of(first_segment_name(path_), ::vaml::owner_id_of("ObservableObject")),
                 [this](PropertyId, const Value&, const Value&) { transfer_one_way(); });
         }
         if (writeback_ && target_ != nullptr)
@@ -407,7 +408,7 @@ void BindingExpression::arm_subscription()
         return; // empty path or indexer-led: nothing to key the subscription on
     }
     liveToken_ = source_->add_property_changed(
-        PropertyId::cold_of(leading, ::vaml::owner_id_of("ObservableObject")),
+        codec::cold_of(leading, ::vaml::owner_id_of("ObservableObject")),
         [this](PropertyId, const Value&, const Value&) { transfer_one_way(); });
     subscribed_ = true;
 }
@@ -631,7 +632,7 @@ void BindingExpression::transfer_write_back(const Value& incoming)
     }
     try
     {
-        (void)source_->Set(PropertyId::cold_of(key, ::vaml::owner_id_of("ObservableObject")), value);
+        (void)source_->Set(codec::cold_of(key, ::vaml::owner_id_of("ObservableObject")), value);
     }
     catch (const ValueTypeMismatch&)
     {

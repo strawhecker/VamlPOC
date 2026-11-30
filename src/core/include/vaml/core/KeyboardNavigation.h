@@ -25,6 +25,7 @@ namespace vaml {
 class VAML_CORE_EXPORT KeyboardNavigation
 {
 public:
+    #include "vaml/core/generated/property/ids_KeyboardNavigation.inc"
     // WPF KeyboardNavigation is a static class: not constructible.
     KeyboardNavigation() = delete;
 };

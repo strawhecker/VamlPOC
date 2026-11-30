@@ -1,4 +1,5 @@
 #pragma once
+#include "vaml/core/MultiSelector.h"  // S1582_2 rebase: WPF DataGrid : MultiSelector (DataGrid.cs:28)
 // S1500 — per-class header for DataGrid (segmented from Element.h).
 #include "vaml/core/ElementTypes.h"
 #include "vaml/core/Brush.h"          // S643b-1 — Brush (object paint accessors)
@@ -8,6 +9,8 @@
 #include "vaml/core/TextLayout.h" // S400 — text_layout_plan / default_text_metric (Measure basis)
 #include "vaml/core/UIElement.h"  // StackPanel/Grid's base (S129/S131 re-base — RESOLVED seeds)
 #include "vaml/core/FrameworkElement.h" // S824 — the REAL FrameworkElement base (Control : FrameworkElement in WPF, so every element class derives it)
+#include "vaml/core/MultiSelector.h" // S1582_2' — WPF DataGrid : MultiSelector (DataGrid.cs:28)
+#include "vaml/core/MultiSelector.h"    // S1582_2' — WPF DataGrid.cs:28 `public class DataGrid : MultiSelector` (DataGrid inherits Selector + ItemsControl surface)
 #include "vaml/core/ICommand.h"      // S246 — the ONE command interface (Button : ICommandSource)
 #include "vaml/core/ICommandSource.h"// 11n-2 — the command-invoking touchpoint anchor
 #include "vaml/core/Value.h"         // Value — the command-parameter domain
@@ -20,7 +23,11 @@
 namespace vaml {
 
 
-class VAML_CORE_EXPORT DataGrid final : public FrameworkElement
+// S1582_2' — RE-BASE to the WPF ground truth (DataGrid.cs:28
+// `public class DataGrid : MultiSelector`). DataGrid is a MultiSelector, so it
+// INHERITS SelectedItem/SelectedIndex (Selector.cs) and Items/ItemsSource
+// (ItemsControl.cs); it declares NO such DPs of its own.
+class VAML_CORE_EXPORT DataGrid final : public MultiSelector
 {
 public:
     #include "vaml/core/generated/property/ids_DataGrid.inc"

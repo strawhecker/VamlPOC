@@ -8,10 +8,24 @@ enum class Slot : std::uint16_t
     Topmost = 2,
     WindowStartupLocation = 3,
     WindowStyle = 4,
-    SlotCount = 5,
+    ShowActivated = 5,
+    ShowInTaskbar = 6,
+    SizeToContent = 7,
+    Title = 8,
+    WindowState = 9,
+    Left = 10,
+    Top = 11,
+    SlotCount = 12,
 };
 static constexpr ::vaml::PropertyId AllowsTransparency = ::vaml::ids::Window::AllowsTransparency;
 static constexpr ::vaml::PropertyId ResizeMode = ::vaml::ids::Window::ResizeMode;
 static constexpr ::vaml::PropertyId Topmost = ::vaml::ids::Window::Topmost;
 static constexpr ::vaml::PropertyId WindowStartupLocation = ::vaml::ids::Window::WindowStartupLocation;
 static constexpr ::vaml::PropertyId WindowStyle = ::vaml::ids::Window::WindowStyle;
+static constexpr ::vaml::PropertyId ShowActivated = ::vaml::ids::Window::ShowActivated;
+static constexpr ::vaml::PropertyId ShowInTaskbar = ::vaml::ids::Window::ShowInTaskbar;
+static constexpr ::vaml::PropertyId SizeToContent = ::vaml::ids::Window::SizeToContent;
+static constexpr ::vaml::PropertyId Title = ::vaml::ids::Window::Title;
+static constexpr ::vaml::PropertyId WindowState = ::vaml::ids::Window::WindowState;
+static constexpr ::vaml::PropertyId Left = ::vaml::ids::Window::Left;
+static constexpr ::vaml::PropertyId Top = ::vaml::ids::Window::Top;

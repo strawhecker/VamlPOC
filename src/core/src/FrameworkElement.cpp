@@ -21,7 +21,7 @@
 // layout-slot typed accessors + the S818 OnPropertyChanged engine physically
 // stay in UIElement.cpp (UIElement runs the Measure/Arrange pass and must
 // reach the slot), but their DP OWNER is re-keyed to "FrameworkElement"
-// (UIElement.cpp reads `PropertyId::cold_of(name, "FrameworkElement")`), so the
+// (UIElement.cpp reads `::vaml::codec::cold_of(name, "FrameworkElement")`), so the
 // FE-owned DPs are the single source and every FE-derived element reads its
 // WPF-true slot. This closes S824's real divergence (DP ownership + the base
 // class) without a needless churn of moving the accessors' translation unit.
@@ -40,6 +40,7 @@
 #include <limits>
 #include <string>
 
+#include "vaml/core/PropertyCodec.h"
 namespace vaml {
 
 namespace {
@@ -57,9 +58,7 @@ namespace {
 void register_framework_element_properties()
 {
     // Margin: default 0, NOT inherited (WPF FE.cs:3710).
-    (void)DependencyProperty::Register(
-        "Margin", ValueType::Thickness, "FrameworkElement",
-        PropertyMetadata::WithDefault(Value::Thickness(vaml::Thickness{}), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::FrameworkElement::Margin, ValueType::Thickness, PropertyMetadata::WithDefault(Value::Thickness(vaml::Thickness{}), PropertyFlags::None));
 
     // HorizontalAlignment / VerticalAlignment: default Stretch (WPF FE.cs:3744),
     // NOT inherited, Int32-rides-enum (WPF-true: Stretch=3).
@@ -76,26 +75,22 @@ void register_framework_element_properties()
     // 0/1/2/3 all resolve; Stretch=3 is the in-range default. The
     // Int32-rides-enum mapping (S120/S600/S648) is UNCHANGED — only the WPF
     // validate callback + AffectsArrange flag are added.
-    (void)DependencyProperty::Register(
-        "HorizontalAlignment", ValueType::Int32, "FrameworkElement",
-        std::move(PropertyMetadata::WithDefault(
+    (void)DependencyProperty::Register(::vaml::ids::FrameworkElement::HorizontalAlignment, ValueType::Int32, std::move(PropertyMetadata::WithDefault(
                       Value::Int32(static_cast<std::int32_t>(HorizontalAlignment::Stretch)),
                       PropertyFlags::AffectsArrange))
             .with_validate([](const Value& v) {
                 const int x = v.get<int>();
-                // WPF ValidateHorizontalAlignmentValue (FE.cs:3751-3757):
-                // Left(0)/Center(1)/Right(2)/Stretch(3).
+                                                                          
+                                                         
                 return x == 0 || x == 1 || x == 2 || x == 3;
             }));
-    (void)DependencyProperty::Register(
-        "VerticalAlignment", ValueType::Int32, "FrameworkElement",
-        std::move(PropertyMetadata::WithDefault(
+    (void)DependencyProperty::Register(::vaml::ids::FrameworkElement::VerticalAlignment, ValueType::Int32, std::move(PropertyMetadata::WithDefault(
                       Value::Int32(static_cast<std::int32_t>(VerticalAlignment::Stretch)),
                       PropertyFlags::AffectsArrange))
             .with_validate([](const Value& v) {
                 const int x = v.get<int>();
-                // WPF ValidateVerticalAlignmentValue (FE.cs:3783-3789):
-                // Top(0)/Center(1)/Bottom(2)/Stretch(3).
+                                                                        
+                                                         
                 return x == 0 || x == 1 || x == 2 || x == 3;
             }));
 
@@ -105,40 +100,32 @@ void register_framework_element_properties()
     // PropertyFlags::None registration was a drift). A Set to NaN or a finite
     // >= 0 (not +Inf) is accepted; a negative or +Inf THROWS
     // InvalidPropertyValueException at the Set boundary (S810_1 disposition).
-    (void)DependencyProperty::Register(
-        "Width", ValueType::Double, "FrameworkElement",
-        std::move(PropertyMetadata::WithDefault(
+    (void)DependencyProperty::Register(::vaml::ids::FrameworkElement::Width, ValueType::Double, std::move(PropertyMetadata::WithDefault(
                       Value::Double(std::numeric_limits<double>::quiet_NaN()),
                       PropertyFlags::AffectsMeasure))
             .with_validate([](const Value& v) {
                 const double x = v.get<double>();
                 return std::isnan(x) ||
-                       (x >= 0.0 && !std::isinf(x)); // WPF IsWidthHeightValid
+                       (x >= 0.0 && !std::isinf(x));                          
             }));
-    (void)DependencyProperty::Register(
-        "Height", ValueType::Double, "FrameworkElement",
-        std::move(PropertyMetadata::WithDefault(
+    (void)DependencyProperty::Register(::vaml::ids::FrameworkElement::Height, ValueType::Double, std::move(PropertyMetadata::WithDefault(
                       Value::Double(std::numeric_limits<double>::quiet_NaN()),
                       PropertyFlags::AffectsMeasure))
             .with_validate([](const Value& v) {
                 const double x = v.get<double>();
                 return std::isnan(x) ||
-                       (x >= 0.0 && !std::isinf(x)); // WPF IsWidthHeightValid
+                       (x >= 0.0 && !std::isinf(x));                          
             }));
 
     // MinWidth / MinHeight (WPF FE.cs:3492/3571): default 0, AffectsMeasure,
     // IsMinWidthHeightValid (!NaN, >= 0, not +Inf).
-    (void)DependencyProperty::Register(
-        "MinWidth", ValueType::Double, "FrameworkElement",
-        std::move(PropertyMetadata::WithDefault(Value::Double(0.0),
+    (void)DependencyProperty::Register(::vaml::ids::FrameworkElement::MinWidth, ValueType::Double, std::move(PropertyMetadata::WithDefault(Value::Double(0.0),
                                                 PropertyFlags::AffectsMeasure))
             .with_validate([](const Value& v) {
                 const double x = v.get<double>();
                 return !std::isnan(x) && x >= 0.0 && !std::isinf(x);
             }));
-    (void)DependencyProperty::Register(
-        "MinHeight", ValueType::Double, "FrameworkElement",
-        std::move(PropertyMetadata::WithDefault(Value::Double(0.0),
+    (void)DependencyProperty::Register(::vaml::ids::FrameworkElement::MinHeight, ValueType::Double, std::move(PropertyMetadata::WithDefault(Value::Double(0.0),
                                                 PropertyFlags::AffectsMeasure))
             .with_validate([](const Value& v) {
                 const double x = v.get<double>();
@@ -147,23 +134,19 @@ void register_framework_element_properties()
 
     // MaxWidth / MaxHeight (WPF FE.cs:3518/3597): default +Inf, AffectsMeasure,
     // IsMaxWidthHeightValid (!NaN, >= 0 — +Inf IS allowed for Max).
-    (void)DependencyProperty::Register(
-        "MaxWidth", ValueType::Double, "FrameworkElement",
-        std::move(PropertyMetadata::WithDefault(
+    (void)DependencyProperty::Register(::vaml::ids::FrameworkElement::MaxWidth, ValueType::Double, std::move(PropertyMetadata::WithDefault(
                       Value::Double(std::numeric_limits<double>::infinity()),
                       PropertyFlags::AffectsMeasure))
             .with_validate([](const Value& v) {
                 const double x = v.get<double>();
-                return !std::isnan(x) && x >= 0.0; // WPF IsMaxWidthHeightValid
+                return !std::isnan(x) && x >= 0.0;                             
             }));
-    (void)DependencyProperty::Register(
-        "MaxHeight", ValueType::Double, "FrameworkElement",
-        std::move(PropertyMetadata::WithDefault(
+    (void)DependencyProperty::Register(::vaml::ids::FrameworkElement::MaxHeight, ValueType::Double, std::move(PropertyMetadata::WithDefault(
                       Value::Double(std::numeric_limits<double>::infinity()),
                       PropertyFlags::AffectsMeasure))
             .with_validate([](const Value& v) {
                 const double x = v.get<double>();
-                return !std::isnan(x) && x >= 0.0; // WPF IsMaxWidthHeightValid
+                return !std::isnan(x) && x >= 0.0;                             
             }));
 
     // UseLayoutRounding (WPF FE.cs:~ around :1260): bool, default false,
@@ -171,9 +154,7 @@ void register_framework_element_properties()
     // mirrors the value into the VisualFlags.UseLayoutRounding bit (handled by
     // UIElement::OnPropertyChanged per the DP id). Registered HERE as the real
     // Bool DP (removed from the ElementDpFidelity Int32 placeholder row).
-    (void)DependencyProperty::Register(
-        "UseLayoutRounding", ValueType::Bool, "FrameworkElement",
-        PropertyMetadata::WithDefault(Value::Bool(false),
+    (void)DependencyProperty::Register(::vaml::ids::FrameworkElement::UseLayoutRounding, ValueType::Bool, PropertyMetadata::WithDefault(Value::Bool(false),
                                       PropertyFlags::Inherits | PropertyFlags::AffectsMeasure));
 
     // LayoutTransform (WPF FE.cs:~:1250): Transform OBJECT, default
@@ -181,29 +162,20 @@ void register_framework_element_properties()
     // (OnLayoutTransformChanged) sets AreTransformsClean = false (handled by
     // UIElement::OnPropertyChanged). Accepts ANY Transform (WPF has no
     // ValidateValueCallback).
-    (void)DependencyProperty::Register(
-        "LayoutTransform", ValueType::Transform, "FrameworkElement",
-        PropertyMetadata::WithDefault(Value::Transform(vaml::Transform::identity()),
+    (void)DependencyProperty::Register(::vaml::ids::FrameworkElement::LayoutTransform, ValueType::Transform, PropertyMetadata::WithDefault(Value::Transform(vaml::Transform::identity()),
                                       PropertyFlags::AffectsMeasure));
 
     // DoNotApplyLayoutRoundingToMarginsAndBorderThickness (WPF internal
     // FrameworkAppContextSwitch — modeled as an internal Bool DP, default false)
     // and BypassLayoutPolicies (WPF InternalFlags2 — modeled as an internal Bool
     // DP, default false). Both record-only this batch.
-    (void)DependencyProperty::Register(
-        "DoNotApplyLayoutRoundingToMarginsAndBorderThickness", ValueType::Bool,
-        "FrameworkElement",
-        PropertyMetadata::WithDefault(Value::Bool(false), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "BypassLayoutPolicies", ValueType::Bool, "FrameworkElement",
-        PropertyMetadata::WithDefault(Value::Bool(false), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::FrameworkElement::DoNotApplyLayoutRoundingToMarginsAndBorderThickness, ValueType::Bool, PropertyMetadata::WithDefault(Value::Bool(false), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::FrameworkElement::BypassLayoutPolicies, ValueType::Bool, PropertyMetadata::WithDefault(Value::Bool(false), PropertyFlags::None));
 
     // Tag (11j-8, WPF FE.cs:3218): object-slot String bound type (default ""),
     // NOT inherited. Mirrors the S036/11j-8 contract (literal String tag or a
     // property-element UntypedPtr object).
-    (void)DependencyProperty::Register(
-        "Tag", ValueType::String, "FrameworkElement",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::FrameworkElement::Tag, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
 }
 
 } // namespace

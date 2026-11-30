@@ -1509,6 +1509,23 @@ add_executable(vaml-presentation-tests
     # [both-apps, not CI]: the LIVE WINDOW display of the coexistence sample
     # stays the on-machine local gate (recorded NO-GAP).
     ViewerGrowthS11s_test.cpp
+    # 11dg (S1582_9') — VIEWER-GROWTH(11dg): SAME-NAME x DIFFERENT-OWNER THROUGH
+    # THE NUMERIC STORE (the headless half of sample.s11dg.vaml). sample.s11dg.vaml
+    # authors FOUR declared-twice names (Slider.Delay/RepeatButton.Delay; ComboBox.
+    # IsOpen/Popup.IsOpen; Image.StretchDirection/Viewbox.StretchDirection; Border.
+    # Padding/Control.Padding) at once, each side reading its OWN value through its
+    # OWN numeric PropertyId, PLUS the two AddOwner faces that must SHARE the
+    # declarer's id (Viewbox/MediaElement StretchDirection; Popup/ContextMenu
+    # StaysOpen = ADR-022 shared identity). Pins the numeric axis S1582_1'..8'
+    # landed: distinct-id pairs, one-id/many-pairs aliases, `FromId(id)->
+    # property_id()==id`, and `codec::resolve_attribute` agreeing with the
+    # committed pair id while landing on the NEAREST owner (WPF DependencyProperty.
+    # cs:1050-1064/:1169/:975/:250-300). Compiles the seam viewer_growth_s11dg.h
+    # (ADR-021) + links vaml-presentation (which PUBLIC-links vaml-vulkan, so the
+    # S212 encode_visual_slice render-plan + UiScene are provable).
+    # [both-apps, not CI]: the LIVE WINDOW display of the sample stays the
+    # on-machine local gate (recorded NO-GAP).
+    ViewerGrowthS11dg_test.cpp
     # 11k-A (S-kA-5, dep:S-kA-1..4 + 11n-6 + 11k_12/S554) — VIEWER-GROWTH
     # (StickyNote): the ADR-021 consumer seam viewer_growth_s11ka.h runs the
     # exact code the live viewer uses to render an ADORNER-ANCHORED StickyNote

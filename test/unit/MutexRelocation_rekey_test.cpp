@@ -1,4 +1,5 @@
 #include "generated/TestPropertyIds.h"
+#include "VamlTestDp.h"
 // S143 — mutex relocation + token re-key tests (dep:S142).
 //
 // S811 RETRACTS S143's Part A (the ChangeQueue value-write/notification
@@ -33,6 +34,7 @@
 #include <string_view>
 #include <vector>
 
+#include "vaml/core/PropertyCodec.h"
 using vaml::DependencyObject;
 using vaml::DependencyProperty;
 using vaml::PropertyAlreadyRegistered;
@@ -50,7 +52,7 @@ namespace {
 
 PropertyKey int32Key(const std::string& name)
 {
-    return PropertyKey(name, ValueType::Int32, "S143Owner", PropertyFlags::None);
+    return ::vaml_test::make_key(name, ValueType::Int32, "S143Owner", PropertyFlags::None);
 }
 
 } // namespace
@@ -100,39 +102,42 @@ TEST_CASE("S143/S801 PartB: DependencyProperty content lookup — Register/TryGe
 {
     // Unique names to avoid cross-TEST_CASE interference in the global table.
     const std::string name = "S143_Dp_ThemeColor";
-    const DependencyProperty& dp = DependencyProperty::Register(
+    // S1582: the DP object model is NUMERIC ONLY. The string (name, ownerType)
+    // face lives in the TEST HARNESS (VamlTestDp.h), which mirrors the retired
+    // DP string API on top of the numeric authority + cold codec.
+    const DependencyProperty& dp = vaml_test::Register(
         name, ValueType::Int32, "S143Owner",
         PropertyMetadata::WithDefault(Value::Int32(3), PropertyFlags::Inherits));
 
     // S1574: the id carries no string; the name comes from the COLD diagnostics
     // seam. property_id()/owner_type_id() stay valid after content lookup.
-    SHOULD(ShouldlyString(vaml::PropertyId::diagnostic_name(dp.property_id())).ShouldBe(name));
+    SHOULD(ShouldlyString(::vaml::codec::diagnostic_name(dp.property_id())).ShouldBe(name));
     // property_id()/owner_type_id() views remain valid after content lookup.
-    const std::string owner = dp.owner_type_name();
+    const std::string owner = vaml_test::owner_type_name(dp);
     SHOULD(ShouldlyString(owner).ShouldBe(std::string("S143Owner")));
 
     // TryGet/Get by composite (name, owner) — no transient std::string.
-    const DependencyProperty* got = DependencyProperty::TryGet(std::string_view(name), std::string_view("S143Owner"));
+    const DependencyProperty* got = vaml_test::TryGet(std::string_view(name), std::string_view("S143Owner"));
     SHOULD(ShouldlyString(got != nullptr).ShouldBe(true));
     if (got != nullptr)
     {
         SHOULD(ShouldlyString(got->metadata().defaultValue()).ShouldBe(Value::Int32(3)));
     }
-    SHOULD(ShouldlyString(vaml::PropertyId::diagnostic_name(
-               DependencyProperty::Get(name, "S143Owner").property_id())).ShouldBe(name));
+    SHOULD(ShouldlyString(::vaml::codec::diagnostic_name(
+               vaml_test::Get(name, "S143Owner").property_id())).ShouldBe(name));
 
     // Duplicate (name, owner) PAIR Register throws + stores nothing (existing kept).
     SHOULD(ShouldThrow<PropertyAlreadyRegistered>([&] {
-        (void)DependencyProperty::Register(
+        (void)vaml_test::Register(
             name, ValueType::Int32, "S143Owner",
             PropertyMetadata::WithDefault(Value::Int32(99), PropertyFlags::None));
     }));
-    const DependencyProperty& still = DependencyProperty::Get(name, "S143Owner");
+    const DependencyProperty& still = vaml_test::Get(name, "S143Owner");
     SHOULD(ShouldlyString(still.metadata().defaultValue()).ShouldBe(Value::Int32(3))); // original kept
 
     // Missing pair -> null / throw.
-    SHOULD(ShouldlyString(DependencyProperty::TryGet("S143_NoSuch", "S143Owner") == nullptr).ShouldBe(true));
+    SHOULD(ShouldlyString(vaml_test::TryGet("S143_NoSuch", "S143Owner") == nullptr).ShouldBe(true));
     SHOULD(ShouldThrow<PropertyNotFound>([&] {
-        (void)DependencyProperty::Get("S143_NoSuch", "S143Owner");
+        (void)vaml_test::Get("S143_NoSuch", "S143Owner");
     }));
 }

@@ -20,9 +20,7 @@ namespace {
 // guard). Color type, not inherited, default opaque black.
 void register_brush_properties()
 {
-    (void)DependencyProperty::Register(
-        "Color", ValueType::Color, "SolidColorBrush",
-        PropertyMetadata::WithDefault(Value::Color(vaml::Color{ 0, 0, 0, 255 }),
+    (void)DependencyProperty::Register(::vaml::ids::SolidColorBrush::Color, ValueType::Color, PropertyMetadata::WithDefault(Value::Color(vaml::Color{ 0, 0, 0, 255 }),
                                       PropertyFlags::None));
 }
 
@@ -137,13 +135,9 @@ void register_gradientstop_properties()
     // ground truth is that GradientStop.Color is owned by GradientStop, separate
     // from SolidColorBrush.Color (GradientStop.cs). A bare `Color=` authored on a
     // <GradientStop> resolves against this row via the owner-chain walk.
-    (void)DependencyProperty::Register(
-        "Color", ValueType::Color, "GradientStop",
-        PropertyMetadata::WithDefault(Value::Color(vaml::Color{ 0, 0, 0, 255 }),
+    (void)DependencyProperty::Register(::vaml::ids::GradientStop::Color, ValueType::Color, PropertyMetadata::WithDefault(Value::Color(vaml::Color{ 0, 0, 0, 255 }),
                                       PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "Offset", ValueType::Double, "GradientStop",
-        PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::GradientStop::Offset, ValueType::Double, PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None));
 }
 
 const bool kGradientStopRegistered = [] {

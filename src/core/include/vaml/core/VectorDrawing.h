@@ -166,6 +166,7 @@ private:
 class VAML_CORE_EXPORT RectangleGeometry : public Geometry
 {
 public:
+    #include "vaml/core/generated/property/ids_RectangleGeometry.inc"
     RectangleGeometry();
     ~RectangleGeometry() override;
 
@@ -233,6 +234,7 @@ private:
 class VAML_CORE_EXPORT GeometryDrawing : public Drawing
 {
 public:
+    #include "vaml/core/generated/property/ids_GeometryDrawing.inc"
     GeometryDrawing();
     ~GeometryDrawing() override;
 
@@ -265,6 +267,7 @@ private:
 class VAML_CORE_EXPORT DrawingGroup : public Drawing
 {
 public:
+    #include "vaml/core/generated/property/ids_DrawingGroup.inc"
     DrawingGroup();
     ~DrawingGroup() override;
 
@@ -328,6 +331,7 @@ private:
 class VAML_CORE_EXPORT ImageBrush : public DependencyObject
 {
 public:
+    #include "vaml/core/generated/property/ids_ImageBrush.inc"
     ImageBrush();
     ~ImageBrush() override;
 

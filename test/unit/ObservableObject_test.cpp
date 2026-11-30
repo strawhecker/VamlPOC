@@ -33,6 +33,7 @@
 #include <string_view>
 #include <vector>
 
+#include "vaml/core/PropertyCodec.h"
 using vaml::ObservableObject;
 using vaml::PropertyId;
 using vaml::PropertyPath;
@@ -76,29 +77,29 @@ struct Recorder
 TEST_CASE("S241 Set/Get: round-trips typed values (String/Int32/Bool)")
 {
     ObservableObject vm;
-    SHOULD(ShouldlyIntegral(vm.Set(PropertyId::cold_of(kNameTitle, ::vaml::owner_id_of("ObservableObject")), Value::String("Hello"))).ShouldBe(true));
-    SHOULD(ShouldlyIntegral(vm.Set(PropertyId::cold_of(kNameCount, ::vaml::owner_id_of("ObservableObject")), Value::Int32(42))).ShouldBe(true));
-    SHOULD(ShouldlyIntegral(vm.Set(PropertyId::cold_of(kNameOn, ::vaml::owner_id_of("ObservableObject")), Value::Bool(true))).ShouldBe(true));
+    SHOULD(ShouldlyIntegral(vm.Set(::vaml::codec::cold_of(kNameTitle, ::vaml::owner_id_of("ObservableObject")), Value::String("Hello"))).ShouldBe(true));
+    SHOULD(ShouldlyIntegral(vm.Set(::vaml::codec::cold_of(kNameCount, ::vaml::owner_id_of("ObservableObject")), Value::Int32(42))).ShouldBe(true));
+    SHOULD(ShouldlyIntegral(vm.Set(::vaml::codec::cold_of(kNameOn, ::vaml::owner_id_of("ObservableObject")), Value::Bool(true))).ShouldBe(true));
 
-    SHOULD(ShouldlyString(vm.Get(PropertyId::cold_of(kNameTitle, ::vaml::owner_id_of("ObservableObject")))).ShouldBe(Value::String("Hello")));
-    SHOULD(ShouldlyString(vm.Get(PropertyId::cold_of(kNameCount, ::vaml::owner_id_of("ObservableObject")))).ShouldBe(Value::Int32(42)));
-    SHOULD(ShouldlyString(vm.Get(PropertyId::cold_of(kNameOn, ::vaml::owner_id_of("ObservableObject")))).ShouldBe(Value::Bool(true)));
+    SHOULD(ShouldlyString(vm.Get(::vaml::codec::cold_of(kNameTitle, ::vaml::owner_id_of("ObservableObject")))).ShouldBe(Value::String("Hello")));
+    SHOULD(ShouldlyString(vm.Get(::vaml::codec::cold_of(kNameCount, ::vaml::owner_id_of("ObservableObject")))).ShouldBe(Value::Int32(42)));
+    SHOULD(ShouldlyString(vm.Get(::vaml::codec::cold_of(kNameOn, ::vaml::owner_id_of("ObservableObject")))).ShouldBe(Value::Bool(true)));
 }
 
 TEST_CASE("S241 Set/Get: an unset property reads Value::Null() and is absent")
 {
     ObservableObject vm;
-    SHOULD(ShouldlyString(vm.Get(PropertyId::cold_of(kNameTitle, ::vaml::owner_id_of("ObservableObject"))).isNull()).ShouldBe(true));
-    SHOULD(ShouldlyIntegral(vm.has(PropertyId::cold_of(kNameTitle, ::vaml::owner_id_of("ObservableObject")))).ShouldBe(false));
+    SHOULD(ShouldlyString(vm.Get(::vaml::codec::cold_of(kNameTitle, ::vaml::owner_id_of("ObservableObject"))).isNull()).ShouldBe(true));
+    SHOULD(ShouldlyIntegral(vm.has(::vaml::codec::cold_of(kNameTitle, ::vaml::owner_id_of("ObservableObject")))).ShouldBe(false));
 }
 
 TEST_CASE("S241 Set: same value (real-change discipline) does not store and returns false")
 {
     ObservableObject vm;
-    SHOULD(ShouldlyIntegral(vm.Set(PropertyId::cold_of(kNameTitle, ::vaml::owner_id_of("ObservableObject")), Value::String("A"))).ShouldBe(true));
-    SHOULD(ShouldlyIntegral(vm.Set(PropertyId::cold_of(kNameTitle, ::vaml::owner_id_of("ObservableObject")), Value::String("A"))).ShouldBe(false));
+    SHOULD(ShouldlyIntegral(vm.Set(::vaml::codec::cold_of(kNameTitle, ::vaml::owner_id_of("ObservableObject")), Value::String("A"))).ShouldBe(true));
+    SHOULD(ShouldlyIntegral(vm.Set(::vaml::codec::cold_of(kNameTitle, ::vaml::owner_id_of("ObservableObject")), Value::String("A"))).ShouldBe(false));
     // Storage unchanged.
-    SHOULD(ShouldlyString(vm.Get(PropertyId::cold_of(kNameTitle, ::vaml::owner_id_of("ObservableObject")))).ShouldBe(Value::String("A")));
+    SHOULD(ShouldlyString(vm.Get(::vaml::codec::cold_of(kNameTitle, ::vaml::owner_id_of("ObservableObject")))).ShouldBe(Value::String("A")));
 }
 
 // ===========================================================================
@@ -113,11 +114,11 @@ TEST_CASE("S241 signal: broadcast fires with correct (id, old, new) on a real ch
         rec.record(id, o, n);
     });
 
-    (void)vm.Set(PropertyId::cold_of(kNameTitle, ::vaml::owner_id_of("ObservableObject")), Value::String("first"));
-    (void)vm.Set(PropertyId::cold_of(kNameTitle, ::vaml::owner_id_of("ObservableObject")), Value::String("second"));
+    (void)vm.Set(::vaml::codec::cold_of(kNameTitle, ::vaml::owner_id_of("ObservableObject")), Value::String("first"));
+    (void)vm.Set(::vaml::codec::cold_of(kNameTitle, ::vaml::owner_id_of("ObservableObject")), Value::String("second"));
 
     SHOULD(ShouldlyIntegral(rec.size()).ShouldBe(2));
-    SHOULD(ShouldlyString(vaml::PropertyId::diagnostic_name(rec.entries[0].id)).ShouldBe(kNameTitle));
+    SHOULD(ShouldlyString(::vaml::codec::diagnostic_name(rec.entries[0].id)).ShouldBe(kNameTitle));
     // First change: old = absent -> Value::Null().
     SHOULD(ShouldlyString(rec.entries[0].oldValue.isNull()).ShouldBe(true));
     SHOULD(ShouldlyString(rec.entries[0].newValue).ShouldBe(Value::String("first")));
@@ -134,8 +135,8 @@ TEST_CASE("S241 signal: no signal on a no-change Set")
         rec.record(id, o, n);
     });
 
-    (void)vm.Set(PropertyId::cold_of(kNameTitle, ::vaml::owner_id_of("ObservableObject")), Value::String("same"));
-    (void)vm.Set(PropertyId::cold_of(kNameTitle, ::vaml::owner_id_of("ObservableObject")), Value::String("same"));
+    (void)vm.Set(::vaml::codec::cold_of(kNameTitle, ::vaml::owner_id_of("ObservableObject")), Value::String("same"));
+    (void)vm.Set(::vaml::codec::cold_of(kNameTitle, ::vaml::owner_id_of("ObservableObject")), Value::String("same"));
     SHOULD(ShouldlyIntegral(rec.size()).ShouldBe(1));
 }
 
@@ -143,18 +144,18 @@ TEST_CASE("S241 signal: per-property subscription fires only for its property")
 {
     ObservableObject vm;
     Recorder titleOnly;
-    (void)vm.add_property_changed(PropertyId::cold_of(kNameTitle, ::vaml::owner_id_of("ObservableObject")),
+    (void)vm.add_property_changed(::vaml::codec::cold_of(kNameTitle, ::vaml::owner_id_of("ObservableObject")),
                             [&titleOnly](PropertyId id, const Value& o, const Value& n) {
                                 titleOnly.record(id, o, n);
                             });
 
-    (void)vm.Set(PropertyId::cold_of(kNameTitle, ::vaml::owner_id_of("ObservableObject")), Value::String("t"));
-    (void)vm.Set(PropertyId::cold_of(kNameCount, ::vaml::owner_id_of("ObservableObject")), Value::Int32(7)); // other property
-    (void)vm.Set(PropertyId::cold_of(kNameTitle, ::vaml::owner_id_of("ObservableObject")), Value::String("t2"));
+    (void)vm.Set(::vaml::codec::cold_of(kNameTitle, ::vaml::owner_id_of("ObservableObject")), Value::String("t"));
+    (void)vm.Set(::vaml::codec::cold_of(kNameCount, ::vaml::owner_id_of("ObservableObject")), Value::Int32(7)); // other property
+    (void)vm.Set(::vaml::codec::cold_of(kNameTitle, ::vaml::owner_id_of("ObservableObject")), Value::String("t2"));
 
     SHOULD(ShouldlyIntegral(titleOnly.size()).ShouldBe(2));
-    SHOULD(ShouldlyString(vaml::PropertyId::diagnostic_name(titleOnly.entries[0].id)).ShouldBe(kNameTitle));
-    SHOULD(ShouldlyString(vaml::PropertyId::diagnostic_name(titleOnly.entries[1].id)).ShouldBe(kNameTitle));
+    SHOULD(ShouldlyString(::vaml::codec::diagnostic_name(titleOnly.entries[0].id)).ShouldBe(kNameTitle));
+    SHOULD(ShouldlyString(::vaml::codec::diagnostic_name(titleOnly.entries[1].id)).ShouldBe(kNameTitle));
 }
 
 TEST_CASE("S241 signal: broadcast + per-property both fire, registration order preserved")
@@ -166,21 +167,21 @@ TEST_CASE("S241 signal: broadcast + per-property both fire, registration order p
     (void)vm.add_property_changed([&rec](PropertyId id, const Value& o, const Value& n) {
         rec.record(id, o, n);
     });
-    (void)vm.add_property_changed(PropertyId::cold_of(kNameCount, ::vaml::owner_id_of("ObservableObject")),
+    (void)vm.add_property_changed(::vaml::codec::cold_of(kNameCount, ::vaml::owner_id_of("ObservableObject")),
                             [&countOnly](PropertyId id, const Value& o, const Value& n) {
                                 countOnly.record(id, o, n);
                             });
 
-    (void)vm.Set(PropertyId::cold_of(kNameCount, ::vaml::owner_id_of("ObservableObject")), Value::Int32(5));
-    (void)vm.Set(PropertyId::cold_of(kNameTitle, ::vaml::owner_id_of("ObservableObject")), Value::String("x"));
+    (void)vm.Set(::vaml::codec::cold_of(kNameCount, ::vaml::owner_id_of("ObservableObject")), Value::Int32(5));
+    (void)vm.Set(::vaml::codec::cold_of(kNameTitle, ::vaml::owner_id_of("ObservableObject")), Value::String("x"));
 
     // Broadcast saw BOTH changes, in Set order.
     SHOULD(ShouldlyIntegral(rec.size()).ShouldBe(2));
-    SHOULD(ShouldlyString(vaml::PropertyId::diagnostic_name(rec.entries[0].id)).ShouldBe(kNameCount));
-    SHOULD(ShouldlyString(vaml::PropertyId::diagnostic_name(rec.entries[1].id)).ShouldBe(kNameTitle));
+    SHOULD(ShouldlyString(::vaml::codec::diagnostic_name(rec.entries[0].id)).ShouldBe(kNameCount));
+    SHOULD(ShouldlyString(::vaml::codec::diagnostic_name(rec.entries[1].id)).ShouldBe(kNameTitle));
     // Per-property saw only the count change.
     SHOULD(ShouldlyIntegral(countOnly.size()).ShouldBe(1));
-    SHOULD(ShouldlyString(vaml::PropertyId::diagnostic_name(countOnly.entries[0].id)).ShouldBe(kNameCount));
+    SHOULD(ShouldlyString(::vaml::codec::diagnostic_name(countOnly.entries[0].id)).ShouldBe(kNameCount));
 }
 
 TEST_CASE("S241 signal: remove_property_changed stops a handler; re-add appends")
@@ -191,28 +192,28 @@ TEST_CASE("S241 signal: remove_property_changed stops a handler; re-add appends"
         rec.record(id, o, n);
     });
 
-    (void)vm.Set(PropertyId::cold_of(kNameTitle, ::vaml::owner_id_of("ObservableObject")), Value::String("a"));
+    (void)vm.Set(::vaml::codec::cold_of(kNameTitle, ::vaml::owner_id_of("ObservableObject")), Value::String("a"));
     vm.remove_property_changed(token);
-    (void)vm.Set(PropertyId::cold_of(kNameTitle, ::vaml::owner_id_of("ObservableObject")), Value::String("b")); // handler removed
+    (void)vm.Set(::vaml::codec::cold_of(kNameTitle, ::vaml::owner_id_of("ObservableObject")), Value::String("b")); // handler removed
     (void)vm.add_property_changed([&rec](PropertyId id, const Value& o, const Value& n) {
         rec.record(id, o, n);
     });
-    (void)vm.Set(PropertyId::cold_of(kNameTitle, ::vaml::owner_id_of("ObservableObject")), Value::String("c")); // re-added handler
+    (void)vm.Set(::vaml::codec::cold_of(kNameTitle, ::vaml::owner_id_of("ObservableObject")), Value::String("c")); // re-added handler
 
     // Only "a" (first) and "c" (re-added) fired; "b" was silent.
     SHOULD(ShouldlyIntegral(rec.size()).ShouldBe(2));
     SHOULD(ShouldlyString(rec.entries[0].newValue).ShouldBe(Value::String("a")));
     SHOULD(ShouldlyString(rec.entries[1].newValue).ShouldBe(Value::String("c")));
-    SHOULD(ShouldlyIntegral(vm.has(PropertyId::cold_of(kNameTitle, ::vaml::owner_id_of("ObservableObject")))).ShouldBe(true));
+    SHOULD(ShouldlyIntegral(vm.has(::vaml::codec::cold_of(kNameTitle, ::vaml::owner_id_of("ObservableObject")))).ShouldBe(true));
 }
 
 TEST_CASE("S241 has(): a Set-to-Value::Null property is present; a never-set name is absent")
 {
     ObservableObject vm;
-    (void)vm.Set(PropertyId::cold_of(kNameEmpty, ::vaml::owner_id_of("ObservableObject")), Value::Null());
-    SHOULD(ShouldlyIntegral(vm.has(PropertyId::cold_of(kNameEmpty, ::vaml::owner_id_of("ObservableObject")))).ShouldBe(true));
-    SHOULD(ShouldlyString(vm.Get(PropertyId::cold_of(kNameEmpty, ::vaml::owner_id_of("ObservableObject"))).isNull()).ShouldBe(true));
-    SHOULD(ShouldlyIntegral(vm.has(PropertyId::cold_of(kNameTitle, ::vaml::owner_id_of("ObservableObject")))).ShouldBe(false));
+    (void)vm.Set(::vaml::codec::cold_of(kNameEmpty, ::vaml::owner_id_of("ObservableObject")), Value::Null());
+    SHOULD(ShouldlyIntegral(vm.has(::vaml::codec::cold_of(kNameEmpty, ::vaml::owner_id_of("ObservableObject")))).ShouldBe(true));
+    SHOULD(ShouldlyString(vm.Get(::vaml::codec::cold_of(kNameEmpty, ::vaml::owner_id_of("ObservableObject"))).isNull()).ShouldBe(true));
+    SHOULD(ShouldlyIntegral(vm.has(::vaml::codec::cold_of(kNameTitle, ::vaml::owner_id_of("ObservableObject")))).ShouldBe(false));
 }
 
 // ===========================================================================
@@ -231,7 +232,7 @@ PropertyRead eval(ObservableObject& vm, std::string_view path)
 TEST_CASE("S241 reader: a present property resolves to its value (final)")
 {
     ObservableObject vm;
-    (void)vm.Set(PropertyId::cold_of(kNameTitle, ::vaml::owner_id_of("ObservableObject")), Value::String("Hello"));
+    (void)vm.Set(::vaml::codec::cold_of(kNameTitle, ::vaml::owner_id_of("ObservableObject")), Value::String("Hello"));
 
     PropertyRead r = eval(vm, kNameTitle);
     SHOULD(ShouldlyIntegral(r.ok).ShouldBe(true));
@@ -251,7 +252,7 @@ TEST_CASE("S241 reader: an absent name -> MissingProperty at segmentIndex 0 (nev
 TEST_CASE("S241 reader: a stored null read as the FINAL segment is a valid ok=true result")
 {
     ObservableObject vm;
-    (void)vm.Set(PropertyId::cold_of(kNameEmpty, ::vaml::owner_id_of("ObservableObject")), Value::Null());
+    (void)vm.Set(::vaml::codec::cold_of(kNameEmpty, ::vaml::owner_id_of("ObservableObject")), Value::Null());
     PropertyRead r = eval(vm, kNameEmpty);
     SHOULD(ShouldlyIntegral(r.ok).ShouldBe(true));
     SHOULD(ShouldlyString(r.value.isNull()).ShouldBe(true));
@@ -260,7 +261,7 @@ TEST_CASE("S241 reader: a stored null read as the FINAL segment is a valid ok=tr
 TEST_CASE("S241 reader: a stored null on a NON-final segment -> NullIntermediate at its index")
 {
     ObservableObject vm;
-    (void)vm.Set(PropertyId::cold_of(kNameEmpty, ::vaml::owner_id_of("ObservableObject")), Value::Null());
+    (void)vm.Set(::vaml::codec::cold_of(kNameEmpty, ::vaml::owner_id_of("ObservableObject")), Value::Null());
     // "S241Null.Foo": segment0 = S241Null -> Non-final null -> NullIntermediate at 0.
     PropertyRead r = eval(vm, std::string(kNameEmpty) + ".Foo");
     SHOULD(ShouldlyIntegral(r.ok).ShouldBe(false));
@@ -273,7 +274,7 @@ TEST_CASE("S241 reader: a chain through an ObservableObject as a non-final node 
 {
     // A host ObservableObject whose property points at a SECOND ObservableObject.
     ObservableObject inner;
-    (void)inner.Set(PropertyId::cold_of(kNameTitle, ::vaml::owner_id_of("ObservableObject")), Value::String("deep"));
+    (void)inner.Set(::vaml::codec::cold_of(kNameTitle, ::vaml::owner_id_of("ObservableObject")), Value::String("deep"));
     ObservableObject outer;
     (void)outer.Set(ObservableObject::S241Inner, Value::UntypedPtr(&inner));
 

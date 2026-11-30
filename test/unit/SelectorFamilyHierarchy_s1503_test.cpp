@@ -14,6 +14,7 @@
 // `"Selector"` / `"HeaderedContentControl"` / `"ItemsControl"` DP owner-strings
 // name REAL classes (no phantoms).
 #include "doctest/doctest.h"
+#include "VamlTestDp.h"
 
 #include "vaml/core/ListBox.h"
 #include "vaml/core/ListView.h"
@@ -106,18 +107,18 @@ TEST_CASE("S1503: the owner-strings name REAL classes — Selector/HeaderedConte
     // The "Selector"-owner selection DPs resolve to the real Selector class's
     // composite identity (registered by the DP-fidelity closure).
     register_builtin_elements();
-    CHECK(DependencyProperty::TryGet("IsSynchronizedWithCurrentItem", "Selector") != nullptr);
-    CHECK(DependencyProperty::TryGet("SelectedValue", "Selector") != nullptr);
-    CHECK(DependencyProperty::TryGet("SelectedValuePath", "Selector") != nullptr);
+    CHECK(vaml_test::TryGet("IsSynchronizedWithCurrentItem", "Selector") != nullptr);
+    CHECK(vaml_test::TryGet("SelectedValue", "Selector") != nullptr);
+    CHECK(vaml_test::TryGet("SelectedValuePath", "Selector") != nullptr);
 
     // The "HeaderedContentControl"-owner header DPs resolve to the real class.
-    CHECK(DependencyProperty::TryGet("HasHeader", "HeaderedContentControl") != nullptr);
-    CHECK(DependencyProperty::TryGet("HeaderTemplate", "HeaderedContentControl") != nullptr);
-    CHECK(DependencyProperty::TryGet("HeaderStringFormat", "HeaderedContentControl") != nullptr);
+    CHECK(vaml_test::TryGet("HasHeader", "HeaderedContentControl") != nullptr);
+    CHECK(vaml_test::TryGet("HeaderTemplate", "HeaderedContentControl") != nullptr);
+    CHECK(vaml_test::TryGet("HeaderStringFormat", "HeaderedContentControl") != nullptr);
 
     // The "ItemsControl"-owner shared surface resolves to the real class.
-    CHECK(DependencyProperty::TryGet("HasItems", "ItemsControl") != nullptr);
-    CHECK(DependencyProperty::TryGet("DisplayMemberPath", "ItemsControl") != nullptr);
+    CHECK(vaml_test::TryGet("HasItems", "ItemsControl") != nullptr);
+    CHECK(vaml_test::TryGet("DisplayMemberPath", "ItemsControl") != nullptr);
 }
 
 TEST_CASE("S1503: abstract bases are not standalone-instantiable in the owner sense (protected ctor)")

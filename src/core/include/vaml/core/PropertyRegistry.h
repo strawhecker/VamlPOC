@@ -36,6 +36,7 @@
 // pointer. ADR-018: no lock added.
 
 #include "vaml/core/PropertyId.h"
+#include "vaml/core/PropertyCodec.h"
 #include "vaml/core/PropertyKey.h"
 #include "vaml/core/detail/IdTable.h"   // S1574: the numeric-id index
 #include "vaml/core/detail/NameTable.h" // S146: promoted to public detail tree so the pimpl can collapse
@@ -88,7 +89,7 @@ public:
     //   * does NOT insert into `byId_` — the declarer already owns that id, and
     //     the A3 bridge resolves `TryGet(name, secondary)` through the alias
     //     key's `id()` into the ONE `byId_`/GlobalTable entry;
-    //   * S1579: IS the runtime alias authority — `PropertyId::cold_of` reads
+    //   * S1579: IS the runtime alias authority — `::vaml::codec::cold_of` reads
     //     THIS store for a pair the committed tables do not carry, so
     //     `cold_of(name, secondary)` returns the declarer id and never mints a
     //     second one. (The S1577 mint-registry pre-bind was DEMOLISHED: it was a

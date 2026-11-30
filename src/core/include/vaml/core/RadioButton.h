@@ -45,6 +45,7 @@ namespace vaml {
 class VAML_CORE_EXPORT RadioButton final : public ToggleButton
 {
 public:
+    #include "vaml/core/generated/property/ids_RadioButton.inc"
     RadioButton();
 
     // --- IsChecked (REAL DP; Bool via Int32, default false) ----------------

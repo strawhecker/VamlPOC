@@ -4,6 +4,8 @@
 enum class Slot : std::uint16_t
 {
     FillRule = 0,
-    SlotCount = 1,
+    Points = 1,
+    SlotCount = 2,
 };
 static constexpr ::vaml::PropertyId FillRule = ::vaml::ids::Polygon::FillRule;
+static constexpr ::vaml::PropertyId Points = ::vaml::ids::Polygon::Points;

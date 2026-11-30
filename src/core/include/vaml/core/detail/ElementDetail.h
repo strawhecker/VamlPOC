@@ -42,9 +42,7 @@ namespace detail {
 
 inline void register_stackpanel_properties()
 {
-    (void)DependencyProperty::Register(
-        "Orientation", ValueType::Int32, "StackPanel",
-        PropertyMetadata::WithDefault(
+    (void)DependencyProperty::Register(::vaml::ids::StackPanel::Orientation, ValueType::Int32, PropertyMetadata::WithDefault(
             Value::Int32(static_cast<std::int32_t>(Orientation::Vertical)),
             PropertyFlags::None));
 }
@@ -61,20 +59,12 @@ inline void ensure_stackpanel_properties_registered()
 
 inline void register_grid_properties()
 {
-    (void)DependencyProperty::Register(
-        "Row", ValueType::Int32, "Grid",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "Column", ValueType::Int32, "Grid",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::Grid::Row, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::Grid::Column, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
     // S132 span DPs: a child's CELL SPAN (rows × columns). Same attached-aware
     // model + Int32 path; default 1 (no explicit span = single cell).
-    (void)DependencyProperty::Register(
-        "RowSpan", ValueType::Int32, "Grid",
-        PropertyMetadata::WithDefault(Value::Int32(1), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "ColumnSpan", ValueType::Int32, "Grid",
-        PropertyMetadata::WithDefault(Value::Int32(1), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::Grid::RowSpan, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(1), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::Grid::ColumnSpan, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(1), PropertyFlags::None));
 }
 
 inline void ensure_grid_properties_registered()
@@ -103,13 +93,9 @@ inline void register_wrappanel_properties()
     // 132-138), authored by the PropertyAddOwnerBindings table - NOT declared
     // here. The invented wrap-direction scaffold is RETIRED (no WPF member).
     const double nan = std::numeric_limits<double>::quiet_NaN();
-    (void)DependencyProperty::Register(
-        "ItemWidth", ValueType::Double, "WrapPanel",
-        PropertyMetadata::WithDefault(Value::Double(nan), PropertyFlags::AffectsMeasure)
+    (void)DependencyProperty::Register(::vaml::ids::WrapPanel::ItemWidth, ValueType::Double, PropertyMetadata::WithDefault(Value::Double(nan), PropertyFlags::AffectsMeasure)
             .with_validate(&is_width_height_valid));
-    (void)DependencyProperty::Register(
-        "ItemHeight", ValueType::Double, "WrapPanel",
-        PropertyMetadata::WithDefault(Value::Double(nan), PropertyFlags::AffectsMeasure)
+    (void)DependencyProperty::Register(::vaml::ids::WrapPanel::ItemHeight, ValueType::Double, PropertyMetadata::WithDefault(Value::Double(nan), PropertyFlags::AffectsMeasure)
             .with_validate(&is_width_height_valid));
 }
 
@@ -126,12 +112,8 @@ inline void ensure_wrappanel_properties_registered()
 inline void register_canvas_properties()
 {
     const double nan = std::numeric_limits<double>::quiet_NaN();
-    (void)DependencyProperty::Register(
-        "Left", ValueType::Double, "Canvas",
-        PropertyMetadata::WithDefault(Value::Double(nan), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "Top", ValueType::Double, "Canvas",
-        PropertyMetadata::WithDefault(Value::Double(nan), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::Canvas::Left, ValueType::Double, PropertyMetadata::WithDefault(Value::Double(nan), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::Canvas::Top, ValueType::Double, PropertyMetadata::WithDefault(Value::Double(nan), PropertyFlags::None));
 }
 
 inline void ensure_canvas_properties_registered()
@@ -260,29 +242,19 @@ inline GridTrackResolution resolve_grid_with_spans(
 // a single honest authority per (name, "ButtonBase") pair.
 inline void register_buttonbase_properties()
 {
-    if (DependencyProperty::TryGet("Command", "ButtonBase") == nullptr)
-        (void)DependencyProperty::Register(
-            "Command", ValueType::UntypedPtr, "ButtonBase",
-            PropertyMetadata::WithDefault(Value::UntypedPtr(nullptr), PropertyFlags::None));
-    if (DependencyProperty::TryGet("CommandParameter", "ButtonBase") == nullptr)
-        (void)DependencyProperty::Register(
-            "CommandParameter", ValueType::String, "ButtonBase",
-            PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
-    if (DependencyProperty::TryGet("CommandTarget", "ButtonBase") == nullptr)
-        (void)DependencyProperty::Register(
-            "CommandTarget", ValueType::UntypedPtr, "ButtonBase",
-            PropertyMetadata::WithDefault(Value::UntypedPtr(nullptr), PropertyFlags::None));
-    if (DependencyProperty::TryGet("ClickMode", "ButtonBase") == nullptr)
-        (void)DependencyProperty::Register(
-            "ClickMode", ValueType::Int32, "ButtonBase",
-            PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    if (DependencyProperty::FromId(::vaml::ids::ButtonBase::Command) == nullptr)
+        (void)DependencyProperty::Register(::vaml::ids::ButtonBase::Command, ValueType::UntypedPtr, PropertyMetadata::WithDefault(Value::UntypedPtr(nullptr), PropertyFlags::None));
+    if (DependencyProperty::FromId(::vaml::ids::ButtonBase::CommandParameter) == nullptr)
+        (void)DependencyProperty::Register(::vaml::ids::ButtonBase::CommandParameter, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    if (DependencyProperty::FromId(::vaml::ids::ButtonBase::CommandTarget) == nullptr)
+        (void)DependencyProperty::Register(::vaml::ids::ButtonBase::CommandTarget, ValueType::UntypedPtr, PropertyMetadata::WithDefault(Value::UntypedPtr(nullptr), PropertyFlags::None));
+    if (DependencyProperty::FromId(::vaml::ids::ButtonBase::ClickMode) == nullptr)
+        (void)DependencyProperty::Register(::vaml::ids::ButtonBase::ClickMode, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
     // IsPressed (ButtonBase.cs:225 — `public bool IsPressed`, a read-only DP set
     // by the input state machine). Registered ONCE under ButtonBase; RepeatButton
     // (and Button) resolve it via the owner-chain (no concrete-owner duplicate).
-    if (DependencyProperty::TryGet("IsPressed", "ButtonBase") == nullptr)
-        (void)DependencyProperty::Register(
-            "IsPressed", ValueType::Int32, "ButtonBase",
-            std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
+    if (DependencyProperty::FromId(::vaml::ids::ButtonBase::IsPressed) == nullptr)
+        (void)DependencyProperty::Register(::vaml::ids::ButtonBase::IsPressed, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
                 .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
 }
 
@@ -290,9 +262,7 @@ inline void register_button_properties()
 {
     // IsEnabled: Bool via Int32, default true. Gates the Click routing. (WPF:
     // UIElement.IsEnabled — a concrete Button registers its own; not re-homed.)
-    (void)DependencyProperty::Register(
-        "IsEnabled", ValueType::Int32, "Button",
-        std::move(PropertyMetadata::WithDefault(Value::Int32(1), PropertyFlags::None))
+    (void)DependencyProperty::Register(::vaml::ids::Button::IsEnabled, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(1), PropertyFlags::None))
             .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
 
     // The shared ICommandSource surface is registered ONCE under ButtonBase.
@@ -321,9 +291,7 @@ inline void ensure_button_properties_registered()
 
 inline void register_dockpanel_properties()
 {
-    (void)DependencyProperty::Register(
-        "Dock", ValueType::Int32, "DockPanel",
-        std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
+    (void)DependencyProperty::Register(::vaml::ids::DockPanel::Dock, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
             .with_validate([](const Value& v) { const int x = v.get<int>(); return x >= 0 && x <= 3; }));
 }
 
@@ -348,15 +316,11 @@ inline void register_togglebutton_properties()
     // admits all three (RadioButton only ever WRITES 0/1, a subset). Guarded
     // (TryGet) so the ctors + the 11k-9 fidelity closure coexist regardless of
     // construction order — one honest authority per (name, "ToggleButton").
-    if (DependencyProperty::TryGet("IsChecked", "ToggleButton") == nullptr)
-        (void)DependencyProperty::Register(
-            "IsChecked", ValueType::Int32, "ToggleButton",
-            std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
+    if (DependencyProperty::FromId(::vaml::ids::ToggleButton::IsChecked) == nullptr)
+        (void)DependencyProperty::Register(::vaml::ids::ToggleButton::IsChecked, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
                 .with_validate([](const Value& v) { const int x = v.get<int>(); return x >= 0 && x <= 2; }));
-    if (DependencyProperty::TryGet("IsThreeState", "ToggleButton") == nullptr)
-        (void)DependencyProperty::Register(
-            "IsThreeState", ValueType::Int32, "ToggleButton",
-            std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
+    if (DependencyProperty::FromId(::vaml::ids::ToggleButton::IsThreeState) == nullptr)
+        (void)DependencyProperty::Register(::vaml::ids::ToggleButton::IsThreeState, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
                 .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
     (void)RoutedEvent::registered("Checked", RouteEventDirection::Bubble);
     (void)RoutedEvent::registered("Unchecked", RouteEventDirection::Bubble);
@@ -402,18 +366,12 @@ inline void register_itemscontrol_properties()
     // ValueType::ItemCollection (shared_ptr<vaml::ItemCollection>) — the true
     // payload type. Guarded (idempotent with the DP-fidelity closure which also
     // registers the ItemsControl surface under the same "ItemsControl" owner).
-    if (DependencyProperty::TryGet("Items", "ItemsControl") == nullptr)
-        (void)DependencyProperty::Register(
-            "Items", ValueType::ItemCollection, "ItemsControl",
-            PropertyMetadata::WithDefault(Value::ItemCollection(nullptr), PropertyFlags::None));
-    if (DependencyProperty::TryGet("ItemsSource", "ItemsControl") == nullptr)
-        (void)DependencyProperty::Register(
-            "ItemsSource", ValueType::ItemCollection, "ItemsControl",
-            PropertyMetadata::WithDefault(Value::ItemCollection(nullptr), PropertyFlags::None));
-    if (DependencyProperty::TryGet("ItemTemplate", "ItemsControl") == nullptr)
-        (void)DependencyProperty::Register(
-            "ItemTemplate", ValueType::UntypedPtr, "ItemsControl",
-            PropertyMetadata::WithDefault(Value::UntypedPtr(nullptr), PropertyFlags::None));
+    if (DependencyProperty::FromId(::vaml::ids::ItemsControl::Items) == nullptr)
+        (void)DependencyProperty::Register(::vaml::ids::ItemsControl::Items, ValueType::ItemCollection, PropertyMetadata::WithDefault(Value::ItemCollection(nullptr), PropertyFlags::None));
+    if (DependencyProperty::FromId(::vaml::ids::ItemsControl::ItemsSource) == nullptr)
+        (void)DependencyProperty::Register(::vaml::ids::ItemsControl::ItemsSource, ValueType::ItemCollection, PropertyMetadata::WithDefault(Value::ItemCollection(nullptr), PropertyFlags::None));
+    if (DependencyProperty::FromId(::vaml::ids::ItemsControl::ItemTemplate) == nullptr)
+        (void)DependencyProperty::Register(::vaml::ids::ItemsControl::ItemTemplate, ValueType::UntypedPtr, PropertyMetadata::WithDefault(Value::UntypedPtr(nullptr), PropertyFlags::None));
 }
 
 inline void ensure_itemscontrol_properties_registered()
@@ -436,16 +394,12 @@ inline void ensure_itemscontrol_properties_registered()
 inline void register_selector_properties()
 {
     // Guarded (idempotent with the DP-fidelity closure). Never double-registers.
-    if (DependencyProperty::TryGet("SelectedIndex", "Selector") == nullptr)
-        (void)DependencyProperty::Register(
-            "SelectedIndex", ValueType::Int32, "Selector",
-            PropertyMetadata::WithDefault(Value::Int32(-1), PropertyFlags::None));
+    if (DependencyProperty::FromId(::vaml::ids::Selector::SelectedIndex) == nullptr)
+        (void)DependencyProperty::Register(::vaml::ids::Selector::SelectedIndex, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(-1), PropertyFlags::None));
     // S1503 — WPF Selector.cs `SelectedItemProperty` is typeof(object); translated
     // as ValueType::Object (a boxed Value payload). Default null (no selection).
-    if (DependencyProperty::TryGet("SelectedItem", "Selector") == nullptr)
-        (void)DependencyProperty::Register(
-            "SelectedItem", ValueType::Object, "Selector",
-            PropertyMetadata::WithDefault(Value::Object(std::string{}), PropertyFlags::None));
+    if (DependencyProperty::FromId(::vaml::ids::Selector::SelectedItem) == nullptr)
+        (void)DependencyProperty::Register(::vaml::ids::Selector::SelectedItem, ValueType::Object, PropertyMetadata::WithDefault(Value::Object(std::string{}), PropertyFlags::None));
 }
 
 inline void ensure_selector_properties_registered()
@@ -464,9 +418,7 @@ inline void register_combobox_properties()
     // types ItemsControl / Selector (WPF source), NOT re-owned by ComboBox.
     ensure_itemscontrol_properties_registered();
     ensure_selector_properties_registered();
-    (void)DependencyProperty::Register(
-        "IsOpen", ValueType::Int32, "ComboBox",
-        std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
+    (void)DependencyProperty::Register(::vaml::ids::ComboBox::IsOpen, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
             .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
     (void)RoutedEvent::registered("SelectionChanged", RouteEventDirection::Bubble);
 }
@@ -505,13 +457,9 @@ inline void ensure_listbox_properties_registered()
 inline void register_textbox_properties()
 {
     // Text: String, default "".
-    (void)DependencyProperty::Register(
-        "Text", ValueType::String, "TextBox",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::TextBox::Text, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
     // AcceptsReturn: Bool via Int32, default false (single-line).
-    (void)DependencyProperty::Register(
-        "AcceptsReturn", ValueType::Int32, "TextBox",
-        std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
+    (void)DependencyProperty::Register(::vaml::ids::TextBox::AcceptsReturn, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
             .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
 }
 
@@ -528,29 +476,19 @@ inline void ensure_textbox_properties_registered()
 inline void register_control_base_properties()
 {
     // Padding: Thickness, default 0. Owner "Control".
-    (void)DependencyProperty::Register(
-        "Padding", ValueType::Thickness, "Control",
-        PropertyMetadata::WithDefault(Value::Thickness(vaml::Thickness{}), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::Control::Padding, ValueType::Thickness, PropertyMetadata::WithDefault(Value::Thickness(vaml::Thickness{}), PropertyFlags::None));
     // HorizontalContentAlignment: Int32, default Left=0 (the S122 alignment).
-    (void)DependencyProperty::Register(
-        "HorizontalContentAlignment", ValueType::Int32, "Control",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::Control::HorizontalContentAlignment, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
     // VerticalContentAlignment: Int32, default Top=0 (the S122 alignment).
-    (void)DependencyProperty::Register(
-        "VerticalContentAlignment", ValueType::Int32, "Control",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::Control::VerticalContentAlignment, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
     // FontSize: Double, default = the standard 96-DPI WPF message-font size
     // (12.0 DIPs — SystemFonts.ThemeMessageFontSize; WPF's live value derives
     // from the OS message font, which is 12.0 at 96 DPI), validated >= 0 (a
     // negative em size is structurally meaningless -> REJECTED). Owner "Control".
-    (void)DependencyProperty::Register(
-        "FontSize", ValueType::Double, "Control",
-        std::move(PropertyMetadata::WithDefault(Value::Double(12.0), PropertyFlags::None))
+    (void)DependencyProperty::Register(::vaml::ids::Control::FontSize, ValueType::Double, std::move(PropertyMetadata::WithDefault(Value::Double(12.0), PropertyFlags::None))
             .with_validate([](const Value& v) { return v.get<double>() >= 0.0; }));
     // FontFamily: String, default "".
-    (void)DependencyProperty::Register(
-        "FontFamily", ValueType::String, "Control",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::Control::FontFamily, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
 }
 
 inline void ensure_control_base_properties_registered()
@@ -566,9 +504,7 @@ inline void ensure_control_base_properties_registered()
 inline void register_textblock_properties()
 {
     // Text: String, default "".
-    (void)DependencyProperty::Register(
-        "Text", ValueType::String, "TextBlock",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::TextBlock::Text, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
     // 11s — TextBlock.FontSize (SAME-NAME/different-OWNER DP coexisting with
     // Control.FontSize via the composite (name, owner) key). WPF ground truth
     // (E:\GitRepos\wpf):
@@ -583,21 +519,15 @@ inline void register_textblock_properties()
     // message-font size at 96 DPI). GUARDED (TryGet) so the 11s fidelity
     // closure (which registers TextBlock.FontSize by dp_register_guard for the
     // audit pin) and this ctor coexist regardless of construction order.
-    if (DependencyProperty::TryGet("FontSize", "TextBlock") == nullptr)
-        (void)DependencyProperty::Register(
-            "FontSize", ValueType::Double, "TextBlock",
-            std::move(PropertyMetadata::WithDefault(Value::Double(12.0), PropertyFlags::None))
+    if (DependencyProperty::FromId(::vaml::ids::TextBlock::FontSize) == nullptr)
+        (void)DependencyProperty::Register(::vaml::ids::TextBlock::FontSize, ValueType::Double, std::move(PropertyMetadata::WithDefault(Value::Double(12.0), PropertyFlags::None))
                 .with_validate([](const Value& v) { return v.get<double>() >= 0.0; }));
     // FontWeight: Int32, default Normal=0 (the S206 glyph convention).
-    (void)DependencyProperty::Register(
-        "FontWeight", ValueType::Int32, "TextBlock",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::TextBlock::FontWeight, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
     // Foreground: Brush OBJECT (S643b-1 closes D1). The WPF-faithful
     // "foreground is a BRUSH" read — the DP holds the brush object directly,
     // shared default opaque black.
-    (void)DependencyProperty::Register(
-        "Foreground", ValueType::Brush, "TextBlock",
-        PropertyMetadata::WithDefault(Value::Brush(default_black_brush()), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::TextBlock::Foreground, ValueType::Brush, PropertyMetadata::WithDefault(Value::Brush(default_black_brush()), PropertyFlags::None));
 }
 
 inline void ensure_textblock_properties_registered()
@@ -617,39 +547,25 @@ inline void register_icon_properties()
 {
     // IconKey: String, default "" — the strong resource key the S360_1 walk
     // resolves (fetch via resolve_icon). NEVER a path/URI/script (ADR-015).
-    (void)DependencyProperty::Register(
-        "IconKey", ValueType::String, "Icon",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::Icon::IconKey, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
     // Source: String, default "" — the optional direct byte-asset reference.
     // IconKey wins when both are set (the resource dict is the ADR-015
     // authority).
-    (void)DependencyProperty::Register(
-        "Source", ValueType::String, "Icon",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::Icon::Source, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
     // TintMode: Int32, default Preserve=0 (IconTintMode::Preserve).
-    (void)DependencyProperty::Register(
-        "TintMode", ValueType::Int32, "Icon",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::Icon::TintMode, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
     // Foreground: Brush OBJECT (S643b-1 closes D1) — the Monochrome tint brush
     // (the WPF-faithful brush read, mirrors Text).
-    (void)DependencyProperty::Register(
-        "Foreground", ValueType::Brush, "Icon",
-        PropertyMetadata::WithDefault(Value::Brush(default_black_brush()), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::Icon::Foreground, ValueType::Brush, PropertyMetadata::WithDefault(Value::Brush(default_black_brush()), PropertyFlags::None));
     // Width: Double, default 0 = auto. Validated >= 0 (a negative icon box is
     // structurally meaningless -> REJECTED).
-    (void)DependencyProperty::Register(
-        "Width", ValueType::Double, "Icon",
-        std::move(PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None))
+    (void)DependencyProperty::Register(::vaml::ids::Icon::Width, ValueType::Double, std::move(PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None))
             .with_validate([](const Value& v) { return v.get<double>() >= 0.0; }));
     // Height: Double, default 0 = auto. Validated >= 0.
-    (void)DependencyProperty::Register(
-        "Height", ValueType::Double, "Icon",
-        std::move(PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None))
+    (void)DependencyProperty::Register(::vaml::ids::Icon::Height, ValueType::Double, std::move(PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None))
             .with_validate([](const Value& v) { return v.get<double>() >= 0.0; }));
     // Stretch: Int32, default None=0 (IconStretch::None).
-    (void)DependencyProperty::Register(
-        "Stretch", ValueType::Int32, "Icon",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::Icon::Stretch, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
 }
 
 inline void ensure_icon_properties_registered()
@@ -741,35 +657,25 @@ inline void rb_on_value_changed(DependencyObject* /*d*/, const Value&, const Val
 // coexist regardless of construction order — never a duplicate-Register throw.
 inline void register_rangebase_properties()
 {
-    if (DependencyProperty::TryGet("Value", "RangeBase") == nullptr)
-        (void)DependencyProperty::Register(
-            "Value", ValueType::Double, "RangeBase",
-            std::move(PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None))
+    if (DependencyProperty::FromId(::vaml::ids::RangeBase::Value) == nullptr)
+        (void)DependencyProperty::Register(::vaml::ids::RangeBase::Value, ValueType::Double, std::move(PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None))
                 .with_object_coerce(rb_constrain_to_range)
                 .with_validate(rb_is_valid_double)
                 .with_object_changed(rb_on_value_changed));
-    if (DependencyProperty::TryGet("Minimum", "RangeBase") == nullptr)
-        (void)DependencyProperty::Register(
-            "Minimum", ValueType::Double, "RangeBase",
-            std::move(PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None))
+    if (DependencyProperty::FromId(::vaml::ids::RangeBase::Minimum) == nullptr)
+        (void)DependencyProperty::Register(::vaml::ids::RangeBase::Minimum, ValueType::Double, std::move(PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None))
                 .with_validate(rb_is_valid_double)
                 .with_object_changed(rb_on_minimum_changed));
-    if (DependencyProperty::TryGet("Maximum", "RangeBase") == nullptr)
-        (void)DependencyProperty::Register(
-            "Maximum", ValueType::Double, "RangeBase",
-            std::move(PropertyMetadata::WithDefault(Value::Double(1.0), PropertyFlags::None))
+    if (DependencyProperty::FromId(::vaml::ids::RangeBase::Maximum) == nullptr)
+        (void)DependencyProperty::Register(::vaml::ids::RangeBase::Maximum, ValueType::Double, std::move(PropertyMetadata::WithDefault(Value::Double(1.0), PropertyFlags::None))
                 .with_object_coerce(rb_coerce_maximum)
                 .with_validate(rb_is_valid_double)
                 .with_object_changed(rb_on_maximum_changed));
-    if (DependencyProperty::TryGet("SmallChange", "RangeBase") == nullptr)
-        (void)DependencyProperty::Register(
-            "SmallChange", ValueType::Double, "RangeBase",
-            std::move(PropertyMetadata::WithDefault(Value::Double(0.1), PropertyFlags::None))
+    if (DependencyProperty::FromId(::vaml::ids::RangeBase::SmallChange) == nullptr)
+        (void)DependencyProperty::Register(::vaml::ids::RangeBase::SmallChange, ValueType::Double, std::move(PropertyMetadata::WithDefault(Value::Double(0.1), PropertyFlags::None))
                 .with_validate(rb_is_valid_change));
-    if (DependencyProperty::TryGet("LargeChange", "RangeBase") == nullptr)
-        (void)DependencyProperty::Register(
-            "LargeChange", ValueType::Double, "RangeBase",
-            std::move(PropertyMetadata::WithDefault(Value::Double(1.0), PropertyFlags::None))
+    if (DependencyProperty::FromId(::vaml::ids::RangeBase::LargeChange) == nullptr)
+        (void)DependencyProperty::Register(::vaml::ids::RangeBase::LargeChange, ValueType::Double, std::move(PropertyMetadata::WithDefault(Value::Double(1.0), PropertyFlags::None))
                 .with_validate(rb_is_valid_change));
     // The RangeBase "ValueChanged" routed-event identity (Bubbling).
     (void)RoutedEvent::registered("ValueChanged", RouteEventDirection::Bubble);
@@ -797,8 +703,11 @@ inline void ensure_rangebase_properties_registered()
 // keep the base defaults (0.0), so only Maximum needs the override.
 inline void override_rangebase_maximum(DependencyObject& obj, double defaultMaximum)
 {
+    // S1582-4b: the SHARED `("Maximum","RangeBase")` id — the numeric key, no
+    // string constructor survives (the id IS the identity).
     obj.register_property(
-        PropertyKey("Maximum", ValueType::Double, "RangeBase", PropertyFlags::None),
+        PropertyKey(::vaml::ids::RangeBase::Maximum, ValueType::Double,
+                    ::vaml::ids::RangeBase::Maximum.owner(), PropertyFlags::None),
         std::move(PropertyMetadata::WithDefault(Value::Double(defaultMaximum), PropertyFlags::None))
             .with_object_coerce(rb_coerce_maximum)
             .with_validate(rb_is_valid_double)
@@ -827,14 +736,38 @@ inline void register_slider_properties()
     // (ElementDpFidelity run_dp_fidelity_closure, which registers Slider.Delay/
     // Interval by dp_register_guard for the audit pin) and this ctor coexist
     // regardless of construction order — never a duplicate-Register throw.
-    if (DependencyProperty::TryGet("Delay", "Slider") == nullptr)
-        (void)DependencyProperty::Register(
-            "Delay", ValueType::Int32, "Slider",
-            PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
-    if (DependencyProperty::TryGet("Interval", "Slider") == nullptr)
-        (void)DependencyProperty::Register(
-            "Interval", ValueType::Int32, "Slider",
-            PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    // S1582_Slider - Slider's OWN self-declared DPs (WPF Slider.cs). These were
+    // MISSING in VAML (a divergence: only the TickBar AddOwner aliases existed).
+    // Registered under owner "Slider" so Slider.* resolves via the numeric
+    // parent_of walk to the real Slider owner, not the retired string bridge.
+    if (DependencyProperty::FromId(::vaml::ids::Slider::Orientation) == nullptr)
+        (void)DependencyProperty::Register(::vaml::ids::Slider::Orientation, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(static_cast<std::int32_t>(Orientation::Horizontal)), PropertyFlags::None));
+    if (DependencyProperty::FromId(::vaml::ids::Slider::IsDirectionReversed) == nullptr)
+        (void)DependencyProperty::Register(::vaml::ids::Slider::IsDirectionReversed, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    if (DependencyProperty::FromId(::vaml::ids::Slider::AutoToolTipPlacement) == nullptr)
+        (void)DependencyProperty::Register(::vaml::ids::Slider::AutoToolTipPlacement, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    if (DependencyProperty::FromId(::vaml::ids::Slider::AutoToolTipPrecision) == nullptr)
+        (void)DependencyProperty::Register(::vaml::ids::Slider::AutoToolTipPrecision, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    if (DependencyProperty::FromId(::vaml::ids::Slider::IsSnapToTickEnabled) == nullptr)
+        (void)DependencyProperty::Register(::vaml::ids::Slider::IsSnapToTickEnabled, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    if (DependencyProperty::FromId(::vaml::ids::Slider::TickPlacement) == nullptr)
+        (void)DependencyProperty::Register(::vaml::ids::Slider::TickPlacement, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    if (DependencyProperty::FromId(::vaml::ids::Slider::TickFrequency) == nullptr)
+        (void)DependencyProperty::Register(::vaml::ids::Slider::TickFrequency, ValueType::Double, PropertyMetadata::WithDefault(Value::Double(1.0), PropertyFlags::None));
+    if (DependencyProperty::FromId(::vaml::ids::Slider::Ticks) == nullptr)
+        (void)DependencyProperty::Register(::vaml::ids::Slider::Ticks, ValueType::Object, PropertyMetadata::WithDefault(Value::Object(std::string{}), PropertyFlags::None));
+    if (DependencyProperty::FromId(::vaml::ids::Slider::IsSelectionRangeEnabled) == nullptr)
+        (void)DependencyProperty::Register(::vaml::ids::Slider::IsSelectionRangeEnabled, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    if (DependencyProperty::FromId(::vaml::ids::Slider::SelectionStart) == nullptr)
+        (void)DependencyProperty::Register(::vaml::ids::Slider::SelectionStart, ValueType::Double, PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None));
+    if (DependencyProperty::FromId(::vaml::ids::Slider::SelectionEnd) == nullptr)
+        (void)DependencyProperty::Register(::vaml::ids::Slider::SelectionEnd, ValueType::Double, PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None));
+    if (DependencyProperty::FromId(::vaml::ids::Slider::IsMoveToPointEnabled) == nullptr)
+        (void)DependencyProperty::Register(::vaml::ids::Slider::IsMoveToPointEnabled, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    if (DependencyProperty::FromId(::vaml::ids::Slider::Delay) == nullptr)
+        (void)DependencyProperty::Register(::vaml::ids::Slider::Delay, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    if (DependencyProperty::FromId(::vaml::ids::Slider::Interval) == nullptr)
+        (void)DependencyProperty::Register(::vaml::ids::Slider::Interval, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
     // The S403 "routed change event" identity (Bubbling).
     (void)RoutedEvent::registered("ValueChanged", RouteEventDirection::Bubble);
 }
@@ -875,29 +808,19 @@ inline void register_window_properties()
     // `AllowsTransparency="true"` / `="false"` converts via the Bool converter
     // (the lowercase "true"/"false" form, S090) WITHOUT polluting the shared
     // Int32 enum-name map (which would flip global inference of "true" to Int32).
-    (void)DependencyProperty::Register(
-        "AllowsTransparency", ValueType::Bool, "Window",
-        PropertyMetadata::WithDefault(Value::Bool(false), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::Window::AllowsTransparency, ValueType::Bool, PropertyMetadata::WithDefault(Value::Bool(false), PropertyFlags::None));
     // WindowStartupLocation: Int32 enum {Manual=0, CenterScreen=1, CenterOwner=2},
     // default Manual.
-    (void)DependencyProperty::Register(
-        "WindowStartupLocation", ValueType::Int32, "Window",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::Window::WindowStartupLocation, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
     // WindowStyle: Int32 enum {None=0, SingleBorderWindow=1, ThreeDBorderWindow=2,
     // ToolWindow=3}, default SingleBorderWindow.
-    (void)DependencyProperty::Register(
-        "WindowStyle", ValueType::Int32, "Window",
-        PropertyMetadata::WithDefault(Value::Int32(1), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::Window::WindowStyle, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(1), PropertyFlags::None));
     // Topmost: BOOL (WPF-faithful), default false. Same Bool rationale as
     // AllowsTransparency.
-    (void)DependencyProperty::Register(
-        "Topmost", ValueType::Bool, "Window",
-        PropertyMetadata::WithDefault(Value::Bool(false), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::Window::Topmost, ValueType::Bool, PropertyMetadata::WithDefault(Value::Bool(false), PropertyFlags::None));
     // ResizeMode: Int32 enum {NoResize=0, CanMinimize=1, CanResize=2,
     // CanResizeWithGrip=3}, default CanResize.
-    (void)DependencyProperty::Register(
-        "ResizeMode", ValueType::Int32, "Window",
-        PropertyMetadata::WithDefault(Value::Int32(2), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::Window::ResizeMode, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(2), PropertyFlags::None));
 }
 
 inline void ensure_window_properties_registered()
@@ -936,9 +859,7 @@ inline void register_usercontrol_properties()
     // UntypedPtr (object-typed). convertLiteral for UntypedPtr has no converter
     // and would throw UnknownType on a bare literal — acceptable (Content is not
     // literal-authored). The typed accessors read the stored Value by tag.
-    (void)DependencyProperty::Register(
-        "Content", ValueType::UntypedPtr, "UserControl",
-        PropertyMetadata::WithDefault(Value::UntypedPtr(nullptr), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::UserControl::Content, ValueType::UntypedPtr, PropertyMetadata::WithDefault(Value::UntypedPtr(nullptr), PropertyFlags::None));
 }
 
 inline void ensure_usercontrol_properties_registered()
@@ -953,9 +874,7 @@ inline void ensure_usercontrol_properties_registered()
 
 inline void register_application_properties()
 {
-    (void)DependencyProperty::Register(
-        "StartupUri", ValueType::String, "Application",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::Application::StartupUri, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
 }
 
 inline void ensure_application_properties_registered()
@@ -987,22 +906,14 @@ inline void ensure_resourcedictionary_properties_registered()
 inline void register_treeview_properties()
 {
     // Per-row idempotence (see register_expander_properties).
-    if (DependencyProperty::TryGet("ItemsSource", "TreeView") == nullptr)
-        (void)DependencyProperty::Register(
-            "ItemsSource", ValueType::String, "TreeView",
-            PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
-    if (DependencyProperty::TryGet("SelectedItem", "TreeView") == nullptr)
-        (void)DependencyProperty::Register(
-            "SelectedItem", ValueType::String, "TreeView",
-            PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
-    if (DependencyProperty::TryGet("SelectedValue", "TreeView") == nullptr)
-        (void)DependencyProperty::Register(
-            "SelectedValue", ValueType::String, "TreeView",
-            PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
-    if (DependencyProperty::TryGet("SelectedValuePath", "TreeView") == nullptr)
-        (void)DependencyProperty::Register(
-            "SelectedValuePath", ValueType::String, "TreeView",
-            PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    if (DependencyProperty::FromId(::vaml::ids::TreeView::ItemsSource) == nullptr)
+        (void)DependencyProperty::Register(::vaml::ids::TreeView::ItemsSource, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    if (DependencyProperty::FromId(::vaml::ids::TreeView::SelectedItem) == nullptr)
+        (void)DependencyProperty::Register(::vaml::ids::TreeView::SelectedItem, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    if (DependencyProperty::FromId(::vaml::ids::TreeView::SelectedValue) == nullptr)
+        (void)DependencyProperty::Register(::vaml::ids::TreeView::SelectedValue, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    if (DependencyProperty::FromId(::vaml::ids::TreeView::SelectedValuePath) == nullptr)
+        (void)DependencyProperty::Register(::vaml::ids::TreeView::SelectedValuePath, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
 }
 
 inline void ensure_treeview_properties_registered()
@@ -1018,18 +929,12 @@ inline void ensure_treeview_properties_registered()
 inline void register_treeviewitem_properties()
 {
     // Per-row idempotence (see register_expander_properties).
-    if (DependencyProperty::TryGet("IsExpanded", "TreeViewItem") == nullptr)
-        (void)DependencyProperty::Register(
-            "IsExpanded", ValueType::Int32, "TreeViewItem",
-            PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
-    if (DependencyProperty::TryGet("IsSelected", "TreeViewItem") == nullptr)
-        (void)DependencyProperty::Register(
-            "IsSelected", ValueType::Int32, "TreeViewItem",
-            PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
-    if (DependencyProperty::TryGet("Header", "TreeViewItem") == nullptr)
-        (void)DependencyProperty::Register(
-            "Header", ValueType::String, "TreeViewItem",
-            PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    if (DependencyProperty::FromId(::vaml::ids::TreeViewItem::IsExpanded) == nullptr)
+        (void)DependencyProperty::Register(::vaml::ids::TreeViewItem::IsExpanded, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    if (DependencyProperty::FromId(::vaml::ids::TreeViewItem::IsSelected) == nullptr)
+        (void)DependencyProperty::Register(::vaml::ids::TreeViewItem::IsSelected, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    if (DependencyProperty::FromId(::vaml::ids::TreeViewItem::Header) == nullptr)
+        (void)DependencyProperty::Register(::vaml::ids::TreeViewItem::Header, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
 }
 
 inline void ensure_treeviewitem_properties_registered()
@@ -1044,18 +949,10 @@ inline void ensure_treeviewitem_properties_registered()
 
 inline void register_calendardaybutton_properties()
 {
-    (void)DependencyProperty::Register(
-        "IsToday", ValueType::Int32, "CalendarDayButton",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "IsSelected", ValueType::Int32, "CalendarDayButton",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "IsBlackedOut", ValueType::Int32, "CalendarDayButton",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "DayNumber", ValueType::Int32, "CalendarDayButton",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::CalendarDayButton::IsToday, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::CalendarDayButton::IsSelected, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::CalendarDayButton::IsBlackedOut, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::CalendarDayButton::DayNumber, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
 }
 
 inline void ensure_calendardaybutton_properties_registered()
@@ -1066,12 +963,8 @@ inline void ensure_calendardaybutton_properties_registered()
 
 inline void register_calendarbutton_properties()
 {
-    (void)DependencyProperty::Register(
-        "DisplayDate", ValueType::Int64, "CalendarButton",
-        PropertyMetadata::WithDefault(Value::Int64(0), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "IsSelected", ValueType::Int32, "CalendarButton",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::CalendarButton::DisplayDate, ValueType::Int64, PropertyMetadata::WithDefault(Value::Int64(0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::CalendarButton::IsSelected, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
 }
 
 inline void ensure_calendarbutton_properties_registered()
@@ -1082,12 +975,8 @@ inline void ensure_calendarbutton_properties_registered()
 
 inline void register_calendaritem_properties()
 {
-    (void)DependencyProperty::Register(
-        "DisplayMode", ValueType::Int32, "CalendarItem",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "DisplayDate", ValueType::Int64, "CalendarItem",
-        PropertyMetadata::WithDefault(Value::Int64(0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::CalendarItem::DisplayMode, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::CalendarItem::DisplayDate, ValueType::Int64, PropertyMetadata::WithDefault(Value::Int64(0), PropertyFlags::None));
 }
 
 inline void ensure_calendaritem_properties_registered()
@@ -1098,18 +987,10 @@ inline void ensure_calendaritem_properties_registered()
 
 inline void register_calendar_properties()
 {
-    (void)DependencyProperty::Register(
-        "DisplayDate", ValueType::Int64, "Calendar",
-        PropertyMetadata::WithDefault(Value::Int64(0), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "SelectedDate", ValueType::Int64, "Calendar",
-        PropertyMetadata::WithDefault(Value::Int64(0), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "FirstDayOfWeek", ValueType::Int32, "Calendar",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "SelectionMode", ValueType::Int32, "Calendar",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::Calendar::DisplayDate, ValueType::Int64, PropertyMetadata::WithDefault(Value::Int64(0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::Calendar::SelectedDate, ValueType::Int64, PropertyMetadata::WithDefault(Value::Int64(0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::Calendar::FirstDayOfWeek, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::Calendar::SelectionMode, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
 }
 
 inline void ensure_calendar_properties_registered()
@@ -1120,12 +1001,8 @@ inline void ensure_calendar_properties_registered()
 
 inline void register_datepickertetxbox_properties()
 {
-    (void)DependencyProperty::Register(
-        "Text", ValueType::String, "DatePickerTextBox",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "SelectedDate", ValueType::Int64, "DatePickerTextBox",
-        PropertyMetadata::WithDefault(Value::Int64(0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::DatePickerTextBox::Text, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::DatePickerTextBox::SelectedDate, ValueType::Int64, PropertyMetadata::WithDefault(Value::Int64(0), PropertyFlags::None));
 }
 
 inline void ensure_datepickertetxbox_properties_registered()
@@ -1137,18 +1014,12 @@ inline void ensure_datepickertetxbox_properties_registered()
 inline void register_datepicker_properties()
 {
     // Per-row idempotence (see register_expander_properties).
-    if (DependencyProperty::TryGet("SelectedDate", "DatePicker") == nullptr)
-        (void)DependencyProperty::Register(
-            "SelectedDate", ValueType::Int64, "DatePicker",
-            PropertyMetadata::WithDefault(Value::Int64(0), PropertyFlags::None));
-    if (DependencyProperty::TryGet("DisplayDate", "DatePicker") == nullptr)
-        (void)DependencyProperty::Register(
-            "DisplayDate", ValueType::Int64, "DatePicker",
-            PropertyMetadata::WithDefault(Value::Int64(0), PropertyFlags::None));
-    if (DependencyProperty::TryGet("IsDropDownOpen", "DatePicker") == nullptr)
-        (void)DependencyProperty::Register(
-            "IsDropDownOpen", ValueType::Int32, "DatePicker",
-            PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    if (DependencyProperty::FromId(::vaml::ids::DatePicker::SelectedDate) == nullptr)
+        (void)DependencyProperty::Register(::vaml::ids::DatePicker::SelectedDate, ValueType::Int64, PropertyMetadata::WithDefault(Value::Int64(0), PropertyFlags::None));
+    if (DependencyProperty::FromId(::vaml::ids::DatePicker::DisplayDate) == nullptr)
+        (void)DependencyProperty::Register(::vaml::ids::DatePicker::DisplayDate, ValueType::Int64, PropertyMetadata::WithDefault(Value::Int64(0), PropertyFlags::None));
+    if (DependencyProperty::FromId(::vaml::ids::DatePicker::IsDropDownOpen) == nullptr)
+        (void)DependencyProperty::Register(::vaml::ids::DatePicker::IsDropDownOpen, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
 }
 
 inline void ensure_datepicker_properties_registered()
@@ -1162,18 +1033,12 @@ inline void register_inkcanvas_properties()
     // Per-row idempotence: the 11k-9 DP-fidelity CLOSURE eagerly registers the
     // audit-pinned Background/InkCanvas (so `of("Background","InkCanvas")`
     // resolves WITHOUT constructing a real InkCanvas). Guard each row.
-    if (DependencyProperty::TryGet("Strokes", "InkCanvas") == nullptr)
-        (void)DependencyProperty::Register(
-            "Strokes", ValueType::String, "InkCanvas",
-            PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
-    if (DependencyProperty::TryGet("ActiveStroke", "InkCanvas") == nullptr)
-        (void)DependencyProperty::Register(
-            "ActiveStroke", ValueType::String, "InkCanvas",
-            PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
-    if (DependencyProperty::TryGet("Background", "InkCanvas") == nullptr)
-        (void)DependencyProperty::Register(
-            "Background", ValueType::Brush, "InkCanvas",
-            PropertyMetadata::WithDefault(Value::Brush(default_black_brush()), PropertyFlags::None));
+    if (DependencyProperty::FromId(::vaml::ids::InkCanvas::Strokes) == nullptr)
+        (void)DependencyProperty::Register(::vaml::ids::InkCanvas::Strokes, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    if (DependencyProperty::FromId(::vaml::ids::InkCanvas::ActiveStroke) == nullptr)
+        (void)DependencyProperty::Register(::vaml::ids::InkCanvas::ActiveStroke, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    if (DependencyProperty::FromId(::vaml::ids::InkCanvas::Background) == nullptr)
+        (void)DependencyProperty::Register(::vaml::ids::InkCanvas::Background, ValueType::Brush, PropertyMetadata::WithDefault(Value::Brush(default_black_brush()), PropertyFlags::None));
 }
 
 inline void ensure_inkcanvas_properties_registered()
@@ -1184,9 +1049,7 @@ inline void ensure_inkcanvas_properties_registered()
 
 inline void register_inkpresenter_properties()
 {
-    (void)DependencyProperty::Register(
-        "Strokes", ValueType::String, "InkPresenter",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::InkPresenter::Strokes, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
 }
 
 inline void ensure_inkpresenter_properties_registered()
@@ -1197,15 +1060,9 @@ inline void ensure_inkpresenter_properties_registered()
 
 inline void register_mediaelement_properties()
 {
-    (void)DependencyProperty::Register(
-        "Source", ValueType::String, "MediaElement",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "Volume", ValueType::Double, "MediaElement",
-        PropertyMetadata::WithDefault(Value::Double(1.0), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "Muted", ValueType::Int32, "MediaElement",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::MediaElement::Source, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::MediaElement::Volume, ValueType::Double, PropertyMetadata::WithDefault(Value::Double(1.0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::MediaElement::Muted, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
 }
 
 inline void ensure_mediaelement_properties_registered()
@@ -1216,9 +1073,7 @@ inline void ensure_mediaelement_properties_registered()
 
 inline void register_page_properties()
 {
-    (void)DependencyProperty::Register(
-        "Content", ValueType::String, "Page",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::Page::Content, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
 }
 
 inline void ensure_page_properties_registered()
@@ -1229,12 +1084,8 @@ inline void ensure_page_properties_registered()
 
 inline void register_frame_properties()
 {
-    (void)DependencyProperty::Register(
-        "Source", ValueType::String, "Frame",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "NavigateUri", ValueType::String, "Frame",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::Frame::Source, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::Frame::NavigateUri, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
 }
 
 inline void ensure_frame_properties_registered()
@@ -1245,9 +1096,7 @@ inline void ensure_frame_properties_registered()
 
 inline void register_documentviewerbase_properties()
 {
-    (void)DependencyProperty::Register(
-        "Document", ValueType::String, "DocumentViewerBase",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::DocumentViewerBase::Document, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
 }
 
 inline void ensure_documentviewerbase_properties_registered()
@@ -1258,9 +1107,7 @@ inline void ensure_documentviewerbase_properties_registered()
 
 inline void register_singlepageviewer_properties()
 {
-    (void)DependencyProperty::Register(
-        "Document", ValueType::String, "SinglePageViewer",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::SinglePageViewer::Document, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
 }
 
 inline void ensure_singlepageviewer_properties_registered()
@@ -1271,12 +1118,8 @@ inline void ensure_singlepageviewer_properties_registered()
 
 inline void register_label_properties()
 {
-    (void)DependencyProperty::Register(
-        "Content", ValueType::String, "Label",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "Foreground", ValueType::Brush, "Label",
-        PropertyMetadata::WithDefault(Value::Brush(default_black_brush()), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::Label::Content, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::Label::Foreground, ValueType::Brush, PropertyMetadata::WithDefault(Value::Brush(default_black_brush()), PropertyFlags::None));
 }
 
 inline void ensure_label_properties_registered()
@@ -1292,15 +1135,9 @@ inline void ensure_label_properties_registered()
 
 inline void register_border_properties()
 {
-    (void)DependencyProperty::Register(
-        "BorderBrush", ValueType::Brush, "Border",
-        PropertyMetadata::WithDefault(Value::Brush(default_black_brush()), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "BorderThickness", ValueType::Thickness, "Border",
-        PropertyMetadata::WithDefault(Value::Thickness(vaml::Thickness{}), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "CornerRadius", ValueType::Thickness, "Border",
-        PropertyMetadata::WithDefault(Value::Thickness(vaml::Thickness{}), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::Border::BorderBrush, ValueType::Brush, PropertyMetadata::WithDefault(Value::Brush(default_black_brush()), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::Border::BorderThickness, ValueType::Thickness, PropertyMetadata::WithDefault(Value::Thickness(vaml::Thickness{}), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::Border::CornerRadius, ValueType::Thickness, PropertyMetadata::WithDefault(Value::Thickness(vaml::Thickness{}), PropertyFlags::None));
     // 11s — Border.Padding (SAME-NAME/different-OWNER DP coexisting with
     // Control.Padding via the composite (name, owner) key). 11j-5 REMOVED this
     // (the name-only contract forced Border to re-point to Control's bare
@@ -1313,10 +1150,8 @@ inline void register_border_properties()
     // Border::set_padding accessor re-points to this owner below. GUARDED
     // (TryGet) so the 11s fidelity closure (which registers Border.Padding by
     // dp_register_guard) and this ctor coexist regardless of construction order.
-    if (DependencyProperty::TryGet("Padding", "Border") == nullptr)
-        (void)DependencyProperty::Register(
-            "Padding", ValueType::Thickness, "Border",
-            PropertyMetadata::WithDefault(Value::Thickness(vaml::Thickness{}), PropertyFlags::None));
+    if (DependencyProperty::FromId(::vaml::ids::Border::Padding) == nullptr)
+        (void)DependencyProperty::Register(::vaml::ids::Border::Padding, ValueType::Thickness, PropertyMetadata::WithDefault(Value::Thickness(vaml::Thickness{}), PropertyFlags::None));
 }
 
 inline void ensure_border_properties_registered()
@@ -1332,15 +1167,9 @@ inline void ensure_border_properties_registered()
 
 inline void register_rectangle_properties()
 {
-    (void)DependencyProperty::Register(
-        "Fill", ValueType::Brush, "Rectangle",
-        PropertyMetadata::WithDefault(Value::Brush(default_black_brush()), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "Stroke", ValueType::Brush, "Rectangle",
-        PropertyMetadata::WithDefault(Value::Brush(default_black_brush()), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "StrokeThickness", ValueType::Double, "Rectangle",
-        PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::Rectangle::Fill, ValueType::Brush, PropertyMetadata::WithDefault(Value::Brush(default_black_brush()), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::Rectangle::Stroke, ValueType::Brush, PropertyMetadata::WithDefault(Value::Brush(default_black_brush()), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::Rectangle::StrokeThickness, ValueType::Double, PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None));
     // Width/Height ride the BASE UIElement S123 layout DPs (auto/NaN), NOT a
     // duplicate custom DP (recorded NO-GAP — the shape box is the inherited
     // WPF-style Width/Height the S123 reconciler applies).
@@ -1358,15 +1187,9 @@ inline void ensure_rectangle_properties_registered()
 
 inline void register_ellipse_properties()
 {
-    (void)DependencyProperty::Register(
-        "Fill", ValueType::Brush, "Ellipse",
-        PropertyMetadata::WithDefault(Value::Brush(default_black_brush()), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "Stroke", ValueType::Brush, "Ellipse",
-        PropertyMetadata::WithDefault(Value::Brush(default_black_brush()), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "StrokeThickness", ValueType::Double, "Ellipse",
-        PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::Ellipse::Fill, ValueType::Brush, PropertyMetadata::WithDefault(Value::Brush(default_black_brush()), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::Ellipse::Stroke, ValueType::Brush, PropertyMetadata::WithDefault(Value::Brush(default_black_brush()), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::Ellipse::StrokeThickness, ValueType::Double, PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None));
     // Width/Height ride the base UIElement S123 layout DPs (auto/NaN).
 }
 
@@ -1382,15 +1205,9 @@ inline void ensure_ellipse_properties_registered()
 
 inline void register_line_properties()
 {
-    (void)DependencyProperty::Register(
-        "Fill", ValueType::Brush, "Line",
-        PropertyMetadata::WithDefault(Value::Brush(default_black_brush()), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "Stroke", ValueType::Brush, "Line",
-        PropertyMetadata::WithDefault(Value::Brush(default_black_brush()), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "StrokeThickness", ValueType::Double, "Line",
-        PropertyMetadata::WithDefault(Value::Double(1.0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::Line::Fill, ValueType::Brush, PropertyMetadata::WithDefault(Value::Brush(default_black_brush()), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::Line::Stroke, ValueType::Brush, PropertyMetadata::WithDefault(Value::Brush(default_black_brush()), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::Line::StrokeThickness, ValueType::Double, PropertyMetadata::WithDefault(Value::Double(1.0), PropertyFlags::None));
     // Width/Height ride the base UIElement S123 layout DPs (auto/NaN).
 }
 
@@ -1406,15 +1223,9 @@ inline void ensure_line_properties_registered()
 
 inline void register_shape_properties()
 {
-    (void)DependencyProperty::Register(
-        "Fill", ValueType::Brush, "Shape",
-        PropertyMetadata::WithDefault(Value::Brush(default_black_brush()), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "Stroke", ValueType::Brush, "Shape",
-        PropertyMetadata::WithDefault(Value::Brush(default_black_brush()), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "StrokeThickness", ValueType::Double, "Shape",
-        PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::Shape::Fill, ValueType::Brush, PropertyMetadata::WithDefault(Value::Brush(default_black_brush()), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::Shape::Stroke, ValueType::Brush, PropertyMetadata::WithDefault(Value::Brush(default_black_brush()), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::Shape::StrokeThickness, ValueType::Double, PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None));
 }
 
 inline void ensure_shape_properties_registered()
@@ -1430,12 +1241,8 @@ inline void ensure_shape_properties_registered()
 inline void register_path_properties()
 {
     ensure_shape_properties_registered();
-    (void)DependencyProperty::Register(
-        "Data", ValueType::String, "Path",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "FillRule", ValueType::Int32, "Path",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::Path::Data, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::Path::FillRule, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
 }
 
 inline void ensure_path_properties_registered()
@@ -1451,12 +1258,8 @@ inline void ensure_path_properties_registered()
 inline void register_polygon_properties()
 {
     ensure_shape_properties_registered();
-    (void)DependencyProperty::Register(
-        "Points", ValueType::String, "Polygon",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "FillRule", ValueType::Int32, "Polygon",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::Polygon::Points, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::Polygon::FillRule, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
 }
 
 inline void ensure_polygon_properties_registered()
@@ -1472,9 +1275,7 @@ inline void ensure_polygon_properties_registered()
 inline void register_polyline_properties()
 {
     ensure_shape_properties_registered();
-    (void)DependencyProperty::Register(
-        "Points", ValueType::String, "Polyline",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::Polyline::Points, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
 }
 
 inline void ensure_polyline_properties_registered()
@@ -1513,15 +1314,9 @@ inline std::vector<std::pair<float, float>> parse_points(const std::string& s, b
 
 inline void register_track_properties()
 {
-    (void)DependencyProperty::Register(
-        "Minimum", ValueType::Double, "Track",
-        PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "Maximum", ValueType::Double, "Track",
-        PropertyMetadata::WithDefault(Value::Double(100.0), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "Value", ValueType::Double, "Track",
-        PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::Track::Minimum, ValueType::Double, PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::Track::Maximum, ValueType::Double, PropertyMetadata::WithDefault(Value::Double(100.0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::Track::Value, ValueType::Double, PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None));
 }
 
 inline void ensure_track_properties_registered()
@@ -1536,18 +1331,10 @@ inline void ensure_track_properties_registered()
 
 inline void register_tickbar_properties()
 {
-    (void)DependencyProperty::Register(
-        "Minimum", ValueType::Double, "TickBar",
-        PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "Maximum", ValueType::Double, "TickBar",
-        PropertyMetadata::WithDefault(Value::Double(100.0), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "Frequency", ValueType::Double, "TickBar",
-        PropertyMetadata::WithDefault(Value::Double(1.0), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "IsDirectionReversed", ValueType::Int32, "TickBar",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::TickBar::Minimum, ValueType::Double, PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::TickBar::Maximum, ValueType::Double, PropertyMetadata::WithDefault(Value::Double(100.0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::TickBar::Frequency, ValueType::Double, PropertyMetadata::WithDefault(Value::Double(1.0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::TickBar::IsDirectionReversed, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
 }
 
 inline void ensure_tickbar_properties_registered()
@@ -1591,15 +1378,9 @@ inline void register_image_properties()
     // Image::set_source accessor (below) reads the same bare name. (Icon's and
     // MediaElement's Source remain dotted owner-scoped — a bare `Source=...` on
     // them still resolves to this shared bare name via S043, WPF-observable.)
-    (void)DependencyProperty::Register(
-        "Source", ValueType::String, "Image",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "IconKey", ValueType::String, "Image",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "Stretch", ValueType::Int32, "Image",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::Image::Source, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::Image::IconKey, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::Image::Stretch, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
     // 11s — Image.StretchDirection (SAME-NAME/different-OWNER DP coexisting
     // with Viewbox.StretchDirection via the composite (name, owner) key).
     // WPF ground truth (E:\GitRepos\wpf):
@@ -1609,10 +1390,8 @@ inline void register_image_properties()
     // GUARDED (TryGet) so the 11s fidelity closure (which registers
     // Image.StretchDirection by dp_register_guard) and this ctor coexist
     // regardless of construction order.
-    if (DependencyProperty::TryGet("StretchDirection", "Image") == nullptr)
-        (void)DependencyProperty::Register(
-            "StretchDirection", ValueType::Int32, "Image",
-            PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    if (DependencyProperty::FromId(::vaml::ids::Image::StretchDirection) == nullptr)
+        (void)DependencyProperty::Register(::vaml::ids::Image::StretchDirection, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
     // Width/Height ride the base UIElement S123 layout DPs (auto/NaN) — the
     // image box is the inherited WPF-style Width/Height the reconciler applies.
 }
@@ -1649,15 +1428,9 @@ inline void ensure_progressbar_properties_registered()
 
 inline void register_passwordbox_properties()
 {
-    (void)DependencyProperty::Register(
-        "Password", ValueType::String, "PasswordBox",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "MaxLength", ValueType::Int32, "PasswordBox",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "PasswordChar", ValueType::String, "PasswordBox",
-        PropertyMetadata::WithDefault(Value::String(std::string("*")), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::PasswordBox::Password, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::PasswordBox::MaxLength, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::PasswordBox::PasswordChar, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string("*")), PropertyFlags::None));
     (void)RoutedEvent::registered("TextChanged", RouteEventDirection::Bubble);
 }
 
@@ -1673,9 +1446,7 @@ inline void ensure_passwordbox_properties_registered()
 
 inline void register_groupbox_properties()
 {
-    (void)DependencyProperty::Register(
-        "Header", ValueType::String, "GroupBox",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::GroupBox::Header, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
     // The S452 property-element grammar resolves `<GroupBox.Content>` against
     // the bare "Content" name; the content child is the S121 visual child list,
     // so no Content DP is registered (the single-content slot is member state,
@@ -1697,14 +1468,10 @@ inline void register_expander_properties()
     // Per-row idempotence: the 11k-9 DP-fidelity CLOSURE may pre-register some
     // (or all) of these eagerly. Guard EACH row individually so a partial
     // pre-registration never skips an unregistered sibling row.
-    if (DependencyProperty::TryGet("Header", "Expander") == nullptr)
-        (void)DependencyProperty::Register(
-            "Header", ValueType::String, "Expander",
-            PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
-    if (DependencyProperty::TryGet("IsExpanded", "Expander") == nullptr)
-        (void)DependencyProperty::Register(
-            "IsExpanded", ValueType::Int32, "Expander",
-            PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    if (DependencyProperty::FromId(::vaml::ids::Expander::Header) == nullptr)
+        (void)DependencyProperty::Register(::vaml::ids::Expander::Header, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    if (DependencyProperty::FromId(::vaml::ids::Expander::IsExpanded) == nullptr)
+        (void)DependencyProperty::Register(::vaml::ids::Expander::IsExpanded, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
 }
 
 inline void ensure_expander_properties_registered()
@@ -1719,9 +1486,7 @@ inline void ensure_expander_properties_registered()
 
 inline void register_separator_properties()
 {
-    (void)DependencyProperty::Register(
-        "Thickness", ValueType::Double, "Separator",
-        PropertyMetadata::WithDefault(Value::Double(1.0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::Separator::Thickness, ValueType::Double, PropertyMetadata::WithDefault(Value::Double(1.0), PropertyFlags::None));
 }
 
 inline void ensure_separator_properties_registered()
@@ -1738,9 +1503,7 @@ inline void register_statusbar_properties()
 {
     // The attached StatusBar.Dock edge (Left=0 / Right=1), stored on the child
     // via the S043 attached-aware path (mirrors DockPanel.Dock).
-    (void)DependencyProperty::Register(
-        "Dock", ValueType::Int32, "StatusBar",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::StatusBar::Dock, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
 }
 
 inline void ensure_statusbar_properties_registered()
@@ -1761,22 +1524,25 @@ inline void register_scrollbar_properties()
     // phantom is DEMOLISHED; a corpus `<ScrollBar Value=... Minimum=... />`
     // resolves those bare keys through the owner-chain to `RangeBase`.
     ensure_rangebase_properties_registered();
-    // ScrollBar's OWN `ViewportSize` DP (ViewportSize is ScrollBar-declared, not
-    // RangeBase). Orientation reuses the SHARED bare "Orientation" (StackPanel
-    // owner) — see ensure_scrollbar_properties.
-    (void)DependencyProperty::Register(
-        "ViewportSize", ValueType::Double, "ScrollBar",
-        PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None));
+    // S1582_2 - ScrollBar's OWN Orientation DP (WPF ScrollBar.cs:91
+    // `DependencyProperty.Register("Orientation", typeof(Orientation), typeof(ScrollBar),
+    //  new FrameworkPropertyMetadata(Orientation.Vertical), IsValidOrientation)`).
+    // Independent declarer; the S803 shared StackPanel reuse is DEMOLISHED.
+    (void)DependencyProperty::Register(::vaml::ids::ScrollBar::Orientation, ValueType::Int32, std::move(PropertyMetadata::WithDefault(
+                Value::Int32(static_cast<std::int32_t>(Orientation::Vertical)), PropertyFlags::None))
+            .with_validate([](const Value& v) {
+                const int x = v.get<int>();
+                return x == static_cast<int>(Orientation::Horizontal)
+                    || x == static_cast<int>(Orientation::Vertical);
+            }));
+    // ScrollBar's OWN `ViewportSize` DP (ViewportSize is ScrollBar-declared, not RangeBase).
+    (void)DependencyProperty::Register(::vaml::ids::ScrollBar::ViewportSize, ValueType::Double, PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None));
     // The "Scroll" routed event (Bubbling) the ScrollViewer S405 chrome drives.
     (void)RoutedEvent::registered("Scroll", RouteEventDirection::Bubble);
 }
 
 inline void ensure_scrollbar_properties_registered()
 {
-    // The shared GLOBAL bare "Orientation" DP is owned by StackPanel (S129) —
-    // ensure it is registered so a standalone ScrollBar reuses it (the
-    // name-unique shared-control-base precedent, 11j-5).
-    ensure_stackpanel_properties_registered();
     static bool registered = false;
     if (!registered)
     {
@@ -1794,14 +1560,10 @@ inline void register_repeatbutton_properties()
     // for the audit pin) and this ctor coexist regardless of construction order
     // — never a duplicate-Register throw. None of these names is taken globally
     // as a bare unique name.
-    if (DependencyProperty::TryGet("Delay", "RepeatButton") == nullptr)
-        (void)DependencyProperty::Register(
-            "Delay", ValueType::Int32, "RepeatButton",
-            PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
-    if (DependencyProperty::TryGet("Interval", "RepeatButton") == nullptr)
-        (void)DependencyProperty::Register(
-            "Interval", ValueType::Int32, "RepeatButton",
-            PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    if (DependencyProperty::FromId(::vaml::ids::RepeatButton::Delay) == nullptr)
+        (void)DependencyProperty::Register(::vaml::ids::RepeatButton::Delay, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    if (DependencyProperty::FromId(::vaml::ids::RepeatButton::Interval) == nullptr)
+        (void)DependencyProperty::Register(::vaml::ids::RepeatButton::Interval, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
     // The Click routed event (shared with the S401 Button via the S320 registry).
     (void)vaml::ClickEvent();
 
@@ -1829,19 +1591,15 @@ inline void register_viewbox_properties()
     // None/Fill/Uniform/UniformToFill — the scale-contain policy). Registered
     // BARE so the corpus-shaped `<Viewbox Stretch=.../>` resolves (the reader
     // resolves bare attribute keys by name; "Stretch" is not taken globally).
-    (void)DependencyProperty::Register(
-        "Stretch", ValueType::Int32, "Viewbox",
-        PropertyMetadata::WithDefault(Value::Int32(2), PropertyFlags::AffectsMeasure));
+    (void)DependencyProperty::Register(::vaml::ids::Viewbox::Stretch, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(2), PropertyFlags::AffectsMeasure));
     // StretchDirection: Int32 default UpOnly=0 (the WPF-faithful enum
     // {UpOnly=0, DownOnly=1, Both=2}; carried as Int32). GUARDED (TryGet) so
     // the 11s fidelity closure (which registers Viewbox.StretchDirection by
     // dp_register_guard for the audit pin) and this ctor coexist regardless of
     // construction order. It coexists with Image.StretchDirection (11s
     // re-addition) by the composite (name, owner) key, WPF Image.cs:135 AddOwner.
-    if (DependencyProperty::TryGet("StretchDirection", "Viewbox") == nullptr)
-        (void)DependencyProperty::Register(
-            "StretchDirection", ValueType::Int32, "Viewbox",
-            PropertyMetadata::WithDefault(Value::Int32(2), PropertyFlags::AffectsMeasure));
+    if (DependencyProperty::FromId(::vaml::ids::Viewbox::StretchDirection) == nullptr)
+        (void)DependencyProperty::Register(::vaml::ids::Viewbox::StretchDirection, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(2), PropertyFlags::AffectsMeasure));
 }
 
 inline void ensure_viewbox_properties_registered()
@@ -1856,34 +1614,26 @@ inline void ensure_viewbox_properties_registered()
 
 inline void register_toolbar_properties()
 {
-    // Orientation is NOT registered here: it uses the SHARED GLOBAL bare
-    // "Orientation" property (owned by StackPanel, S129 — NAME-UNIQUE registry).
-    // The ToolBar constructor self-sets Horizontal (the shared default is
-    // Vertical) so the WPF-faithful ToolBar default holds.
+    // S1582_2 - ToolBar's OWN Orientation DP (WPF ToolBar.cs:96
+    // RegisterAttachedReadOnly "Orientation" typeof(ToolBar), default Horizontal,
+    // coerce-from-parent-tray). Independent declarer; the shared StackPanel reuse
+    // is DEMOLISHED. The observable Horizontal default matches WPF; the
+    // coerce-from-tray behavior belongs to the toolbar engine (a real behavior,
+    // not a DP-registration concern).
+    (void)DependencyProperty::Register(::vaml::ids::ToolBar::Orientation, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(static_cast<std::int32_t>(Orientation::Horizontal)), PropertyFlags::None));
     // Band/BandIndex/IsOverflowOpen/HasOverflowItems are registered BARE (the
     // reader resolves bare attribute keys by name; none of these collides).
-    (void)DependencyProperty::Register(
-        "Band", ValueType::Int32, "ToolBar",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "BandIndex", ValueType::Int32, "ToolBar",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::ToolBar::Band, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::ToolBar::BandIndex, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
     // IsOverflowOpen / HasOverflowItems: Bool via Int32, default false.
-    (void)DependencyProperty::Register(
-        "IsOverflowOpen", ValueType::Int32, "ToolBar",
-        std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
+    (void)DependencyProperty::Register(::vaml::ids::ToolBar::IsOverflowOpen, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
             .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
-    (void)DependencyProperty::Register(
-        "HasOverflowItems", ValueType::Int32, "ToolBar",
-        std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
+    (void)DependencyProperty::Register(::vaml::ids::ToolBar::HasOverflowItems, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
             .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
 }
 
 inline void ensure_toolbar_properties_registered()
 {
-    // The shared GLOBAL bare "Orientation" DP is owned by StackPanel (S129) —
-    // ensure it is registered so a standalone ToolBar reuses it.
-    ensure_stackpanel_properties_registered();
     static bool registered = false;
     if (!registered)
     {
@@ -1894,23 +1644,23 @@ inline void ensure_toolbar_properties_registered()
 
 inline void register_toolbartray_properties()
 {
-    // Orientation is NOT registered here: it uses the SHARED GLOBAL bare
-    // "Orientation" property (owned by StackPanel, S129 — NAME-UNIQUE registry).
-    // The ToolBarTray constructor self-sets Horizontal (the shared default is
-    // Vertical) so the WPF-faithful ToolBarTray default holds.
-    // IsLocked registered BARE (the reader resolves bare attribute keys by
-    // name; "IsLocked" is not taken globally).
-    (void)DependencyProperty::Register(
-        "IsLocked", ValueType::Int32, "ToolBarTray",
-        std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
+    // S1582_2 - ToolBarTray's OWN Orientation DP (WPF ToolBarTray.cs:88
+    // Register "Orientation" typeof(ToolBarTray), default Horizontal,
+    // IsValidOrientation). Independent declarer; shared StackPanel reuse DEMOLISHED.
+    (void)DependencyProperty::Register(::vaml::ids::ToolBarTray::Orientation, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(static_cast<std::int32_t>(Orientation::Horizontal)), PropertyFlags::None))
+            .with_validate([](const Value& v) {
+                const int x = v.get<int>();
+                return x == static_cast<int>(Orientation::Horizontal)
+                    || x == static_cast<int>(Orientation::Vertical);
+            }));
+    // IsLocked registered BARE (the reader resolves bare attribute keys by name;
+    // "IsLocked" is not taken globally).
+    (void)DependencyProperty::Register(::vaml::ids::ToolBarTray::IsLocked, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
             .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
 }
 
 inline void ensure_toolbartray_properties_registered()
 {
-    // The shared GLOBAL bare "Orientation" DP is owned by StackPanel (S129) —
-    // ensure it is registered so a standalone ToolBarTray reuses it.
-    ensure_stackpanel_properties_registered();
     static bool registered = false;
     if (!registered)
     {
@@ -1921,15 +1671,9 @@ inline void ensure_toolbartray_properties_registered()
 
 inline void register_tabitem_properties()
 {
-    (void)DependencyProperty::Register(
-        "Header", ValueType::String, "TabItem",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "IsSelected", ValueType::Int32, "TabItem",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "TabStripPlacement", ValueType::Int32, "TabItem",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::TabItem::Header, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::TabItem::IsSelected, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::TabItem::TabStripPlacement, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
 }
 
 inline void ensure_tabitem_properties_registered()
@@ -1948,9 +1692,7 @@ inline void register_tabcontrol_properties()
     // : Selector). TabControl registers only its OWN surface (TabStripPlacement)
     // + the shared SelectionChanged routed event.
     ensure_selector_properties_registered();
-    (void)DependencyProperty::Register(
-        "TabStripPlacement", ValueType::Int32, "TabControl",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::TabControl::TabStripPlacement, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
     (void)RoutedEvent::registered("SelectionChanged", RouteEventDirection::Bubble);
 }
 
@@ -1966,37 +1708,17 @@ inline void ensure_tabcontrol_properties_registered()
 
 inline void register_menuitem_properties()
 {
-    (void)DependencyProperty::Register(
-        "Header", ValueType::String, "MenuItem",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "Command", ValueType::String, "MenuItem",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "CommandParameter", ValueType::String, "MenuItem",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::MenuItem::Header, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::MenuItem::Command, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::MenuItem::CommandParameter, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
     // --- ICommandSource (11n-2): the REAL command object DP (DECISION-1). ---
-    (void)DependencyProperty::Register(
-        "CommandObject", ValueType::UntypedPtr, "MenuItem",
-        PropertyMetadata::WithDefault(Value::UntypedPtr(nullptr), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "CommandParameterObject", ValueType::String, "MenuItem",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "CommandTarget", ValueType::UntypedPtr, "MenuItem",
-        PropertyMetadata::WithDefault(Value::UntypedPtr(nullptr), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "IsCheckable", ValueType::Int32, "MenuItem",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "IsChecked", ValueType::Int32, "MenuItem",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "IsSubmenuOpen", ValueType::Int32, "MenuItem",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "Role", ValueType::Int32, "MenuItem",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::MenuItem::CommandObject, ValueType::UntypedPtr, PropertyMetadata::WithDefault(Value::UntypedPtr(nullptr), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::MenuItem::CommandParameterObject, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::MenuItem::CommandTarget, ValueType::UntypedPtr, PropertyMetadata::WithDefault(Value::UntypedPtr(nullptr), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::MenuItem::IsCheckable, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::MenuItem::IsChecked, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::MenuItem::IsSubmenuOpen, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::MenuItem::Role, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
     (void)RoutedEvent::registered("Click", RouteEventDirection::Bubble);
 }
 
@@ -2012,9 +1734,7 @@ inline void ensure_menuitem_properties_registered()
 
 inline void register_menu_properties()
 {
-    (void)DependencyProperty::Register(
-        "IsMainMenu", ValueType::Int32, "Menu",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::Menu::IsMainMenu, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
 }
 
 inline void ensure_menu_properties_registered()
@@ -2029,18 +1749,10 @@ inline void ensure_menu_properties_registered()
 
 inline void register_contextmenu_properties()
 {
-    (void)DependencyProperty::Register(
-        "IsOpen", ValueType::Int32, "ContextMenu",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "Placement", ValueType::Int32, "ContextMenu",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "HorizontalOffset", ValueType::Double, "ContextMenu",
-        PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "VerticalOffset", ValueType::Double, "ContextMenu",
-        PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::ContextMenu::IsOpen, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::ContextMenu::Placement, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::ContextMenu::HorizontalOffset, ValueType::Double, PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::ContextMenu::VerticalOffset, ValueType::Double, PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None));
     (void)RoutedEvent::registered("Opened", RouteEventDirection::Bubble);
     (void)RoutedEvent::registered("Closed", RouteEventDirection::Bubble);
 }
@@ -2057,18 +1769,10 @@ inline void ensure_contextmenu_properties_registered()
 
 inline void register_tooltip_properties()
 {
-    (void)DependencyProperty::Register(
-        "IsOpen", ValueType::Int32, "ToolTip",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "Placement", ValueType::Int32, "ToolTip",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "HorizontalOffset", ValueType::Double, "ToolTip",
-        PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "VerticalOffset", ValueType::Double, "ToolTip",
-        PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::ToolTip::IsOpen, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::ToolTip::Placement, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::ToolTip::HorizontalOffset, ValueType::Double, PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::ToolTip::VerticalOffset, ValueType::Double, PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None));
     (void)RoutedEvent::registered("Opened", RouteEventDirection::Bubble);
     (void)RoutedEvent::registered("Closed", RouteEventDirection::Bubble);
 }
@@ -2086,26 +1790,16 @@ inline void ensure_tooltip_properties_registered()
 inline void register_popup_properties()
 {
     // Per-row idempotence (see register_expander_properties).
-    if (DependencyProperty::TryGet("IsOpen", "Popup") == nullptr)
-        (void)DependencyProperty::Register(
-            "IsOpen", ValueType::Int32, "Popup",
-            PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
-    if (DependencyProperty::TryGet("Placement", "Popup") == nullptr)
-        (void)DependencyProperty::Register(
-            "Placement", ValueType::Int32, "Popup",
-            PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
-    if (DependencyProperty::TryGet("HorizontalOffset", "Popup") == nullptr)
-        (void)DependencyProperty::Register(
-            "HorizontalOffset", ValueType::Double, "Popup",
-            PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None));
-    if (DependencyProperty::TryGet("VerticalOffset", "Popup") == nullptr)
-        (void)DependencyProperty::Register(
-            "VerticalOffset", ValueType::Double, "Popup",
-            PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None));
-    if (DependencyProperty::TryGet("StaysOpen", "Popup") == nullptr)
-        (void)DependencyProperty::Register(
-            "StaysOpen", ValueType::Int32, "Popup",
-            PropertyMetadata::WithDefault(Value::Int32(1), PropertyFlags::None));
+    if (DependencyProperty::FromId(::vaml::ids::Popup::IsOpen) == nullptr)
+        (void)DependencyProperty::Register(::vaml::ids::Popup::IsOpen, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    if (DependencyProperty::FromId(::vaml::ids::Popup::Placement) == nullptr)
+        (void)DependencyProperty::Register(::vaml::ids::Popup::Placement, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    if (DependencyProperty::FromId(::vaml::ids::Popup::HorizontalOffset) == nullptr)
+        (void)DependencyProperty::Register(::vaml::ids::Popup::HorizontalOffset, ValueType::Double, PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None));
+    if (DependencyProperty::FromId(::vaml::ids::Popup::VerticalOffset) == nullptr)
+        (void)DependencyProperty::Register(::vaml::ids::Popup::VerticalOffset, ValueType::Double, PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None));
+    if (DependencyProperty::FromId(::vaml::ids::Popup::StaysOpen) == nullptr)
+        (void)DependencyProperty::Register(::vaml::ids::Popup::StaysOpen, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(1), PropertyFlags::None));
     // 11s — Popup.AllowsTransparency (SAME-NAME/different-OWNER DP coexisting
     // with Window.AllowsTransparency via the composite (name, owner) key).
     // WPF ground truth (E:\GitRepos\wpf):
@@ -2113,10 +1807,8 @@ inline void register_popup_properties()
     //         = Window.AllowsTransparencyProperty.AddOwner(typeof(Popup), ...)
     // Bool (WPF-faithful) — a distinct Popup-owned registration, never a
     // bare-name pick against Window's.
-    if (DependencyProperty::TryGet("AllowsTransparency", "Popup") == nullptr)
-        (void)DependencyProperty::Register(
-            "AllowsTransparency", ValueType::Bool, "Popup",
-            PropertyMetadata::WithDefault(Value::Bool(false), PropertyFlags::None));
+    if (DependencyProperty::FromId(::vaml::ids::Popup::AllowsTransparency) == nullptr)
+        (void)DependencyProperty::Register(::vaml::ids::Popup::AllowsTransparency, ValueType::Bool, PropertyMetadata::WithDefault(Value::Bool(false), PropertyFlags::None));
     (void)RoutedEvent::registered("Opened", RouteEventDirection::Bubble);
     (void)RoutedEvent::registered("Closed", RouteEventDirection::Bubble);
 }
@@ -2133,18 +1825,10 @@ inline void ensure_popup_properties_registered()
 
 inline void register_gridsplitter_properties()
 {
-    (void)DependencyProperty::Register(
-        "ResizeDirection", ValueType::Int32, "GridSplitter",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "ResizeBehavior", ValueType::Int32, "GridSplitter",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "DragIncrement", ValueType::Double, "GridSplitter",
-        PropertyMetadata::WithDefault(Value::Double(1.0), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "KeyboardIncrement", ValueType::Double, "GridSplitter",
-        PropertyMetadata::WithDefault(Value::Double(1.0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::GridSplitter::ResizeDirection, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::GridSplitter::ResizeBehavior, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::GridSplitter::DragIncrement, ValueType::Double, PropertyMetadata::WithDefault(Value::Double(1.0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::GridSplitter::KeyboardIncrement, ValueType::Double, PropertyMetadata::WithDefault(Value::Double(1.0), PropertyFlags::None));
 }
 
 inline void ensure_gridsplitter_properties_registered()
@@ -2159,30 +1843,16 @@ inline void ensure_gridsplitter_properties_registered()
 
 inline void register_datagrid_properties()
 {
-    (void)DependencyProperty::Register(
-        "Items", ValueType::String, "DataGrid",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "ItemsSource", ValueType::String, "DataGrid",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "SelectedIndex", ValueType::Int32, "DataGrid",
-        PropertyMetadata::WithDefault(Value::Int32(-1), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "SelectedItem", ValueType::String, "DataGrid",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "SelectionUnit", ValueType::Int32, "DataGrid",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "IsReadOnly", ValueType::Int32, "DataGrid",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "HeadersVisibility", ValueType::Int32, "DataGrid",
-        PropertyMetadata::WithDefault(Value::Int32(1), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "AutoGenerateColumns", ValueType::Int32, "DataGrid",
-        PropertyMetadata::WithDefault(Value::Int32(1), PropertyFlags::None));
+    // S1582_2 - DataGrid : MultiSelector (WPF DataGrid.cs:28). Items / ItemsSource
+    // are OWNED by ItemsControl; SelectedIndex / SelectedItem by Selector. DataGrid
+    // declares NONE of them (the four concrete-owner duplicates, slots 3-6, are
+    // DEMOLISHED). Ensure the base owners exist, then register DataGrid's OWN surface.
+    ensure_itemscontrol_properties_registered();
+    ensure_selector_properties_registered();
+    (void)DependencyProperty::Register(::vaml::ids::DataGrid::SelectionUnit, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::DataGrid::IsReadOnly, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::DataGrid::HeadersVisibility, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(1), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::DataGrid::AutoGenerateColumns, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(1), PropertyFlags::None));
     (void)RoutedEvent::registered("SelectionChanged", RouteEventDirection::Bubble);
 }
 
@@ -2225,27 +1895,17 @@ inline std::vector<std::string> split_datagrid_items(const std::string& src)
 inline void register_richtextbox_properties()
 {
     // The TextBoxBase TextEntry surface (rides the TextBox value path).
-    (void)DependencyProperty::Register(
-        "Text", ValueType::String, "RichTextBox",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::RichTextBox::Text, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
     // AcceptsReturn / IsReadOnly / IsDocumentEnabled: Bool via Int32.
-    (void)DependencyProperty::Register(
-        "AcceptsReturn", ValueType::Int32, "RichTextBox",
-        std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
+    (void)DependencyProperty::Register(::vaml::ids::RichTextBox::AcceptsReturn, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
             .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
-    (void)DependencyProperty::Register(
-        "IsReadOnly", ValueType::Int32, "RichTextBox",
-        std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
+    (void)DependencyProperty::Register(::vaml::ids::RichTextBox::IsReadOnly, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
             .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
     // IsDocumentEnabled: the ONLY own DP in WPF RichTextBox (audited).
-    (void)DependencyProperty::Register(
-        "IsDocumentEnabled", ValueType::Int32, "RichTextBox",
-        std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
+    (void)DependencyProperty::Register(::vaml::ids::RichTextBox::IsDocumentEnabled, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
             .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
     // MaxLength: Int32, default 0 = unlimited (TextBoxBase surface).
-    (void)DependencyProperty::Register(
-        "MaxLength", ValueType::Int32, "RichTextBox",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::RichTextBox::MaxLength, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
     // TextChanged (Bubbling, the TextBoxBase surface).
     (void)RoutedEvent::registered("TextChanged", RouteEventDirection::Bubble);
 }

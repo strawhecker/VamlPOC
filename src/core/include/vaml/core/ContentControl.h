@@ -19,6 +19,7 @@ namespace vaml {
 class VAML_CORE_EXPORT ContentControl : public Control
 {
 public:
+    #include "vaml/core/generated/property/ids_ContentControl.inc"
     ContentControl();
     ~ContentControl() override;
 };

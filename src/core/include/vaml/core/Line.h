@@ -1,6 +1,7 @@
 #pragma once
 // S1500 — per-class header for Line (segmented from Element.h).
 #include "vaml/core/ElementTypes.h"
+#include "vaml/core/Shape.h"       // S1582 C — WPF `Line : Shape` base-fidelity re-base
 #include "vaml/core/Brush.h"          // S643b-1 — Brush (object paint accessors)
 #include "vaml/core/DependencyObject.h"
 #include "vaml/core/FlowDocument.h" // 11k_12 — the RichTextBox flow-content model (FlowDocument/Paragraph/Run/Span/Section), WPF Documents\*.cs
@@ -20,7 +21,7 @@
 namespace vaml {
 
 
-class VAML_CORE_EXPORT Line final : public FrameworkElement
+class VAML_CORE_EXPORT Line final : public Shape
 {
 public:
     #include "vaml/core/generated/property/ids_Line.inc"

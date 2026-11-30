@@ -32,9 +32,7 @@ void register_geometry_properties()
     // default identity). Registered GLOBALLY by name so a `<Owner.Transform>` /
     // `Transform="..."` attribute on any geometry leaf resolves (the S043
     // attached-aware / Name-keyed path).
-    (void)DependencyProperty::Register(
-        "Transform", ValueType::Matrix2D, "Geometry",
-        PropertyMetadata::WithDefault(Value::Matrix2D(vaml::Matrix2D::identity()),
+    (void)DependencyProperty::Register(::vaml::ids::Geometry::Transform, ValueType::Matrix2D, PropertyMetadata::WithDefault(Value::Matrix2D(vaml::Matrix2D::identity()),
                                       PropertyFlags::None));
 }
 
@@ -75,9 +73,7 @@ namespace {
 // LinearGradientStop::stops data-model precedent).
 void register_pathgeometry_properties()
 {
-    (void)DependencyProperty::Register(
-        "FillRule", ValueType::Int32, "PathGeometry",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::PathGeometry::FillRule, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
 }
 
 const bool kPathGeometryRegistered = [] {
@@ -217,9 +213,7 @@ RectangleGeometry::~RectangleGeometry() = default;
 
 namespace {
 const bool kRectGeometryRegistered = [] {
-    (void)DependencyProperty::Register(
-        "Rect", ValueType::String, "RectangleGeometry",
-        PropertyMetadata::WithDefault(Value::String(""), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::RectangleGeometry::Rect, ValueType::String, PropertyMetadata::WithDefault(Value::String(""), PropertyFlags::None));
     return true;
 }();
 }
@@ -333,15 +327,9 @@ namespace {
 const bool kGeometryDrawingRegistered = [] {
     // BrushId-typed "Brush" / "Pen" DPs + a Double "PenThickness". These are
     // audit-listed by the 11k-8 DP surface (GeometryDrawing.Brush/.Pen).
-    (void)DependencyProperty::Register(
-        "Brush", ValueType::BrushId, "GeometryDrawing",
-        PropertyMetadata::WithDefault(Value::BrushId(0), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "Pen", ValueType::BrushId, "GeometryDrawing",
-        PropertyMetadata::WithDefault(Value::BrushId(0), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "PenThickness", ValueType::Double, "GeometryDrawing",
-        PropertyMetadata::WithDefault(Value::Double(1.0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::GeometryDrawing::Brush, ValueType::BrushId, PropertyMetadata::WithDefault(Value::BrushId(0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::GeometryDrawing::Pen, ValueType::BrushId, PropertyMetadata::WithDefault(Value::BrushId(0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::GeometryDrawing::PenThickness, ValueType::Double, PropertyMetadata::WithDefault(Value::Double(1.0), PropertyFlags::None));
     return true;
 }();
 }
@@ -489,9 +477,7 @@ ImageBrush::~ImageBrush() = default;
 
 namespace {
 const bool kImageBrushRegistered = [] {
-    (void)DependencyProperty::Register(
-        "ImageSource", ValueType::String, "ImageBrush",
-        PropertyMetadata::WithDefault(Value::String(""), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::ImageBrush::ImageSource, ValueType::String, PropertyMetadata::WithDefault(Value::String(""), PropertyFlags::None));
     return true;
 }();
 }

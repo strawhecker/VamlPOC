@@ -1,4 +1,5 @@
 #include "generated/TestPropertyIds.h"
+#include "VamlTestDp.h" // S1582: vaml_test::make_key (numeric PropertyKey)
 // S244 (dep:S243) — BindingExpression live TWO-WAY (feed-back: target→source).
 // Sprint 6.
 //
@@ -94,7 +95,7 @@ const char* kNumber = "S244Number";  // Int32 target (two-way convertBack axis)
 
 PropertyKey key(const std::string& name, ValueType t)
 {
-    return PropertyKey(name, t, "S244Test", PropertyFlags::None);
+    return ::vaml_test::make_key(name, t, "S244Test", PropertyFlags::None);
 }
 
 // A target whose String + Int32 DPs report real change NOTIFICATIONS through

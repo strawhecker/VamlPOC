@@ -1,111 +1,49 @@
-// S032 — PropertyKey out-of-line definitions: constructor, equality, and the
-// human-readable describe() used in error diagnostics. PropertyKey is
-// immutable; all mutation happens at construction.
+// S032 + S1582 (S1582-4b) — PropertyKey out-of-line definitions. PropertyKey is
+// NUMERIC-ONLY: one `PropertyId` (the identity) + the key's own numeric owner +
+// value type + flags. It owns no string; the canonical text is a cold projection
+// the codec decodes (`codec::property_names`, and the `codec::diagnostic_*`
+// edge), which is the ONE name source for the whole property system.
+//
+// The S032/S1577/S1578_2 string constructors and the S032 `describe()` were
+// REMOVED here: a registration path that took a `std::string` name had to route
+// it through `cold_of` to obtain an id, i.e. the string was a second identity
+// authority over the same decision the numeric id already encodes. Every
+// registration site now supplies the id (a committed `::vaml::ids::...` constant,
+// or `codec::cold_of` at an authoring/parse seam), so this type cannot mint, and
+// cannot disagree with the codec about what a property is.
 
 #include "vaml/core/PropertyKey.h"
-
-#include <sstream>
-#include <utility>
+#include "vaml/core/PropertyCodec.h" // S1582: codec name<->id (the cold seam)
 
 namespace vaml {
 
 VAML_CORE_EXPORT
-PropertyKey::PropertyKey(std::string name, ValueType type, std::string ownerTypeId, PropertyFlags flags)
-    : name_(std::move(name))
-    , type_(type)
-    , ownerTypeId_(owner_id_of(ownerTypeId))
+PropertyKey::PropertyKey(PropertyId id, ValueType type, OwnerID ownerTypeId, PropertyFlags flags)
+    : type_(type)
+    , ownerTypeId_(ownerTypeId) // THIS key's owner (the secondary owner for an alias key)
     , flags_(flags)
-    , id_(PropertyId::cold_of(name_, ownerTypeId_))
+    , id_(id) // S1582: the supplied numeric identity — never derived, never minted here
 {
 }
 
 VAML_CORE_EXPORT
-PropertyKey::PropertyKey(std::string name, ValueType type, std::string ownerTypeId,
-                         PropertyFlags flags, PropertyId id)
-    : name_(std::move(name))
-    , type_(type)
-    , ownerTypeId_(owner_id_of(ownerTypeId))
-    , flags_(flags)
-    , id_(id) // S1577: explicit id (the declarer's) — no cold_of, no mint
+std::string_view PropertyKey::name() const noexcept
 {
-}
-
-VAML_CORE_EXPORT
-PropertyKey::PropertyKey(std::string name, ValueType type, OwnerID ownerTypeId,
-                         PropertyFlags flags, PropertyId id)
-    : name_(std::move(name))
-    , type_(type)
-    , ownerTypeId_(ownerTypeId) // S1578_2: numeric owner carried directly
-    , flags_(flags)
-    , id_(id) // S1578_2: explicit id (the declarer's) — no cold_of, no mint
-{
+    // S1582: the codec's single string source — a diagnostics-only decode of the
+    // id (manifest rows first, then the cold-seam arena for a minted pair).
+    const std::optional<codec::PropertyNames> names = codec::property_names(id_);
+    return names ? names->name : std::string_view{};
 }
 
 VAML_CORE_EXPORT
 bool PropertyKey::operator==(const PropertyKey& other) const noexcept
 {
-    return name_ == other.name_
-        && type_ == other.type_
+    // S1582: identity is numeric — (type, owner, flags, id) uniquely determine
+    // the (name, type, owner, flags) tuple (name is a projection of id_).
+    return type_ == other.type_
         && ownerTypeId_ == other.ownerTypeId_
-        && flags_ == other.flags_;
-}
-
-VAML_CORE_EXPORT
-std::string PropertyKey::describe() const
-{
-    std::ostringstream os;
-    os << name_ << " (";
-
-    // Stable type tag name for diagnostics (mirrors Value.cpp's enum order).
-    switch (type_)
-    {
-        case ValueType::Null:       os << "Null";       break;
-        case ValueType::Bool:       os << "Bool";       break;
-        case ValueType::Int32:      os << "Int32";      break;
-        case ValueType::Int64:      os << "Int64";      break;
-        case ValueType::Float:      os << "Float";      break;
-        case ValueType::Double:     os << "Double";     break;
-        case ValueType::String:     os << "String";     break;
-        case ValueType::Color:      os << "Color";      break;
-        case ValueType::Thickness:  os << "Thickness";  break;
-        case ValueType::BrushId:    os << "BrushId";    break;
-        case ValueType::UntypedPtr: os << "UntypedPtr"; break;
-        default:                    os << "<invalid>";  break;
-    }
-
-    os << ", owner '" << owner_type_name() << "'";
-
-    // S818: full arm serialization — stable order mirrors the WPF ordinals
-    // (Affects* low bits first), then the inheritance/binding arms, then the
-    // render gate. Asserted-by-symbol in the S041 describe() test; order here
-    // is a stable diagnostic choice (not the raw bit value).
-    if (flags_ != PropertyFlags::None)
-    {
-        os << " [";
-        bool first = true;
-        auto append = [&os, &first](const char* arm)
-        {
-            os << (!first ? "|" : "") << arm;
-            first = false;
-        };
-
-        if (has_flag(flags_, PropertyFlags::AffectsMeasure))            { append("AffectsMeasure"); }
-        if (has_flag(flags_, PropertyFlags::AffectsArrange))            { append("AffectsArrange"); }
-        if (has_flag(flags_, PropertyFlags::AffectsParentMeasure))      { append("AffectsParentMeasure"); }
-        if (has_flag(flags_, PropertyFlags::AffectsParentArrange))      { append("AffectsParentArrange"); }
-        if (has_flag(flags_, PropertyFlags::AffectsRender))             { append("AffectsRender"); }
-        if (has_flag(flags_, PropertyFlags::Inherits))                  { append("Inherits"); }
-        if (has_flag(flags_, PropertyFlags::OverridesInheritanceBehavior)) { append("OverridesInheritanceBehavior"); }
-        if (has_flag(flags_, PropertyFlags::NotDataBindable))           { append("NotDataBindable"); }
-        if (has_flag(flags_, PropertyFlags::BindsTwoWayByDefault))      { append("BindsTwoWayByDefault"); }
-        if (has_flag(flags_, PropertyFlags::ReadOnly))                  { append("ReadOnly"); }
-        if (has_flag(flags_, PropertyFlags::Journal))                   { append("Journal"); }
-        if (has_flag(flags_, PropertyFlags::SubPropertiesDoNotAffectRender)) { append("SubPropertiesDoNotAffectRender"); }
-        os << "]";
-    }
-
-    os << ')';
-    return os.str();
+        && flags_ == other.flags_
+        && id_ == other.id_;
 }
 
 } // namespace vaml

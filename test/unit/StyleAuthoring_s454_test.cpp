@@ -24,6 +24,7 @@
 #include "vaml/core/Element.h"               // StackPanel + register_builtin_elements
 #include "vaml/core/PropertyFlags.h"
 #include "vaml/core/PropertyId.h"
+#include "vaml/core/PropertyCodec.h"
 #include "vaml/core/PropertyMetadata.h"
 #include "vaml/core/ResourceDictionary.h"
 #include "vaml/core/Style.h"
@@ -38,6 +39,7 @@
 #include <unordered_set>
 #include <vector>
 
+#include "VamlTestDp.h"
 using vaml::DependencyObject;
 using vaml::DependencyProperty;
 using vaml::PropertyFlags;
@@ -74,10 +76,10 @@ const DependencyProperty& registerS454Int(std::string_view name)
 {
     if (s454_names().insert(std::string(name)).second)
     {
-        return DependencyProperty::Register(name, ValueType::Int32, "S454_Owner",
+        return vaml_test::Register(name, ValueType::Int32, "S454_Owner",
                                             PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
     }
-    return DependencyProperty::Get(name, "S454_Owner");
+    return vaml_test::Get(name, "S454_Owner");
 }
 
 void registerS454()
@@ -136,12 +138,12 @@ TEST_CASE("S454: <Style TargetType Setter> is authored into the S362 model")
         if (s->setters().size() == 2)
         {
             // First setter: S454Size literal 42.
-            SHOULD(ShouldlyString(vaml::PropertyId::diagnostic_name(s->setters()[0].targetProperty)).ShouldBe(std::string("S454Size")));
+            SHOULD(ShouldlyString(::vaml::codec::diagnostic_name(s->setters()[0].targetProperty)).ShouldBe(std::string("S454Size")));
             SHOULD(ShouldlyIntegral(static_cast<int>(setter_value_kind(s->setters()[0].value)))
                        .ShouldBe(static_cast<int>(SetterValue::Kind::Literal)));
             SHOULD(ShouldlyString(s->setters()[0].value.literal()).ShouldBe(Value::Int32(42)));
             // Second setter: S454Hover literal 1.
-            SHOULD(ShouldlyString(vaml::PropertyId::diagnostic_name(s->setters()[1].targetProperty)).ShouldBe(std::string("S454Hover")));
+            SHOULD(ShouldlyString(::vaml::codec::diagnostic_name(s->setters()[1].targetProperty)).ShouldBe(std::string("S454Hover")));
             SHOULD(ShouldlyString(s->setters()[1].value.literal()).ShouldBe(Value::Int32(1)));
         }
     }
@@ -244,7 +246,7 @@ TEST_CASE("S454: authored <Style.Triggers> produces PropertyTrigger + DataTrigge
         {
             SHOULD(ShouldlyIntegral(static_cast<int>(trigger_kind(s->triggers()[0])))
                        .ShouldBe(static_cast<int>(TriggerKind::Property)));
-            SHOULD(ShouldlyString(vaml::PropertyId::diagnostic_name(s->triggers()[0].property.property)).ShouldBe(std::string("S454Hover")));
+            SHOULD(ShouldlyString(::vaml::codec::diagnostic_name(s->triggers()[0].property.property)).ShouldBe(std::string("S454Hover")));
             SHOULD(ShouldlyString(s->triggers()[0].property.value).ShouldBe(Value::Int32(1)));
             if (!s->triggers()[0].property.setters.empty())
             {

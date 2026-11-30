@@ -7,9 +7,13 @@ enum class Slot : std::uint16_t
     CommandParameter = 1,
     CommandTarget = 2,
     IsPressed = 3,
-    SlotCount = 4,
+    ClickMode = 4,
+    SlotCount = 5,
 };
 static constexpr ::vaml::PropertyId Command = ::vaml::ids::ButtonBase::Command;
 static constexpr ::vaml::PropertyId CommandParameter = ::vaml::ids::ButtonBase::CommandParameter;
 static constexpr ::vaml::PropertyId CommandTarget = ::vaml::ids::ButtonBase::CommandTarget;
 static constexpr ::vaml::PropertyId IsPressed = ::vaml::ids::ButtonBase::IsPressed;
+// ClickMode: the identifier shadows a TYPE or a member FUNCTION of this
+// class, so it is NOT injected here -- reference
+// ::vaml::ids::ButtonBase::ClickMode instead.

@@ -8,3 +8,5 @@ enum class Slot : std::uint16_t
 };
 static constexpr ::vaml::PropertyId AutoWordSelection = ::vaml::ids::TextBoxBase::AutoWordSelection;
 static constexpr ::vaml::PropertyId AcceptsReturn = ::vaml::ids::TextBoxBase::AcceptsReturn;
+static constexpr ::vaml::PropertyId HorizontalScrollBarVisibility = ::vaml::ids::TextBoxBase::HorizontalScrollBarVisibility;
+static constexpr ::vaml::PropertyId VerticalScrollBarVisibility = ::vaml::ids::TextBoxBase::VerticalScrollBarVisibility;

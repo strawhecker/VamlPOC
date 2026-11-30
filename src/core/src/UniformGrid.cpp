@@ -32,29 +32,23 @@ bool validate_non_negative(const Value& value)
 void register_uniformgrid_properties()
 {
     // UniformGrid.cs:63-71
-    if (DependencyProperty::TryGet("FirstColumn", "UniformGrid") == nullptr)
+    if (DependencyProperty::FromId(::vaml::ids::UniformGrid::FirstColumn) == nullptr)
     {
-        (void)DependencyProperty::Register(
-            "FirstColumn", ValueType::Int32, "UniformGrid",
-            std::move(PropertyMetadata::WithDefault(
+        (void)DependencyProperty::Register(::vaml::ids::UniformGrid::FirstColumn, ValueType::Int32, std::move(PropertyMetadata::WithDefault(
                           Value::Int32(0), PropertyFlags::AffectsMeasure))
                 .with_validate(&validate_non_negative));
     }
     // UniformGrid.cs:93-101
-    if (DependencyProperty::TryGet("Columns", "UniformGrid") == nullptr)
+    if (DependencyProperty::FromId(::vaml::ids::UniformGrid::Columns) == nullptr)
     {
-        (void)DependencyProperty::Register(
-            "Columns", ValueType::Int32, "UniformGrid",
-            std::move(PropertyMetadata::WithDefault(
+        (void)DependencyProperty::Register(::vaml::ids::UniformGrid::Columns, ValueType::Int32, std::move(PropertyMetadata::WithDefault(
                           Value::Int32(0), PropertyFlags::AffectsMeasure))
                 .with_validate(&validate_non_negative));
     }
     // UniformGrid.cs:123-131
-    if (DependencyProperty::TryGet("Rows", "UniformGrid") == nullptr)
+    if (DependencyProperty::FromId(::vaml::ids::UniformGrid::Rows) == nullptr)
     {
-        (void)DependencyProperty::Register(
-            "Rows", ValueType::Int32, "UniformGrid",
-            std::move(PropertyMetadata::WithDefault(
+        (void)DependencyProperty::Register(::vaml::ids::UniformGrid::Rows, ValueType::Int32, std::move(PropertyMetadata::WithDefault(
                           Value::Int32(0), PropertyFlags::AffectsMeasure))
                 .with_validate(&validate_non_negative));
     }
@@ -91,7 +85,7 @@ std::int32_t UniformGrid::first_column() const
 const DependencyProperty& UniformGrid::first_column_property()
 {
     detail::ensure_uniformgrid_properties_registered();
-    return DependencyProperty::Get("FirstColumn", "UniformGrid");
+    return DependencyProperty::Get(::vaml::ids::UniformGrid::FirstColumn);
 }
 
 SetResult UniformGrid::set_columns(std::int32_t value)
@@ -107,7 +101,7 @@ std::int32_t UniformGrid::columns() const
 const DependencyProperty& UniformGrid::columns_property()
 {
     detail::ensure_uniformgrid_properties_registered();
-    return DependencyProperty::Get("Columns", "UniformGrid");
+    return DependencyProperty::Get(::vaml::ids::UniformGrid::Columns);
 }
 
 SetResult UniformGrid::set_rows(std::int32_t value)
@@ -123,7 +117,7 @@ std::int32_t UniformGrid::rows() const
 const DependencyProperty& UniformGrid::rows_property()
 {
     detail::ensure_uniformgrid_properties_registered();
-    return DependencyProperty::Get("Rows", "UniformGrid");
+    return DependencyProperty::Get(::vaml::ids::UniformGrid::Rows);
 }
 
 // UniformGrid.cs:244-302

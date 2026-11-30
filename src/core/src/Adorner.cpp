@@ -22,9 +22,7 @@ void register_adorner_properties()
     static bool registered = false;
     if (registered) return;
     registered = true;
-    (void)DependencyProperty::Register(
-        "IsClipEnabled", ValueType::Int32, "Adorner",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::Adorner::IsClipEnabled, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
 }
 } // namespace
 

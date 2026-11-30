@@ -1,4 +1,5 @@
 #include "generated/TestPropertyIds.h"
+#include "VamlTestDp.h" // S1582: vaml_test::make_key (numeric PropertyKey)
 // S036 — DependencyObject tests (dep:S035).
 //
 // Verifies the S036 title contract:
@@ -67,7 +68,7 @@ PropertyMetadata int32Md(std::int32_t defaultValue, bool withCoerce, bool withVa
 
 PropertyKey int32Key(const std::string& name)
 {
-    return PropertyKey(name, ValueType::Int32, "TestOwner", PropertyFlags::None);
+    return ::vaml_test::make_key(name, ValueType::Int32, "TestOwner", PropertyFlags::None);
 }
 
 } // namespace
@@ -287,7 +288,7 @@ TEST_CASE("S036: Get returns by value — mutating the source Value cannot corru
 
     // Set an std::string value (the only payload stored via reference-aware Value)
     obj.register_property(
-        PropertyKey("Label", ValueType::String, "TestOwner", PropertyFlags::None),
+        ::vaml_test::make_key("Label", ValueType::String, "TestOwner", PropertyFlags::None),
         PropertyMetadata::WithDefault(Value::String("init"), PropertyFlags::None));
     (void)obj.Set(::vaml_test_ids::TestOwner::Label, Value::String("hello"));
 

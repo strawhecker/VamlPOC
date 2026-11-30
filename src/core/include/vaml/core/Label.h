@@ -8,6 +8,7 @@
 #include "vaml/core/TextLayout.h" // S400 — text_layout_plan / default_text_metric (Measure basis)
 #include "vaml/core/UIElement.h"  // StackPanel/Grid's base (S129/S131 re-base — RESOLVED seeds)
 #include "vaml/core/FrameworkElement.h" // S824 — the REAL FrameworkElement base (Control : FrameworkElement in WPF, so every element class derives it)
+#include "vaml/core/ContentControl.h" // S1582 C — WPF `Label : ContentControl : Control` (base-fidelity re-base)
 #include "vaml/core/ICommand.h"      // S246 — the ONE command interface (Button : ICommandSource)
 #include "vaml/core/ICommandSource.h"// 11n-2 — the command-invoking touchpoint anchor
 #include "vaml/core/Value.h"         // Value — the command-parameter domain
@@ -30,10 +31,12 @@ namespace vaml {
 // content abstraction is the S649 continuation, recorded NO-GAP not silent).
 // ---------------------------------------------------------------------------
 
-// Label — REAL control (S480). The WPF-faithful legacy `ContentControl` kept
-// for compatibility: a single string content value rendered as text. It is NOT
-// derived from a ContentControl base (none exists yet); it is a self-contained
-// UIElement whose Content DP is rendered through the S400 Text glyph path.
+// Label — REAL control (S480). S1582 C base-fidelity re-base: WPF
+// `Label : ContentControl : Control` (WPF Label.cs). Previously mis-based on
+// FrameworkElement, which made every Control-inherited DP (FontSize/FontFamily/
+// HorizontalContentAlignment) unreachable through Label's real ancestry — the
+// legacy universal-tail resolver masked it. It is now a real ContentControl; its
+// Content DP is rendered through the S400 Text glyph path.
 //
 // S480 surface:
 //   - Content (String, default "") — the label text.
@@ -49,7 +52,7 @@ namespace vaml {
 // (the S400 basis) so the Label sizes to its wrapped text extent. The render
 // material is the CLASSIFIER's (Solid at the vertical slice; the content glyphs
 // defactor to the S400 Text path, recorded NO-GAP not silent).
-class VAML_CORE_EXPORT Label final : public FrameworkElement
+class VAML_CORE_EXPORT Label final : public ContentControl
 {
 public:
     #include "vaml/core/generated/property/ids_Label.inc"

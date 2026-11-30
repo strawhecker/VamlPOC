@@ -37,6 +37,7 @@
 #include <string_view>
 #include <vector>
 
+#include "vaml/core/PropertyCodec.h"
 using vaml::ObservableObject;
 using vaml::PropertyId;
 using vaml::PropertyPath;
@@ -125,7 +126,7 @@ TEST_CASE("S247_1 setter: INT32 + DOUBLE + BOOL real changes update getter and s
 
     SHOULD(ShouldlyIntegral(vm.set_IsEnabled(true)).ShouldBe(true));
     SHOULD(ShouldlyString(vm.IsEnabled()).ShouldBe(true));
-    SHOULD(ShouldlyString(vm.Get(PropertyId::cold_of("IsEnabled", ::vaml::owner_id_of("ObservableObject")))).ShouldBe(Value::Bool(true)));
+    SHOULD(ShouldlyString(vm.Get(::vaml::codec::cold_of("IsEnabled", ::vaml::owner_id_of("ObservableObject")))).ShouldBe(Value::Bool(true)));
 }
 
 // ===========================================================================
@@ -145,11 +146,11 @@ TEST_CASE("S247_1 signal: setter fires PropertyChanged with correct (id, old, ne
 
     SHOULD(ShouldlyIntegral(rec.size()).ShouldBe(std::size_t{ 2 }));
     // First change: old = absent -> Value::Null(); new = "first".
-    SHOULD(ShouldlyString(vaml::PropertyId::diagnostic_name(rec.entries[0].id)).ShouldBe(std::string("Title")));
+    SHOULD(ShouldlyString(::vaml::codec::diagnostic_name(rec.entries[0].id)).ShouldBe(std::string("Title")));
     SHOULD(ShouldlyString(rec.entries[0].oldValue.isNull()).ShouldBe(true));
     SHOULD(ShouldlyString(rec.entries[0].newValue).ShouldBe(Value::String("first")));
     // Second change: old = "first"; new = "second".
-    SHOULD(ShouldlyString(vaml::PropertyId::diagnostic_name(rec.entries[1].id)).ShouldBe(std::string("Title")));
+    SHOULD(ShouldlyString(::vaml::codec::diagnostic_name(rec.entries[1].id)).ShouldBe(std::string("Title")));
     SHOULD(ShouldlyString(rec.entries[1].oldValue).ShouldBe(Value::String("first")));
     SHOULD(ShouldlyString(rec.entries[1].newValue).ShouldBe(Value::String("second")));
 }
@@ -168,8 +169,8 @@ TEST_CASE("S247_1 signal: per-property subscription receives its property only")
     (void)vm.set_Title("t2");
 
     SHOULD(ShouldlyIntegral(titleOnly.size()).ShouldBe(std::size_t{ 2 }));
-    SHOULD(ShouldlyString(vaml::PropertyId::diagnostic_name(titleOnly.entries[0].id)).ShouldBe(std::string("Title")));
-    SHOULD(ShouldlyString(vaml::PropertyId::diagnostic_name(titleOnly.entries[1].id)).ShouldBe(std::string("Title")));
+    SHOULD(ShouldlyString(::vaml::codec::diagnostic_name(titleOnly.entries[0].id)).ShouldBe(std::string("Title")));
+    SHOULD(ShouldlyString(::vaml::codec::diagnostic_name(titleOnly.entries[1].id)).ShouldBe(std::string("Title")));
 }
 
 // ===========================================================================
@@ -301,5 +302,5 @@ TEST_CASE("S247_1 Color/Thickness round-trip through the Value store")
     SHOULD(ShouldlyString(vm.Padding()).ShouldBe(vaml::Thickness{ 5, 6, 7, 8 }));
     // Store holds the same tagged Value (round-trip).
     SHOULD(ShouldlyString(vm.Get(ObservableObject::Accent)).ShouldBe(Value::Color(vaml::Color{ 200, 150, 100, 255 })));
-    SHOULD(ShouldlyString(vm.Get(PropertyId::cold_of("Padding", ::vaml::owner_id_of("ObservableObject")))).ShouldBe(Value::Thickness(vaml::Thickness{ 5, 6, 7, 8 })));
+    SHOULD(ShouldlyString(vm.Get(::vaml::codec::cold_of("Padding", ::vaml::owner_id_of("ObservableObject")))).ShouldBe(Value::Thickness(vaml::Thickness{ 5, 6, 7, 8 })));
 }

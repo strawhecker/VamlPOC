@@ -15,7 +15,7 @@
 //     `OwnerID    ownerTypeId_`  -> `owner_type_id()` == `id_.owner()`
 // and the ONE text-emitting path is the explicit cold edge
 // `describe()` (canonical `Owner.Name`), which reads the generated cold tables
-// (`PropertyId::diagnostic_owner` + `diagnostic_name`), never stored text.
+// (`::vaml::codec::diagnostic_owner` + `diagnostic_name`), never stored text.
 //
 // This TU proves, against the REAL numeric store:
 //   * describe() renders the canonical `Owner.Name` for a declarer.
@@ -23,7 +23,7 @@
 //   * owner_type_id() == property_id().owner() == owner_id_of(owner) — single
 //     authority from the one stored identity field.
 //   * a minted (non-manifest) pair's name is recoverable ONLY through the cold
-//     seam: PropertyId::find(name, owner) == property_id(), and describe()
+//     seam: ::vaml::codec::find(name, owner) == property_id(), and describe()
 //     reproduces the same pair — the name is never needed by, nor kept in, the
 //     object model.
 //   * an ALIAS-shared DP resolves through FromId and describes as its DECLARER
@@ -34,12 +34,14 @@
 //
 // doctest main comes from smoke_test.cpp. This TU only declares tests.
 #include "doctest/doctest.h"
+#include "VamlTestDp.h"
 
 #include "vaml_test_stringmakers.h"
 #include <vaml/assert/Shouldly.h>
 
 #include "vaml/core/DependencyProperty.h"
 #include "vaml/core/PropertyId.h"
+#include "vaml/core/PropertyCodec.h"
 #include "vaml/core/PropertyRegistry.h"
 #include "vaml/core/PropertyMetadata.h"
 #include "vaml/core/Value.h"
@@ -84,20 +86,20 @@ struct has_name_accessor<T, std::void_t<decltype(std::declval<const T&>().name()
 TEST_CASE("S1578_6: describe() is the explicit cold id->text edge (canonical Owner.Name)")
 {
     DependencyProperty& decl =
-        DependencyProperty::Register("S1578_6PropA", ValueType::Int32, "Control", int_meta(7));
+        vaml_test::Register("S1578_6PropA", ValueType::Int32, "Control", int_meta(7));
 
     // The canonical dotted form, produced from the NUMERIC id at the edge.
-    SHOULD(ShouldlyString(decl.describe()).ShouldBe(std::string("Control.S1578_6PropA")));
+    SHOULD(ShouldlyString(vaml_test::describe(decl)).ShouldBe(std::string("Control.S1578_6PropA")));
     // Parity with the two cold projections it composes (no second authority).
-    SHOULD(ShouldlyString(decl.describe())
-               .ShouldBe(PropertyId::diagnostic_owner(decl.property_id()) + "." +
-                         PropertyId::diagnostic_name(decl.property_id())));
+    SHOULD(ShouldlyString(vaml_test::describe(decl))
+               .ShouldBe(::vaml::codec::diagnostic_owner(decl.property_id()) + "." +
+                         ::vaml::codec::diagnostic_name(decl.property_id())));
 }
 
 TEST_CASE("S1578_6: the NAME axis is numeric (name_id() == property_id().obj())")
 {
     DependencyProperty& decl =
-        DependencyProperty::Register("S1578_6PropB", ValueType::Int32, "Control", int_meta(1));
+        vaml_test::Register("S1578_6PropB", ValueType::Int32, "Control", int_meta(1));
 
     const PropertyId id = decl.property_id();
     // `_name` (string) -> numeric slot, exactly.
@@ -109,14 +111,14 @@ TEST_CASE("S1578_6: the NAME axis is numeric (name_id() == property_id().obj())"
 TEST_CASE("S1578_6: the OWNER axis has a SINGLE authority (owner_type_id() == id.owner())")
 {
     DependencyProperty& decl =
-        DependencyProperty::Register("S1578_6PropC", ValueType::Int32, "FrameworkElement",
+        vaml_test::Register("S1578_6PropC", ValueType::Int32, "FrameworkElement",
                                      int_meta(2));
 
     // Deleted member `ownerTypeId_` -> `id_.owner()`; no stored duplicate to drift.
     SHOULD(ShouldlyString(decl.owner_type_id() == decl.property_id().owner()).ShouldBe(true));
     SHOULD(ShouldlyString(decl.owner_type_id() == owner_id_of("FrameworkElement")).ShouldBe(true));
     // The diagnostic name projection still works (cold), and agrees.
-    SHOULD(ShouldlyString(decl.owner_type_name()).ShouldBe(std::string("FrameworkElement")));
+    SHOULD(ShouldlyString(vaml_test::owner_type_name(decl)).ShouldBe(std::string("FrameworkElement")));
 }
 
 TEST_CASE("S1578_6: a non-manifest (minted) name is recoverable ONLY at the cold seam")
@@ -124,34 +126,32 @@ TEST_CASE("S1578_6: a non-manifest (minted) name is recoverable ONLY at the cold
     // A pair that is not in the build-time tables: the cold seam MINTS a
     // process-stable id. The object model keeps the NUMBER; the name survives
     // only in the generated/mint cold tables.
-    DependencyProperty& decl = DependencyProperty::Register(
-        "S1578_6MintedName", ValueType::Int32, "S1578_2Declarer", int_meta(3));
+    DependencyProperty& decl = vaml_test::Register("S1578_6MintedName", ValueType::Int32, "S1578_2Declarer", int_meta(3));
 
     const PropertyId id = decl.property_id();
     // The name still resolves to the SAME id through the cold seam
     // (`cold_of` is idempotent for a minted pair — it re-reads the mint table) ...
-    SHOULD(ShouldlyString(PropertyId::cold_of("S1578_6MintedName", owner_id_of("S1578_2Declarer")))
+    SHOULD(ShouldlyString(::vaml::codec::cold_of("S1578_6MintedName", owner_id_of("S1578_2Declarer")))
                .ShouldBe(id));
     // ... and the cold edge reproduces the pair the object model never stored.
-    SHOULD(ShouldlyString(decl.describe()).ShouldBe(std::string("S1578_2Declarer.S1578_6MintedName")));
+    SHOULD(ShouldlyString(vaml_test::describe(decl)).ShouldBe(std::string("S1578_2Declarer.S1578_6MintedName")));
     // `find` is the MANIFEST-ONLY table probe (never mints, never scans the mint
     // table): a dynamically minted pair is absent from it, and an unknown name is
     // the invalid token — the cold seam never invents an id.
-    SHOULD(ShouldlyString(PropertyId::find("S1578_6MintedName", owner_id_of("S1578_2Declarer")))
+    SHOULD(ShouldlyString(::vaml::codec::find("S1578_6MintedName", owner_id_of("S1578_2Declarer")))
                .ShouldBe(PropertyId{}));
-    SHOULD(ShouldlyString(PropertyId::find("S1578_6NotRegistered", owner_id_of("S1578_2Declarer")))
+    SHOULD(ShouldlyString(::vaml::codec::find("S1578_6NotRegistered", owner_id_of("S1578_2Declarer")))
                .ShouldBe(PropertyId{}));
 }
 
 TEST_CASE("S1578_6: an alias-shared DP describes as its DECLARER (one id, many owners)")
 {
-    DependencyProperty& decl = DependencyProperty::Register(
-        "S1578_6PropAlias", ValueType::Int32, "S1578_2Declarer", int_meta(4));
+    DependencyProperty& decl = vaml_test::Register("S1578_6PropAlias", ValueType::Int32, "S1578_2Declarer", int_meta(4));
     decl.AddOwner(owner_id_of("S1578_2Secondary"), int_meta(5));
 
     // The secondary pair shares the declarer's numeric id ...
     const PropertyId aliasId =
-        PropertyId::cold_of("S1578_6PropAlias", owner_id_of("S1578_2Secondary"));
+        ::vaml::codec::cold_of("S1578_6PropAlias", owner_id_of("S1578_2Secondary"));
     SHOULD(ShouldlyString(aliasId).ShouldBe(decl.property_id()));
 
     // ... so the numeric object-model lookup reaches the DECLARER node, whose
@@ -160,7 +160,7 @@ TEST_CASE("S1578_6: an alias-shared DP describes as its DECLARER (one id, many o
     REQUIRE(found != nullptr);
     SHOULD(ShouldlyString(found == &decl).ShouldBe(true));
     SHOULD(ShouldlyString(found->owner_type_id() == owner_id_of("S1578_2Declarer")).ShouldBe(true));
-    SHOULD(ShouldlyString(found->describe()).ShouldBe(std::string("S1578_2Declarer.S1578_6PropAlias")));
+    SHOULD(ShouldlyString(vaml_test::describe(*found)).ShouldBe(std::string("S1578_2Declarer.S1578_6PropAlias")));
 }
 
 TEST_CASE("S1578_6: the storage/type contract — numbers only, no name() accessor")
@@ -182,12 +182,20 @@ TEST_CASE("S1578_6: the storage/type contract — numbers only, no name() access
                   "owner_type_id() must be noexcept (id_.owner())");
     static_assert(noexcept(std::declval<const DependencyProperty&>().property_id()),
                   "property_id() must be noexcept (the stored id)");
-    // describe() is the COLD edge: it allocates, so it is deliberately NOT noexcept.
-    static_assert(std::is_same_v<decltype(std::declval<const DependencyProperty&>().describe()),
+    // describe() is the COLD edge: it allocates, so it is deliberately NOT noexcept
+    // — and it lives on the CODEC (the one id->text authority), not on the DP:
+    // the object model exposes no text edge at all.
+    static_assert(std::is_same_v<decltype(::vaml::codec::diagnostic_name(std::declval<PropertyId>())),
                                  std::string>,
-                  "describe() must return std::string (the explicit id->text edge)");
-    static_assert(!noexcept(std::declval<const DependencyProperty&>().describe()),
-                  "describe() must NOT be noexcept — it is the cold, allocating text edge");
+                  "the cold name edge must return std::string (the explicit id->text seam)");
+    static_assert(!noexcept(::vaml::codec::diagnostic_name(std::declval<PropertyId>())),
+                  "the cold name edge must NOT be noexcept — it is the allocating text seam");
+    static_assert(std::is_same_v<decltype(::vaml::codec::diagnostic_owner(std::declval<PropertyId>())),
+                                 std::string>,
+                  "the cold owner edge must return std::string");
+    // ... while every decode of a stored id is noexcept (pure table reads).
+    static_assert(noexcept(::vaml::codec::property_names(std::declval<PropertyId>())),
+                  "property_names() must be noexcept (the committed/minted table decode)");
 
     SHOULD(ShouldlyString(true).ShouldBe(true)); // keep the case non-empty
 }

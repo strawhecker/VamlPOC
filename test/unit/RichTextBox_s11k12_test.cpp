@@ -32,11 +32,12 @@
 #include <memory>
 #include <string>
 
+#include "VamlTestDp.h"
 using namespace vaml;
 
 namespace {
 
-bool dp_exists(const char* name, const char* owner) { return DependencyProperty::TryGet(name, owner) != nullptr; }
+bool dp_exists(const char* name, const char* owner) { return vaml_test::TryGet(name, owner) != nullptr; }
 
 } // namespace
 

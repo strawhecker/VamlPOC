@@ -390,7 +390,7 @@ VBamlReader::Load(const std::vector<std::uint8_t>& bytes)
                 continue; // Strand C (already emitted a DeferredEventHandler)
             }
             const vaml::DependencyProperty* dp =
-                vaml::DependencyProperty::ResolveForElement(a.key, rec.typeToken);
+                vaml::codec::resolve_for_element(a.key, rec.typeToken);
             if (dp == nullptr)
             {
                 throw VBamlException(VBamlError::UnknownProperty,
@@ -455,7 +455,7 @@ VBamlReader::Load(const std::vector<std::uint8_t>& bytes)
             {
                 const std::string& prop = prog.elements[cid].propertyElementTarget;
                 const vaml::DependencyProperty* dp =
-                    vaml::DependencyProperty::ResolveForElement(prop, prog.elements[id].typeToken);
+                    vaml::codec::resolve_for_element(prop, prog.elements[id].typeToken);
                 if (dp == nullptr)
                 {
                     throw VBamlException(VBamlError::UnknownProperty,

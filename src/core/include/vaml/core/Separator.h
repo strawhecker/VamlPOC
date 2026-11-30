@@ -1,6 +1,7 @@
 #pragma once
 // S1500 — per-class header for Separator (segmented from Element.h).
 #include "vaml/core/ElementTypes.h"
+#include "vaml/core/Control.h"     // S1582 C — WPF `Separator : Control` base-fidelity re-base
 #include "vaml/core/Brush.h"          // S643b-1 — Brush (object paint accessors)
 #include "vaml/core/DependencyObject.h"
 #include "vaml/core/FlowDocument.h" // 11k_12 — the RichTextBox flow-content model (FlowDocument/Paragraph/Run/Span/Section), WPF Documents\*.cs
@@ -21,7 +22,7 @@ namespace vaml {
 
 
 // Separator — REAL control (S485). A thin horizontal/vertical divider.
-class VAML_CORE_EXPORT Separator final : public FrameworkElement
+class VAML_CORE_EXPORT Separator final : public Control
 {
 public:
     #include "vaml/core/generated/property/ids_Separator.inc"

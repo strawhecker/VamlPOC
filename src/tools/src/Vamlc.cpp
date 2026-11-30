@@ -105,7 +105,7 @@ void annotate_attribute(AttributeRecord& ar, std::string_view elementType)
         ar.knownProperty =
             elementType.empty()
                 ? false
-                : vaml::DependencyProperty::ResolveForElement(ar.key, elementType) != nullptr;
+                : vaml::codec::resolve_for_element(ar.key, elementType) != nullptr;
         std::string inferred;
         ar.valueType = vaml::ValueConverterRegistry::global()
                            .try_infer_type(ar.value, &inferred)

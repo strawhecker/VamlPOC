@@ -10,7 +10,16 @@ enum class Slot : std::uint16_t
     RenderTransform = 4,
     RenderTransformOrigin = 5,
     Visibility = 6,
-    SlotCount = 7,
+    AllowDrop = 7,
+    BitmapEffect = 8,
+    BitmapEffectInput = 9,
+    CacheMode = 10,
+    Effect = 11,
+    IsManipulationEnabled = 12,
+    OpacityMask = 13,
+    SnapsToDevicePixels = 14,
+    Uid = 15,
+    SlotCount = 16,
 };
 static constexpr ::vaml::PropertyId ClipToBounds = ::vaml::ids::UIElement::ClipToBounds;
 static constexpr ::vaml::PropertyId Focusable = ::vaml::ids::UIElement::Focusable;
@@ -21,3 +30,14 @@ static constexpr ::vaml::PropertyId RenderTransformOrigin = ::vaml::ids::UIEleme
 // Visibility: the identifier shadows a TYPE or a member FUNCTION of this
 // class, so it is NOT injected here -- reference
 // ::vaml::ids::UIElement::Visibility instead.
+static constexpr ::vaml::PropertyId AllowDrop = ::vaml::ids::UIElement::AllowDrop;
+static constexpr ::vaml::PropertyId BitmapEffect = ::vaml::ids::UIElement::BitmapEffect;
+static constexpr ::vaml::PropertyId BitmapEffectInput = ::vaml::ids::UIElement::BitmapEffectInput;
+static constexpr ::vaml::PropertyId CacheMode = ::vaml::ids::UIElement::CacheMode;
+// Effect: the identifier shadows a TYPE or a member FUNCTION of this
+// class, so it is NOT injected here -- reference
+// ::vaml::ids::UIElement::Effect instead.
+static constexpr ::vaml::PropertyId IsManipulationEnabled = ::vaml::ids::UIElement::IsManipulationEnabled;
+static constexpr ::vaml::PropertyId OpacityMask = ::vaml::ids::UIElement::OpacityMask;
+static constexpr ::vaml::PropertyId SnapsToDevicePixels = ::vaml::ids::UIElement::SnapsToDevicePixels;
+static constexpr ::vaml::PropertyId Uid = ::vaml::ids::UIElement::Uid;

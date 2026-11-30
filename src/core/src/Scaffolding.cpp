@@ -111,12 +111,8 @@ void ensure_listboxitem_properties_registered()
     static bool registered = false;
     if (registered) return;
     registered = true;
-    (void)DependencyProperty::Register(
-        "IsSelected", ValueType::Int32, "ListBoxItem",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
-    (void)DependencyProperty::Register(
-        "IsHighlighted", ValueType::Int32, "ListBoxItem",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::ListBoxItem::IsSelected, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::ListBoxItem::IsHighlighted, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
 }
 } // namespace
 
@@ -225,9 +221,7 @@ void ensure_groupitem_properties_registered()
     static bool registered = false;
     if (registered) return;
     registered = true;
-    (void)DependencyProperty::Register(
-        "IsExpanded", ValueType::Int32, "GroupItem",
-        PropertyMetadata::WithDefault(Value::Int32(1), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::GroupItem::IsExpanded, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(1), PropertyFlags::None));
 }
 } // namespace
 
@@ -475,9 +469,7 @@ void ensure_gridviewcolumnheader_properties_registered()
     static bool registered = false;
     if (registered) return;
     registered = true;
-    (void)DependencyProperty::Register(
-        "ColumnHeaderRole", ValueType::Int32, "GridViewColumnHeader",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::GridViewColumnHeader::ColumnHeaderRole, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
 }
 } // namespace
 
@@ -530,9 +522,7 @@ void ensure_gridview_properties_registered()
     static bool registered = false;
     if (registered) return;
     registered = true;
-    (void)DependencyProperty::Register(
-        "ColumnHeaderContainerStyle", ValueType::String, "GridView",
-        PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::GridView::ColumnHeaderContainerStyle, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
 }
 } // namespace
 
@@ -577,48 +567,32 @@ namespace {
 void register_virtualizingpanel_properties()
 {
     // VirtualizingPanel.cs:53-56
-    (void)DependencyProperty::Register(
-        "IsVirtualizing", ValueType::Bool, "VirtualizingPanel",
-        PropertyMetadata::WithDefault(Value::Bool(true),
+    (void)DependencyProperty::Register(::vaml::ids::VirtualizingPanel::IsVirtualizing, ValueType::Bool, PropertyMetadata::WithDefault(Value::Bool(true),
                                       PropertyFlags::AffectsMeasure));
     // VirtualizingPanel.cs:87-90
-    (void)DependencyProperty::Register(
-        "VirtualizationMode", ValueType::Int32, "VirtualizingPanel",
-        PropertyMetadata::WithDefault(
+    (void)DependencyProperty::Register(::vaml::ids::VirtualizingPanel::VirtualizationMode, ValueType::Int32, PropertyMetadata::WithDefault(
             Value::Int32(static_cast<std::int32_t>(VirtualizationMode::Standard)),
             PropertyFlags::AffectsMeasure));
     // VirtualizingPanel.cs:119-123
-    (void)DependencyProperty::Register(
-        "IsVirtualizingWhenGrouping", ValueType::Bool, "VirtualizingPanel",
-        PropertyMetadata::WithDefault(Value::Bool(false),
+    (void)DependencyProperty::Register(::vaml::ids::VirtualizingPanel::IsVirtualizingWhenGrouping, ValueType::Bool, PropertyMetadata::WithDefault(Value::Bool(false),
                                       PropertyFlags::AffectsMeasure));
     // VirtualizingPanel.cs:151-154 — default Item (ordinal 1, ScrollUnit.cs:10-16)
-    (void)DependencyProperty::Register(
-        "ScrollUnit", ValueType::Int32, "VirtualizingPanel",
-        PropertyMetadata::WithDefault(
+    (void)DependencyProperty::Register(::vaml::ids::VirtualizingPanel::ScrollUnit, ValueType::Int32, PropertyMetadata::WithDefault(
             Value::Int32(static_cast<std::int32_t>(ScrollUnit::Item)),
             PropertyFlags::AffectsMeasure));
     // VirtualizingPanel.cs:184-187 — the cache length is a pair of doubles; VAML
     // carries it on the Double path (the uniform length) and the unit separately.
-    (void)DependencyProperty::Register(
-        "CacheLength", ValueType::Double, "VirtualizingPanel",
-        PropertyMetadata::WithDefault(Value::Double(1.0),
+    (void)DependencyProperty::Register(::vaml::ids::VirtualizingPanel::CacheLength, ValueType::Double, PropertyMetadata::WithDefault(Value::Double(1.0),
                                       PropertyFlags::AffectsMeasure));
     // VirtualizingPanel.cs:219-222 — default Page (ordinal 2,
     // VirtualizationCacheLength.cs:22-34)
-    (void)DependencyProperty::Register(
-        "CacheLengthUnit", ValueType::Int32, "VirtualizingPanel",
-        PropertyMetadata::WithDefault(
+    (void)DependencyProperty::Register(::vaml::ids::VirtualizingPanel::CacheLengthUnit, ValueType::Int32, PropertyMetadata::WithDefault(
             Value::Int32(static_cast<std::int32_t>(VirtualizationCacheLengthUnit::Page)),
             PropertyFlags::AffectsMeasure));
     // VirtualizingPanel.cs:251-254
-    (void)DependencyProperty::Register(
-        "IsContainerVirtualizable", ValueType::Bool, "VirtualizingPanel",
-        PropertyMetadata::WithDefault(Value::Bool(true), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::VirtualizingPanel::IsContainerVirtualizable, ValueType::Bool, PropertyMetadata::WithDefault(Value::Bool(true), PropertyFlags::None));
     // VirtualizingPanel.cs:283-286 (internal)
-    (void)DependencyProperty::Register(
-        "ShouldCacheContainerSize", ValueType::Bool, "VirtualizingPanel",
-        PropertyMetadata::WithDefault(Value::Bool(false), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::VirtualizingPanel::ShouldCacheContainerSize, ValueType::Bool, PropertyMetadata::WithDefault(Value::Bool(false), PropertyFlags::None));
 }
 
 void ensure_virtualizingpanel_properties_registered()
@@ -633,9 +607,7 @@ void register_virtualizingstackpanel_properties()
 {
     // VirtualizingStackPanel.cs:1789-1796 — Orientation is a GENUINE SECOND
     // registration (StackPanel's pair at Stack.cs:301-311 is distinct).
-    (void)DependencyProperty::Register(
-        "Orientation", ValueType::Int32, "VirtualizingStackPanel",
-        PropertyMetadata::WithDefault(
+    (void)DependencyProperty::Register(::vaml::ids::VirtualizingStackPanel::Orientation, ValueType::Int32, PropertyMetadata::WithDefault(
             Value::Int32(static_cast<std::int32_t>(Orientation::Vertical)),
             PropertyFlags::AffectsMeasure));
 }
@@ -672,7 +644,7 @@ VAML_CORE_EXPORT
 const DependencyProperty& VirtualizingPanel::is_virtualizing_property()
 {
     ensure_virtualizingpanel_properties_registered();
-    return DependencyProperty::Get("IsVirtualizing", "VirtualizingPanel");
+    return DependencyProperty::Get(::vaml::ids::VirtualizingPanel::IsVirtualizing);
 }
 
 VAML_CORE_EXPORT
@@ -692,7 +664,7 @@ VAML_CORE_EXPORT
 const DependencyProperty& VirtualizingPanel::virtualization_mode_property()
 {
     ensure_virtualizingpanel_properties_registered();
-    return DependencyProperty::Get("VirtualizationMode", "VirtualizingPanel");
+    return DependencyProperty::Get(::vaml::ids::VirtualizingPanel::VirtualizationMode);
 }
 
 VAML_CORE_EXPORT
@@ -710,7 +682,7 @@ VAML_CORE_EXPORT
 const DependencyProperty& VirtualizingPanel::is_virtualizing_when_grouping_property()
 {
     ensure_virtualizingpanel_properties_registered();
-    return DependencyProperty::Get("IsVirtualizingWhenGrouping", "VirtualizingPanel");
+    return DependencyProperty::Get(::vaml::ids::VirtualizingPanel::IsVirtualizingWhenGrouping);
 }
 
 VAML_CORE_EXPORT
@@ -729,7 +701,7 @@ VAML_CORE_EXPORT
 const DependencyProperty& VirtualizingPanel::scroll_unit_property()
 {
     ensure_virtualizingpanel_properties_registered();
-    return DependencyProperty::Get("ScrollUnit", "VirtualizingPanel");
+    return DependencyProperty::Get(::vaml::ids::VirtualizingPanel::ScrollUnit);
 }
 
 VAML_CORE_EXPORT
@@ -751,7 +723,7 @@ VAML_CORE_EXPORT
 const DependencyProperty& VirtualizingPanel::cache_length_property()
 {
     ensure_virtualizingpanel_properties_registered();
-    return DependencyProperty::Get("CacheLength", "VirtualizingPanel");
+    return DependencyProperty::Get(::vaml::ids::VirtualizingPanel::CacheLength);
 }
 
 VAML_CORE_EXPORT
@@ -771,7 +743,7 @@ VAML_CORE_EXPORT
 const DependencyProperty& VirtualizingPanel::cache_length_unit_property()
 {
     ensure_virtualizingpanel_properties_registered();
-    return DependencyProperty::Get("CacheLengthUnit", "VirtualizingPanel");
+    return DependencyProperty::Get(::vaml::ids::VirtualizingPanel::CacheLengthUnit);
 }
 
 VAML_CORE_EXPORT
@@ -789,7 +761,7 @@ VAML_CORE_EXPORT
 const DependencyProperty& VirtualizingPanel::is_container_virtualizable_property()
 {
     ensure_virtualizingpanel_properties_registered();
-    return DependencyProperty::Get("IsContainerVirtualizable", "VirtualizingPanel");
+    return DependencyProperty::Get(::vaml::ids::VirtualizingPanel::IsContainerVirtualizable);
 }
 
 VAML_CORE_EXPORT
@@ -807,7 +779,7 @@ VAML_CORE_EXPORT
 const DependencyProperty& VirtualizingPanel::should_cache_container_size_property()
 {
     ensure_virtualizingpanel_properties_registered();
-    return DependencyProperty::Get("ShouldCacheContainerSize", "VirtualizingPanel");
+    return DependencyProperty::Get(::vaml::ids::VirtualizingPanel::ShouldCacheContainerSize);
 }
 
 // --- core virtuals (VirtualizingPanel.cs:29, :44) --------------------------
@@ -948,7 +920,7 @@ VAML_CORE_EXPORT
 const DependencyProperty& VirtualizingStackPanel::orientation_property()
 {
     ensure_virtualizingstackpanel_properties_registered();
-    return DependencyProperty::Get("Orientation", "VirtualizingStackPanel");
+    return DependencyProperty::Get(::vaml::ids::VirtualizingStackPanel::Orientation);
 }
 VAML_CORE_EXPORT
 const DependencyProperty& VirtualizingStackPanel::is_virtualizing_property()
@@ -981,9 +953,7 @@ void ensure_selectivescrollinggrid_properties_registered()
     static bool registered = false;
     if (registered) return;
     registered = true;
-    (void)DependencyProperty::Register(
-        "SelectiveScrollingOrientation", ValueType::Int32, "SelectiveScrollingGrid",
-        PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::SelectiveScrollingGrid::SelectiveScrollingOrientation, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
 }
 } // namespace
 

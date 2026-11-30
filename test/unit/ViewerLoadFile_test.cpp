@@ -49,6 +49,7 @@
 #include <string>
 #include <unordered_set>
 
+#include "VamlTestDp.h"
 using vaml::Button;
 using vaml::Color;
 using vaml::DependencyObject;
@@ -86,10 +87,10 @@ const DependencyProperty& registerGlobal(const std::string& name, ValueType type
 {
     if (seen_names().insert(name).second)
     {
-        return DependencyProperty::Register(name, type, "S221_Owner",
+        return vaml_test::Register(name, type, "S221_Owner",
                                             PropertyMetadata::WithDefault(def, flags));
     }
-    return DependencyProperty::Get(name, "S221_Owner");
+    return vaml_test::Get(name, "S221_Owner");
 }
 
 // The S221-unique global DPs the golden fixture sets from text — a small
@@ -382,7 +383,7 @@ TEST_CASE("11d-DEBUG: a clean document scans OK (issues empty, root present)")
 {
     registerS221Properties();
     const LoadResult r = load_scan_text(std::string(
-        "<Window S221Title=\"Clean\" S221Width=\"100\"><StackPanel/></Window>"));
+        "<Window S221_Owner.S221Title=\"Clean\" S221_Owner.S221Width=\"100\"><StackPanel/></Window>"));
     SHOULD(ShouldlyIntegral(r.ok).ShouldBe(1));
     SHOULD(ShouldlyIntegral(static_cast<int>(r.error))
                .ShouldBe(static_cast<int>(FileLoadError::None)));

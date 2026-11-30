@@ -40,6 +40,7 @@
 #include <string>
 #include <unordered_set>
 
+#include "VamlTestDp.h"
 using vaml::Color;
 using vaml::DependencyObject;
 using vaml::DependencyProperty;
@@ -73,10 +74,10 @@ const DependencyProperty& registerS453Global(const std::string& name, ValueType 
 {
     if (s453_seen().insert(name).second)
     {
-        return DependencyProperty::Register(name, type, "S453_Owner",
+        return vaml_test::Register(name, type, "S453_Owner",
                                             PropertyMetadata::WithDefault(def, flags));
     }
-    return DependencyProperty::Get(name, "S453_Owner");
+    return vaml_test::Get(name, "S453_Owner");
 }
 
 void registerS453()
