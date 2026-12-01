@@ -1,7 +1,27 @@
 // ============================================================================
 // [SCAN-ONLY]  [DO-NOT-BUILD]  [DO-NOT-ADD-TO-CMakeLists]  [VAML-SCAN-ONLY]
+// [CODEGEN-FIXTURE] -- this is a codegen INPUT, not source (S1582, D3).
 //
 // VAML committed test-support DP ids — picked up by the codegen scanners, NEVER built.
+//
+// S1582 (D3) RECLASSIFICATION + the three hygiene conditions that keep this from
+// being lazy-LLM scaffolding:
+//   1. NAMED AS CODEGEN INPUT: the `--audit-register` carve-out for this file is no
+//      longer a silent pass (it used to print 4 sites and exit 0, i.e. it passed the
+//      violation for ANY file). It is now `REGISTER_LITERAL_ALLOWLIST` in
+//      tools/property_id_gen.py, an EXACT path match, and any literal `Register`
+//      outside it is a hard FAIL (exit 5) — proven by planting a probe file.
+//      The path itself must stay under src/ because BOTH derived artifacts that
+//      decide whether these four pairs reach the manifest key on `src/`
+//      (scope_of() -> "product"; parse_class_bases() -> parent_of == DependencyObject).
+//      Moving it to tools/codegen/fixtures/ would silently re-scope the owner as a
+//      TEST owner and drop its base — an identity migration, not a move.
+//   2. STILL FAILS ELSEWHERE: see above (default is FAIL, allowlist is one exact path).
+//   3. SCHEDULED RESOLUTION (NO-GAP guarantee): the four committed pairs have NO
+//      real consumer until the unbound test files bind onto
+//      `::vaml::ids::VamlTestSupport::TestDp0..3`. That resolution is recorded in
+//      docs/roadmap.md + docs/progress.md; it is NEVER a silent backfill, and this
+//      file must not be extended beyond those four pairs.
 //
 // Why this file exists and why it is safe:
 //   * tools/property_id_gen.py  scan:  SCAN_ROOTS = ("src", "test");

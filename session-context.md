@@ -1,3 +1,57 @@
+# S1582 fidelity closure (audit D3 / D5 / D6 / D7 + `property_id_dotted`) -- both lanes GREEN
+
+last_command: implementit uninterrupted (plan rev 4, fidelity closure on a green base)
+plan_digest: >
+  Plan rev 4 closed the audit's remaining REAL items on a green base, each against the
+  actual WPF C#. Step 1: DELETED `property_id_dotted` (decl, def, excuse comment, assertions) --
+  `resolve_dotted` is the one dotted parser. Step 2 (D7): KEPT `codec::diagnostic_name`/
+  `diagnostic_owner` (they back real exception text = WPF `_name`/`ToString`); fixed the defect --
+  a valid-but-unmapped id returned "" producing the lying `Owner.`, now `<unmapped>`.
+  Step 3 (D6): `PropertyId.h:36-56` prose rewritten (minting is WPF-faithful three-step cold seam,
+  step 3 = `GetUniqueGlobalIndex`) and the one REAL code gap CLOSED -- `codec::minted_id` throws
+  `std::overflow_error` at `slot > 0xFFFF` (WPF `Flags.GlobalIndexMask`) instead of the previous
+  `static_cast<std::uint16_t>` silent wrap/alias past `kMintedObjBase`; it runs BEFORE the arena
+  row is appended. Step 4 (D5): `BindingExpression::resolve_target_id` now uses
+  `codec::resolve_attribute`/`resolve_dotted` (the `FromName` BaseType walk) instead of exact-owner
+  `cold_of`; the SOURCE-side `cold_of(..., "ObservableObject")` VM axis deliberately untouched.
+  Step 5 (D3): `VamlTestSupportScanOnly.h` reclassified phantom -> forward-real CODEGEN FIXTURE with
+  its 3 hygiene conditions physically true (relabelled; `--audit-register` = named
+  `REGISTER_LITERAL_ALLOWLIST` + default FAIL/exit 5, probe-proven; scheduled resolution recorded).
+  PLAN-LETTER DIVERGENCE (surfaced): did NOT move the fixture to `tools/codegen/fixtures/` -- that
+  is an IDENTITY MIGRATION (scope_of -> "product" only for src/; parse_class_bases reads src/ only),
+  not a move. Step 6: roadmap + progress records + this file.
+files_touched:
+  - src/core/include/vaml/core/PropertyCodec.h            (property_id_dotted decl removed; resolve_dotted comment)
+  - src/core/src/PropertyCodec.cpp                        (property_id_dotted def removed; diagnostic_name <unmapped>; minted_id overflow throw; push-after-bound)
+  - src/core/include/vaml/core/PropertyId.h               (36-56 prose: three-step cold seam / GetUniqueGlobalIndex)
+  - src/core/src/BindingExpression.cpp                    (resolve_target_id -> resolve_attribute/resolve_dotted)
+  - src/core/src/VamlTestSupportScanOnly.h                (CODEGEN-FIXTURE relabel + 3-condition record)
+  - tools/property_id_gen.py                              (REGISTER_LITERAL_ALLOWLIST; default FAIL/exit 5)
+  - test/unit/Codec_s1578_7_test.cpp                      (property_id_dotted assertions folded onto resolve_dotted)
+  - docs/roadmap.md                                       (S1582 FIDELITY-CLOSURE ANNOTATION + `S1582 D3-resolution` step)
+  - docs/progress.md                                      (same SURVIVOR record + gates)
+  - session-context.md                                    (this block)
+build_status: >
+  GREEN both lanes from first principles this pass. windows-msvc: build/verify_s1582.cmd exit 0 --
+  codegen --check 545 pairs (424 product / 121 test), --audit-owners OK, --audit-addowner K=0 S=35
+  Bd=356 Bs=193, --audit-register OK (4 allowlisted fixture sites), ctest 4/4 warning-as-error clean
+  (585/585 objects, 0 warnings). ubuntu-clang (/mnt/hgfs/VamlPOC, clang-debug): CFG_EXIT=0,
+  BUILD_EXIT=0 (0 errors -- the sole `grep -i error` hit is the FILENAME StructuredError_s604_test.cpp),
+  CTEST_EXIT=0 4/4.
+next_step: >
+  `S1582 D3-resolution` (binding, NO-GAP): bind the unbound test files onto
+  `::vaml::ids::VamlTestSupport::TestDp0..3`; ONLY that step may delete/relabel
+  src/core/src/VamlTestSupportScanOnly.h, and it must not be extended beyond the four committed
+  pairs. Otherwise: resume S1505 (dep:S1582) per the checkpoint in docs/progress.md.
+notes: >
+  ZERO new locks (ADR-018). No MINIMAL REAL introduced. No commits (commitit outstanding).
+  Probe hygiene: the planted `src/core/src/_probe_audit.h` was deleted after proving exit != 0;
+  `findstr` alternation needs /C: per pattern (a bare `\|` silently matches nothing).
+  Presentational call: the fixture stayed under `src/` because codegen ground truth (scope_of /
+  parse_class_bases) beats the plan's tidier-looking path -- recorded in-file and in both docs.
+
+---
+
 # S1582-9' implementit (numeric-store coexistence sample + seam + test) -- both lanes GREEN
 last_command: implementit uninterrupted (plan S1582-9 EXIT: the sample item was the only one outstanding)
 plan_digest: >

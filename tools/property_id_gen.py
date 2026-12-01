@@ -3393,12 +3393,35 @@ def _iter_register_sites(root):
                        split_top_commas(args), minargs)
 
 
-def do_audit_register(root):
-    """S1582_6' GATE: zero string-literal (name, owner) args across Register forms.
+# --------------------------------------------------------------------------
+# S1582 (D3): THE ONE allowlisted literal-`Register` path.
+#
+# `src/core/src/VamlTestSupportScanOnly.h` is NOT source: it is `#if 0`, no
+# CMakeLists lists it, nothing `#include`s it. It exists for exactly one reason --
+# the committed `VamlTestSupport` pairs must enter the manifest, and BOTH derived
+# artifacts that decide whether they do key on being under `src/`:
+#   * scope_of()            -> "product" only for `src/` (classify_owners / build_assignment)
+#   * parse_class_bases()   -> reads `src/` .h/.hpp only, so
+#                              parent_of(VamlTestSupport) == DependencyObject
+# Moving the file to `tools/codegen/fixtures/` (the tidier-looking home) would
+# therefore CHANGE THE COMMITTED MANIFEST -- the pairs would be re-scoped as TEST
+# owners (renamed `vaml_test::*`) and the owner would lose its base -- i.e. the
+# "hygiene" move is an identity migration, not a move. The location stays; what
+# changes is that the carve-out is now a NAMED allowlist instead of a silent pass,
+# and any literal outside it is a hard FAIL (below).
+# --------------------------------------------------------------------------
+REGISTER_LITERAL_ALLOWLIST = ("src/core/src/VamlTestSupportScanOnly.h",)
 
-    Red-first: this MUST report FAIL (exit 5) before the migration, GREEN after.
-    Complements `--audit-sites` (which covers only `PropertyId::of`)."""
+
+def do_audit_register(root):
+    """S1582_6' GATE (S1582 D3): no string-literal (name, owner) `Register` args.
+
+    `REGISTER_LITERAL_ALLOWLIST` is the ONLY carve-out, and it is a path EXACTLY
+    equal to the codegen DSL fixture. Everything else is a violation and exits 5:
+    a previously-printed-4-and-exited-0 audit passed the violation for ANY file,
+    which is why the carve-out is explicit and the default is FAIL."""
     bad = 0
+    allowed = 0
     for path, line, _s, _e, parts, minargs in _iter_register_sites(root):
         # S1582_6' gate is PRODUCT-scope only: test-scope owners are dynamic test
         # DPs registered by string on purpose, not product identity. Mirrors
@@ -3410,12 +3433,20 @@ def do_audit_register(root):
         v0 = literal_value(parts[0])
         v2 = literal_value(parts[2])
         if v0 is not None and v2 is not None:
+            rel = relpath(root, path)
+            if rel in REGISTER_LITERAL_ALLOWLIST:
+                allowed += 1
+                continue
             sys.stderr.write("LITERAL Register SITE: %s:%d %s.%s\n"
-                             % (relpath(root, path), line, v2, v0))
+                             % (rel, line, v2, v0))
             bad += 1
     if bad:
+        sys.stderr.write("audit-register FAILED: %d literal Register site(s) outside the "
+                         "allowlist %r\n" % (bad, REGISTER_LITERAL_ALLOWLIST))
         return 5
-    print("audit-register OK: 0 string-literal (name, owner) args across Register forms")
+    print("audit-register OK: 0 string-literal (name, owner) args across Register forms "
+          "(%d allowlisted codegen-fixture site(s) in %s)"
+          % (allowed, ", ".join(REGISTER_LITERAL_ALLOWLIST)))
     return 0
 
 

@@ -34,26 +34,45 @@
 //     string. Property NAMING is NOT deleted; it moves to the COLD seam below.
 //
 // THE COLD SEAM (the ONLY place a property name meets an id)
-//   `cold_of(name, owner)`  — the build-time static `name <-> id` table,
-//                             consulted at the REGISTRATION / PARSE seam. It is a
-//                             COMMITTED TABLE LOOKUP: a hit yields the assigned
-//                             id; a miss is an ERROR (never mints, never invents
-//                             an id). A table lookup, not runtime hashing.
-//   `find(name, owner)`     — hit or `kInvalid`. Never mints.
+//   `cold_of(name, owner)`  — the cold `name -> id` resolve, consulted at the
+//                             REGISTRATION / PARSE seam. It is a THREE-STEP
+//                             resolve, in this order:
+//                               (1) the COMMITTED manifest pair (`alias_property_id`);
+//                               (2) the RUNTIME registry (`PropertyRegistry::
+//                                   try_find`) — WPF's `PropertyFromName` is
+//                                   itself a runtime map (DependencyProperty.cs
+//                                   :1169) that `Register`/`AddOwner` populate;
+//                               (3) the COLD-SEAM ARENA (`mint_lookup_pair` /
+//                                   `MintRow`), which ALLOCATES the next slot
+//                                   for this owner the first time it sees the
+//                                   pair and is IDEMPOTENT thereafter.
+//                             Step (3) is this port's `GetUniqueGlobalIndex`
+//                             (DependencyProperty.cs:1090-1110): WPF does NOT
+//                             have compile-time property ids — it MINTS a
+//                             monotonic counter in the DP constructor. Minting is
+//                             therefore DELIBERATE and WPF-faithful, and it is
+//                             bounded exactly as WPF bounds it: past 0xFFFF slots
+//                             (`Flags.GlobalIndexMask`) the mint THROWS instead of
+//                             wrapping (:1099-1108).
+//   `find(name, owner)`     — the manifest + alias tables ONLY: hit or
+//                             `kInvalid`. Never mints.
 //   `diagnostic_name(id)` / `diagnostic_owner(id)` — the COLD `id -> info`
-//                             table, for diagnostics only (unknown id yields a
-//                             placeholder; never throws, never allocates on the
-//                             hot path).
+//                             decode (manifest row, else mint arena), for
+//                             diagnostics only; a valid-but-undecodable id yields
+//                             an explicit `<unmapped>` placeholder, never an
+//                             empty segment.
 //
 //   `runtime string -> id` is therefore STRUCTURALLY confined to the cold
 //   seam: the hot store path (`DependencyObject::Store`) has no `string_view`
 //   slot and no way to reach a name.
 //
 // S520 CONTRACT (binding, see vaml/core/generated/OwnerIds.h)
-//   Ids are COMMITTED (compile-time) only — there is NO dynamic/mint band and
-//   no runtime id invention. A manifest-bypassing owner id fails the
-//   static_asserts in OwnerIds.h — the overlap becomes a red build, not a
-//   silent aliasing bug.
+//   The COMMITTED id space (owner ordinals, manifest slots) is fixed at compile
+//   time and OWNER ids are never minted at runtime: a manifest-bypassing owner
+//   id fails the static_asserts in OwnerIds.h — the overlap becomes a red build,
+//   not a silent aliasing bug. Only the per-owner SLOT of a pair nobody
+//   committed is allocated at run time, and only through the cold seam above,
+//   in the reserved mint band (>= 0x4000) that the manifest never occupies.
 
 #include "vaml/core/generated/OwnerIds.h"
 

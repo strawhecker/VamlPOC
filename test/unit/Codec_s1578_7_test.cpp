@@ -311,18 +311,21 @@ TEST_CASE("S1578_7: the `Owner.Name` text edge is one parser (dotted <-> id)")
     const std::string dotted = sv(names->owner) + "." + sv(names->name);
     SHOULD(ShouldlyString(dotted).ShouldBe(std::string("Control.Background")));
 
-    // ... parses back to the SAME id (the serializer's round-trip).
-    const std::optional<PropertyId> parsed = vaml::codec::property_id_dotted(dotted);
+    // ... parses back to the SAME id through `resolve_dotted` -- THE dotted parser
+    // (S1582 deleted `property_id_dotted`, which was a second, first-dot parser
+    // with no product consumer). The emitted canonical form is a strict subset of
+    // what `resolve_dotted` accepts, so the round-trip is preserved exactly.
+    const std::optional<PropertyId> parsed = vaml::codec::resolve_dotted(dotted);
     REQUIRE(parsed.has_value());
     SHOULD(ShouldlyString(*parsed).ShouldBe(id));
 
     // Fail-closed shapes: no separator, empty halves, unknown halves.
-    SHOULD(ShouldlyString(vaml::codec::property_id_dotted("Background").has_value()).ShouldBe(false));
-    SHOULD(ShouldlyString(vaml::codec::property_id_dotted(".Background").has_value()).ShouldBe(false));
-    SHOULD(ShouldlyString(vaml::codec::property_id_dotted("Control.").has_value()).ShouldBe(false));
-    SHOULD(ShouldlyString(vaml::codec::property_id_dotted("S1578_7Absent.Background").has_value())
+    SHOULD(ShouldlyString(vaml::codec::resolve_dotted("Background").has_value()).ShouldBe(false));
+    SHOULD(ShouldlyString(vaml::codec::resolve_dotted(".Background").has_value()).ShouldBe(false));
+    SHOULD(ShouldlyString(vaml::codec::resolve_dotted("Control.").has_value()).ShouldBe(false));
+    SHOULD(ShouldlyString(vaml::codec::resolve_dotted("S1578_7Absent.Background").has_value())
                .ShouldBe(false));
-    SHOULD(ShouldlyString(vaml::codec::property_id_dotted("Control.S1578_7NoSuchProp").has_value())
+    SHOULD(ShouldlyString(vaml::codec::resolve_dotted("Control.S1578_7NoSuchProp").has_value())
                .ShouldBe(false));
 
     // EXHAUSTIVE: every emitted row survives text -> id -> text unchanged. This is
@@ -333,7 +336,7 @@ TEST_CASE("S1578_7: the `Owner.Name` text edge is one parser (dotted <-> id)")
         const std::optional<PropertyNames> again = vaml::codec::property_names(row.id);
         REQUIRE(again.has_value());
         const std::string text = sv(again->owner) + "." + sv(again->name);
-        const std::optional<PropertyId> back = vaml::codec::property_id_dotted(text);
+        const std::optional<PropertyId> back = vaml::codec::resolve_dotted(text);
         REQUIRE(back.has_value());
         SHOULD(ShouldlyString(*back).ShouldBe(row.id));
         SHOULD(ShouldlyString(sv(again->name)).ShouldBe(sv(row.name)));
@@ -392,7 +395,7 @@ TEST_CASE("S1578_7: the codec is COLD and ZERO-ALLOC by type (no std::string on 
     static_assert(noexcept(vaml::codec::type_id(std::string_view{})));
     static_assert(noexcept(vaml::codec::type_name(OwnerID{})));
     static_assert(noexcept(vaml::codec::property_id(std::string_view{}, OwnerID{})));
-    static_assert(noexcept(vaml::codec::property_id_dotted(std::string_view{})));
+    static_assert(noexcept(vaml::codec::resolve_dotted(std::string_view{})));
     static_assert(noexcept(vaml::codec::property_names(PropertyId{})));
     static_assert(noexcept(vaml::codec::owner_pair_count()));
     static_assert(noexcept(vaml::codec::property_pair_count()));

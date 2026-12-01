@@ -29,6 +29,7 @@
 #include "vaml/core/PropertyCodec.h"
 #include "vaml/core/DependencyProperty.h" // S803 composite target-DP resolution (ResolveForElement)
 
+#include <optional>
 #include <string>
 
 namespace vaml {
@@ -64,25 +65,58 @@ std::string policy_what(PropertyPathError kind, const std::string& path)
 //   - empty owner + bare name → the guarded unique-name bridge on the universal
 //     UIElement base (single-owner synthetic DPs resolve; ambiguous stays null);
 //   - otherwise → the verbatim pair (fallback, keeps owner-carrying specs).
+//
+// S1582 (D5 corrective): the TARGET-DP lookup IS `DependencyProperty.FromName`
+// and must carry its BaseType walk. WPF ground truth
+// (E:\GitRepos\wpf ...\DependencyProperty.cs:959-983):
+//
+//     while (ownerType != null) {
+//         RuntimeHelpers.RunClassConstructor(ownerType.TypeHandle);
+//         FromNameKey key = new(name, ownerType);
+//         if (PropertyFromName.TryGetValue(key, out dp)) return dp;
+//         ownerType = ownerType.BaseType;          // <- base walk
+//     }
+//
+// so authoring `IsChecked` against `CheckBox` resolves the ToggleButton-DECLARED
+// pair instead of throwing. That is `codec::resolve_attribute` (walks
+// `parent_of`) / `codec::resolve_dotted`. The previous `cold_of(prop,
+// owner_id_of(owner))` was an EXACT-pair lookup (`owner_id_of` rejects a label
+// naming a base/root, and `cold_of` does no walk), i.e. it diverged from
+// `FromName` for exactly the honest base-owner registrations. An unresolvable
+// pair now yields `PropertyId{}` (WPF: FromName returns null) instead of minting
+// a phantom id for a property nobody registered.
 PropertyId resolve_target_id(const std::string& prop, const std::string& owner)
 {
     const std::string_view propView = prop;
     const std::string_view ownerView = owner;
     if (!ownerView.empty())
     {
-        return codec::cold_of(propView, ::vaml::owner_id_of(ownerView));
+        // The authored owner is a TYPE label: resolve it to its owner id, then
+        // walk its BaseType chain for the pair (FromName).
+        if (const std::optional<OwnerID> statedOwner = codec::owner_id(ownerView))
+        {
+            const std::optional<PropertyId> id = codec::resolve_attribute(propView, *statedOwner);
+            return id ? *id : PropertyId{};
+        }
+        // Not a type at all — no BaseType walk is possible (WPF: unknown type
+        // means FromName cannot even start). Unresolved, never minted.
+        return PropertyId{};
     }
-    const std::size_t dot = propView.rfind('.');
-    if (dot != std::string_view::npos && dot != 0 && dot + 1 < propView.size())
+    if (propView.rfind('.') != std::string_view::npos)
     {
-        return codec::cold_of(propView.substr(dot + 1), ::vaml::owner_id_of(propView.substr(0, dot)));
+        // Authored `Owner.Name` with no separate Owner=: the SAME last-dot split +
+        // base walk `resolve_dotted` performs (one parser at the text edge).
+        const std::optional<PropertyId> id = codec::resolve_dotted(propView);
+        return id ? *id : PropertyId{};
     }
+    // Bare key, no owner: the guarded unique-name bridge on the universal
+    // UIElement base (single-owner synthetic DPs resolve; ambiguous stays null).
     if (const vaml::DependencyProperty* dp =
             vaml::codec::resolve_for_element(propView, "UIElement"))
     {
         return dp->property_id();
     }
-    return codec::cold_of(propView, ::vaml::owner_id_of(ownerView));
+    return PropertyId{};
 }
 
 // The leading path segment's property name — the key the live one-way

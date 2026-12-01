@@ -102,6 +102,16 @@ add_executable(vaml-core-tests
     # surface is COLD + ZERO-ALLOC by type (all noexcept, string_view/optional
     # only). ZERO new locks (ADR-018); NO MINIMAL REAL.
     Codec_s1578_7_test.cpp
+    # S1582 -- fidelity closure on a green base, codec items. D5: the TARGET-DP
+    # resolver is WPF `DependencyProperty.FromName` (BaseType walk,
+    # DependencyProperty.cs:959-983) while the EXACT key stays exact; D6: minting
+    # is WPF-faithful (`GetUniqueGlobalIndex`, :1090-1110) AND bounded -- a slot
+    # past 0xFFFF THROWS instead of wrapping (:1099-1108), proven on the composer
+    # `codec::minted_id` (no 49152-pair arena fill); D7: `diagnostic_name` yields an
+    # explicit placeholder for a valid-but-undecodable id instead of the lying
+    # empty segment that rendered `Owner.`. Also proves the deleted
+    # `property_id_dotted` lost no round-trip (that case moved to `resolve_dotted`).
+    Codec_s1582_test.cpp
     # S1579 (dep:S1578_6, Sprint 11dg) — D3 CODEGEN CLOSURE: secondary -> declarer
     # raw, ordered aliases (declarer-first), the runtime AddOwner binding table, and
     # ONE source / ONE authority. WPF ground truth: `AddOwner(Type)` :730-734

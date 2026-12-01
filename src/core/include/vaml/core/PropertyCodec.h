@@ -76,13 +76,6 @@ struct AliasPair     { std::string_view name; OwnerID secondary; PropertyId id; 
 [[nodiscard]] std::size_t alias_pair_count() noexcept;
 [[nodiscard]] AliasPair alias_pair_at(std::size_t index) noexcept;
 
-// Encode the canonical VAML dotted form `Owner.Name` -- the exact inverse of
-// `PropertyNames` as emitted by `DependencyProperty::describe()` (S1578_6) and
-// by the serializer. Both halves must resolve; a string without a '.' or with an
-// unknown half is `std::nullopt`. (WPF itself has no dotted form -- this is the
-// VAML text edge, and it is parsed here so the text edge has ONE parser.)
-[[nodiscard]] std::optional<PropertyId> property_id_dotted(std::string_view dotted) noexcept;
-
 // Decode an id to the DECLARER's `(owner, name)` pair (committed manifest only).
 // `std::nullopt` for `PropertyId{}` and for ids that are not in the manifest.
 [[nodiscard]] std::optional<PropertyNames> property_names(PropertyId id) noexcept;
@@ -122,14 +115,12 @@ struct AliasPair     { std::string_view name; OwnerID secondary; PropertyId id; 
 // `RadioButton.IsChecked` resolves the ToggleButton-DECLARED `IsChecked` instead
 // of demanding a per-control duplicate (the honest base-owner registration).
 //
-// Relation to `property_id_dotted`: that symbol stays the pure TABLE encode of
-// the EMITTED canonical form (`describe()`'s `Owner.Name`, single-identifier
-// owner, first '.'), used by the writer/round-trip edge. `resolve_dotted` is the
-// AUTHORED-text RESOLVER (chain-walking, last '.'). The emitted canonical form is
-// a strict subset of what `resolve_dotted` accepts, so this is one resolution
-// authority, not two competing parsers; retiring `property_id_dotted` (if no
-// consumer wants the table-only restriction) belongs to the step that repoints
-// its consumers, never to a silent edit here.
+// NEITHER is a "dotted TABLE encoder": the earlier `property_id_dotted` (first
+// '.', single-identifier owner, no chain) is DELETED (S1582, dead symbol with no
+// product consumer). `resolve_dotted` is THE dotted parser -- it accepts every
+// form the emitted canonical `Owner.Name` produces (that form is a strict
+// subset: single-identifier owner, one '.'), so there is exactly ONE parser at
+// the text edge, not two with divergent split rules.
 //
 // Both are COLD and ZERO-ALLOC (constexpr sorted tables + binary search; no owned
 // string, no lock, no mutable state, ADR-018) and both return the NUMERIC id: the
@@ -149,5 +140,20 @@ struct AliasPair     { std::string_view name; OwnerID secondary; PropertyId id; 
 
 [[nodiscard]] std::string diagnostic_owner(PropertyId id);
 [[nodiscard]] std::string diagnostic_name(PropertyId id);
+
+// --- S1582 (D6) -- THE MINTED-ID OVERFLOW GATE -----------------------------
+//
+// WPF's numeric DP id is NOT a compile-time constant: the DP constructor mints a
+// process-global monotonic counter (`GetUniqueGlobalIndex`,
+// DependencyProperty.cs:1061/:1090-1110) and it THROWS at exhaustion (:1099-1108,
+// `GlobalIndexCount >= Flags.GlobalIndexMask` i.e. 0xFFFF ->
+// `TooManyDependencyProperties`). `cold_of`'s third step is that analogue; this is
+// its id COMPOSER, named so the bound is one place (`slot` is the low-16-bit
+// object slot, `owner` the high 16 bits).
+//
+// It throws `std::overflow_error` when `slot > 0xFFFF` -- the WRAP that
+// `static_cast<std::uint16_t>` would otherwise perform silently, aliasing a new
+// pair onto an existing id. Cold seam only (never on the hot store path).
+[[nodiscard]] PropertyId minted_id(OwnerID owner, std::uint32_t slot);
 } // namespace codec
 } // namespace vaml

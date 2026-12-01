@@ -379,24 +379,6 @@ std::optional<PropertyId> property_id(std::string_view name, OwnerID owner) noex
                             OwnerID{static_cast<std::uint16_t>(raw >> 16)});
 }
 
-std::optional<PropertyId> property_id_dotted(std::string_view dotted) noexcept
-{
-    // The canonical VAML text form is `Owner.Name` (exactly what
-    // `DependencyProperty::describe()` emits). Property names are identifiers and
-    // owner names carry no '.', so the FIRST '.' is THE separator.
-    const std::size_t dot = dotted.find('.');
-    if (dot == std::string_view::npos || dot == 0 || dot + 1 >= dotted.size())
-    {
-        return std::nullopt;
-    }
-    const std::optional<OwnerID> owner = owner_id(dotted.substr(0, dot));
-    if (!owner)
-    {
-        return std::nullopt;
-    }
-    return property_id(dotted.substr(dot + 1), *owner);
-}
-
 namespace {
 
 // A chain step count no real hierarchy reaches (the deepest generated chain is
@@ -525,8 +507,14 @@ std::string diagnostic_name(PropertyId id)
     {
         return std::string("<invalid>");
     }
+    // A VALID id that no name table can decode (a raw composed outside the
+    // manifest and outside the mint arena) must not yield an EMPTY segment: every
+    // caller renders `diagnostic_owner(id) + "." + diagnostic_name(id)`, so ""
+    // produced the lying text `Owner.` -- a fabricated trailing dot. WPF always
+    // has `_name` (DependencyProperty.cs:1122) so this state cannot exist there;
+    // here it is an explicit placeholder, never a silent empty half.
     const std::optional<PropertyNames> names = property_names(id);
-    return names ? std::string(names->name) : std::string();
+    return names ? std::string(names->name) : std::string("<unmapped>");
 }
 } // namespace codec
 
@@ -672,9 +660,17 @@ PropertyId cold_of(std::string_view name, OwnerID owner)
             }
         }
     }
-    const std::uint32_t raw = (static_cast<std::uint32_t>(owner.value()) << 16) | slot;
-    rows.push_back(MintRow{std::string(name), owner.value(), raw});
-    return PropertyId::make(ObjectID{static_cast<std::uint16_t>(slot)}, owner);
+    // HARD OVERFLOW GATE -- WPF parity, not a defensive extra. WPF's id is a
+    // monotonic counter bounded by the flag field and it THROWS when exhausted:
+    //   DependencyProperty.cs:1099-1108
+    //     if (GlobalIndexCount >= (int)Flags.GlobalIndexMask)  // 0xFFFF
+    //         throw new InvalidOperationException(SR.TooManyDependencyProperties);
+    // `minted_id` is the one place that bound is enforced (see its contract); it
+    // runs BEFORE the arena row is appended so an exhausted space records nothing
+    // (no phantom half-written pair).
+    const PropertyId id = minted_id(owner, slot);
+    rows.push_back(MintRow{std::string(name), owner.value(), id.raw()});
+    return id;
 }
 
 PropertyId find(std::string_view name, OwnerID owner) noexcept
@@ -684,6 +680,24 @@ PropertyId find(std::string_view name, OwnerID owner) noexcept
     // No BaseType walk: that is `resolve_attribute`'s job.
     const std::optional<PropertyId> id = alias_property_id(name, owner);
     return id ? *id : PropertyId{};
+}
+
+// S1582 (D6): the minted-id COMPOSER + the one overflow bound.
+// WPF ground truth: `GetUniqueGlobalIndex` (DependencyProperty.cs:1090-1110)
+// mints a monotonic counter and THROWS at `Flags.GlobalIndexMask` (0xFFFF). The
+// slot is this port's low-16-bit `GlobalIndexCount`; the owner occupies the high
+// 16 bits, so pair uniqueness holds either way (WPF uses one global counter, we
+// partition it per owner -- equivalent, given the composite raw id).
+PropertyId minted_id(OwnerID owner, std::uint32_t slot)
+{
+    if (slot > 0xFFFFu)
+    {
+        throw std::overflow_error(
+            "VamlPOC property id space exhausted: minted slot under owner " +
+            std::to_string(owner.value()) +
+            " exceeds 0xFFFF (WPF TooManyDependencyProperties, DependencyProperty.cs:1099)");
+    }
+    return PropertyId::make(ObjectID{static_cast<std::uint16_t>(slot)}, owner);
 }
 
 } // namespace codec
