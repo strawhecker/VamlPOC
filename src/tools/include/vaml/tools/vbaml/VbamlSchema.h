@@ -54,6 +54,17 @@ inline constexpr std::uint16_t kVbamlVersion = 1;        // schema version
 // The registered-event surface (S092/S322) appends its own names at the RUNTIME
 // side; this schema-level table ships the canonical core set so event records
 // compile to stable, forward-contractual ids before Sprint 8.
+//
+// [MINIMAL REAL] Schema::events / EventToken — RESOLVED BY S1583 (11dh). Do NOT
+// extend silently; do NOT backfill. S1583 CONFIRMED (from VbamlSerializer +
+// ElementRecord) that events are carried as ORDINARY attributes (their key is a
+// string-table index), so this per-element event-token slot is NOT referenced by
+// any record today. It is KEPT (not deleted) because removing it would drop a
+// field from the S281 schema section and CHANGE THE WIRE BYTES — violating the
+// S1582 "no wire change / S282 golden untouched" contract this sprint upholds.
+// It therefore remains a declared, forward-resolvable token slot (the six-section
+// roadmap shape) with this sentinel; the reader/registrar resolve event identity
+// through the routed-event registry (RoutedEvent::find), never this table.
 enum EventToken : std::uint8_t
 {
     EventNone = 0,

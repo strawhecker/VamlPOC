@@ -126,6 +126,15 @@ public:
     [[nodiscard]] static const RoutedEvent& registered(std::string_view name,
                                                        RouteEventDirection dir);
 
+    // S1583 (dep:S1578_7) — PURE, NON-MINTING registry lookup. Returns the
+    // RoutedEvent already registered under `name`, or nullptr when no such
+    // event exists. It NEVER registers a fresh event (unlike `registered`,
+    // which mints on miss). This is the cold event-identity resolver the vaml
+    // readers use to classify an authored event-attribute key against the REAL
+    // routed-event registry exactly as WPF resolves an attribute to a declared
+    // event — a miss is "not an event here", NOT a silent phantom mint.
+    [[nodiscard]] static const RoutedEvent* find(std::string_view name) noexcept;
+
     // The event's identity name (interned; content-equal view).
     [[nodiscard]] std::string_view name() const noexcept
     {
@@ -187,5 +196,15 @@ private:
 [[nodiscard]] const RoutedEvent& MediaOpenedEvent() noexcept;
 [[nodiscard]] const RoutedEvent& MediaEndedEvent() noexcept;
 [[nodiscard]] const RoutedEvent& MediaFailedEvent() noexcept;
+
+// S1583 (dep:S1578_7) — register the FIXED, known built-in routed-event set
+// (every accessor above) into the registry ONCE (idempotent). The named events
+// are otherwise registered lazily on their first accessor call; a cold CONSUMER
+// that resolves an authored event key through `RoutedEvent::find` (the S322
+// BindEvents classifier) must first ensure the canonical catalog exists so a
+// `Loaded`/`Click`/`TextChanged` authored key resolves WITHOUT the resolver
+// itself minting. This registers the DECLARED product catalog only — never an
+// arbitrary authored name (an unknown authored event stays a `find` miss).
+void ensure_known_routed_events() noexcept;
 
 } // namespace vaml

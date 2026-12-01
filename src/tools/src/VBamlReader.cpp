@@ -335,8 +335,12 @@ VBamlReader::Load(const std::vector<std::uint8_t>& bytes)
         }
 
         // S286 Strand C — event routing (registered event names → deferred
-        // handler). A key that exactly matches a registered event is an EVENT,
-        // never a property set / unknown-property throw.
+        // handler). S1583 — CLASSIFIER PRECEDENCE: DIRECTIVE → PROPERTY →
+        // EVENT. A key that resolves to a real DP for this element type is a
+        // PROPERTY (WPF: an attribute resolves to a member; a real DP wins);
+        // only when it is NOT a DP does a declared event-key route as an EVENT.
+        // A key that exactly matches a registered event (and is not a DP) is an
+        // EVENT, never a property set / unknown-property throw.
         for (const vaml::tools::AttributeRecord& a : rec.attributes)
         {
             if (a.isBinding || a.isExtension)
@@ -344,8 +348,10 @@ VBamlReader::Load(const std::vector<std::uint8_t>& bytes)
                 continue; // handled in Strand B
             }
             std::string_view k = vaml::intern(a.key);
-            const bool isEvent = std::find(event_names_.begin(), event_names_.end(), k) !=
-                                 event_names_.end();
+            const bool declared =
+                std::find(event_names_.begin(), event_names_.end(), k) != event_names_.end();
+            const bool isEvent =
+                declared && vaml::codec::resolve_for_element(a.key, rec.typeToken) == nullptr;
             if (isEvent)
             {
                 deferred_event_handlers_.push_back(
@@ -361,6 +367,22 @@ VBamlReader::Load(const std::vector<std::uint8_t>& bytes)
         {
             if (a.isBinding || a.isExtension)
             {
+                // S1583 — BINDING-TARGET STRICTNESS. A {Binding} TARGET key must
+                // resolve to a real DP on the element's owner-chain (WPF: the
+                // bound attribute IS a property of the element; an unknown target
+                // is a parse error, exactly like a non-binding typo). This closes
+                // the non-binding-vs-binding asymmetry — a binding-target typo now
+                // throws UnknownProperty at load instead of silently deferring to
+                // an invalid id. A property-binding whose key names an EVENT is a
+                // property error too (an event is not a DP). isExtension-only rows
+                // (StaticResource/DynamicResource) are deferred unchanged.
+                if (a.isBinding &&
+                    vaml::codec::resolve_for_element(a.key, rec.typeToken) == nullptr)
+                {
+                    throw VBamlException(
+                        VBamlError::UnknownProperty,
+                        "unknown binding target property '" + a.key + "'", id, a.key);
+                }
                 deferred_extensions_.push_back(
                     VBamlDeferredExtension{nodes[id].get(), vaml::intern(a.key),
                                            vaml::intern(a.value)});
@@ -383,8 +405,10 @@ VBamlReader::Load(const std::vector<std::uint8_t>& bytes)
                 continue; // Strand A directives (consumed above)
             }
             const std::string_view k = vaml::intern(a.key);
-            const bool isEvent = std::find(event_names_.begin(), event_names_.end(), k) !=
-                                 event_names_.end();
+            const bool declared =
+                std::find(event_names_.begin(), event_names_.end(), k) != event_names_.end();
+            const bool isEvent =
+                declared && vaml::codec::resolve_for_element(a.key, rec.typeToken) == nullptr;
             if (isEvent)
             {
                 continue; // Strand C (already emitted a DeferredEventHandler)

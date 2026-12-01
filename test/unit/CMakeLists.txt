@@ -761,6 +761,14 @@ add_executable(vaml-core-tests
     # S320+S321 (dep:S292/S320) — Signal<T> + RoutedEvent primitive + the routed-
     # event engine (bubbling + tunneling + handled over the REAL parent chain).
     RoutedEvent_test.cpp
+    # S1583 (dep:S1578_7, Sprint 11dh) — EVENT-AXIS LOAD STRICTNESS (core half):
+    # RoutedEvent::find is a PURE non-minting lookup; ensure_known_routed_events
+    # registers the fixed built-in catalog; BindEvents resolves EVERY registered
+    # routed event via find (a beyond-the-old-six event like Expanded now
+    # ATTACHES), a declared-but-unregistered event FAILS CLOSED (UnknownEvent),
+    # and classifier precedence is DIRECTIVE -> PROPERTY -> EVENT (a DP wins over
+    # a declared event name). ADR-018 zero locks.
+    EventCodec_s1583_test.cpp
     # S322 (dep:S321) — markup event wiring: Click="OnClick" -> handler on the
     # x:Class owner via the S322 class-owner registry + the S320/S321 engine.
     VamlReader_event_test.cpp
@@ -990,6 +998,13 @@ add_executable(vaml-tools-tests
     # harness is honest (no false-green). Release-consumer contract: S7 is the
     # release path, S2 the dev tool — parity, not duplication.
     VBamlReader_s288_parity_test.cpp
+    # S1583 (dep:S1578_7, Sprint 11dh) — VBAML char-array-at-rest + resolve-at-load
+    # (compiled-path half): UnknownProperty/UnknownType pins; BINDING-TARGET
+    # strictness (unknown {Binding} target -> UnknownProperty at load); compiled
+    # property-first precedence; the blob stores authored NAMES in its string
+    # table (self-describing); UTF-8 byte-exact passthrough; encode(decode)==bytes
+    # + stable name-derived identity on re-load. ADR-018 zero locks.
+    VBamlCodec_s1583_test.cpp
     # S1575 (dep:S1574, Sprint 11df) — D3 REFACTOR GATE: THE HOLDS-PIN (S2<->S7
     # parity half). Drives a three-same-name/different-owner Width doc
     # (FrameworkElement::Width / Icon::Width / StickyNote::Width) through BOTH
@@ -1536,6 +1551,18 @@ add_executable(vaml-presentation-tests
     # [both-apps, not CI]: the LIVE WINDOW display of the sample stays the
     # on-machine local gate (recorded NO-GAP).
     ViewerGrowthS11dg_test.cpp
+    # 11dh (S1584b) — VIEWER-GROWTH(11dh): STRING<->NUMERIC AT REST, LIVE PARITY
+    # (the headless half of sample.s11dh.vaml). The persisted .vbaml is a UNIFORM
+    # CHAR-ARRAY blob (authored names resolved to numeric ids at load via the
+    # S1578_7 codec; runtime numeric-only). Proves the COMPILED reader (VBamlReader
+    # over the char-array bytes) is behaviorally identical to the S2 dev reader
+    # (VamlReader over the same text): same numeric identity + authored values,
+    # incl. a SAME-NAME / DIFFERENT-OWNER pair (Slider.Delay vs RepeatButton.Delay)
+    # holding DISTINCT ids with their OWN values, and the compiled tree RENDERS.
+    # Compiles the seam viewer_growth_11dh.h (ADR-021) + links vaml-presentation
+    # (S212 encode_visual_slice render-plan). [both-apps, not CI]: the LIVE WINDOW
+    # display stays the on-machine local gate (recorded NO-GAP).
+    ViewerGrowth11dh_test.cpp
     # 11k-A (S-kA-5, dep:S-kA-1..4 + 11n-6 + 11k_12/S554) — VIEWER-GROWTH
     # (StickyNote): the ADR-021 consumer seam viewer_growth_s11ka.h runs the
     # exact code the live viewer uses to render an ADORNER-ANCHORED StickyNote

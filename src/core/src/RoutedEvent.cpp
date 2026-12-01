@@ -51,6 +51,15 @@ struct RoutedEventRegistry
         return *ev;
     }
 
+    // S1583 — PURE, NON-MINTING lookup. Content-keyed (string_view hash/equality
+    // compares BY CONTENT) so a caller's name resolves without interning or
+    // registering anything; nullptr on a miss. Never allocates a new event.
+    const RoutedEvent* find(std::string_view name) const noexcept
+    {
+        const auto it = byName_.find(name);
+        return it == byName_.end() ? nullptr : it->second.second;
+    }
+
 private:
     std::unordered_map<std::string_view, std::pair<RouteEventDirection, RoutedEvent*>> byName_;
 };
@@ -69,6 +78,12 @@ VAML_CORE_EXPORT
 const RoutedEvent& RoutedEvent::registered(std::string_view name, RouteEventDirection dir)
 {
     return routed_event_registry().get(name, dir);
+}
+
+VAML_CORE_EXPORT
+const RoutedEvent* RoutedEvent::find(std::string_view name) noexcept
+{
+    return routed_event_registry().find(name);
 }
 
 // The registered BUBBLING `Click` event (S320). S324 raises it on a click;
@@ -180,6 +195,32 @@ VAML_CORE_EXPORT
 const RoutedEvent& MediaFailedEvent() noexcept
 {
     return RoutedEvent::registered("MediaFailed", RouteEventDirection::Bubble);
+}
+
+// S1583 — register the fixed, known built-in routed-event catalog once
+// (idempotent — `registered` dedupes). The named accessors above are otherwise
+// lazy; a cold `find`-based classifier (S322 BindEvents) ensures the catalog so
+// an authored built-in event key resolves without the resolver minting.
+void ensure_known_routed_events() noexcept
+{
+    (void)ClickEvent();
+    (void)KeyDownEvent();
+    (void)KeyUpEvent();
+    (void)LoadedEvent();
+    (void)ClosingEvent();
+    (void)TextChangedEvent();
+    (void)DpiChangedEvent();
+    (void)ImageFailedEvent();
+    (void)ExpandedEvent();
+    (void)CollapsedEvent();
+    (void)SelectedEvent();
+    (void)UnselectedEvent();
+    (void)SelectedItemChangedEvent();
+    (void)SelectedDatesChangedEvent();
+    (void)SelectedDateChangedEvent();
+    (void)MediaOpenedEvent();
+    (void)MediaEndedEvent();
+    (void)MediaFailedEvent();
 }
 
 } // namespace vaml

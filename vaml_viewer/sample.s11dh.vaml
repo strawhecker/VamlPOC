@@ -1,0 +1,14 @@
+<StackPanel xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+            x:Name="Root" Width="640" Height="420" Margin="6" Background="#F0F0F0">
+  <!-- 11dh (S1584b) -- string<->numeric at rest. The compiled .vbaml stores these
+       NAMES as char arrays; the reader resolves them to numeric DP ids at load.
+       Slider.Delay and RepeatButton.Delay are the SAME name under DIFFERENT
+       owners -- two DISTINCT numeric ids, each its OWN authored value. -->
+  <TextBlock x:Name="S1583Text" Text="char-array at rest" FontSize="16" Margin="6"/>
+  <StackPanel Orientation="0" Margin="4">
+    <Slider x:Name="S1583Slider" Minimum="0" Maximum="1000" Value="40" Delay="500"
+            Width="300" Height="28"/>
+    <RepeatButton x:Name="S1583Repeat" Delay="120" Interval="80"
+                  Width="300" Height="24" Margin="4"/>
+  </StackPanel>
+</StackPanel>

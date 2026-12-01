@@ -122,7 +122,8 @@ enum class VamlReaderError
     DuplicateName, // an x:Name was registered more than once in one Load (S092)
     ClassOnNonRoot, // an x:Class directive was authored on a NON-root element (S094)
     MalformedBindingMarkup, // a {Binding ...} / {Command ...} source with bad inner syntax (S252)
-    NoEventHandler // a markup event's handlerName has no registered class-owner handler (S322)
+    NoEventHandler, // a markup event's handlerName has no registered class-owner handler (S322)
+    UnknownEvent // S1583: a declared event-attribute key has no registered RoutedEvent (was a silent skip)
 };
 
 // S091: the reader error — names the offending attribute key. what() renders
@@ -545,10 +546,12 @@ public:
     // S321 UIElement routed-handler surface. Called AFTER BindExtensions()
     // (the reader has the deferred records from the most recent Load).
     //
-    //   - eventName -> a registered RoutedEvent (ClickEvent/KeyDownEvent/...);
-    //     an UNKNOWN event name is NOT bound and reported via the S250_1
-    //     binding-diagnostics channel (never silent — the event must be
-    //     registered; a structured NoEventHandler-class note names it).
+    //   - eventName -> a registered RoutedEvent resolved by the PURE,
+    //     non-minting `RoutedEvent::find` (the fixed built-in catalog is
+    //     ensured first). EVERY registered event resolves (not just the old
+    //     six-name hardcode). A declared event name with NO registered
+    //     RoutedEvent is a real authoring error -> VamlReaderException(
+    //     UnknownEvent), fail loud — never a silent skip (S1583).
     //   - handlerName -> a (class, handlerName) registered RoutedEventHandler;
     //     an UNREGISTERED handlerName throws VamlReaderException(
     //     NoEventHandler) naming the class + handler (Class A authoring, fail

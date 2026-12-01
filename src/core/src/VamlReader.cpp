@@ -694,16 +694,21 @@ std::unique_ptr<DependencyObject> VamlReader::build(const ParsedElement& element
         }
 
         // --- S092 Strand C — event routing (MINIMAL REAL seed). ------------
-        // An attribute key whose EVENT TAIL exactly matches a registered event
-        // name is an EVENT declaration, not a property: route it to a
-        // DeferredEventHandler. S463 — the RAISED-ATTACHED form `Owner.Event`
-        // (`StackPanel.Button.Click`) is recognized here: the key's last dotted
-        // segment ("Click") is the event, so a dotted event key must NOT fall
-        // through to the attached-aware property path. Never a property set,
-        // never an unknown-property throw. Resolved by S322.
+        // S1583 — CLASSIFIER PRECEDENCE: DIRECTIVE -> PROPERTY -> EVENT. An
+        // attribute resolves to a PROPERTY first (a real DP on the element's
+        // owner-chain), and only when it is NOT a property does a declared
+        // event-key (its tail in event_names_) route as an EVENT. So a key that
+        // is both a DP and a declared event name is a PROPERTY (WPF: an
+        // attribute resolves to a member; a real DP wins). S463 — the
+        // RAISED-ATTACHED form `Owner.Event` (`StackPanel.Button.Click`) is
+        // still recognized: its DP lookup fails, so its tail ("Click") routes as
+        // an event. Never a property set, never an unknown-property throw.
         const std::string_view tail = event_tail(attr.key);
-        if (std::find(event_names_.begin(), event_names_.end(), tail) !=
-            event_names_.end())
+        const std::string_view elementTypeName =
+            element.local_name.empty() ? element.tagName : element.local_name;
+        const bool declaredEvent =
+            std::find(event_names_.begin(), event_names_.end(), tail) != event_names_.end();
+        if (declaredEvent && lookup_dp_for_attr(attr.key, elementTypeName) == nullptr)
         {
             deferred_event_handlers_.push_back(
                 DeferredEventHandler{obj.get(), attr.key, attr.value});
@@ -3650,48 +3655,27 @@ std::size_t VamlReader::BindEvents()
         //    set — the authored-set events Loaded/Closing/TextChanged are added
         //    to the Click/KeyDown/KeyUp table.
         const std::string_view tail = event_tail(rec.eventName);
-        const RoutedEvent* event = nullptr;
-        {
-            if (tail == "Click")
-            {
-                event = &ClickEvent();
-            }
-            else if (tail == "KeyDown")
-            {
-                event = &KeyDownEvent();
-            }
-            else if (tail == "KeyUp")
-            {
-                event = &KeyUpEvent();
-            }
-            else if (tail == "Loaded")
-            {
-                event = &LoadedEvent();
-            }
-            else if (tail == "Closing")
-            {
-                event = &ClosingEvent();
-            }
-            else if (tail == "TextChanged")
-            {
-                event = &TextChangedEvent();
-            }
-        }
 
+        // S1583 (dep:S1578_7) — resolve against the REAL routed-event registry
+        // via the PURE, non-minting `find` (NEVER `registered`, which mints on
+        // a miss). Ensure the fixed built-in catalog exists first so a
+        // Loaded/Click/TextChanged authored key resolves without the resolver
+        // itself minting. `find` recognizes EVERY registered event (not just the
+        // old six-name hardcode), so a registered control event (SelectionChanged,
+        // Checked, Opened, ...) now attaches instead of being skipped.
+        vaml::ensure_known_routed_events();
+        const RoutedEvent* event = vaml::RoutedEvent::find(tail);
         if (event == nullptr)
         {
-            // Unknown event name — an authoring-style note via the shared
-            // diagnostics channel (S250_1 / ADR-016), never silent. Not a
-            // throw (a future event may not yet be registered); reported.
-            BindingDiagnostic diag;
-            diag.targetProp = std::string(rec.eventName);
-            diag.reasonCode = BindingReasonCode::SetTargetFailed; // a wiring-failure note
-            diag.sourcePath = std::string(rec.handlerName);
-            diag.direction  = BindingDirection::OneWay;
-            diag.detail     = "bind_event: unknown routed event name '" +
-                              std::string(rec.eventName) + "' (event must be registered)";
-            vaml::binding_diagnostics().emit(diag);
-            continue;
+            // S1583 — a DECLARED event key (build() routed it here because it was
+            // declared via register_event) that is NOT a registered RoutedEvent
+            // now FAILS CLOSED (UnknownEvent), replacing the old silent skip +
+            // diagnostic. The registry is the single authority for event identity;
+            // an authored event absent from it is a real authoring error.
+            throw VamlReaderException(
+                VamlReaderError::UnknownEvent, std::string(rec.eventName),
+                "unknown routed event '" + std::string(rec.eventName) +
+                    "' (declared but no RoutedEvent is registered under that name)");
         }
 
         // 2) Resolve the handler by (class, handlerName) from the S322 class
