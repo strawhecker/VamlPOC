@@ -52,3 +52,9 @@ IsSelectionActive	Selector	TreeViewItem	none	src/Microsoft.DotNet.Wpf/src/Presen
 Template	Control	Page	supplied	src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Controls/Page.cs:490
 VerticalScrollBarVisibility	ScrollViewer	DataGrid	supplied	src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Controls/DataGrid.cs:1519
 VerticalScrollBarVisibility	ScrollViewer	TextBoxBase	supplied	src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Controls/Primitives/TextBoxBase.cs:540
+CaretBrush	TextBoxBase	PasswordBox	none	src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Controls/PasswordBox.cs:309
+IsInactiveSelectionHighlightEnabled	TextBoxBase	PasswordBox	none	src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Controls/PasswordBox.cs:338
+IsSelectionActive	TextBoxBase	PasswordBox	none	src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Controls/PasswordBox.cs:324
+SelectionBrush	TextBoxBase	PasswordBox	none	src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Controls/PasswordBox.cs:264
+SelectionOpacity	TextBoxBase	PasswordBox	none	src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Controls/PasswordBox.cs:294
+SelectionTextBrush	TextBoxBase	PasswordBox	none	src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Controls/PasswordBox.cs:279

@@ -11,3 +11,9 @@ enum class Slot : std::uint16_t
 static constexpr ::vaml::PropertyId MaxLength = ::vaml::ids::PasswordBox::MaxLength;
 static constexpr ::vaml::PropertyId Password = ::vaml::ids::PasswordBox::Password;
 static constexpr ::vaml::PropertyId PasswordChar = ::vaml::ids::PasswordBox::PasswordChar;
+static constexpr ::vaml::PropertyId CaretBrush = ::vaml::ids::PasswordBox::CaretBrush;
+static constexpr ::vaml::PropertyId IsInactiveSelectionHighlightEnabled = ::vaml::ids::PasswordBox::IsInactiveSelectionHighlightEnabled;
+static constexpr ::vaml::PropertyId IsSelectionActive = ::vaml::ids::PasswordBox::IsSelectionActive;
+static constexpr ::vaml::PropertyId SelectionBrush = ::vaml::ids::PasswordBox::SelectionBrush;
+static constexpr ::vaml::PropertyId SelectionOpacity = ::vaml::ids::PasswordBox::SelectionOpacity;
+static constexpr ::vaml::PropertyId SelectionTextBrush = ::vaml::ids::PasswordBox::SelectionTextBrush;

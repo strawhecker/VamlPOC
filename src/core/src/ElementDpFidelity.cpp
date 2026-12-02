@@ -37,6 +37,15 @@
 #include "vaml/core/PropertyMetadata.h"
 #include "vaml/core/RoutedEvent.h"
 #include "vaml/core/Value.h"
+// S1505 — force compilation of the text-engine root interface + its new support
+// types (they were previously dead (un-included) scaffold; this TU keeps them
+// build-verified). Removing a declaration here breaks the build, by design.
+#include "vaml/core/ContentPosition.h"
+#include "vaml/core/ITextPointer.h"
+#include "vaml/core/LocalValueEnumerator.h"
+#include "vaml/core/Type.h"
+#include "vaml/core/SplayTreeNode.h"
+#include "vaml/core/TextTreeNode.h"
 
 #include <string>
 #include <cmath>
@@ -469,6 +478,47 @@ void run_dp_fidelity_closure()
             .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
 
     (void)DependencyProperty::Register(::vaml::ids::TextBoxBase::AutoWordSelection, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
+            .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
+
+    // ---- S1505 D2 — TextBoxBase owned DPs (WPF TextBoxBase.cs). bool DPs use
+    //      the SAME ValueType::Int32 0/1 model as AutoWordSelection/AcceptsReturn
+    //      above (the class-local convention). Defaults are the source defaults:
+    //        IsReadOnlyCaretVisible  bool false   (TextBoxBase.cs:446)
+    //        AcceptsTab              bool false   (TextBoxBase.cs:488)
+    //        IsUndoEnabled           bool true    (TextBoxBase.cs:683)
+    //        UndoLimit               int  -1      (TextBoxBase.cs:726, UndoLimitDefaultValue=-1; validate >= -1) ----
+    (void)DependencyProperty::Register(::vaml::ids::TextBoxBase::IsReadOnlyCaretVisible, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
+            .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
+
+    (void)DependencyProperty::Register(::vaml::ids::TextBoxBase::AcceptsTab, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
+            .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
+
+    (void)DependencyProperty::Register(::vaml::ids::TextBoxBase::IsUndoEnabled, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(1), PropertyFlags::None))
+            .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
+
+    (void)DependencyProperty::Register(::vaml::ids::TextBoxBase::UndoLimit, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(-1), PropertyFlags::None))
+            .with_validate([](const Value& v) { const int x = v.get<int>(); return x >= -1; }));
+
+    // ---- S1505 D2 — TextBoxBase brush/selection DPs. Brush defaults use the
+    //      core-wide default_black_brush() convention (identical treatment to
+    //      TextElement.Foreground/Background, Control.Background, …; the true
+    //      SystemColors.Highlight(Text)Brush feed is the later renderer/culture
+    //      step — ResourceDictionary.h:49,258, NOT introduced here). Defaults:
+    //        SelectionBrush            Brush (GetDefaultSelectionBrush)  (TextBoxBase.cs:781)
+    //        SelectionTextBrush        Brush (GetDefaultSelectionTextBrush) (TextBoxBase.cs:800)
+    //        SelectionOpacity          double 0.4 (adorner default)     (TextBoxBase.cs:831)
+    //        CaretBrush                Brush null                       (TextBoxBase.cs:851)
+    //        IsSelectionActive         bool false, RegisterAttachedReadOnly (TextBoxBase.cs:865)
+    //        IsInactiveSelectionHighlightEnabled bool false             (TextBoxBase.cs:879)
+    //      PropertyChanged=UpdateCaretElement callbacks are engine behaviour (TextEditor),
+    //      resolved with the caret/TextEditor facade — not modelled as metadata here.
+    (void)DependencyProperty::Register(::vaml::ids::TextBoxBase::SelectionBrush, ValueType::Brush, PropertyMetadata::WithDefault(Value::Brush(default_black_brush()), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::TextBoxBase::SelectionTextBrush, ValueType::Brush, PropertyMetadata::WithDefault(Value::Brush(default_black_brush()), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::TextBoxBase::SelectionOpacity, ValueType::Double, PropertyMetadata::WithDefault(Value::Double(0.4), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::TextBoxBase::CaretBrush, ValueType::Brush, PropertyMetadata::WithDefault(Value::Brush(default_black_brush()), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::TextBoxBase::IsSelectionActive, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::ReadOnly))
+            .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
+    (void)DependencyProperty::Register(::vaml::ids::TextBoxBase::IsInactiveSelectionHighlightEnabled, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
             .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
 
     // ---- Border: BorderBrush/Thickness/CornerRadius + Padding all Border-

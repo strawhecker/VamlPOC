@@ -18,17 +18,24 @@
 #include "vaml/core/GridLength.h"
 #include "vaml/core/Thickness.h"
 #include "vaml/core/Transform.h"
+#include "vaml/core/detail/Utf8Convert.h"
 #include "vaml/core/export.h"
 #include <cstdint>
 #include <memory>
 #include <stdexcept>
 #include <string>
+#include <string_view>
+#include <type_traits>
 #include <utility>
 
 namespace vaml {
 
+class Geometry; // forward - Value::Geometry holds shared_ptr<Geometry> (WPF typeof(Geometry) DP payload: UIElement.Clip, Path.Data, ...)
 class Brush; // forward — Value::Brush holds a shared_ptr<Brush> (D1 object payload)
 class ItemCollection; // forward — Value::ItemCollection holds a shared_ptr<ItemCollection> (S1503)
+class FlowDocument;   // forward — Value::FlowDocument holds a shared_ptr<FlowDocument> (S1505): the
+                      // WPF-faithful Document value type of FlowDocumentScrollViewer/FlowDocumentReader
+                      // (FlowDocumentScrollViewer.cs:349, FlowDocumentReader.cs:532). APPENDED additive.
 
 // Discriminator tags — values follow the roadmap order exactly.
 // Underlying type is uint8_t (12 tags, room to grow). Matrix2D is APPENDED
@@ -59,11 +66,18 @@ enum class ValueType : std::uint8_t
                 // (Transform), default Transform.Identity). APPENDED additive.
     Point,      // S823: RenderTransformOrigin (Point, default (0,0), NOT inherited).
     Object,     // S1503: the WPF `object` payload (Selector.SelectedItem / SelectedValue,
-                // typeof(object)). Holds an owned shared_ptr<Value> (a boxed arbitrary
-                // value; null = no selection). APPENDED additive.
+                // typeof(object)). Stored in the UTF-16 string storage (asString_) under the
+                // Object tag (the selected item as its string literal; get<std::string>() /
+                // get<std::u16string>() accept either tag). APPENDED additive.
     ItemCollection, // S1503: ItemsControl.Items / ItemsSource (WPF ItemCollection /
                 // IEnumerable). Holds an owned shared_ptr<vaml::ItemCollection>.
                 // APPENDED additive.
+    FlowDocument, // S1505: FlowDocumentScrollViewer.Document / FlowDocumentReader.Document
+                // (WPF typeof(FlowDocument)). Holds an owned shared_ptr<vaml::FlowDocument>.
+                // APPENDED additive (enum-stable: existing ordinals unchanged).
+    Geometry,   // S1505: real WPF typeof(Geometry) DP payload (UIElement.Clip, Path.Data,
+                // GeometryDrawing.Geometry, DrawingGroup.ClipGeometry, CombinedGeometry.Geometry1/2,
+                // TextEffect.Clip). Holds an owned shared_ptr<vaml::Geometry>. APPENDED additive.
 };
 
 // Thrown by Value::get<T>() when T is not a valid payload type for the tag.
@@ -102,6 +116,11 @@ template <> struct ValueTypeOf<double>
 { static constexpr bool accepts(ValueType t) noexcept { return t == ValueType::Double; } };
 template <> struct ValueTypeOf<std::string>
 { static constexpr bool accepts(ValueType t) noexcept { return t == ValueType::String || t == ValueType::Object; } };
+// Canonical UTF-16 string view of a String/Object payload (WPF System.String is
+// UTF-16 — Length/indices are UTF-16 code units). std::string view above
+// converts at the edge; this is the zero-conversion engine-facing accessor.
+template <> struct ValueTypeOf<std::u16string>
+{ static constexpr bool accepts(ValueType t) noexcept { return t == ValueType::String || t == ValueType::Object; } };
 template <> struct ValueTypeOf<vaml::Color>
 { static constexpr bool accepts(ValueType t) noexcept { return t == ValueType::Color; } };
 template <> struct ValueTypeOf<vaml::Thickness>
@@ -118,6 +137,10 @@ template <> struct ValueTypeOf<vaml::Point>
 { static constexpr bool accepts(ValueType t) noexcept { return t == ValueType::Point; } };
 template <> struct ValueTypeOf<std::shared_ptr<vaml::ItemCollection>>
 { static constexpr bool accepts(ValueType t) noexcept { return t == ValueType::ItemCollection; } };
+template <> struct ValueTypeOf<std::shared_ptr<vaml::FlowDocument>>
+{ static constexpr bool accepts(ValueType t) noexcept { return t == ValueType::FlowDocument; } };
+template <> struct ValueTypeOf<std::shared_ptr<vaml::Geometry>>
+{ static constexpr bool accepts(ValueType t) noexcept { return t == ValueType::Geometry; } };
 template <> struct ValueTypeOf<void*>
 { static constexpr bool accepts(ValueType t) noexcept { return t == ValueType::UntypedPtr; } };
 
@@ -131,7 +154,11 @@ public:
     [[nodiscard]] static Value Int64(std::int64_t v) noexcept { return Value(ValueType::Int64, v); }
     [[nodiscard]] static Value Float(float v) noexcept { return Value(ValueType::Float, v); }
     [[nodiscard]] static Value Double(double v) noexcept { return Value(ValueType::Double, v); }
-    [[nodiscard]] static Value String(std::string v) { return Value(ValueType::String, std::move(v)); }
+    // Canonical storage is UTF-16 (WPF System.String — Length/indices are UTF-16
+    // code units; matches the char16_t text engine). The std::string overload is
+    // the UTF-8 edge: it converts once to UTF-16 and never stores UTF-8.
+    [[nodiscard]] static Value String(std::u16string v) { return Value(ValueType::String, std::move(v)); }
+    [[nodiscard]] static Value String(std::string v) { return Value::String(detail::Utf8ToUtf16(v)); }
     [[nodiscard]] static Value Color(vaml::Color v) noexcept { return Value(ValueType::Color, v); }
     [[nodiscard]] static Value Thickness(vaml::Thickness v) noexcept { return Value(ValueType::Thickness, v); }
     [[nodiscard]] static Value GridLength(vaml::GridLength v) noexcept { return Value(ValueType::GridLength, v); }
@@ -156,11 +183,16 @@ public:
     [[nodiscard]] static Value Point(vaml::Point v) noexcept { return Value(ValueType::Point, v); }
     // S1503 — the WPF `object` payload (Selector.SelectedItem / SelectedValue).
     // The boxed runtime value is a string (the selected item literal — WPF's
-    // object for a string-backed item); stored in the string union storage under
-    // the Object tag (get<std::string>() accepts either tag).
-    [[nodiscard]] static Value Object(std::string v) { return Value(ValueType::Object, std::move(v)); }
+    // object for a string-backed item); stored in the UTF-16 string union storage
+    // under the Object tag (get<std::string>() / get<std::u16string>() accept either tag).
+    [[nodiscard]] static Value Object(std::u16string v) { return Value(ValueType::Object, std::move(v)); }
+    [[nodiscard]] static Value Object(std::string v) { return Value::Object(detail::Utf8ToUtf16(v)); }
     // S1503 — ItemsControl.Items / ItemsSource (WPF ItemCollection).
     [[nodiscard]] static Value ItemCollection(std::shared_ptr<::vaml::ItemCollection> v) { return Value(ValueType::ItemCollection, std::move(v)); }
+    // S1505 — FlowDocument viewer content (WPF typeof(FlowDocument)). Owned shared_ptr<FlowDocument>.
+    [[nodiscard]] static Value FlowDocument(std::shared_ptr<::vaml::FlowDocument> v) { return Value(ValueType::FlowDocument, std::move(v)); }
+    // S1505 - real WPF typeof(Geometry) DP payload (UIElement.Clip, Path.Data, ...). Owned shared_ptr<Geometry>.
+    [[nodiscard]] static Value Geometry(std::shared_ptr<::vaml::Geometry> v) { return Value(ValueType::Geometry, std::move(v)); }
 
     // --- Introspection -------------------------------------------------
     [[nodiscard]] ValueType type() const noexcept { return type_; }
@@ -184,7 +216,7 @@ public:
     // Same tag + equal payload (string/color/thickness compared by value).
     [[nodiscard]] bool operator==(const Value& other) const noexcept;
 
-    // --- Lifetime management (std::string member) -----------------------
+    // --- Lifetime management (non-trivial union members) ----------------
     ~Value();
     Value(const Value&);
     Value& operator=(const Value&);
@@ -198,6 +230,10 @@ private:
 
     ValueType type_ = ValueType::Null;
 
+    // S1505: single raw tagged union — S145-minimal (all payloads overlap; reads are
+    // direct, branchless union loads). Lifetime is managed out-of-line in Value.cpp
+    // (dtor / copy / move / copy_union), with D1 (Object/Geometry move) and
+    // D2 (Brush/Transform placement-new) fixed.
     union Storage
     {
         Storage() noexcept {}
@@ -208,27 +244,27 @@ private:
         std::int64_t    asInt64;
         float           asFloat;
         double          asDouble;
-        std::string     asString;
+        std::u16string  asString;   // canonical UTF-16 (WPF System.String); UTF-8 only at the edge
         vaml::Color     asColor;
         vaml::Thickness asThickness;
-        vaml::GridLength asGridLength; // 11k-3 GridLength payload
-        vaml::Matrix2D  asMatrix2D; // S208 RenderTransform
+        vaml::GridLength asGridLength;
+        vaml::Matrix2D  asMatrix2D;
         void*           asPtr; // UntypedPtr
-        std::shared_ptr<::vaml::Brush> asBrush; // S643b-1 Brush object payload
-        std::shared_ptr<::vaml::Transform> asTransform; // S823 Transform object payload
-        vaml::Point     asPoint; // S823 RenderTransformOrigin (Point)
-        // S1503 Object payload reuses asString (the boxed string value).
-        std::shared_ptr<::vaml::ItemCollection> asItemCollection; // S1503 ItemCollection payload
+        std::shared_ptr<::vaml::Brush> asBrush;
+        std::shared_ptr<::vaml::Transform> asTransform;
+        std::shared_ptr<::vaml::Geometry> asGeometry; // S1505 typeof(Geometry) DP payload
+        vaml::Point     asPoint;
+        std::shared_ptr<::vaml::ItemCollection> asItemCollection;
+        std::shared_ptr<::vaml::FlowDocument> asFlowDocument;
     } storage_;
+
+    // Reconstructs src's active union member into dst (freshly constructed).
+    static void copy_union(Storage& dst, const Storage& src, ValueType t);
 
     // Out-of-line throw (defined in Value.cpp).
     [[noreturn]] void throw_mismatch(ValueType actual) const;
 
-    // Reconstructs a copy of src's active union member into dst (which must
-    // be freshly constructed). Defined in Value.cpp.
-    static void copy_union(Storage& dst, const Storage& src, ValueType t);
-
-    // Union read-by-type (inline). Precondition: ValueTypeOf<T>::accepts(type_).
+    // Member read-by-type (inline). Precondition: ValueTypeOf<T>::accepts(type_).
     // NOT noexcept: read<std::string> returns by copy and may allocate/throw.
     // (Scalar specializations below re-add noexcept individually.)
     template <typename T>
@@ -248,7 +284,7 @@ private:
     }
 };
 
-// --- read<T>() definitions (inline, after the union is visible) ---------
+// --- read<T>() definitions (inline, after the members are visible) ------
 // Exception spec deliberately omits noexcept on every specialization so it
 // matches the primary template declaration (which must permit throw for
 // read<std::string>); Clang rejects a mismatched exception spec between a
@@ -270,7 +306,10 @@ template <>
 [[nodiscard]] inline double Value::read<double>() const { return storage_.asDouble; }
 
 template <>
-[[nodiscard]] inline std::string Value::read<std::string>() const { return storage_.asString; }
+[[nodiscard]] inline std::u16string Value::read<std::u16string>() const { return storage_.asString; }
+
+template <>
+[[nodiscard]] inline std::string Value::read<std::string>() const { return detail::Utf16ToUtf8(storage_.asString); }
 
 template <>
 [[nodiscard]] inline vaml::Color Value::read<vaml::Color>() const { return storage_.asColor; }
@@ -300,6 +339,12 @@ template <>
 }
 
 template <>
+[[nodiscard]] inline std::shared_ptr<::vaml::Geometry> Value::read<std::shared_ptr<::vaml::Geometry>>() const
+{
+    return storage_.asGeometry;
+}
+
+template <>
 [[nodiscard]] inline vaml::Point Value::read<vaml::Point>() const
 {
     return storage_.asPoint;
@@ -309,6 +354,12 @@ template <>
 [[nodiscard]] inline std::shared_ptr<::vaml::ItemCollection> Value::read<std::shared_ptr<::vaml::ItemCollection>>() const
 {
     return storage_.asItemCollection;
+}
+
+template <>
+[[nodiscard]] inline std::shared_ptr<::vaml::FlowDocument> Value::read<std::shared_ptr<::vaml::FlowDocument>>() const
+{
+    return storage_.asFlowDocument;
 }
 
 } // namespace vaml

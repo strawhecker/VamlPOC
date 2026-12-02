@@ -546,7 +546,11 @@ TEST_CASE("S1580_1.0: ensure_all applies the committed AddOwner table 7/0 and Or
     // S1582: 24 -> 29: the source-faithful Slider self-DP append seeded 5 new
     // AddOwner aliases (TickBar AddOwner of Slider's IsSelectionRangeEnabled/
     // SelectionStart/SelectionEnd/TickFrequency/Ticks -- WPF TickBar.cs:149-229).
-    SHOULD(ShouldlyIntegral(r.applied + r.already_aliased_identical).ShouldBe(35u));
+    // S1505 D2: 35 -> 41: TextBoxBase now declares its real DPs, so PasswordBox's
+    // AddOwner of the 6 TextBoxBase DPs (SelectionBrush/SelectionTextBrush/
+    // SelectionOpacity/CaretBrush/IsSelectionActive/IsInactiveSelectionHighlightEnabled,
+    // WPF PasswordBox.cs:264/279/294/309/324/338) are seeded = +6 relations.
+    SHOULD(ShouldlyIntegral(r.applied + r.already_aliased_identical).ShouldBe(41u));
 
     WrapPanel wp;
     vaml::StackPanel sp;

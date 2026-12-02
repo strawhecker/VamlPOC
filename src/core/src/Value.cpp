@@ -1,21 +1,25 @@
-// S030 — Value out-of-line definitions: std::string lifetime management,
-// equality, and the type-mismatch throw path. The per-type hot paths are
-// inline in the header; these are the parts that must be real + linkable.
+// S030 - Value out-of-line definitions: lifetime (dtor/copy/move), the union copy
+// helper, equality, and the type-mismatch throw path.
+//
+// S1505: single raw tagged union (S145-minimal). Lifetime is managed here by hand.
+// D1 FIXED: the move ctor/assign MOVE every owning tag (String, Object, Brush,
+//           Transform, Geometry, ItemCollection, FlowDocument) — no Object/Geometry
+//           leak via copy_union()+Null.
+// D2 FIXED: move-assign PLACEMENT-NEWs Brush/Transform/Geometry/ItemCollection/
+//           FlowDocument (never assign-to-destroyed-slot UB).
 
 #include "vaml/core/Value.h"
 
-#include "vaml/core/Brush.h" // S643b-1: shared_ptr<Brush> payload (copy/move/destroy/compare)
-#include "vaml/core/ItemCollection.h" // S1503: shared_ptr<ItemCollection> payload (copy/destroy/compare)
+#include "vaml/core/Brush.h"          // shared_ptr<Brush> payload
+#include "vaml/core/ItemCollection.h" // shared_ptr<ItemCollection> payload (deep compare)
 
 #include <cstdio>
-#include <cstring>
 #include <utility>
 
 namespace vaml {
 
 namespace {
 
-// Stable names for diagnostics (mirrors the enum order).
 const char* type_name(ValueType t) noexcept
 {
     switch (t)
@@ -35,17 +39,18 @@ const char* type_name(ValueType t) noexcept
         case ValueType::GridLength: return "GridLength";
         case ValueType::Brush:      return "Brush";
         case ValueType::Transform:  return "Transform";
+        case ValueType::Geometry:   return "Geometry";
         case ValueType::Point:      return "Point";
         case ValueType::Object:     return "Object";
         case ValueType::ItemCollection: return "ItemCollection";
+        case ValueType::FlowDocument:   return "FlowDocument";
     }
     return "<invalid>";
 }
 
 } // namespace
 
-// Reconstructs a copy of other into *this (which must be freshly
-// constructed — only the union member is initialized here).
+// Reconstructs a copy of src's active union member into dst (freshly constructed).
 VAML_CORE_EXPORT
 void Value::copy_union(Value::Storage& dst, const Value::Storage& src, ValueType t)
 {
@@ -56,7 +61,7 @@ void Value::copy_union(Value::Storage& dst, const Value::Storage& src, ValueType
         case ValueType::Int64:      new (&dst) std::int64_t(src.asInt64); break;
         case ValueType::Float:      new (&dst) float(src.asFloat); break;
         case ValueType::Double:     new (&dst) double(src.asDouble); break;
-        case ValueType::String:     new (&dst) std::string(src.asString); break;
+        case ValueType::String:     new (&dst) std::u16string(src.asString); break;
         case ValueType::Color:      new (&dst) vaml::Color(src.asColor); break;
         case ValueType::Thickness:  new (&dst) vaml::Thickness(src.asThickness); break;
         case ValueType::GridLength: new (&dst) vaml::GridLength(src.asGridLength); break;
@@ -65,9 +70,11 @@ void Value::copy_union(Value::Storage& dst, const Value::Storage& src, ValueType
         case ValueType::UntypedPtr: new (&dst) void*(src.asPtr); break;
         case ValueType::Brush:      new (&dst) std::shared_ptr<::vaml::Brush>(src.asBrush); break;
         case ValueType::Transform:  new (&dst) std::shared_ptr<::vaml::Transform>(src.asTransform); break;
+        case ValueType::Geometry:   new (&dst) std::shared_ptr<::vaml::Geometry>(src.asGeometry); break;
         case ValueType::Point:      new (&dst) vaml::Point(src.asPoint); break;
-        case ValueType::Object:     new (&dst) std::string(src.asString); break;
+        case ValueType::Object:     new (&dst) std::u16string(src.asString); break;
         case ValueType::ItemCollection: new (&dst) std::shared_ptr<::vaml::ItemCollection>(src.asItemCollection); break;
+        case ValueType::FlowDocument:   new (&dst) std::shared_ptr<::vaml::FlowDocument>(src.asFlowDocument); break;
         case ValueType::Null:       break; // no union member
     }
 }
@@ -75,22 +82,16 @@ void Value::copy_union(Value::Storage& dst, const Value::Storage& src, ValueType
 VAML_CORE_EXPORT
 Value::~Value()
 {
-    using SPIC = std::shared_ptr<::vaml::ItemCollection>;
-    if (type_ == ValueType::String || type_ == ValueType::Object)
+    switch (type_)
     {
-        storage_.asString.~basic_string();
-    }
-    else if (type_ == ValueType::Brush)
-    {
-        storage_.asBrush.~shared_ptr();
-    }
-    else if (type_ == ValueType::Transform)
-    {
-        storage_.asTransform.~shared_ptr();
-    }
-    else if (type_ == ValueType::ItemCollection)
-    {
-        storage_.asItemCollection.~SPIC();
+        case ValueType::String:
+        case ValueType::Object:     storage_.asString.~basic_string(); break;
+        case ValueType::Brush:      storage_.asBrush.~shared_ptr(); break;
+        case ValueType::Transform:  storage_.asTransform.~shared_ptr(); break;
+        case ValueType::Geometry:   storage_.asGeometry.~shared_ptr(); break;
+        case ValueType::ItemCollection: storage_.asItemCollection.~shared_ptr(); break;
+        case ValueType::FlowDocument:   storage_.asFlowDocument.~shared_ptr(); break;
+        default: break; // trivial payload (or Null): nothing to destroy
     }
 }
 
@@ -108,9 +109,7 @@ Value& Value::operator=(const Value& other)
     {
         return *this;
     }
-
-    // Destroy current string/brush/transform/itemcollection payload, then rebuild from other.
-    using SPIC = std::shared_ptr<::vaml::ItemCollection>;
+    // Destroy current owning payload, then rebuild from other.
     if (type_ == ValueType::String || type_ == ValueType::Object)
     {
         storage_.asString.~basic_string();
@@ -123,9 +122,17 @@ Value& Value::operator=(const Value& other)
     {
         storage_.asTransform.~shared_ptr();
     }
+    else if (type_ == ValueType::Geometry)
+    {
+        storage_.asGeometry.~shared_ptr();
+    }
     else if (type_ == ValueType::ItemCollection)
     {
-        storage_.asItemCollection.~SPIC();
+        storage_.asItemCollection.~shared_ptr();
+    }
+    else if (type_ == ValueType::FlowDocument)
+    {
+        storage_.asFlowDocument.~shared_ptr();
     }
     type_ = other.type_;
     copy_union(storage_, other.storage_, type_);
@@ -136,21 +143,24 @@ VAML_CORE_EXPORT
 Value::Value(Value&& other) noexcept
     : type_(other.type_)
 {
-    if (type_ == ValueType::String)
+    // D1: MOVE every owning tag (never copy_union + Null => leak).
+    switch (type_)
     {
-        new (&storage_) std::string(std::move(other.storage_.asString));
-    }
-    else if (type_ == ValueType::Brush)
-    {
-        new (&storage_) std::shared_ptr<::vaml::Brush>(std::move(other.storage_.asBrush));
-    }
-    else if (type_ == ValueType::Transform)
-    {
-        new (&storage_) std::shared_ptr<::vaml::Transform>(std::move(other.storage_.asTransform));
-    }
-    else
-    {
-        copy_union(storage_, other.storage_, type_);
+        case ValueType::String:
+        case ValueType::Object:
+            new (&storage_) std::u16string(std::move(other.storage_.asString)); break;
+        case ValueType::Brush:
+            new (&storage_) std::shared_ptr<::vaml::Brush>(std::move(other.storage_.asBrush)); break;
+        case ValueType::Transform:
+            new (&storage_) std::shared_ptr<::vaml::Transform>(std::move(other.storage_.asTransform)); break;
+        case ValueType::Geometry:
+            new (&storage_) std::shared_ptr<::vaml::Geometry>(std::move(other.storage_.asGeometry)); break;
+        case ValueType::ItemCollection:
+            new (&storage_) std::shared_ptr<::vaml::ItemCollection>(std::move(other.storage_.asItemCollection)); break;
+        case ValueType::FlowDocument:
+            new (&storage_) std::shared_ptr<::vaml::FlowDocument>(std::move(other.storage_.asFlowDocument)); break;
+        default:
+            copy_union(storage_, other.storage_, type_); break;
     }
     other.type_ = ValueType::Null;
 }
@@ -162,8 +172,7 @@ Value& Value::operator=(Value&& other) noexcept
     {
         return *this;
     }
-
-    using SPIC = std::shared_ptr<::vaml::ItemCollection>;
+    // Destroy current owning payload.
     if (type_ == ValueType::String || type_ == ValueType::Object)
     {
         storage_.asString.~basic_string();
@@ -176,27 +185,38 @@ Value& Value::operator=(Value&& other) noexcept
     {
         storage_.asTransform.~shared_ptr();
     }
+    else if (type_ == ValueType::Geometry)
+    {
+        storage_.asGeometry.~shared_ptr();
+    }
     else if (type_ == ValueType::ItemCollection)
     {
-        storage_.asItemCollection.~SPIC();
+        storage_.asItemCollection.~shared_ptr();
+    }
+    else if (type_ == ValueType::FlowDocument)
+    {
+        storage_.asFlowDocument.~shared_ptr();
     }
 
     type_ = other.type_;
-    if (type_ == ValueType::String)
+    // D2: PLACEMENT-NEW every owning tag (never assign-to-destroyed-slot UB).
+    switch (type_)
     {
-        new (&storage_) std::string(std::move(other.storage_.asString));
-    }
-    else if (type_ == ValueType::Brush)
-    {
-        storage_.asBrush = std::move(other.storage_.asBrush);
-    }
-    else if (type_ == ValueType::Transform)
-    {
-        storage_.asTransform = std::move(other.storage_.asTransform);
-    }
-    else
-    {
-        copy_union(storage_, other.storage_, type_);
+        case ValueType::String:
+        case ValueType::Object:
+            new (&storage_) std::u16string(std::move(other.storage_.asString)); break;
+        case ValueType::Brush:
+            new (&storage_) std::shared_ptr<::vaml::Brush>(std::move(other.storage_.asBrush)); break;
+        case ValueType::Transform:
+            new (&storage_) std::shared_ptr<::vaml::Transform>(std::move(other.storage_.asTransform)); break;
+        case ValueType::Geometry:
+            new (&storage_) std::shared_ptr<::vaml::Geometry>(std::move(other.storage_.asGeometry)); break;
+        case ValueType::ItemCollection:
+            new (&storage_) std::shared_ptr<::vaml::ItemCollection>(std::move(other.storage_.asItemCollection)); break;
+        case ValueType::FlowDocument:
+            new (&storage_) std::shared_ptr<::vaml::FlowDocument>(std::move(other.storage_.asFlowDocument)); break;
+        default:
+            copy_union(storage_, other.storage_, type_); break;
     }
     other.type_ = ValueType::Null;
     return *this;
@@ -225,16 +245,19 @@ bool Value::operator==(const Value& other) const noexcept
         case ValueType::Matrix2D:   return storage_.asMatrix2D == other.storage_.asMatrix2D;
         case ValueType::BrushId:    return storage_.asInt32 == other.storage_.asInt32;
         case ValueType::UntypedPtr: return storage_.asPtr == other.storage_.asPtr;
-        case ValueType::Brush:      return storage_.asBrush == other.storage_.asBrush; // shared ownership: same object
-        case ValueType::Transform:  return storage_.asTransform == other.storage_.asTransform; // shared ownership: same object
+        case ValueType::Brush:      return storage_.asBrush == other.storage_.asBrush;
+        case ValueType::Transform:  return storage_.asTransform == other.storage_.asTransform;
+        case ValueType::Geometry:   return storage_.asGeometry == other.storage_.asGeometry;
         case ValueType::Point:      return storage_.asPoint == other.storage_.asPoint;
-        case ValueType::Object:     return storage_.asString == other.storage_.asString; // boxed string
+        case ValueType::Object:     return storage_.asString == other.storage_.asString;
         case ValueType::ItemCollection:
             if (!storage_.asItemCollection || !other.storage_.asItemCollection)
             {
                 return storage_.asItemCollection == other.storage_.asItemCollection;
             }
             return *storage_.asItemCollection == *other.storage_.asItemCollection;
+        case ValueType::FlowDocument:
+            return storage_.asFlowDocument == other.storage_.asFlowDocument;
     }
     return false;
 }
@@ -242,10 +265,6 @@ bool Value::operator==(const Value& other) const noexcept
 VAML_CORE_EXPORT
 [[noreturn]] void Value::throw_mismatch(ValueType actual) const
 {
-    // Build a bounded diagnostic: current tag vs the requested payload type is
-    // reported through logic_error what(). (The requested type name is not
-    // passed here; callers get the actual stored tag, which is the actionable
-    // half.)
     char buf[96];
     std::snprintf(buf, sizeof(buf), "Value type mismatch: stored tag is '%s'",
                   type_name(actual));

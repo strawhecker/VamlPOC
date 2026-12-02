@@ -177,6 +177,11 @@ private:
 [[nodiscard]] const RoutedEvent& LoadedEvent() noexcept;
 [[nodiscard]] const RoutedEvent& ClosingEvent() noexcept;
 [[nodiscard]] const RoutedEvent& TextChangedEvent() noexcept;
+// S1505 — TextBoxBase.SelectionChanged (WPF TextBoxBase.cs:930:
+// RegisterRoutedEvent("SelectionChanged", RoutingStrategy.Bubble,
+// typeof(RoutedEventHandler), typeof(TextBoxBase))). Raised by the text range
+// on a real selection change; Bubbling, generic RoutedEventHandler.
+[[nodiscard]] const RoutedEvent& SelectionChangedEvent() noexcept;
 // S551 — Image surface: the bubble routed identity for DpiChanged/ImageFailed
 // (the WPF Image.DpiChanged/ImageFailed events).
 [[nodiscard]] const RoutedEvent& DpiChangedEvent() noexcept;

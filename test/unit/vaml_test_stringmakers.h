@@ -99,6 +99,8 @@ inline std::ostream& operator<<(std::ostream& os, ValueType t)
         case ValueType::Point:     return os << "Point";
         case ValueType::Object:    return os << "Object";
         case ValueType::ItemCollection: return os << "ItemCollection";
+        case ValueType::FlowDocument:  return os << "FlowDocument";
+        case ValueType::Geometry:      return os << "Geometry";
     }
     return os << "Unknown";
 }
@@ -131,6 +133,8 @@ inline std::ostream& operator<<(std::ostream& os, Value const& v)
             os << (coll ? "[" + std::to_string(coll->size()) + " items]" : "[null-items]");
             break;
         }
+        case ValueType::FlowDocument: os << "[FlowDocument]"; break;
+        case ValueType::Geometry: os << (v.get<std::shared_ptr<::vaml::Geometry>>() ? "[Geometry object]" : "[null-geometry]"); break;
     }
     return os << ">";
 }
@@ -192,6 +196,8 @@ inline const char* vaml_value_type_name(vaml::ValueType t)
         case vaml::ValueType::Point:     return "Point";
         case vaml::ValueType::Object:    return "Object";
         case vaml::ValueType::ItemCollection: return "ItemCollection";
+        case vaml::ValueType::FlowDocument: return "FlowDocument";
+        case vaml::ValueType::Geometry: return "Geometry";
     }
     return "Unknown";
 }
@@ -231,6 +237,8 @@ struct StringMaker<vaml::Value>
                 os << (coll ? "[" + std::to_string(coll->size()) + " items]" : "[null-items]");
                 break;
             }
+            case vaml::ValueType::FlowDocument: os << "[FlowDocument]"; break;
+            case vaml::ValueType::Geometry: os << (v.get<std::shared_ptr<::vaml::Geometry>>() ? "[Geometry object]" : "[null-geometry]"); break;
         }
         os << ">";
         return os.str().c_str(); // doctest::String(const char*)

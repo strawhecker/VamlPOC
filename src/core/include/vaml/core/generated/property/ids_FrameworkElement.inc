@@ -32,7 +32,9 @@ enum class Slot : std::uint16_t
 };
 static constexpr ::vaml::PropertyId BypassLayoutPolicies = ::vaml::ids::FrameworkElement::BypassLayoutPolicies;
 static constexpr ::vaml::PropertyId DoNotApplyLayoutRoundingToMarginsAndBorderThickness = ::vaml::ids::FrameworkElement::DoNotApplyLayoutRoundingToMarginsAndBorderThickness;
-static constexpr ::vaml::PropertyId FlowDirection = ::vaml::ids::FrameworkElement::FlowDirection;
+// FlowDirection: the identifier shadows a TYPE or a member FUNCTION of this
+// class, so it is NOT injected here -- reference
+// ::vaml::ids::FrameworkElement::FlowDirection instead.
 static constexpr ::vaml::PropertyId Height = ::vaml::ids::FrameworkElement::Height;
 // HorizontalAlignment: the identifier shadows a TYPE or a member FUNCTION of this
 // class, so it is NOT injected here -- reference

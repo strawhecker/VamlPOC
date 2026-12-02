@@ -1,0 +1,546 @@
+owner	name	owner_id	slot_id	raw	base
+Adorner	IsClipEnabled	0	0	0	FrameworkElement
+Application	StartupUri	1	0	65536	DependencyObject
+AutomationProperties	AutomationId	2	0	131072	
+AutomationProperties	HelpText	2	1	131073	
+AutomationProperties	IsOffscreenBehavior	2	2	131074	
+AutomationProperties	ItemStatus	2	3	131075	
+AutomationProperties	Name	2	4	131076	
+Border	BorderBrush	3	0	196608	FrameworkElement
+Border	BorderThickness	3	1	196609	FrameworkElement
+Border	CornerRadius	3	2	196610	FrameworkElement
+Border	Padding	3	3	196611	FrameworkElement
+Button	IsEnabled	4	0	262144	ButtonBase
+ButtonBase	Command	5	0	327680	ContentControl
+ButtonBase	CommandParameter	5	1	327681	ContentControl
+ButtonBase	CommandTarget	5	2	327682	ContentControl
+ButtonBase	IsPressed	5	3	327683	ContentControl
+Calendar	DisplayDate	6	0	393216	FrameworkElement
+Calendar	FirstDayOfWeek	6	1	393217	FrameworkElement
+Calendar	SelectedDate	6	2	393218	FrameworkElement
+Calendar	SelectionMode	6	3	393219	FrameworkElement
+CalendarButton	DisplayDate	7	0	458752	FrameworkElement
+CalendarButton	IsSelected	7	1	458753	FrameworkElement
+CalendarDayButton	DayNumber	8	0	524288	FrameworkElement
+CalendarDayButton	IsBlackedOut	8	1	524289	FrameworkElement
+CalendarDayButton	IsSelected	8	2	524290	FrameworkElement
+CalendarDayButton	IsToday	8	3	524291	FrameworkElement
+CalendarItem	DisplayDate	9	0	589824	FrameworkElement
+CalendarItem	DisplayMode	9	1	589825	FrameworkElement
+Canvas	Left	10	0	655360	Panel
+Canvas	Top	10	1	655361	Panel
+CollectionView	Count	11	0	720896	DispatcherObject
+ComboBox	IsOpen	12	0	786432	Selector
+ContextMenu	HorizontalOffset	13	0	851968	FrameworkElement
+ContextMenu	IsOpen	13	1	851969	FrameworkElement
+ContextMenu	Placement	13	2	851970	FrameworkElement
+ContextMenu	VerticalOffset	13	3	851971	FrameworkElement
+Control	Background	14	0	917504	FrameworkElement
+Control	FontFamily	14	1	917505	FrameworkElement
+Control	FontSize	14	2	917506	FrameworkElement
+Control	HorizontalContentAlignment	14	3	917507	FrameworkElement
+Control	Padding	14	4	917508	FrameworkElement
+Control	VerticalContentAlignment	14	5	917509	FrameworkElement
+DataGrid	AutoGenerateColumns	15	0	983040	MultiSelector
+DataGrid	HeadersVisibility	15	1	983041	MultiSelector
+DataGrid	IsReadOnly	15	2	983042	MultiSelector
+DataGrid	SelectionUnit	15	7	983047	MultiSelector
+DatePicker	DisplayDate	16	0	1048576	FrameworkElement
+DatePicker	IsDropDownOpen	16	1	1048577	FrameworkElement
+DatePicker	SelectedDate	16	2	1048578	FrameworkElement
+DatePickerTextBox	SelectedDate	17	0	1114112	FrameworkElement
+DatePickerTextBox	Text	17	1	1114113	FrameworkElement
+DockPanel	Dock	18	0	1179648	Panel
+DocumentViewerBase	Document	19	0	1245184	FrameworkElement
+Ellipse	Fill	20	0	1310720	Shape
+Ellipse	Stroke	20	1	1310721	Shape
+Ellipse	StrokeThickness	20	2	1310722	Shape
+Expander	Header	21	0	1376256	HeaderedContentControl
+Expander	IsExpanded	21	1	1376257	HeaderedContentControl
+Frame	NavigateUri	22	0	1441792	FrameworkElement
+Frame	Source	22	1	1441793	FrameworkElement
+FrameworkElement	BypassLayoutPolicies	23	0	1507328	UIElement
+FrameworkElement	DoNotApplyLayoutRoundingToMarginsAndBorderThickness	23	1	1507329	UIElement
+FrameworkElement	FlowDirection	23	2	1507330	UIElement
+FrameworkElement	Height	23	3	1507331	UIElement
+FrameworkElement	HorizontalAlignment	23	4	1507332	UIElement
+FrameworkElement	LayoutTransform	23	5	1507333	UIElement
+FrameworkElement	Margin	23	6	1507334	UIElement
+FrameworkElement	MaxHeight	23	7	1507335	UIElement
+FrameworkElement	MaxWidth	23	8	1507336	UIElement
+FrameworkElement	MinHeight	23	9	1507337	UIElement
+FrameworkElement	MinWidth	23	10	1507338	UIElement
+FrameworkElement	Name	23	11	1507339	UIElement
+FrameworkElement	Tag	23	28	1507356	UIElement
+FrameworkElement	UseLayoutRounding	23	29	1507357	UIElement
+FrameworkElement	VerticalAlignment	23	30	1507358	UIElement
+FrameworkElement	Width	23	31	1507359	UIElement
+Geometry	Transform	24	0	1572864	DependencyObject
+GradientStop	Color	25	0	1638400	
+GradientStop	Offset	25	1	1638401	
+Grid	Column	26	0	1703936	Panel
+Grid	ColumnSpan	26	1	1703937	Panel
+Grid	Row	26	2	1703938	Panel
+Grid	RowSpan	26	3	1703939	Panel
+GridSplitter	DragIncrement	27	0	1769472	FrameworkElement
+GridSplitter	KeyboardIncrement	27	1	1769473	FrameworkElement
+GridSplitter	ResizeBehavior	27	2	1769474	FrameworkElement
+GridSplitter	ResizeDirection	27	3	1769475	FrameworkElement
+GridView	ColumnHeaderContainerStyle	28	0	1835008	DependencyObject
+GridViewColumnHeader	ColumnHeaderRole	29	0	1900544	FrameworkElement
+GroupBox	Header	30	0	1966080	HeaderedContentControl
+GroupItem	IsExpanded	31	0	2031616	FrameworkElement
+Icon	Foreground	32	0	2097152	FrameworkElement
+Icon	Height	32	1	2097153	FrameworkElement
+Icon	IconKey	32	2	2097154	FrameworkElement
+Icon	Source	32	3	2097155	FrameworkElement
+Icon	Stretch	32	4	2097156	FrameworkElement
+Icon	TintMode	32	5	2097157	FrameworkElement
+Icon	Width	32	6	2097158	FrameworkElement
+Image	IconKey	33	0	2162688	FrameworkElement
+Image	Source	33	1	2162689	FrameworkElement
+Image	Stretch	33	2	2162690	FrameworkElement
+InkCanvas	ActiveStroke	34	0	2228224	FrameworkElement
+InkCanvas	Background	34	1	2228225	FrameworkElement
+InkCanvas	Strokes	34	2	2228226	FrameworkElement
+InkPresenter	Strokes	35	0	2293760	FrameworkElement
+ItemsControl	ItemTemplate	36	0	2359296	Control
+ItemsControl	Items	36	1	2359297	Control
+ItemsControl	ItemsSource	36	2	2359298	Control
+Label	Content	37	0	2424832	ContentControl
+Label	Foreground	37	1	2424833	ContentControl
+Line	Fill	38	0	2490368	Shape
+Line	Stroke	38	1	2490369	Shape
+Line	StrokeThickness	38	2	2490370	Shape
+ListBoxItem	IsHighlighted	39	0	2555904	ContentControl
+ListBoxItem	IsSelected	39	1	2555905	ContentControl
+MediaElement	Muted	40	0	2621440	FrameworkElement
+MediaElement	Source	40	1	2621441	FrameworkElement
+MediaElement	Volume	40	2	2621442	FrameworkElement
+Menu	IsMainMenu	41	0	2686976	FrameworkElement
+MenuItem	Command	42	0	2752512	FrameworkElement
+MenuItem	CommandObject	42	1	2752513	FrameworkElement
+MenuItem	CommandParameter	42	2	2752514	FrameworkElement
+MenuItem	CommandParameterObject	42	3	2752515	FrameworkElement
+MenuItem	CommandTarget	42	4	2752516	FrameworkElement
+MenuItem	Header	42	5	2752517	FrameworkElement
+MenuItem	IsCheckable	42	6	2752518	FrameworkElement
+MenuItem	IsChecked	42	7	2752519	FrameworkElement
+MenuItem	IsSubmenuOpen	42	8	2752520	FrameworkElement
+MenuItem	Role	42	9	2752521	FrameworkElement
+ObservableCollectionBase	Count	43	0	2818048	INotifyCollectionChanged
+ObservableCollectionBase	Item[]	43	1	2818049	INotifyCollectionChanged
+ObservableObject	Accent	44	0	2883584	INotifyPropertyChanged
+ObservableObject	Bg	44	1	2883585	INotifyPropertyChanged
+ObservableObject	Count	44	2	2883586	INotifyPropertyChanged
+ObservableObject	Fg	44	3	2883587	INotifyPropertyChanged
+ObservableObject	Name	44	4	2883588	INotifyPropertyChanged
+ObservableObject	Op	44	5	2883589	INotifyPropertyChanged
+ObservableObject	Raw	44	6	2883590	INotifyPropertyChanged
+ObservableObject	S241Inner	44	7	2883591	INotifyPropertyChanged
+ObservableObject	S2421Empty	44	8	2883592	INotifyPropertyChanged
+ObservableObject	S2421Text	44	9	2883593	INotifyPropertyChanged
+ObservableObject	S242Empty	44	10	2883594	INotifyPropertyChanged
+ObservableObject	S242Text	44	11	2883595	INotifyPropertyChanged
+ObservableObject	S242Validated	44	12	2883596	INotifyPropertyChanged
+ObservableObject	S243Nope	44	13	2883597	INotifyPropertyChanged
+ObservableObject	S243Text	44	14	2883598	INotifyPropertyChanged
+ObservableObject	S244Text	44	15	2883599	INotifyPropertyChanged
+ObservableObject	S245Text	44	16	2883600	INotifyPropertyChanged
+ObservableObject	S245_1NullLead	44	17	2883601	INotifyPropertyChanged
+ObservableObject	S245_1Text	44	18	2883602	INotifyPropertyChanged
+ObservableObject	S2471Manual	44	19	2883603	INotifyPropertyChanged
+ObservableObject	Scale	44	20	2883604	INotifyPropertyChanged
+ObservableObject	SliderValue	44	21	2883605	INotifyPropertyChanged
+ObservableObject	Text	44	22	2883606	INotifyPropertyChanged
+ObservableObject	Title	44	23	2883607	INotifyPropertyChanged
+ObservableObject	text	44	24	2883608	INotifyPropertyChanged
+Page	Content	45	0	2949120	FrameworkElement
+Panel	Background	46	0	3014656	FrameworkElement
+Panel	IsItemsHost	46	1	3014657	FrameworkElement
+Panel	ZIndex	46	2	3014658	FrameworkElement
+PasswordBox	MaxLength	47	0	3080192	Control
+PasswordBox	Password	47	1	3080193	Control
+PasswordBox	PasswordChar	47	2	3080194	Control
+Path	FillRule	48	0	3145728	Shape
+PathGeometry	FillRule	49	0	3211264	Geometry
+Polygon	FillRule	50	0	3276800	Shape
+Popup	HorizontalOffset	51	0	3342336	FrameworkElement
+Popup	IsOpen	51	1	3342337	FrameworkElement
+Popup	Placement	51	2	3342338	FrameworkElement
+Popup	StaysOpen	51	3	3342339	FrameworkElement
+Popup	VerticalOffset	51	4	3342340	FrameworkElement
+RangeBase	LargeChange	52	0	3407872	Control
+RangeBase	Maximum	52	1	3407873	Control
+RangeBase	Minimum	52	2	3407874	Control
+RangeBase	SmallChange	52	3	3407875	Control
+RangeBase	Value	52	4	3407876	Control
+Rectangle	Fill	53	0	3473408	Shape
+Rectangle	Stroke	53	1	3473409	Shape
+Rectangle	StrokeThickness	53	2	3473410	Shape
+RepeatButton	Delay	54	0	3538944	ButtonBase
+RepeatButton	Interval	54	1	3538945	ButtonBase
+RichTextBox	AcceptsReturn	55	0	3604480	TextBoxBase
+RichTextBox	IsDocumentEnabled	55	1	3604481	TextBoxBase
+RichTextBox	IsReadOnly	55	2	3604482	TextBoxBase
+RichTextBox	MaxLength	55	3	3604483	TextBoxBase
+RichTextBox	Text	55	4	3604484	TextBoxBase
+ScrollBar	ViewportSize	56	0	3670016	RangeBase
+ScrollBar	Orientation	56	1	3670017	RangeBase
+SelectiveScrollingGrid	SelectiveScrollingOrientation	57	0	3735552	Grid
+Selector	SelectedIndex	58	0	3801088	ItemsControl
+Selector	SelectedItem	58	1	3801089	ItemsControl
+Separator	Thickness	59	0	3866624	Control
+Shape	Fill	60	0	3932160	FrameworkElement
+Shape	Stroke	60	1	3932161	FrameworkElement
+Shape	StrokeThickness	60	2	3932162	FrameworkElement
+SinglePageViewer	Document	61	0	3997696	FrameworkElement
+SolidColorBrush	Color	62	0	4063232	Brush
+StackPanel	Orientation	63	0	4128768	Panel
+StatusBar	Dock	64	0	4194304	Control
+StickyNote	Author	65	0	4259840	FrameworkElement
+StickyNote	Height	65	1	4259841	FrameworkElement
+StickyNote	IsExpanded	65	2	4259842	FrameworkElement
+StickyNote	PositionTransform	65	3	4259843	FrameworkElement
+StickyNote	Type	65	4	4259844	FrameworkElement
+StickyNote	Width	65	5	4259845	FrameworkElement
+StickyNote	ZOrder	65	6	4259846	FrameworkElement
+StickyNoteInkCanvas	Strokes	66	0	4325376	StickyNoteContentControl
+StickyNoteRichTextBox	Text	67	0	4390912	StickyNoteContentControl
+TabControl	TabStripPlacement	68	0	4456448	Selector
+TabItem	Header	69	0	4521984	HeaderedContentControl
+TabItem	IsSelected	69	1	4521985	HeaderedContentControl
+TabItem	TabStripPlacement	69	2	4521986	HeaderedContentControl
+TextBlock	FontSize	70	0	4587520	FrameworkElement
+TextBlock	FontWeight	70	1	4587521	FrameworkElement
+TextBlock	Foreground	70	2	4587522	FrameworkElement
+TextBlock	Text	70	3	4587523	FrameworkElement
+TextBlock	TextWrapping	70	4	4587524	FrameworkElement
+TextBox	AcceptsReturn	71	0	4653056	TextBoxBase
+TextBox	Text	71	1	4653057	TextBoxBase
+TickBar	Frequency	72	0	4718592	FrameworkElement
+TickBar	IsDirectionReversed	72	1	4718593	FrameworkElement
+TickBar	Maximum	72	2	4718594	FrameworkElement
+TickBar	Minimum	72	3	4718595	FrameworkElement
+ToggleButton	IsChecked	73	0	4784128	ButtonBase
+ToggleButton	IsThreeState	73	1	4784129	ButtonBase
+ToolBar	Band	74	0	4849664	FrameworkElement
+ToolBar	BandIndex	74	1	4849665	FrameworkElement
+ToolBar	HasOverflowItems	74	2	4849666	FrameworkElement
+ToolBar	IsOverflowOpen	74	3	4849667	FrameworkElement
+ToolBar	Orientation	74	4	4849668	FrameworkElement
+ToolBarTray	IsLocked	75	0	4915200	FrameworkElement
+ToolBarTray	Orientation	75	1	4915201	FrameworkElement
+ToolTip	HorizontalOffset	76	0	4980736	FrameworkElement
+ToolTip	IsOpen	76	1	4980737	FrameworkElement
+ToolTip	Placement	76	2	4980738	FrameworkElement
+ToolTip	VerticalOffset	76	3	4980739	FrameworkElement
+Track	Maximum	77	0	5046272	FrameworkElement
+Track	Minimum	77	1	5046273	FrameworkElement
+Track	Value	77	2	5046274	FrameworkElement
+TreeView	ItemsSource	78	0	5111808	FrameworkElement
+TreeView	SelectedItem	78	1	5111809	FrameworkElement
+TreeView	SelectedValue	78	2	5111810	FrameworkElement
+TreeView	SelectedValuePath	78	3	5111811	FrameworkElement
+TreeViewItem	Header	79	0	5177344	FrameworkElement
+TreeViewItem	IsExpanded	79	1	5177345	FrameworkElement
+TreeViewItem	IsSelected	79	2	5177346	FrameworkElement
+UIElement	ClipToBounds	80	0	5242880	DependencyObject
+UIElement	Focusable	80	1	5242881	DependencyObject
+UIElement	IsHitTestVisible	80	2	5242882	DependencyObject
+UIElement	Opacity	80	3	5242883	DependencyObject
+UIElement	RenderTransform	80	4	5242884	DependencyObject
+UIElement	RenderTransformOrigin	80	5	5242885	DependencyObject
+UIElement	Visibility	80	6	5242886	DependencyObject
+UniformGrid	Columns	81	0	5308416	Panel
+UniformGrid	FirstColumn	81	1	5308417	Panel
+UniformGrid	Rows	81	2	5308418	Panel
+UserControl	Content	82	0	5373952	FrameworkElement
+VamlTestSupport	TestDp0	107	0	7012352	DependencyObject
+VamlTestSupport	TestDp1	107	1	7012353	DependencyObject
+VamlTestSupport	TestDp2	107	2	7012354	DependencyObject
+VamlTestSupport	TestDp3	107	3	7012355	DependencyObject
+Viewbox	Stretch	83	0	5439488	FrameworkElement
+Viewbox	StretchDirection	83	1	5439489	FrameworkElement
+VirtualizingPanel	CacheLength	84	0	5505024	Panel
+VirtualizingPanel	CacheLengthUnit	84	1	5505025	Panel
+VirtualizingPanel	IsContainerVirtualizable	84	2	5505026	Panel
+VirtualizingPanel	IsVirtualizing	84	3	5505027	Panel
+VirtualizingPanel	IsVirtualizingWhenGrouping	84	4	5505028	Panel
+VirtualizingPanel	ScrollUnit	84	5	5505029	Panel
+VirtualizingPanel	ShouldCacheContainerSize	84	6	5505030	Panel
+VirtualizingPanel	VirtualizationMode	84	7	5505031	Panel
+VirtualizingStackPanel	Orientation	85	0	5570560	VirtualizingPanel
+Window	AllowsTransparency	86	0	5636096	ContentControl
+Window	ResizeMode	86	1	5636097	ContentControl
+Window	Topmost	86	2	5636098	ContentControl
+Window	WindowStartupLocation	86	3	5636099	ContentControl
+Window	WindowStyle	86	4	5636100	ContentControl
+WrapPanel	ItemWidth	87	0	5701632	Panel
+WrapPanel	ItemHeight	87	1	5701633	Panel
+Block	LineHeight	88	0	5767168	TextElement
+Block	LineStackingStrategy	88	1	5767169	TextElement
+Block	Padding	88	2	5767170	TextElement
+Block	TextAlignment	88	3	5767171	TextElement
+Block	IsHyphenationEnabled	88	4	5767172	TextElement
+Inline	BaselineOffset	89	0	5832704	TextElement
+Inline	TextDecorations	89	1	5832705	TextElement
+KeyboardNavigation	AcceptsReturn	90	0	5898240	
+KeyboardNavigation	BringIntoViewOnFocusChange	90	1	5898241	
+TextBoxBase	AutoWordSelection	91	0	5963776	Control
+TextElement	FontSize	92	0	6029312	FrameworkContentElement
+TextElement	Foreground	92	1	6029313	FrameworkContentElement
+TextElement	Background	92	2	6029314	FrameworkContentElement
+TextElement	FontFamily	92	3	6029315	FrameworkContentElement
+TextElement	FontStyle	92	4	6029316	FrameworkContentElement
+TextElement	FontStretch	92	5	6029317	FrameworkContentElement
+TextElement	FontWeight	92	6	6029318	FrameworkContentElement
+Slider	Orientation	93	0	6094848	RangeBase
+Slider	IsDirectionReversed	93	1	6094849	RangeBase
+Slider	AutoToolTipPlacement	93	2	6094850	RangeBase
+Slider	AutoToolTipPrecision	93	3	6094851	RangeBase
+Slider	IsSnapToTickEnabled	93	4	6094852	RangeBase
+Slider	TickPlacement	93	5	6094853	RangeBase
+Slider	TickFrequency	93	6	6094854	RangeBase
+Slider	Ticks	93	7	6094855	RangeBase
+Slider	IsSelectionRangeEnabled	93	8	6094856	RangeBase
+Slider	SelectionStart	93	9	6094857	RangeBase
+Slider	SelectionEnd	93	10	6094858	RangeBase
+Slider	IsMoveToPointEnabled	93	11	6094859	RangeBase
+::vaml_test::Foo	Foo	128	0	8388608	
+LocalOwner_B	NoSuchAttached_S043_5	129	0	8454144	
+LocalOwner_B	NoSuchAttached_S044_6	129	1	8454145	
+S091Grid	Row	130	0	8519680	
+S091_Owner	S091Fill	131	0	8585216	
+S091_Owner	S091IsEnabled	131	1	8585217	
+S091_Owner	S091Margin	131	2	8585218	
+S091_Owner	S091Text	131	3	8585219	
+S091_Owner	S091Width	131	4	8585220	
+S092_Owner	S092Text	132	0	8650752	
+S093_Owner	S093Content	133	0	8716288	
+S093_Owner	S093Height	133	1	8716289	
+S093_Owner	S093IsEnabled	133	2	8716290	
+S093_Owner	S093Width	133	3	8716291	
+S094_Owner	S094Text	134	0	8781824	
+S094_Owner	S094Width	134	1	8781825	
+S095Dock	Dock	135	0	8847360	
+S095Grid	Column	136	0	8912896	
+S095Grid	Row	136	1	8912897	
+S095_Owner	S095Content	137	0	8978432	
+S095_Owner	S095Fill	137	1	8978433	
+S095_Owner	S095Height	137	2	8978434	
+S095_Owner	S095IsEnabled	137	3	8978435	
+S095_Owner	S095Margin	137	4	8978436	
+S095_Owner	S095Text	137	5	8978437	
+S095_Owner	S095Title	137	6	8978438	
+S095_Owner	S095Width	137	7	8978439	
+S142Owner	LocalProp	138	0	9043968	
+S142Owner	Move0	138	1	9043969	
+S142Owner	Move1	138	2	9043970	
+S142Owner	OverflowP0	138	3	9043971	
+S142Owner	P0	138	4	9043972	
+S142Owner	Stable0	138	5	9043973	
+S143Owner	S143_Width	139	0	9109504	
+S221_Owner	S221Fill	140	0	9175040	
+S221_Owner	S221Margin	140	1	9175041	
+S221_Owner	S221Title	140	2	9175042	
+S221_Owner	S221Width	140	3	9175043	
+S2421Test	S2421Number	141	0	9240576	
+S2421Test	S2421Text	141	1	9240577	
+S242Test	S242Number	142	0	9306112	
+S242Test	S242Text	142	1	9306113	
+S242Test	S242Validated	142	2	9306114	
+S243Test	S243Number	143	0	9371648	
+S243Test	S243Text	143	1	9371649	
+S244Test	S244Number	144	0	9437184	
+S244Test	S244Text	144	1	9437185	
+S245Test	S245Text	145	0	9502720	
+S245_1Test	S245_1Int	146	0	9568256	
+S245_1Test	S245_1Text	146	1	9568257	
+S252_Binding_Owner	S252Text	147	0	9633792	
+S361_Owner	S361Tint	148	0	9699328	
+S362_Owner	Background	149	0	9764864	
+S362_Owner	Height	149	1	9764865	
+S362_Owner	IsEnabled	149	2	9764866	
+S362_Owner	Opacity	149	3	9764867	
+S362_Owner	Width	149	4	9764868	
+S363_Owner	S363BaseW	150	0	9830400	
+S363_Owner	S363DataMatch	150	1	9830401	
+S363_Owner	S363DataOut	150	2	9830402	
+S363_Owner	S363ImplicitApply	150	3	9830403	
+S363_Owner	S363ImplicitW	150	4	9830404	
+S363_Owner	S363LocalW	150	5	9830405	
+S363_Owner	S363TriggerMatch	150	6	9830406	
+S363_Owner	S363TriggerOffMatch	150	7	9830407	
+S363_Owner	S363TriggerOffOut	150	8	9830408	
+S363_Owner	S363TriggerOut	150	9	9830409	
+S363_Owner	S363Width	150	10	9830410	
+S454_Owner	S454Hover	151	0	9895936	
+S454_Owner	S454Size	151	1	9895937	
+S501_Converter_Owner	S501Visible	152	0	9961472	
+S810_2Owner	S810_2ObjDefault_A	153	0	10027008	
+S810_2Owner	S810_2ObjValid_A	153	1	10027009	
+S810_2Owner	S810_2ObjWrongType_A	153	2	10027010	
+StringMaker	Width	154	0	10092544	
+TestOwner	Age	155	0	10158080	
+TestOwner	Count	155	1	10158081	
+TestOwner	Fixed	155	2	10158082	
+TestOwner	Height	155	3	10158083	
+TestOwner	Label	155	4	10158084	
+TestOwner	NoSuch_S039	155	5	10158085	
+TestOwner	Nope	155	6	10158086	
+TestOwner	Plain	155	7	10158087	
+TestOwner	Raw	155	8	10158088	
+TestOwner	W	155	9	10158089	
+TestOwner	Width	155	10	10158090	
+ownerA	Opacity	156	0	10223616	
+ownerA	Prop	156	1	10223617	
+ownerA	Width	156	2	10223618	
+ownerB	Opacity	157	0	10289152	
+ownerB	Prop	157	1	10289153	
+ownerB	Width	157	2	10289154	
+vaml_test::Button	A	158	0	10354688	
+vaml_test::Button	B	158	1	10354689	
+vaml_test::Button	Height	158	2	10354690	
+vaml_test::Button	Margin	158	3	10354691	
+vaml_test::Button	Width	158	4	10354692	
+vaml_test::Controls	Orientation	159	0	10420224	
+vaml_test::Foo	Foo	160	0	10485760	
+vaml_test::Panel	Width	161	0	10551296	
+vaml_test::Slider	Orientation	162	0	10616832	
+vaml_test::StackPanel	Orientation	163	0	10682368	
+vaml_test::StackPanel	S452Content	163	1	10682369	
+vaml_test::StackPanel	S452Fill	163	2	10682370	
+vaml_test::StackPanel	S452Text	163	3	10682371	
+vaml_test::FrameworkElement	S11k3Color	164	0	10747904	
+vaml_test::FrameworkElement	S285Content	164	1	10747905	
+vaml_test::FrameworkElement	S285Dock	164	2	10747906	
+vaml_test::FrameworkElement	S285Enabled	164	3	10747907	
+vaml_test::FrameworkElement	S285Fill	164	4	10747908	
+vaml_test::FrameworkElement	S285Margin	164	5	10747909	
+vaml_test::FrameworkElement	S285Row	164	6	10747910	
+vaml_test::FrameworkElement	S285Width	164	7	10747911	
+vaml_test::FrameworkElement	S286Text	164	8	10747912	
+vaml_test::FrameworkElement	S287Content	164	9	10747913	
+vaml_test::FrameworkElement	S289Content	164	10	10747914	
+vaml_test::FrameworkElement	S366Height	164	11	10747915	
+vaml_test::FrameworkElement	S366Width	164	12	10747916	
+vaml_test::FrameworkElement	S452Content	164	13	10747917	
+vaml_test::FrameworkElement	S452Fill	164	14	10747918	
+vaml_test::FrameworkElement	S461Text	164	15	10747919	
+Button	IsCancel	4	1	262145	ButtonBase
+Button	IsDefault	4	2	262146	ButtonBase
+Button	IsDefaulted	4	3	262147	ButtonBase
+ButtonBase	ClickMode	5	4	327684	ContentControl
+ComboBox	IsEditable	12	1	786433	Selector
+ComboBox	MaxDropDownHeight	12	2	786434	Selector
+ComboBox	ShouldPreserveUserEnteredPrefix	12	3	786435	Selector
+ComboBox	StaysOpenOnEdit	12	4	786436	Selector
+DataGrid	CanUserReorderColumns	15	8	983048	MultiSelector
+DataGrid	CanUserResizeColumns	15	9	983049	MultiSelector
+DataGrid	CanUserSortColumns	15	10	983050	MultiSelector
+DataGrid	ClipboardCopyMode	15	11	983051	MultiSelector
+DataGrid	ColumnWidth	15	12	983052	MultiSelector
+DataGrid	EnableRowVirtualization	15	13	983053	MultiSelector
+DataGrid	FrozenColumnCount	15	14	983054	MultiSelector
+DataGrid	GridLinesVisibility	15	15	983055	MultiSelector
+DatePicker	FirstDayOfWeek	16	3	1048579	FrameworkElement
+DatePicker	IsTodayHighlighted	16	4	1048580	FrameworkElement
+DatePicker	SelectedDateFormat	16	5	1048581	FrameworkElement
+DockPanel	LastChildFill	18	1	1179649	Panel
+Expander	ExpandDirection	21	2	1376258	HeaderedContentControl
+FrameworkElement	ContextMenu	23	32	1507360	UIElement
+FrameworkElement	Cursor	23	33	1507361	UIElement
+FrameworkElement	DataContext	23	34	1507362	UIElement
+FrameworkElement	FocusVisualStyle	23	35	1507363	UIElement
+FrameworkElement	ForceCursor	23	36	1507364	UIElement
+FrameworkElement	InputScope	23	37	1507365	UIElement
+FrameworkElement	Language	23	38	1507366	UIElement
+FrameworkElement	OverridesDefaultStyle	23	39	1507367	UIElement
+FrameworkElement	ToolTip	23	40	1507368	UIElement
+GridSplitter	ShowsPreview	27	4	1769476	FrameworkElement
+ItemsControl	DisplayMemberPath	36	3	2359299	Control
+ItemsControl	HasItems	36	4	2359300	Control
+ItemsControl	IsGrouping	36	5	2359301	Control
+ItemsControl	ItemStringFormat	36	6	2359302	Control
+ItemsControl	ItemTemplateSelector	36	7	2359303	Control
+ItemsControl	ItemsPanel	36	8	2359304	Control
+Label	Target	37	2	2424834	ContentControl
+Path	Data	48	1	3145729	Shape
+Polygon	Points	50	1	3276801	Shape
+Popup	PopupAnimation	51	5	3342341	FrameworkElement
+Selector	IsSynchronizedWithCurrentItem	58	2	3801090	ItemsControl
+Selector	SelectedValue	58	3	3801091	ItemsControl
+Selector	SelectedValuePath	58	4	3801092	ItemsControl
+TextBlock	BaselineOffset	70	5	4587525	FrameworkElement
+TextBlock	TextTrimming	70	6	4587526	FrameworkElement
+TextBox	CharacterCasing	71	2	4653058	TextBoxBase
+TextBox	MaxLines	71	3	4653059	TextBoxBase
+TextBox	MinLines	71	4	4653060	TextBoxBase
+ToolBar	IsOverflowItem	74	5	4849669	FrameworkElement
+ToolBar	OverflowMode	74	6	4849670	FrameworkElement
+UIElement	AllowDrop	80	7	5242887	DependencyObject
+UIElement	BitmapEffect	80	8	5242888	DependencyObject
+UIElement	BitmapEffectInput	80	9	5242889	DependencyObject
+UIElement	CacheMode	80	10	5242890	DependencyObject
+UIElement	Effect	80	11	5242891	DependencyObject
+UIElement	IsManipulationEnabled	80	12	5242892	DependencyObject
+UIElement	OpacityMask	80	13	5242893	DependencyObject
+UIElement	SnapsToDevicePixels	80	14	5242894	DependencyObject
+UIElement	Uid	80	15	5242895	DependencyObject
+Window	ShowActivated	86	5	5636101	ContentControl
+Window	ShowInTaskbar	86	6	5636102	ContentControl
+Window	SizeToContent	86	7	5636103	ContentControl
+Window	Title	86	8	5636104	ContentControl
+Window	WindowState	86	9	5636105	ContentControl
+ComboBox	IsReadOnly	12	5	786437	Selector
+ContentControl	Content	94	0	6160384	Control
+ContentControl	ContentStringFormat	94	1	6160385	Control
+ContentControl	ContentTemplate	94	2	6160386	Control
+ContentControl	ContentTemplateSelector	94	3	6160387	Control
+ContentControl	HasContent	94	4	6160388	Control
+Control	BorderBrush	14	6	917510	FrameworkElement
+Control	BorderThickness	14	7	917511	FrameworkElement
+Control	IsTabStop	14	8	917512	FrameworkElement
+Control	TabIndex	14	9	917513	FrameworkElement
+Control	Template	14	10	917514	FrameworkElement
+DrawingGroup	ClipGeometry	95	0	6225920	Drawing
+DrawingGroup	GuidelineSet	95	1	6225921	Drawing
+GeometryDrawing	Brush	96	0	6291456	Drawing
+GeometryDrawing	Pen	96	1	6291457	Drawing
+GeometryDrawing	PenThickness	96	2	6291458	Drawing
+HeaderedContentControl	HasHeader	97	0	6356992	ContentControl
+HeaderedContentControl	HeaderStringFormat	97	1	6356993	ContentControl
+HeaderedContentControl	HeaderTemplate	97	2	6356994	ContentControl
+HeaderedContentControl	HeaderTemplateSelector	97	3	6356995	ContentControl
+Image	StretchDirection	33	3	2162691	FrameworkElement
+ImageBrush	ImageSource	98	0	6422528	DependencyObject
+ListBox	SelectionMode	99	0	6488064	Selector
+ListView	View	100	0	6553600	ListBox
+Polyline	Points	101	0	6619136	Shape
+Popup	AllowsTransparency	51	6	3342342	FrameworkElement
+ProgressBar	IsIndeterminate	102	0	6684672	RangeBase
+RadioButton	GroupName	103	0	6750208	ToggleButton
+RectangleGeometry	Rect	104	0	6815744	Geometry
+ScrollViewer	CanContentScroll	105	0	6881280	FrameworkElement
+ScrollViewer	HorizontalScrollBarVisibility	105	1	6881281	FrameworkElement
+ScrollViewer	IsDeferredScrollingEnabled	105	2	6881282	FrameworkElement
+ScrollViewer	PanningMode	105	3	6881283	FrameworkElement
+ScrollViewer	VerticalScrollBarVisibility	105	4	6881284	FrameworkElement
+Selector	IsSelectionActive	58	5	3801093	ItemsControl
+Slider	Delay	93	12	6094860	RangeBase
+Slider	Interval	93	13	6094861	RangeBase
+TextBlock	FontStretch	70	7	4587527	FrameworkElement
+TextBlock	FontStyle	70	8	4587528	FrameworkElement
+TextBlock	IsHyphenationEnabled	70	9	4587529	FrameworkElement
+TextBlock	LineHeight	70	10	4587530	FrameworkElement
+TextBlock	LineStackingStrategy	70	11	4587531	FrameworkElement
+TextBlock	TextAlignment	70	12	4587532	FrameworkElement
+TextBlock	TextEffects	70	13	4587533	FrameworkElement
+TextBox	MaxLength	71	5	4653061	TextBoxBase
+Thumb	IsDragging	106	0	6946816	
+ToolTip	HasDropShadow	76	4	4980740	FrameworkElement
+ToolTip	PlacementRectangle	76	5	4980741	FrameworkElement
+ToolTip	StaysOpen	76	6	4980742	FrameworkElement
+Window	Left	86	10	5636106	ContentControl
+Window	Top	86	11	5636107	ContentControl

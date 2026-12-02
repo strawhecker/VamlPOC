@@ -111,6 +111,18 @@ vaml_add_library(core
     src/FrameworkElement.cpp   # S824 — the REAL FrameworkElement base (layout-slot + FE-surface owner)
     src/Control.cpp            # S1502 - the REAL Control base (WPF Control : FrameworkElement)
     src/TextBoxBase.cpp        # S1580_1a - the REAL TextBoxBase base (WPF TextBoxBase : Control), MINIMAL REAL -> S1505
+    src/SplayTreeNode.cpp      # S1505 - the splay-tree core (WPF SplayTreeNode.cs), concrete bodies over abstract node accessors
+    src/TextTreeNode.cpp       # S1505 - TextTreeNode concrete bodies (WPF TextTreeNode.cs), accessor-pure members
+    src/TextTreeTextBlock.cpp  # S1505 - gap-buffer text block (WPF TextTreeTextBlock.cs), char16_t gap buffer over SplayTreeNode
+    src/TextTreeRootTextBlock.cpp  # S1505 - root of text-block run (WPF TextTreeRootTextBlock.cs), SplayTreeNode-based
+    src/TextTreeText.cpp  # S1505 - block-array manager (WPF TextTreeText.cs)
+    src/TextTreeTextNode.cpp  # S1505 - concrete text leaf node (WPF TextTreeTextNode.cs)
+    src/TextTreeRootNode.cpp  # S1505 - document root node (WPF TextTreeRootNode.cs)
+    src/TextTreeObjectNode.cpp  # S1505 - embedded-object leaf node (WPF TextTreeObjectNode.cs)
+    src/TextTreeTextElementNode.cpp  # S1505 - TextElement wrapper node (WPF TextTreeTextElementNode.cs)
+    src/TextTreeFixupNode.cpp  # S1505 - deleted-content parent guiding orphaned TextPositions (WPF TextTreeFixupNode.cs)
+    src/TextContainerChangeEventArgs.cpp  # S1505 - Change event args; freezes the position (WPF TextContainerChangeEventArgs.cs)
+    src/TextContainerChangedEventArgs.cpp  # S1505 - Changed event args + aggregate merge (WPF TextContainerChangedEventArgs.cs)
     src/KeyboardNavigation.cpp # S1580_1a - the non-DO KeyboardNavigation attached-DP holder (WPF static class), MINIMAL REAL -> S1580_1b
     src/RangeBase.cpp          # S1504 - the REAL RangeBase base (WPF RangeBase : Control)
     src/ContentControl.cpp     # S1502 - the REAL ContentControl base (WPF ContentControl : Control)

@@ -14,6 +14,15 @@ add_executable(vaml-core-tests
     Intern_test.cpp
     InternStore_test.cpp
     Value_test.cpp
+    Value_lifetime_test.cpp
+    SplayTreeNode_test.cpp
+    TextTreeTextBlock_test.cpp
+    TextTreeText_test.cpp
+    TextTreeNode_test.cpp
+    TextTreeNodeCluster_test.cpp
+    TextContainerChangeCluster_test.cpp   # S1505 - TextContainer change-notification leaf cluster (enums/TextChange/ChangedEventArgs/FixupNode)
+    TextContainerSeams_test.cpp           # S1505 - TextContainer node-layer seams (InternalSymbolCount/generations/RootTextBlock/PlainTextOnly/GetNodeAndEdgeAtOffset/AdjustForZeroWidthNode)
+    ITextViewInterface_test.cpp           # S1505 - ITextView internal interface surface (1:1 with ITextView.cs; compile-time member-signature pin; Bring*Async stripped)
     Value_roundtrip_test.cpp
     PropertyKeyRegistry_test.cpp
     PropertyId_test.cpp

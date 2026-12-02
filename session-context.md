@@ -1,51 +1,60 @@
-# Sprint 11dh — VBAML codec: string<->numeric at rest (char-array, version-robust) — S1583 + S1584 DONE
+# S1505 session-context
 
-last_command: implementit uninterrupted
-plan_digest: >
-  Plan rev 7 (+ final gate). Storage mode FINALIZED = uniform CHAR-ARRAY: the persisted .vbaml
-  stores authored NAMES (schema string table) resolved to numeric ids at LOAD via the S1578_7
-  codec; runtime model numeric-only; NO wire change (version stays 1). Delivered:
-  S1583 — RoutedEvent::find (pure, non-minting) + ensure_known_routed_events(); VamlReader::
-  BindEvents now resolves EVERY registered routed event via find (deletes the six-name hardcode;
-  beyond-six events attach) and a declared-but-unregistered event FAILS CLOSED as the new
-  VamlReaderError::UnknownEvent (was a silent skip); VBamlReader Strand B binding-target strictness
-  (unknown {Binding} target -> VBamlError::UnknownProperty at load); classifier precedence pinned
-  DIRECTIVE -> PROPERTY -> EVENT on BOTH readers; UTF-8 byte-exact passthrough; Schema::events /
-  EventToken recorded as forward MINIMAL REAL tokens (kept so the wire bytes are unchanged).
-  S1584 — build/verify_s11dh.cmd gate; viewer_growth_11dh.h + sample.s11dh.vaml +
-  ViewerGrowth11dh_test.cpp (compiled char-array blob reads the SAME numeric identity/values as the
-  S2 text path, incl. Slider.Delay vs RepeatButton.Delay distinct ids, + renders). Docs reconciled
-  (roadmap 11dh NOTE + progress SURVIVOR). NO-GAP: compile-time DP-name existence validation is a
-  NAMED deferral to 11h (the live identity set is dynamic; a manifest-time reject is a false negative).
+last_command: implementit (uninterrupted) — STEP 2: ITextView interface + TextContainer.TextView seam.
+Authored src/core/include/vaml/core/ITextView.h as a 1:1 translation of the WPF internal
+ITextView.cs (901 lines) interface declaration proper (methods :59-481, properties :496-521,
+events :534-556). Header-only pure interface (exactly like ITextContainer.h / ITextSelection.h —
+an internal interface carries no .cpp). The TextContainer.TextView() / set_TextView() accessor
+seam was already present from step 1 and is confirmed faithful.
+  - Synchronous surface translated: GetTextPositionFromPoint/GetRectangleFromTextPosition/
+    GetRawRectangleFromTextPosition(out Transform)/GetTightBoundingGeometryFromTextPositions/
+    GetPositionAtNextLine/GetPositionAtNextPage/IsAtCaretUnitBoundary/GetNextCaretUnitPosition/
+    GetBackspaceCaretUnitPosition/GetLineRange/GetGlyphRuns/Contains/Validate()/Validate(Point)/
+    Validate(ITextPointer)/ThrottleBackgroundTasksForUserInput + properties RenderScope/
+    TextContainer/IsValid/RendersOwnSelection/TextSegments + Updated event.
+  - OMITTED-THREADING (deliberate strip, recorded in the header banner, NOT invented-over):
+    Bring{Position,Point,Line,Page}IntoViewAsync(:394/400/411/422), CancelAsync(:429), the four
+    Bring*IntoViewCompleted events + their four EventArgs (AsyncCompletedEventArgs) + four delegate
+    companions — all dispatcher-async machinery. Observable contract (bring-into-view) owned by the
+    concrete TextView's synchronous logic at its own step; async scheduling is host-injected.
+  - C++ type mappings match the sibling text interfaces exactly: Point/Rect from Geometry.h;
+    out Transform -> std::shared_ptr<Transform>&; Geometry return -> std::shared_ptr<Geometry>;
+    ReadOnlyCollection<GlyphRun> -> std::vector<std::shared_ptr<GlyphRun>>; TextSegment by value
+    (forward-declared) for GetLineRange, std::vector<std::shared_ptr<TextSegment>> for TextSegments
+    (matching ITextRange.h's existing mapping); double kept WPF-exact.
+plan_digest: >-
+  S1505 one-shot rebuild of TextBoxBase + WPF text family, 1:1 from E:\GitRepos\wpf.
+  DP identity = (name, owner), numeric PropertyId (id<<16|slot), appended via --append
+  (never --manifest). Engine core depth-first:
+  SplayTreeNode -> TextTreeNode -> {TextTreeTextNode, TextTreeRootNode, TextTreeObjectNode,
+  TextTreeTextElementNode} -> TextTreeTextBlock -> TextTreeRootTextBlock -> TextTreeText ->
+  [change-notification leaf cluster] -> [STEP 1: TextContainer node-layer seams] ->
+  [STEP 2: ITextView interface (DONE)] -> STEP 3 TextSchema predicate subset -> STEP 4a/4b/4c
+  TextPointerBase -> STEP 5 TextSchema remainder -> STEP 6 TextRangeEdit(+Tables) ->
+  STEP 7 TextPointer concrete -> STEP 8 TextContainer full bodies ->
+  STEP 9 TextRange/TextSelection/TextEditor -> facades.
 files_touched:
-  - src/core/include/vaml/core/RoutedEvent.h        (find decl + ensure_known_routed_events decl)
-  - src/core/src/RoutedEvent.cpp                     (find impl + ensure_known_routed_events impl)
-  - src/core/include/vaml/core/VamlReader.h          (UnknownEvent enum + BindEvents doc)
-  - src/core/src/VamlReader.cpp                      (BindEvents find-based + UnknownEvent; property-first Strand C)
-  - src/tools/src/VBamlReader.cpp                    (property-first Strand C + literal strand; binding-target strictness Strand B)
-  - src/tools/include/vaml/tools/vbaml/VbamlSchema.h (Schema::events/EventToken MINIMAL REAL sentinel; no wire change)
-  - vaml_viewer/viewer_growth_11dh.h                 (NEW: char-array-at-rest dual-path parity seam)
-  - vaml_viewer/sample.s11dh.vaml                     (NEW: the sample)
-  - test/unit/EventCodec_s1583_test.cpp              (NEW: core event-axis pins)
-  - test/unit/VBamlCodec_s1583_test.cpp              (NEW: tools char-array/binding/UTF-8/round-trip pins)
-  - test/unit/ViewerGrowth11dh_test.cpp              (NEW: presentation dual-path parity + render)
-  - test/unit/CMakeLists.txt                          (wire the 3 new TUs)
-  - build/verify_s11dh.cmd                            (NEW: cumulative 11dh gate, both-lane)
-  - docs/roadmap.md                                   (Sprint 11dh NOTE: storage finalized + design)
-  - progress.md                                       (SPRINT 11dh SURVIVOR)
-  - session-context.md                                (this block)
-build_status: >
-  GREEN both lanes FROM FIRST PRINCIPLES on the FINAL files. windows-msvc (build/verify_s11dh.cmd,
-  exit 0): --check 545 pairs, --check-owner-maps 314 rows, --audit-addowner K=0, --gate-no-string OK,
-  char-array-at-rest assertion OK, test TUs present, configure clean, build warning-as-error clean
-  (588 targets), ctest 4/4 100%. ubuntu-clang (/mnt/hgfs/VamlPOC, clang-debug): BUILD_EXIT=0 (588
-  targets, 0 errors/warnings), ctest 4/4 100%. New suites: EventCodec 4 cases, VBamlCodec 6 cases,
-  ViewerGrowth11dh 4 cases - all pass (core 1431, tools 111, presentation 298 case totals).
-next_step: >
-  11dh S1583 + S1584 DONE (dual-CI green). Standing outstanding: commits (commitit is driver-seat
-  only; none made). Named NO-GAP deferral: compile-time DP-name existence validation owned by 11h.
-  Resume the next roadmap token after the 11dh checkpoint.
-notes: >
-  ZERO new locks (ADR-018). NO wire change (version=1; sidecars/embedded spans/ S282 golden untouched).
-  Schema::events/EventToken KEPT as forward MINIMAL REAL (deleting them would change the wire bytes).
-  classify precedence directive->property->event pinned on both readers. No git commands, no commits.
+  - src/core/include/vaml/core/ITextView.h      # NEW: 1:1 internal ITextView interface (header-only). Full sync member surface pinned; async bring-into-view cluster recorded OMITTED-THREADING. Includes Geometry.h (Point/Rect) + LogicalDirection.h; forward-declares ITextPointer/ITextContainer/UIElement/Transform/Geometry/GlyphRun/TextSegment.
+  - test/unit/ITextViewInterface_test.cpp       # NEW: compile-time member-surface pin. static_assert(std::is_abstract_v) + one decltype(static_cast<&...>) static_assert per member pinning exact signature (names/param types/order/return/constness) incl. the 3 Validate overloads + the Updated data member. No implementer instantiated (TextSegment still forward-declared; PMF to incomplete-return fn is well-formed). Bring*Async asserted absent.
+  - test/unit/CMakeLists.txt                    # WIRED ITextViewInterface_test.cpp into vaml-core-tests (after TextContainerSeams_test.cpp).
+build_status: >-
+  windows-msvc: build\_chk.cmd -> GREEN (msvc-debug build warnings-as-errors clean + ctest PASS).
+  ubuntu-clang (VM, /mnt/hgfs/VamlPOC): cmake --preset clang-debug + build + ctest -> LINUX_GREEN.
+next_step: >-
+  STEP 3 — TextSchema predicate subset: IsFormattingType, IsMergeableInline, IsValidChild,
+  IsNonFormattingInline, IsParagraphOrBlockUIContainer (WPF System/Windows/Documents/TextSchema.cs,
+  1,221 lines). Rests only on the node layer + type introspection. PRECEDES step 4b (the
+  TextPointerBase insertion helpers) — the corrected dependency inversion. Remainder of TextSchema
+  at step 5. Then STEP 4a (TextPointerBase tree-only/navigation helpers), then 4b (after schema
+  predicates), then 4c (layout helpers; uses ITextView landed here at step 2).
+notes: >-
+  SELF-AUDIT: authored ONLY from ITextView.cs. Every sync member present in source order
+  (methods → properties → events). OMITTED rows are the dispatch-async cluster ONLY (Bring*Async,
+  CancelAsync, the four *IntoViewCompleted events + their AsyncCompletedEventArgs types + four
+  delegates) — each is dispatcher-only, stripped per the translation contract, NOT silent.
+  DECISIVE: ITextView is header-only (pure internal interface) — no .cpp, matching ITextContainer/
+  ITextRange/ITextSelection/ITextPointer. No phantom fields, no placeholder bodies. The step-1
+  TextContainer.TextView()/set_TextView() seam already backed the ITextView* member. Step 4c
+  (TextPointerBase layout helpers) is the first consumer of this interface: GetLineRange,
+  GetPositionAtNextLine, GetRectangleFromTextPosition, RenderScope, Validate(ITextPointer),
+  IsAtCaretUnitBoundary — all present here.

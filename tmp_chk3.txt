@@ -1,0 +1,2 @@
+parent_of: unchanged (108 owners), acyclic, root-terminating at DependencyObject; aliases add 0 owners
+check OK: 555 pairs (434 product / 121 test), N_vaml=108 TEST_BLOCK=128 DYNAMIC_BASE=256; artifacts == manifest; no literal sites

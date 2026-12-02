@@ -4,9 +4,29 @@
 enum class Slot : std::uint16_t
 {
     AutoWordSelection = 0,
-    SlotCount = 1,
+    AcceptsTab = 1,
+    CaretBrush = 2,
+    IsInactiveSelectionHighlightEnabled = 3,
+    IsReadOnlyCaretVisible = 4,
+    IsSelectionActive = 5,
+    IsUndoEnabled = 6,
+    SelectionBrush = 7,
+    SelectionOpacity = 8,
+    SelectionTextBrush = 9,
+    UndoLimit = 10,
+    SlotCount = 11,
 };
 static constexpr ::vaml::PropertyId AutoWordSelection = ::vaml::ids::TextBoxBase::AutoWordSelection;
+static constexpr ::vaml::PropertyId AcceptsTab = ::vaml::ids::TextBoxBase::AcceptsTab;
+static constexpr ::vaml::PropertyId CaretBrush = ::vaml::ids::TextBoxBase::CaretBrush;
+static constexpr ::vaml::PropertyId IsInactiveSelectionHighlightEnabled = ::vaml::ids::TextBoxBase::IsInactiveSelectionHighlightEnabled;
+static constexpr ::vaml::PropertyId IsReadOnlyCaretVisible = ::vaml::ids::TextBoxBase::IsReadOnlyCaretVisible;
+static constexpr ::vaml::PropertyId IsSelectionActive = ::vaml::ids::TextBoxBase::IsSelectionActive;
+static constexpr ::vaml::PropertyId IsUndoEnabled = ::vaml::ids::TextBoxBase::IsUndoEnabled;
+static constexpr ::vaml::PropertyId SelectionBrush = ::vaml::ids::TextBoxBase::SelectionBrush;
+static constexpr ::vaml::PropertyId SelectionOpacity = ::vaml::ids::TextBoxBase::SelectionOpacity;
+static constexpr ::vaml::PropertyId SelectionTextBrush = ::vaml::ids::TextBoxBase::SelectionTextBrush;
+static constexpr ::vaml::PropertyId UndoLimit = ::vaml::ids::TextBoxBase::UndoLimit;
 static constexpr ::vaml::PropertyId AcceptsReturn = ::vaml::ids::TextBoxBase::AcceptsReturn;
 static constexpr ::vaml::PropertyId HorizontalScrollBarVisibility = ::vaml::ids::TextBoxBase::HorizontalScrollBarVisibility;
 static constexpr ::vaml::PropertyId VerticalScrollBarVisibility = ::vaml::ids::TextBoxBase::VerticalScrollBarVisibility;

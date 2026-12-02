@@ -8,12 +8,13 @@
 // anchors and the runtime AddOwner binding table, so the three cannot drift.
 // Sorted by (name, secondary owner id). `AliasRow` + `kAliasPairs` are
 // declared by the consumer (src/core/src/PropertyCodec.cpp).
-inline constexpr std::array<AliasRow, 35> kAliasPairs{{
+inline constexpr std::array<AliasRow, 41> kAliasPairs{{
     { "AcceptsReturn", 91, 0x005A0000u },   // KeyboardNavigation.AcceptsReturn -> TextBoxBase
     { "Background", 3, 0x002E0000u },   // Panel.Background -> Border
     { "Background", 45, 0x002E0000u },   // Panel.Background -> Page
     { "Background", 70, 0x005C0002u },   // TextElement.Background -> TextBlock
     { "Background", 75, 0x002E0000u },   // Panel.Background -> ToolBarTray
+    { "CaretBrush", 47, 0x005B0002u },   // TextBoxBase.CaretBrush -> PasswordBox
     { "FlowDirection", 88, 0x00170002u },   // FrameworkElement.FlowDirection -> Block
     { "FlowDirection", 89, 0x00170002u },   // FrameworkElement.FlowDirection -> Inline
     { "FontFamily", 45, 0x005C0003u },   // TextElement.FontFamily -> Page
@@ -26,12 +27,17 @@ inline constexpr std::array<AliasRow, 35> kAliasPairs{{
     { "Foreground", 45, 0x005C0001u },   // TextElement.Foreground -> Page
     { "HorizontalScrollBarVisibility", 15, 0x00690001u },   // ScrollViewer.HorizontalScrollBarVisibility -> DataGrid
     { "HorizontalScrollBarVisibility", 91, 0x00690001u },   // ScrollViewer.HorizontalScrollBarVisibility -> TextBoxBase
+    { "IsInactiveSelectionHighlightEnabled", 47, 0x005B0003u },   // TextBoxBase.IsInactiveSelectionHighlightEnabled -> PasswordBox
+    { "IsSelectionActive", 47, 0x005B0005u },   // TextBoxBase.IsSelectionActive -> PasswordBox
     { "IsSelectionActive", 79, 0x003A0005u },   // Selector.IsSelectionActive -> TreeViewItem
     { "IsSelectionRangeEnabled", 72, 0x005D0008u },   // Slider.IsSelectionRangeEnabled -> TickBar
     { "Orientation", 87, 0x003F0000u },   // StackPanel.Orientation -> WrapPanel
     { "Padding", 70, 0x00580002u },   // Block.Padding -> TextBlock
+    { "SelectionBrush", 47, 0x005B0007u },   // TextBoxBase.SelectionBrush -> PasswordBox
     { "SelectionEnd", 72, 0x005D000Au },   // Slider.SelectionEnd -> TickBar
+    { "SelectionOpacity", 47, 0x005B0008u },   // TextBoxBase.SelectionOpacity -> PasswordBox
     { "SelectionStart", 72, 0x005D0009u },   // Slider.SelectionStart -> TickBar
+    { "SelectionTextBrush", 47, 0x005B0009u },   // TextBoxBase.SelectionTextBrush -> PasswordBox
     { "StaysOpen", 13, 0x00330003u },   // Popup.StaysOpen -> ContextMenu
     { "Stretch", 40, 0x00530000u },   // Viewbox.Stretch -> MediaElement
     { "StretchDirection", 40, 0x00530001u },   // Viewbox.StretchDirection -> MediaElement

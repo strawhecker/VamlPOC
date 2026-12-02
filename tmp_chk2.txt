@@ -1,0 +1,22 @@
+DRIFT in src\core\include\vaml\core\generated\PropertyConstants.h at line 485:
+  committed: '// PasswordBox'
+  generated: '// Path'
+DRIFT in test\unit\generated\property_id_manifest_check.inc at line 567:
+  committed: 'static_assert(::vaml::ids::Block::FlowDirection.raw() == ::vaml::ids::FrameworkElement::FlowDirection.raw(), "AddOwner alias Block.FlowDirection must carry the declarer FrameworkElement\'s raw");'
+  generated: 'static_assert(::vaml::ids::PasswordBox::CaretBrush.raw() == ::vaml::ids::TextBoxBase::CaretBrush.raw(), "AddOwner alias PasswordBox.CaretBrush must carry the declarer TextBoxBase\'s raw");'
+DRIFT in src\core\include\vaml\core\generated\property\ids_PasswordBox.inc at line 14:
+  committed: '<eof>'
+  generated: 'static constexpr ::vaml::PropertyId CaretBrush = ::vaml::ids::PasswordBox::CaretBrush;'
+DRIFT in src\core\include\vaml\core\generated\property\ids_PasswordBox.inc at line 14:
+  committed: '<eof>'
+  generated: 'static constexpr ::vaml::PropertyId CaretBrush = ::vaml::ids::PasswordBox::CaretBrush;'
+DRIFT in src\core\include\vaml\core\generated\property\ids_PasswordBox.inc at line 14:
+  committed: '<eof>'
+  generated: 'static constexpr ::vaml::PropertyId CaretBrush = ::vaml::ids::PasswordBox::CaretBrush;'
+DRIFT in src\core\include\vaml\core\generated\PropertyIdAliasTable.inc at line 11:
+  committed: 'inline constexpr std::array<AliasRow, 35> kAliasPairs{{'
+  generated: 'inline constexpr std::array<AliasRow, 41> kAliasPairs{{'
+DRIFT in src\core\include\vaml\core\generated\PropertyAddOwnerBindings.inc at line 10:
+  committed: 'inline constexpr std::array<::vaml::AddOwnerBinding, 35>'
+  generated: 'inline constexpr std::array<::vaml::AddOwnerBinding, 41>'
+parent_of: unchanged (108 owners), acyclic, root-terminating at DependencyObject; aliases add 0 owners

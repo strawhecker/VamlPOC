@@ -9,4 +9,6 @@ enum class Slot : std::uint16_t
 };
 static constexpr ::vaml::PropertyId BaselineOffset = ::vaml::ids::Inline::BaselineOffset;
 static constexpr ::vaml::PropertyId TextDecorations = ::vaml::ids::Inline::TextDecorations;
-static constexpr ::vaml::PropertyId FlowDirection = ::vaml::ids::Inline::FlowDirection;
+// FlowDirection: the identifier shadows a TYPE or a member FUNCTION of this
+// class, so the AddOwner alias is NOT injected here -- reference
+// ::vaml::ids::Inline::FlowDirection instead.

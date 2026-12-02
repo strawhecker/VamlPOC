@@ -482,14 +482,6 @@ struct Border
     static constexpr ::vaml::PropertyId Background = ::vaml::ids::Panel::Background;
 };
 
-// PasswordBox
-struct PasswordBox
-{
-    static constexpr ::vaml::PropertyId MaxLength = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{47});
-    static constexpr ::vaml::PropertyId Password = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{47});
-    static constexpr ::vaml::PropertyId PasswordChar = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{47});
-};
-
 // Path
 struct Path
 {
@@ -746,12 +738,42 @@ struct TabItem
 struct TextBoxBase
 {
     static constexpr ::vaml::PropertyId AutoWordSelection = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{91});
+    static constexpr ::vaml::PropertyId AcceptsTab = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{91});
+    static constexpr ::vaml::PropertyId CaretBrush = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{91});
+    static constexpr ::vaml::PropertyId IsInactiveSelectionHighlightEnabled = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{91});
+    static constexpr ::vaml::PropertyId IsReadOnlyCaretVisible = ::vaml::PropertyId::make(::vaml::ObjectID{4}, ::vaml::OwnerID{91});
+    static constexpr ::vaml::PropertyId IsSelectionActive = ::vaml::PropertyId::make(::vaml::ObjectID{5}, ::vaml::OwnerID{91});
+    static constexpr ::vaml::PropertyId IsUndoEnabled = ::vaml::PropertyId::make(::vaml::ObjectID{6}, ::vaml::OwnerID{91});
+    static constexpr ::vaml::PropertyId SelectionBrush = ::vaml::PropertyId::make(::vaml::ObjectID{7}, ::vaml::OwnerID{91});
+    static constexpr ::vaml::PropertyId SelectionOpacity = ::vaml::PropertyId::make(::vaml::ObjectID{8}, ::vaml::OwnerID{91});
+    static constexpr ::vaml::PropertyId SelectionTextBrush = ::vaml::PropertyId::make(::vaml::ObjectID{9}, ::vaml::OwnerID{91});
+    static constexpr ::vaml::PropertyId UndoLimit = ::vaml::PropertyId::make(::vaml::ObjectID{10}, ::vaml::OwnerID{91});
     // AddOwner alias (S1579): shares KeyboardNavigation's id -- KeyboardNavigation.AcceptsReturn
     static constexpr ::vaml::PropertyId AcceptsReturn = ::vaml::ids::KeyboardNavigation::AcceptsReturn;
     // AddOwner alias (S1579): shares ScrollViewer's id -- ScrollViewer.HorizontalScrollBarVisibility
     static constexpr ::vaml::PropertyId HorizontalScrollBarVisibility = ::vaml::ids::ScrollViewer::HorizontalScrollBarVisibility;
     // AddOwner alias (S1579): shares ScrollViewer's id -- ScrollViewer.VerticalScrollBarVisibility
     static constexpr ::vaml::PropertyId VerticalScrollBarVisibility = ::vaml::ids::ScrollViewer::VerticalScrollBarVisibility;
+};
+
+// PasswordBox
+struct PasswordBox
+{
+    static constexpr ::vaml::PropertyId MaxLength = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{47});
+    static constexpr ::vaml::PropertyId Password = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{47});
+    static constexpr ::vaml::PropertyId PasswordChar = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{47});
+    // AddOwner alias (S1579): shares TextBoxBase's id -- TextBoxBase.CaretBrush
+    static constexpr ::vaml::PropertyId CaretBrush = ::vaml::ids::TextBoxBase::CaretBrush;
+    // AddOwner alias (S1579): shares TextBoxBase's id -- TextBoxBase.IsInactiveSelectionHighlightEnabled
+    static constexpr ::vaml::PropertyId IsInactiveSelectionHighlightEnabled = ::vaml::ids::TextBoxBase::IsInactiveSelectionHighlightEnabled;
+    // AddOwner alias (S1579): shares TextBoxBase's id -- TextBoxBase.IsSelectionActive
+    static constexpr ::vaml::PropertyId IsSelectionActive = ::vaml::ids::TextBoxBase::IsSelectionActive;
+    // AddOwner alias (S1579): shares TextBoxBase's id -- TextBoxBase.SelectionBrush
+    static constexpr ::vaml::PropertyId SelectionBrush = ::vaml::ids::TextBoxBase::SelectionBrush;
+    // AddOwner alias (S1579): shares TextBoxBase's id -- TextBoxBase.SelectionOpacity
+    static constexpr ::vaml::PropertyId SelectionOpacity = ::vaml::ids::TextBoxBase::SelectionOpacity;
+    // AddOwner alias (S1579): shares TextBoxBase's id -- TextBoxBase.SelectionTextBrush
+    static constexpr ::vaml::PropertyId SelectionTextBrush = ::vaml::ids::TextBoxBase::SelectionTextBrush;
 };
 
 // TextElement

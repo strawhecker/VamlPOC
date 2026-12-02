@@ -125,6 +125,13 @@ const RoutedEvent& TextChangedEvent() noexcept
     return RoutedEvent::registered("TextChanged", RouteEventDirection::Bubble);
 }
 
+// S1505 — TextBoxBase.SelectionChanged (WPF TextBoxBase.cs:930). Bubble.
+VAML_CORE_EXPORT
+const RoutedEvent& SelectionChangedEvent() noexcept
+{
+    return RoutedEvent::registered("SelectionChanged", RouteEventDirection::Bubble);
+}
+
 VAML_CORE_EXPORT
 const RoutedEvent& DpiChangedEvent() noexcept
 {
@@ -209,6 +216,7 @@ void ensure_known_routed_events() noexcept
     (void)LoadedEvent();
     (void)ClosingEvent();
     (void)TextChangedEvent();
+    (void)SelectionChangedEvent();
     (void)DpiChangedEvent();
     (void)ImageFailedEvent();
     (void)ExpandedEvent();

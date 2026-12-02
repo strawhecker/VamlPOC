@@ -1,0 +1,18 @@
+# version 1
+# S1579 (dep:S1578_6) -- THE TEST-SCOPE AddOwner FIXTURE.
+# REAL test-band OwnerIDs (`vaml_test::Button` = the declarer; `vaml_test::Controls`
+# and `vaml_test::Slider` = secondaries), SYNTHETIC citations. It exists so the
+# assignment + the ordered anchors + the runtime apply path are proved
+# NON-VACUOUSLY while the production table's remaining candidates are collisions
+# or untranslated types.
+# CHECK-FIX-STRUCT (structural only) governs this file: declarer pair must be a
+# manifest pair, secondaries must be real owners, no secondary may already own a
+# distinct (name, secondary) pair, keys unique, `meta` in {none, supplied}. It is
+# EXEMPT from CHECK-P1-1 (the production candidate/citation linkage): a candidate
+# table for synthetic owners would be a phantom table.
+# The two rows deliberately exercise BOTH WPF AddOwner overloads: row 1 is
+# `AddOwner(typeof(X))` (DependencyProperty.cs:730-734, null metadata, no
+# OverrideMetadata) and row 2 is `AddOwner(typeof(Y), metadata)` (:742-772).
+name	declarer	secondary	meta	cite
+Width	vaml_test::Button	vaml_test::Controls	none	fixture/AddOwner.cs:1
+Width	vaml_test::Button	vaml_test::Slider	supplied	fixture/AddOwner.cs:2

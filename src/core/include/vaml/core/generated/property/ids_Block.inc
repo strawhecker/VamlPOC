@@ -15,4 +15,6 @@ static constexpr ::vaml::PropertyId LineStackingStrategy = ::vaml::ids::Block::L
 static constexpr ::vaml::PropertyId Padding = ::vaml::ids::Block::Padding;
 static constexpr ::vaml::PropertyId TextAlignment = ::vaml::ids::Block::TextAlignment;
 static constexpr ::vaml::PropertyId IsHyphenationEnabled = ::vaml::ids::Block::IsHyphenationEnabled;
-static constexpr ::vaml::PropertyId FlowDirection = ::vaml::ids::Block::FlowDirection;
+// FlowDirection: the identifier shadows a TYPE or a member FUNCTION of this
+// class, so the AddOwner alias is NOT injected here -- reference
+// ::vaml::ids::Block::FlowDirection instead.

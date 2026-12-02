@@ -3504,6 +3504,290 @@ def do_rewrite_register(root, apply):
     return 1 if unmapped else 0
 
 
+# --------------------------------------------------------------------------
+# --append  (S1505 D2+, Rule 4 tool): append a class's OWNED dependency
+# properties to the committed manifest WITHOUT renumbering any existing owner.
+#
+# Background: after the S1582 numeric rewrite there are NO literal
+# `PropertyId::of("name","owner")` sites and NO string-form `Register(...)`
+# calls left in product source (`scan()` / `scan_registrations()` are vacuous on
+# the product side). `--manifest` would therefore re-derive an EMPTY/renumbered
+# assignment -- which is why it is FORBIDDEN. The manifest is now the authority;
+# new product pairs are ADDED by this tool, never re-derived.
+#
+# `--append` derives the OWNED pairs of one or more classes directly from the
+# real WPF source (`DependencyProperty.Register/_Attached/_ReadOnly/_AttachedReadOnly
+# ("<Name>", <type>, typeof(<Class>), ...)`), then:
+#   * a pair already present            -> untouched (byte-identical);
+#   * a pair for an EXISTING owner      -> appended at slot = max(slot)+1;
+#   * a pair for a NEW owner            -> the owner gets id = max product id + 1
+#                                          (appended, NEVER renumbering peers) and
+#                                          slot = 0,1,2,... in sorted-name order;
+#   * raw is asserted == (owner_id<<16)|slot.
+# Every existing manifest row is preserved verbatim (only new lines are inserted,
+# in (owner_id, slot_id) order). A new owner MUST name a real C++ type (phantom
+# rule) -- checked against the parsed class graph. If the append would push the
+# product-owner count past 128 (TEST_BLOCK would move 128->256) the tool HARD-
+# FAILS: that band renumber is the distinct atomic-emit unit and is not silently
+# forced here. `--dry-run` computes and prints the full plan (ids, slots, raws,
+# invariants) with NO writes and NO emit.
+# --------------------------------------------------------------------------
+CS_REGISTER_CALL_RE = re.compile(
+    r"DependencyProperty\s*\.\s*"
+    r"(?:RegisterAttachedReadOnly|RegisterAttached|RegisterReadOnly|Register)\s*\(")
+
+
+def _csharp_string_literal(expr):
+    """Return the value of a plain `"..."` C# string literal, else None."""
+    expr = expr.strip()
+    if len(expr) >= 2 and expr[0] == '"' and expr[-1] == '"':
+        body = expr[1:-1]
+        if '"' not in body:
+            return body
+        out = []
+        i = 0
+        while i < len(body):
+            if body[i] == "\\" and i + 1 < len(body):
+                out.append(body[i + 1])
+                i += 2
+                continue
+            out.append(body[i])
+            i += 1
+        return "".join(out)
+    return None
+
+
+def _cs_register_args(text, paren_idx):
+    """Split the argument list of the call whose '(' is at paren_idx."""
+    depth = 0
+    i = paren_idx
+    n = len(text)
+    while i < n:
+        c = text[i]
+        if c == '"':
+            i = _skip_cs_string(text, i)
+            continue
+        if c == "'":
+            i = _skip_cs_char(text, i)
+            continue
+        if c in "([{":
+            depth += 1
+        elif c in ")]}":
+            depth -= 1
+            if depth == 0:
+                return _split_call_args(text[paren_idx:i + 1])
+        i += 1
+    return _split_call_args(text[paren_idx:] + ")")
+
+
+def _strip_cs_comments(text):
+    """Remove C# `//` and `/* */` comments (string/char-aware). Comment text
+    never contributes a registration, and doc-comments mention `Register(`
+    / `AddOwner` in prose -- stripping them kills false positives and lets a
+    registration whose arguments carry inline `// Property name` comments be
+    split cleanly."""
+    out = []
+    i = 0
+    n = len(text)
+    while i < n:
+        c = text[i]
+        if c == '"':
+            j = _skip_cs_string(text, i)
+            out.append(text[i:j])
+            i = j
+            continue
+        if c == "'":
+            j = _skip_cs_char(text, i)
+            out.append(text[i:j])
+            i = j
+            continue
+        if c == "/" and i + 1 < n and text[i + 1] == "/":
+            j = text.find("\n", i)
+            j = n if j < 0 else j
+            out.append(" ")
+            i = j
+            continue
+        if c == "/" and i + 1 < n and text[i + 1] == "*":
+            j = text.find("*/", i + 2)
+            j = n if j < 0 else j + 2
+            out.append(" ")
+            i = j
+            continue
+        out.append(c)
+        i += 1
+    return "".join(out)
+
+
+def scan_wpf_owned_pairs(cs_path, class_name):
+    """Owned (class_name, Name) pairs declared in one WPF `.cs` file.
+
+    A registration counts as OWNED by `class_name` iff its owner argument is
+    `typeof(class_name)` (the 3rd argument for every Register* overload)."""
+    text = _strip_cs_comments(read_text(cs_path))
+    out = []
+    for m in CS_REGISTER_CALL_RE.finditer(text):
+        paren = text.index("(", m.end() - 1)
+        args = _cs_register_args(text, paren)
+        if len(args) < 3:
+            continue
+        name = _csharp_string_literal(args[0])
+        if not name or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", name):
+            continue
+        mo = re.match(r"\s*typeof\s*\(\s*([A-Za-z_][\w.]*)\s*\)", args[2])
+        if mo is None:
+            continue
+        owner = mo.group(1).split(".")[-1]
+        if owner != class_name:
+            continue
+        out.append((class_name, name))
+    return out
+
+
+def _find_wpf_cs_files(wpf_root, class_name):
+    """All `<class_name>.cs` files under wpf_root (WPF partial classes -> many)."""
+    hits = []
+    for dirpath, dirnames, filenames in os.walk(wpf_root):
+        dirnames[:] = sorted(d for d in dirnames
+                             if d not in (".git", "bin", "obj", "artifacts", "packages"))
+        if class_name + ".cs" in filenames:
+            hits.append(os.path.join(dirpath, class_name + ".cs"))
+    return hits
+
+
+def do_append(root, wpf_root, class_names, dry_run=False):
+    rows = read_committed_manifest(root)
+    if rows is None:
+        sys.stderr.write("append: manifest missing/unreadable: %s\n" % MANIFEST_REL)
+        return 2
+
+    existing = {(r["owner"], r["name"]) for r in rows}
+    existing_owner_ids = {}
+    owner_slots = {}
+    owner_base = {}
+    for r in rows:
+        if r["owner_id"] < 128:
+            existing_owner_ids[r["owner"]] = r["owner_id"]
+        owner_slots.setdefault(r["owner"], set()).add(r["slot_id"])
+        if r["owner"] not in owner_base:
+            owner_base[r["owner"]] = r.get("base") if r.get("base") is not None else ""
+    product_owners = set(existing_owner_ids)
+    max_pid = max(existing_owner_ids.values()) if existing_owner_ids else -1
+
+    graph = parse_class_bases(root)
+    type_names = vaml_type_names(root)
+
+    # --- derive owned pairs from the real WPF source -----------------------
+    new_pairs = []
+    new_owners = []
+    seen = set()
+    for cls in class_names:
+        cs_files = _find_wpf_cs_files(wpf_root, cls)
+        if not cs_files:
+            sys.stderr.write("append: no WPF `%s.cs` found under %s\n" % (cls, wpf_root))
+            return 2
+        for cs in cs_files:
+            for pair in scan_wpf_owned_pairs(cs, cls):
+                if pair in existing or pair in seen:
+                    continue
+                seen.add(pair)
+                new_pairs.append(pair)
+                if cls not in product_owners and cls not in new_owners:
+                    new_owners.append(cls)
+        # A class with >=1 `typeof(<Class>)` owned registration IS a DP owner
+        # (plan B2'); a real class with ZERO owned registrations (e.g. Section)
+        # is simply NOT a DP owner -- skipped, never fatal. Only a missing .cs
+        # above is an error (bad class name / wrong --wpf-root).
+
+    if not new_pairs:
+        print("append: no new owned pairs for %r (already in manifest)" % (class_names,))
+        return 0
+
+    # --- new owners must name real C++ types (phantom rule) + band guard ----
+    for cls in new_owners:
+        if cls not in type_names and cls not in graph and cls not in owner_header_map(root):
+            sys.stderr.write("append: new owner %r names no real C++ type (phantom owner); "
+                             "author the class first\n" % cls)
+            return 4
+    n_after = len(product_owners) + len(new_owners)
+    if next_pow2(n_after) != 128:
+        sys.stderr.write(
+            "append: BAND MOVE REQUIRED (product owners %d -> %d, TEST_BLOCK 128 -> %d). "
+            "Crossing 128 is the distinct atomic band-renumber unit; --append refuses to "
+            "cross it silently. Append within the existing band first, or run the band "
+            "unit.\n" % (len(product_owners), n_after, next_pow2(n_after)))
+        return 3
+
+    # --- assign ids (append-only) and slots (max+1) -------------------------
+    new_owner_ids = {}
+    nid = max_pid + 1
+    for cls in sorted(new_owners):
+        new_owner_ids[cls] = nid
+        nid += 1
+
+    next_slot = {o: (max(s) + 1 if s else 0) for o, s in owner_slots.items()}
+    for cls in new_owners:
+        next_slot[cls] = 0
+
+    appended = []
+    for (cls, name) in sorted(new_pairs):
+        oid = existing_owner_ids.get(cls, new_owner_ids.get(cls))
+        if oid is None:
+            sys.stderr.write("append: internal error, no id for owner %r\n" % cls)
+            return 5
+        slot = next_slot[cls]
+        next_slot[cls] += 1
+        raw = (oid << 16) | slot
+        if raw != ((oid << 16) | slot):   # explicit invariant (never silently wrong)
+            sys.stderr.write("append: raw invariant violated for %s.%s\n" % (cls, name))
+            return 5
+        base = owner_base.get(cls)
+        if base is None:
+            base = graph.get(cls, "")
+        appended.append({"owner": cls, "name": name, "owner_id": oid,
+                         "slot_id": slot, "raw": raw, "base": base})
+
+    # --- report -------------------------------------------------------------
+    print("append: %d new pair(s) across %d class(es) (%d new owner(s)); "
+          "product owners %d -> %d, TEST_BLOCK stays 128"
+          % (len(appended), len(class_names), len(new_owners),
+             len(product_owners), n_after))
+    for r in appended:
+        print("  + %-28s %-32s owner_id=%-4d slot=%-3d raw=%d"
+              % (r["owner"], r["name"], r["owner_id"], r["slot_id"], r["raw"]))
+    for cls in sorted(new_owners):
+        print("  NEW OWNER %s = id %d" % (cls, new_owner_ids[cls]))
+
+    if dry_run:
+        print("append: DRY-RUN -- no manifest write, no emit")
+        return 0
+
+    # --- write manifest: preserve existing lines; insert new sorted ---------
+    manifest_path = os.path.join(root, MANIFEST_REL)
+    with open(manifest_path, "r", encoding="utf-8") as fh:
+        lines = fh.read().splitlines()
+    header = lines[0] if lines else MANIFEST_HEADER.rstrip("\n")
+    entries = []
+    for ln in lines[1:]:
+        if not ln.strip():
+            continue
+        p = ln.split("\t")
+        if len(p) < 5:
+            continue
+        entries.append((int(p[2]), int(p[3]), ln))
+    for r in appended:
+        line = "%s\t%s\t%d\t%d\t%d\t%s" % (r["owner"], r["name"], r["owner_id"],
+                                           r["slot_id"], r["raw"], r["base"])
+        entries.append((r["owner_id"], r["slot_id"], line))
+    entries.sort(key=lambda t: (t[0], t[1]))
+    body = header + "\n" + "\n".join(e[2] for e in entries) + "\n"
+    write_text(root, MANIFEST_REL, body)
+
+    info = emit_all(root)
+    print("append: manifest written + artifacts emitted (%d pairs, %d product owners)"
+          % (len(info["rows"]), info["n_vaml"]))
+    return 0
+
+
 def main(argv):
     ap = argparse.ArgumentParser(description="S1573/S1574 name<->id codegen")
     ap.add_argument("--root", default=None, help="repo root (default: parent of this script)")
@@ -3513,6 +3797,9 @@ def main(argv):
     g.add_argument("--report", action="store_true")
     g.add_argument("--rewrite", action="store_true")
     g.add_argument("--emit", action="store_true")
+    # S1505 D2+ (Rule 4): append a class's OWNED WPF DPs to the manifest without
+    # renumbering any existing owner (`--manifest` is FORBIDDEN -- it re-derives).
+    g.add_argument("--append", action="store_true")
     g.add_argument("--wire-includes", action="store_true")
     g.add_argument("--apply", action="store_true")
     g.add_argument("--classify", action="store_true")
@@ -3535,13 +3822,28 @@ def main(argv):
     g.add_argument("--extract-addowner-candidates", action="store_true")
     g.add_argument("--verify-citations", action="store_true")
     ap.add_argument("--wpf-root", default=None,
-                    help="--extract-addowner-candidates: the WPF source tree")
+                    help="--extract-addowner-candidates / --append: the WPF source tree")
+    ap.add_argument("--append-classes", default=None,
+                    help="--append: comma-separated class names whose OWNED WPF DPs to append")
+    ap.add_argument("--dry-run", action="store_true",
+                    help="--append: print the plan, write nothing, emit nothing")
     ap.add_argument("--apply-register", action="store_true",
                     help="--rewrite-register: perform the edit (default is dry-run)")
     args = ap.parse_args(argv)
 
     root = args.root or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     root = os.path.abspath(root)
+
+    if args.append:
+        if not args.wpf_root or not args.append_classes:
+            sys.stderr.write("--append needs --wpf-root <dir> and --append-classes A,B,C\n")
+            return 2
+        classes = [c.strip() for c in args.append_classes.split(",") if c.strip()]
+        if not classes:
+            sys.stderr.write("--append-classes is empty\n")
+            return 2
+        return do_append(root, os.path.abspath(args.wpf_root), classes,
+                         dry_run=args.dry_run)
 
     if args.classify:
         # S1574: sourced from the COMMITTED manifest (post-rewrite there are no
