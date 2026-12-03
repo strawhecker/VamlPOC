@@ -99,12 +99,12 @@ public:
     // The DependencyObject row (the hierarchy root terminator).
     [[nodiscard]] const ElementTypeRecord& root() const noexcept;
 
-    // VAML's block rule, labelled as such (§5.5): `true` iff the record's
-    // `assembly_origin == TypeOrigin::Vaml`. WPF's rule is a MODULE-IDENTITY
-    // test over two assemblies (TextSchema.cs:267-271) that one merged block
-    // cannot reproduce from the block tag; the single divergence
-    // (DependencyObject, WindowsBase) is enumerated, tested as UNREACHABLE for
-    // both serialization consumers, and resolved by S1586.
+    // THE LITERAL TRANSLATION of WPF's module-identity test (TextSchema.cs:267-271):
+    // `true` iff the type's DECLARING assembly is PresentationFramework or
+    // PresentationCore -- read from the generated, per-row-cited `wpf_assembly` DATA
+    // (S1586). DependencyObject reads FALSE (WindowsBase) exactly as WPF answers, and
+    // typeof(string) reads FALSE by the same uniform rule (System.Private.CoreLib):
+    // the S1585 block-rule divergence is CLOSED, not documented.
     [[nodiscard]] bool is_known_type(ElementTypeId) const noexcept;
 
     // nullopt == not a live type (the null, EMPTY_OWNER, a test owner, an

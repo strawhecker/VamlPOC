@@ -50,7 +50,12 @@
 //   * the TextSchema predicates that consume this record -> S1587
 //   * re-pointing ITextPointer::GetElementType / get_ParentType and deleting Type.h's
 //     [MINIMAL REAL] marker -> S1588 (the ONLY step permitted to touch that marker)
-//   * per-type `wpf_assembly` data + the literal IsKnownType module test -> S1586
+//
+// RESOLVED BY THIS STEP (S1586): the accurate ids/bases for the collapsed
+// content-model classes (see src/core/generated/element_type_owners.tsv) AND the
+// per-type `wpf_assembly` data that turns `is_known_type` into the literal
+// module-identity translation of TextSchema.cs:267-271 (see
+// src/core/generated/element_type_wpf_assemblies.tsv). No open marker remains here.
 // ===========================================================================
 
 #include "vaml/core/PropertyId.h"                  // OwnerID (the underlying id type)
@@ -128,7 +133,9 @@ static_assert(DEPENDENCY_OBJECT_TYPE.value() > STRING_CONTENT_TYPE_ID.value(),
 // The 2-value assembly_origin tag. NOT a third value: WPF's IsKnownType test is a
 // MODULE-IDENTITY test over two assemblies (TextSchema.cs:267-271); VAML translates all
 // three WPF assemblies into ONE block, so the tag records "this block" vs "outside it",
-// and the per-type WPF assembly name lives in `wpf_assembly` as DATA (S1586 fills it).
+// and the per-type WPF assembly name lives in `wpf_assembly` as DATA -- S1586 fills it
+// from the generated, per-row-cited assembly table, and `is_known_type` is the literal
+// module-identity test over that data.
 enum class TypeOrigin : std::uint8_t
 {
     Vaml = 0,
@@ -186,9 +193,14 @@ struct ElementTypeRecord
     std::string_view ns;                      // block/segment namespace label
     std::string_view assembly;                // block/segment assembly label
     std::string_view clr_namespace;           // PRECOMPUTED "clr-namespace:<ns>;assembly=<assembly>"
-    std::string_view wpf_assembly;            // the TRUE WPF assembly of the type when known
-                                              //   ("WindowsBase", "System.Private.CoreLib");
-                                              //   empty == unknown-until-S1586. Never guessed.
+    std::string_view wpf_assembly;            // S1586: the TRUE declaring WPF assembly
+                                              //   ("PresentationFramework", "PresentationCore",
+                                              //   "WindowsBase", "System.Private.CoreLib") from the
+                                              //   generated, per-row-cited
+                                              //   element_type_wpf_assemblies.tsv. EMPTY == the WPF
+                                              //   tree carries no type of that name (a VAML-internal
+                                              //   owner), which reads false by the same uniform rule.
+                                              //   This is the DATA behind the literal IsKnownType.
 };
 
 } // namespace vaml

@@ -101,7 +101,12 @@ TEST_CASE("S1574: the S520 onboarding contract is emitted and pinned")
                .ShouldBe(true));
     SHOULD(ShouldlyString(vaml::DYNAMIC_BASE).ShouldBe(std::uint16_t{ 256 }));
     SHOULD(ShouldlyString(vaml::TEST_BLOCK).ShouldBe(std::uint16_t{ 128 }));
-    SHOULD(ShouldlyString(vaml::VAML_LIMIT).ShouldBe(std::uint16_t{ 108 }));
+    // S1586: the product band base is DERIVED from the owner set (the DP-owner
+    // block continued by the owner-only element-type rows), so the pin is the
+    // enum's own Count -- never a hand-maintained literal that a new owner would
+    // silently invalidate.
+    SHOULD(ShouldlyString(vaml::VAML_LIMIT)
+               .ShouldBe(static_cast<std::uint16_t>(OwnerIDS::Count)));
 }
 
 TEST_CASE("S1574: the bijection rule — test owners never enter the product block")

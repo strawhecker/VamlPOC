@@ -1,0 +1,1 @@
+audit-owners OK: every product-placed pair is registered under src/ or referenced by its emitted constant

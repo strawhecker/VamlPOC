@@ -550,7 +550,19 @@ TEST_CASE("S1580_1.0: ensure_all applies the committed AddOwner table 7/0 and Or
     // AddOwner of the 6 TextBoxBase DPs (SelectionBrush/SelectionTextBrush/
     // SelectionOpacity/CaretBrush/IsSelectionActive/IsInactiveSelectionHighlightEnabled,
     // WPF PasswordBox.cs:264/279/294/309/324/338) are seeded = +6 relations.
-    SHOULD(ShouldlyIntegral(r.applied + r.already_aliased_identical).ShouldBe(41u));
+    // S1505 D2: 35 -> 41: TextBoxBase now declares its real DPs, so PasswordBox's
+    // AddOwner of the 6 TextBoxBase DPs (SelectionBrush/SelectionTextBrush/
+    // SelectionOpacity/CaretBrush/IsSelectionActive/IsInactiveSelectionHighlightEnabled,
+    // WPF PasswordBox.cs:264/279/294/309/324/338) are seeded = +6 relations.
+    // S1586: 41 -> 70: registering the 20 content-model element types made their
+    // already-cited AddOwner sites seedable (AccessText/AnchoredBlock/ListItem/
+    // TableCell/Paragraph/TableColumn/Floater), so the check's "every SEEDABLE
+    // candidate is seeded" rule forced all 23 of them (+6 further text-family
+    // relations) into the table -- see property_id_addowner.tsv.
+    // The count is DERIVED from the generated table: every emitted row must apply
+    // (no hand-maintained count can drift from the table again).
+    SHOULD(ShouldlyIntegral(r.applied + r.already_aliased_identical)
+               .ShouldBe(vaml::generated_add_owner_binding_count()));
 
     WrapPanel wp;
     vaml::StackPanel sp;

@@ -49,6 +49,40 @@ import sys
 MANIFEST_REL = os.path.join("src", "core", "generated", "property_id_manifest.tsv")
 REPORT_REL = os.path.join("src", "core", "generated", "property_id_nonliteral_report.tsv")
 REWRITE_REL = os.path.join("src", "core", "generated", "property_id_rewrite.staging.tsv")
+# S1586 (dep:S1585) -- the OWNER-ONLY element-type rows (a class that owns no DP
+# still needs a type id; see the file header). Merged as owner-only rows: they
+# take part in OwnerIDS / parent_of / the owner maps and are excluded from every
+# DP-pair emitter, so they mint no phantom property id.
+ELEMENT_OWNERS_REL = os.path.join("src", "core", "generated", "element_type_owners.tsv")
+ELEMENT_OWNERS_HEADER = "owner_id\towner_name\tbase_type_name"
+# S1586 (dep:S1585) -- THE TRUE WPF ASSEMBLY OF EVERY PRODUCT TYPE.
+#
+# WHY THIS FILE EXISTS: WPF's `TextSchema.IsKnownType` (TextSchema.cs:267-271) is
+# a MODULE-IDENTITY test --
+#     elementType.Module == typeof(TextElement).Module   // PresentationFramework
+#  || elementType.Module == typeof(UIElement).Module     // PresentationCore
+# -- so the answer depends on which ASSEMBLY declares the type, not on which
+# block VAML translates it into. S1585 could only offer VAML's block rule and
+# recorded the resulting single divergence (DependencyObject lives in
+# WindowsBase, so WPF answers false where the block rule answered true). S1586
+# resolves it by carrying the assembly as DATA.
+#
+# The data is DERIVED FROM THE WPF SOURCE TREE, never guessed: for each product
+# owner the declaring `.cs` is located under
+#   src/Microsoft.DotNet.Wpf/src/{PresentationCore,PresentationFramework,WindowsBase}
+# and, when a name occurs in more than one of them, the candidate whose declared
+# base equals the port's class-graph base wins (a source-derived tie-break, not a
+# judgement call). The `cite` column records the exact file, so every row is
+# auditable; `none` is written ONLY for a name that the WPF tree does not carry
+# at all (a VAML-internal owner such as VamlTestSupport), with the reason spelled
+# out -- never a silent gap.
+ELEMENT_WPF_ASM_REL = os.path.join("src", "core", "generated",
+                                   "element_type_wpf_assemblies.tsv")
+ELEMENT_WPF_ASM_HEADER = "owner_id\towner_name\twpf_assembly\tcite"
+WPF_ASM_NONE = "none"
+WPF_ASM_NAMES = ("PresentationCore", "PresentationFramework", "WindowsBase",
+                 "System.Private.CoreLib")
+WPF_ASM_ROOTS = ("PresentationCore", "PresentationFramework", "WindowsBase")
 
 # Generated CODE lives on the include tree so `#include "vaml/core/generated/..."`
 # resolves without touching any target's include directories (a C++ header must
@@ -64,6 +98,8 @@ FRAGMENT_DIR_REL = os.path.join(GEN_DIR_REL, "property")
 TEST_IDS_REL = os.path.join("test", "unit", "generated", "TestPropertyIds.h")
 MANIFEST_CHECK_REL = os.path.join("test", "unit", "generated",
                                   "property_id_manifest_check.inc")
+# S1586 -- the generated {type id, WPF assembly} table (the literal IsKnownType).
+ELEMENT_WPF_ASM_INC_REL = os.path.join(GEN_DIR_REL, "ElementTypeAssemblies.inc")
 
 SCAN_ROOTS = ("src", "test")
 SCAN_EXTS = (".h", ".hpp", ".cpp", ".cc", ".cxx", ".inl")
@@ -818,6 +854,348 @@ def read_committed_manifest(root):
     return rows
 
 
+def load_element_type_owners(root):
+    """S1586 -- read `element_type_owners.tsv` (owner_id, owner_name, base).
+
+    OWNER-ONLY rows: a class that owns no dependency property still names a real
+    type (WPF's `IsAssignableFrom` / `GetStandardElementType` / `IsValidChild` key
+    on the TYPE, not on "owns >= 1 DP"). Missing file -> `[]` (a build without the
+    file behaves exactly as before S1586: DP-less classes stay collapsed).
+
+    Schema is strict (a malformed row is a red `--check`, never a silent skip):
+    three tab-separated columns under an exact header, ids positive + unique,
+    owner names identifier-shaped."""
+    path = os.path.join(root, *ELEMENT_OWNERS_REL.split("/"))
+    if not os.path.isfile(path):
+        return []
+    out = []
+    seen_ids = {}
+    seen_names = set()
+    header_seen = False
+    with open(path, "r", encoding="utf-8", newline="") as fh:
+        for lineno, line in enumerate(fh, 1):
+            line = line.rstrip("\n").rstrip("\r")
+            if not line.strip() or line.startswith("#"):
+                continue
+            if not header_seen:
+                if line != ELEMENT_OWNERS_HEADER:
+                    raise TableError("%s:%d: unexpected header %r (expected %r)"
+                                     % (ELEMENT_OWNERS_REL, lineno, line,
+                                        ELEMENT_OWNERS_HEADER))
+                header_seen = True
+                continue
+            parts = line.split("\t")
+            if len(parts) != 3:
+                raise TableError("%s:%d: expected 3 tab-separated columns, got %d"
+                                 % (ELEMENT_OWNERS_REL, lineno, len(parts)))
+            raw_id, name, base = (p.strip() for p in parts)
+            if not raw_id.isdigit():
+                raise TableError("%s:%d: owner_id %r is not a decimal integer"
+                                 % (ELEMENT_OWNERS_REL, lineno, raw_id))
+            if not OWNER_IDENT_RE.fullmatch(name):
+                raise TableError("%s:%d: owner_name %r is not identifier-shaped"
+                                 % (ELEMENT_OWNERS_REL, lineno, name))
+            if not OWNER_IDENT_RE.fullmatch(base):
+                raise TableError("%s:%d: base_type_name %r is not identifier-shaped"
+                                 % (ELEMENT_OWNERS_REL, lineno, base))
+            oid = int(raw_id)
+            if oid in seen_ids:
+                raise TableError("%s:%d: owner_id %d is already used by %r"
+                                 % (ELEMENT_OWNERS_REL, lineno, oid, seen_ids[oid]))
+            if name in seen_names:
+                raise TableError("%s:%d: owner_name %r appears twice"
+                                 % (ELEMENT_OWNERS_REL, lineno, name))
+            seen_ids[oid] = name
+            seen_names.add(name)
+            out.append({"owner": name, "owner_id": oid, "base": base})
+    if not header_seen:
+        raise TableError("%s: missing header %r" % (ELEMENT_OWNERS_REL,
+                                                    ELEMENT_OWNERS_HEADER))
+    out.sort(key=lambda r: r["owner_id"])
+    return out
+
+
+# --------------------------------------------------------------------------
+# S1586 -- THE WPF ASSEMBLY TABLE (the DATA behind the literal IsKnownType).
+# --------------------------------------------------------------------------
+def load_element_wpf_assemblies(root):
+    """Read `element_type_wpf_assemblies.tsv` (owner_id, owner_name, assembly, cite).
+
+    Strict schema, same fail-closed posture as `load_element_type_owners`. Missing
+    file -> `[]` (a tree without the S1586 emission keeps the S1585 behaviour:
+    every census record's `wpf_assembly` stays empty)."""
+    path = os.path.join(root, *ELEMENT_WPF_ASM_REL.split("/"))
+    if not os.path.isfile(path):
+        return []
+    out = []
+    seen = {}
+    header_seen = False
+    with open(path, "r", encoding="utf-8", newline="") as fh:
+        for lineno, line in enumerate(fh, 1):
+            line = line.rstrip("\n").rstrip("\r")
+            if not line.strip() or line.startswith("#"):
+                continue
+            if not header_seen:
+                if line != ELEMENT_WPF_ASM_HEADER:
+                    raise TableError("%s:%d: unexpected header %r (expected %r)"
+                                     % (ELEMENT_WPF_ASM_REL, lineno, line,
+                                        ELEMENT_WPF_ASM_HEADER))
+                header_seen = True
+                continue
+            parts = line.split("\t")
+            if len(parts) != 4:
+                raise TableError("%s:%d: expected 4 tab-separated columns, got %d"
+                                 % (ELEMENT_WPF_ASM_REL, lineno, len(parts)))
+            raw_id, name, asm, cite = (p.strip() for p in parts)
+            if not raw_id.isdigit():
+                raise TableError("%s:%d: owner_id %r is not a decimal integer"
+                                 % (ELEMENT_WPF_ASM_REL, lineno, raw_id))
+            if not OWNER_IDENT_RE.fullmatch(name):
+                raise TableError("%s:%d: owner_name %r is not identifier-shaped"
+                                 % (ELEMENT_WPF_ASM_REL, lineno, name))
+            if asm != WPF_ASM_NONE and asm not in WPF_ASM_NAMES:
+                raise TableError("%s:%d: wpf_assembly %r is not one of %r (or %r)"
+                                 % (ELEMENT_WPF_ASM_REL, lineno, asm,
+                                    WPF_ASM_NAMES, WPF_ASM_NONE))
+            oid = int(raw_id)
+            if oid in seen:
+                raise TableError("%s:%d: owner_id %d is already used by %r"
+                                 % (ELEMENT_WPF_ASM_REL, lineno, oid, seen[oid]))
+            seen[oid] = name
+            out.append({"owner_id": oid, "owner": name, "assembly": asm,
+                        "cite": cite})
+    if not header_seen:
+        raise TableError("%s: missing header %r" % (ELEMENT_WPF_ASM_REL,
+                                                    ELEMENT_WPF_ASM_HEADER))
+    out.sort(key=lambda r: r["owner_id"])
+    return out
+
+
+def render_element_type_assemblies(info, rows):
+    """`ElementTypeAssemblies.inc` -- { type id, "assembly" } rows, id-ascending.
+
+    The registry stamps `wpf_assembly` from THIS table and answers `is_known_type`
+    with WPF's own module test over it (TextSchema.cs:267-271). An empty string is
+    emitted for `none` (no WPF type of that name exists), so `is_known_type` reads
+    false for it from the same uniform rule."""
+    lines = []
+    lines.append("// ===========================================================================")
+    lines.append("// GENERATED by tools/property_id_gen.py -- DO NOT EDIT.")
+    lines.append("//")
+    lines.append("// S1586 (dep:S1585) -- the TRUE WPF assembly of every element type.")
+    lines.append("//")
+    lines.append("// WPF's IsKnownType is a MODULE-IDENTITY test (TextSchema.cs:267-271):")
+    lines.append("//     elementType.Module == typeof(TextElement).Module   // PresentationFramework")
+    lines.append("//  || elementType.Module == typeof(UIElement).Module     // PresentationCore")
+    lines.append("// so `is_known_type` is the literal test `wpf_assembly in {PF, PC}` over")
+    lines.append("// THIS data -- no VAML-block approximation, no second authority.")
+    lines.append("//")
+    lines.append("// Source of truth: src/core/generated/element_type_wpf_assemblies.tsv,")
+    lines.append("// derived from the WPF source tree ($(wpf_root)) with the declaring .cs")
+    lines.append("// cited per row. \"\" == `none`: no WPF type of that name exists (a")
+    lines.append("// VAML-internal owner), which reads false by the same rule.")
+    lines.append("// ===========================================================================")
+    lines.append("")
+    for r in rows:
+        asm = "" if r["assembly"] == WPF_ASM_NONE else r["assembly"]
+        lines.append('    { %du, %s },%s' % (
+            r["owner_id"], _cpp_str(asm),
+            "" if asm else "   // no WPF type of this name (%s)" % r["cite"]))
+    lines.append("")
+    return "\n".join(lines)
+
+
+def check_element_wpf_assemblies(root, info, problems):
+    """S1586 -- the assembly table must be COMPLETE and internally consistent.
+
+    Complete means: exactly one row per PRODUCT owner (the DP owners + the
+    owner-only element rows), no test owner, no unknown id, a legal assembly name,
+    and a citation that is either a real `.cs` under the WPF tree (that assembly's
+    directory) or the explicit `none` disposition."""
+    rows = info.get("wpf_assembly_rows")
+    if rows is None:
+        problems.append("WPF-ASSEMBLIES: %s could not be read" % ELEMENT_WPF_ASM_REL)
+        return
+    expected = set(info["product_owners"])
+    got = {r["owner"]: r for r in rows}
+    missing = sorted(expected - set(got))
+    extra = sorted(set(got) - expected)
+    if missing:
+        problems.append("WPF-ASSEMBLIES: no row for product owner(s) %r -- every "
+                        "product type must state its WPF assembly (or the explicit "
+                        "'none' disposition); a silent gap is forbidden" % missing[:12])
+    if extra:
+        problems.append("WPF-ASSEMBLIES: row(s) %r are not product owners (a test "
+                        "owner or a phantom must never be classified)" % extra[:12])
+    ids = {}
+    for r in rows:
+        if r["owner"] in info["product_owner_ids"]:
+            want = info["product_owner_ids"][r["owner"]]
+            if r["owner_id"] != want:
+                problems.append("WPF-ASSEMBLIES: %s carries id %d, the manifest says %d"
+                                % (r["owner"], r["owner_id"], want))
+        ids.setdefault(r["owner_id"], []).append(r["owner"])
+    for oid, names in ids.items():
+        if len(names) > 1:
+            problems.append("WPF-ASSEMBLIES: id %d is claimed by %r" % (oid, names))
+    # The VAML-internal owners are the ONLY legal `none` rows, and each must be
+    # explained. Everything else must name a real assembly with a real cite.
+    for r in rows:
+        if r["assembly"] == WPF_ASM_NONE:
+            if not r["cite"] or r["cite"] == "-":
+                problems.append("WPF-ASSEMBLIES: %s is 'none' with no reason in the cite "
+                                "column (an unexplained gap is forbidden)" % r["owner"])
+            continue
+        cite = r["cite"]
+        parts = cite.replace("\\", "/").split("/")
+        if not cite.endswith(".cs") or not any(p in WPF_ASM_ROOTS for p in parts):
+            problems.append("WPF-ASSEMBLIES: %s cites %r, which is not a `.cs` under one of "
+                            "%r" % (r["owner"], cite, WPF_ASM_ROOTS))
+        elif any(p in WPF_ASM_ROOTS for p in parts) and \
+                next(p for p in parts if p in WPF_ASM_ROOTS) != r["assembly"]:
+            problems.append("WPF-ASSEMBLIES: %s is declared %s but cites %r (the cite must "
+                            "live in the declared assembly's source root)"
+                            % (r["owner"], r["assembly"], cite))
+
+
+_DECL_RE = re.compile(
+    r"^\s*(?:(?:public|internal|private|protected|static|abstract|sealed|partial|unsafe)\s+)*"
+    r"(?:class|struct|enum|interface|delegate\s+\S+)\s+([A-Za-z_][A-Za-z_0-9]*)"
+    r"\s*(?::\s*([A-Za-z_][A-Za-z_0-9.<>,\s]*))?", re.M)
+
+
+def derive_wpf_assemblies(root, wpf_root, info):
+    """Derive the assembly of every product type FROM THE WPF SOURCE TREE.
+
+    Rule (mechanical, no judgement): a type's assembly is the source root that
+    DECLARES it. When the same name is declared in more than one of the three
+    roots, the candidate whose declared base equals the port's own class-graph
+    base wins -- a source-derived tie-break that cannot silently pick the wrong
+    type. A name the tree does not carry at all gets the explicit `none`
+    disposition, never a guess.
+    """
+    src_root = os.path.join(wpf_root, "src", "Microsoft.DotNet.Wpf", "src")
+    if not os.path.isdir(src_root):
+        raise SystemExit("--emit-wpf-assemblies: %r does not contain the WPF source tree "
+                         "(expected src/Microsoft.DotNet.Wpf/src)" % wpf_root)
+    graph = info["full_graph"]
+    index = {}
+    for asm in WPF_ASM_ROOTS:
+        base_dir = os.path.join(src_root, asm)
+        if not os.path.isdir(base_dir):
+            continue
+        for dirpath, dirnames, filenames in os.walk(base_dir):
+            dirnames[:] = sorted(d for d in dirnames if d not in ("obj", "bin"))
+            for fn in sorted(filenames):
+                if not fn.endswith(".cs"):
+                    continue
+                path = os.path.join(dirpath, fn)
+                try:
+                    text = read_text(path)
+                except OSError:
+                    continue
+                text = strip_cpp_comments(text)
+                for m in _DECL_RE.finditer(text):
+                    name = m.group(1)
+                    base_txt = (m.group(2) or "").split(",")[0].strip()
+                    base_txt = re.sub(r"<.*", "", base_txt).strip()
+                    index.setdefault(name, []).append(
+                        (asm, os.path.relpath(path, src_root), base_txt))
+    out = []
+    for owner in info["product_owners"]:
+        candidates = index.get(owner, [])
+        if not candidates:
+            out.append({"owner_id": info["product_owner_ids"][owner], "owner": owner,
+                        "assembly": WPF_ASM_NONE,
+                        "cite": "no WPF type of this name in the three assembly roots"})
+            continue
+        pool = candidates
+        if len(pool) > 1 and graph.get(owner):
+            narrowed = [c for c in pool if c[2] == graph[owner]]
+            if narrowed:
+                pool = narrowed
+        asms = sorted({c[0] for c in pool})
+        if len(asms) != 1:
+            raise SystemExit(
+                "--emit-wpf-assemblies: '%s' is ambiguous across %r and the class-graph "
+                "base (%r) does not disambiguate; resolve it from the source by hand "
+                "rather than guessing" % (owner, asms, graph.get(owner)))
+        out.append({"owner_id": info["product_owner_ids"][owner], "owner": owner,
+                    "assembly": asms[0], "cite": pool[0][1].replace("\\", "/")})
+    out.sort(key=lambda r: r["owner_id"])
+    return out
+
+
+def render_committed_wpf_assemblies(rows):
+    lines = [
+        "# S1586 (dep:S1585) -- THE TRUE WPF ASSEMBLY OF EVERY PRODUCT ELEMENT TYPE.",
+        "#",
+        "# GENERATED by `python tools/property_id_gen.py --emit-wpf-assemblies` from",
+        "# the WPF source tree; committed because the CI lanes do not check out WPF.",
+        "# DO NOT HAND-EDIT: re-run the emitter with $(wpf_root) after any product-owner",
+        "# change, and let `--check` prove completeness.",
+        "#",
+        "# WHY: WPF's `TextSchema.IsKnownType` (TextSchema.cs:267-271) is a MODULE-",
+        "# IDENTITY test -- `elementType.Module == typeof(TextElement).Module`",
+        "# (PresentationFramework) or `== typeof(UIElement).Module` (PresentationCore).",
+        "# The answer therefore depends on the declaring ASSEMBLY, which the VAML block",
+        "# tag cannot express; S1585 recorded that single divergence",
+        "# (DependencyObject, WindowsBase), and S1586 resolves it with this DATA.",
+        "#",
+        "# cite = the WPF source file that declares the type, relative to",
+        "#        src/Microsoft.DotNet.Wpf/src. `none` = the WPF tree carries no type of",
+        "#        that name (a VAML-internal owner); such a row reads `false` from the",
+        "#        same uniform rule rather than being special-cased.",
+        ELEMENT_WPF_ASM_HEADER,
+    ]
+    for r in rows:
+        lines.append("%d\t%s\t%s\t%s" % (r["owner_id"], r["owner"], r["assembly"],
+                                         r["cite"]))
+    lines.append("")
+    return "\n".join(lines)
+
+
+def do_emit_wpf_assemblies(root, wpf_root):
+    info = manifest_to_info(root)
+    rows = derive_wpf_assemblies(root, wpf_root, info)
+    write_text(root, ELEMENT_WPF_ASM_REL, render_committed_wpf_assemblies(rows))
+    write_text(root, ELEMENT_WPF_ASM_INC_REL,
+               render_element_type_assemblies(info, rows))
+    print("emit-wpf-assemblies: %d rows (%d %s, %d %s, %d %s, %d none)"
+          % (len(rows),
+             sum(1 for r in rows if r["assembly"] == "PresentationFramework"),
+             "PresentationFramework",
+             sum(1 for r in rows if r["assembly"] == "PresentationCore"),
+             "PresentationCore",
+             sum(1 for r in rows if r["assembly"] == "WindowsBase"), "WindowsBase",
+             sum(1 for r in rows if r["assembly"] == WPF_ASM_NONE)))
+    return 0
+
+
+def resolve_declared_base(name, base_name, owner_set, owner_base, graph):
+    """S1586 -- nearest REGISTERED-OWNER ancestor of a DECLARED base name.
+
+    The owner-only rows declare the WPF source's base (`Run -> Inline`,
+    `TableColumn -> FrameworkContentElement`). The declared name may itself be a
+    non-owner intermediate (`FrameworkContentElement`), so the walk continues
+    through the parsed class graph exactly like `resolve_parent_of` -- ONE rule,
+    no hand-maintained copy. Returns None at DependencyObject."""
+    cur = base_name
+    guard = 0
+    while True:
+        guard += 1
+        if guard > 4096:
+            raise SystemExit("declared-base walk did not terminate from %r (cycle)" % name)
+        if not cur or cur == "DependencyObject":
+            return None
+        if cur in owner_set:
+            return cur
+        if cur in owner_base:
+            cur = owner_base[cur]
+        else:
+            cur = graph.get(cur)
+
+
 # --------------------------------------------------------------------------
 # C++ name sanitisation.
 # --------------------------------------------------------------------------
@@ -1306,12 +1684,15 @@ def render_name_table(info):
 
 def _owner_id_all(info):
     """owner -> numeric id for EVERY owner the build references (manifest pair
-    owners + owner-only owners discovered by scanning the call sites). Owner-only
-    owners get ids appended above the manifest max (test band, < DYNAMIC_BASE);
-    deterministic (sorted) so --emit and --check agree."""
+    owners + the S1586 owner-only element-type rows + owner-only owners found by
+    scanning the call sites). Owner-only owners get ids appended above the
+    manifest max (test band, < DYNAMIC_BASE); deterministic (sorted) so --emit
+    and --check agree."""
     owner_ids = {}
     for r in info["rows"]:
         owner_ids.setdefault(r["owner"], r["owner_id"])
+    for e in info.get("element_owner_rows", []):
+        owner_ids.setdefault(e["owner"], e["owner_id"])
     base = max(owner_ids.values()) + 1 if owner_ids else 0
     extra = sorted(o for o in info.get("owner_literals", set()) if o not in owner_ids)
     for o in extra:
@@ -2473,6 +2854,10 @@ def emit_all(root, info=None):
     write_text(root, OWNER_ID_MAP_REL, render_owner_id_map(info))
     write_text(root, TEST_IDS_REL, render_test_ids(root, info))
     write_text(root, MANIFEST_CHECK_REL, render_manifest_check(info))
+    # S1586 -- the WPF assembly DATA (the literal IsKnownType's source of truth).
+    if info.get("wpf_assembly_rows") is not None:
+        write_text(root, ELEMENT_WPF_ASM_INC_REL,
+                   render_element_type_assemblies(info, info["wpf_assembly_rows"]))
     # S1579 -- the AddOwner trio, all from the ONE assignment in `manifest_to_info`.
     write_text(root, ALIAS_TABLE_REL, render_alias_table(info.get("alias_rows", [])))
     write_text(root, BINDINGS_REL, render_bindings(info.get("binding_rows", [])))
@@ -2497,22 +2882,56 @@ def manifest_to_info(root):
     rows = read_committed_manifest(root)
     if rows is None:
         raise SystemExit("manifest missing: %s" % MANIFEST_REL)
-    test_block = derive_test_block(rows)
+    # S1586 (dep:S1585) -- THE SINGLE READER also loads the OWNER-ONLY element-type
+    # rows. One entry feeds every renderer and every consumer (§6 of the plan), so
+    # the owner-only ids can never be seen by one emitter and missed by another.
+    element_rows = []
+    element_error = None
+    try:
+        element_rows = load_element_type_owners(root)
+    except TableError as exc:
+        element_error = str(exc)
+
+    # S1586 -- the band base over the MERGED owner set. A DP-less element type
+    # occupies a product id, so it counts toward the product block.
+    #
+    # The rule is the S1585 one -- `next_pow2(product-owner COUNT)` -- and it must
+    # NOT be re-expressed as "the first absent id over the merged set": the TEST
+    # owners sit immediately above the product block, so the merged id union has
+    # NO GAP and "first absent" would inflate TEST_BLOCK by a whole band, which
+    # silently re-bands every TEST owner as a PRODUCT owner. Read the DP-owner
+    # dense run (the product block's proven base) and CONTINUE it with the
+    # owner-only rows (plan §3: they append above the DP-owner block).
+    dp_ids = {r["owner_id"] for r in rows}
+    element_ids = {e["owner_id"] for e in element_rows}
+    collide = dp_ids & element_ids
+    if collide:
+        raise TableError("%s: owner_id %d is claimed by both a manifest DP owner and "
+                         "an owner-only element row" % (ELEMENT_OWNERS_REL,
+                                                        min(collide)))
+    dp_count = 0
+    while dp_count in dp_ids:
+        dp_count += 1
+    test_block = next_pow2(dp_count + len(element_ids))
+
     for r in rows:
         r["product"] = r["owner_id"] < test_block
-    product_owners = []
-    seen = set()
+    product_ids = {}
     for r in sorted(rows, key=lambda x: x["owner_id"]):
-        if r["owner_id"] < test_block and r["owner"] not in seen:
-            seen.add(r["owner"])
-            product_owners.append(r["owner"])
+        if r["owner_id"] < test_block:
+            product_ids.setdefault(r["owner"], r["owner_id"])
+    for e in element_rows:
+        if e["owner_id"] < test_block:
+            product_ids.setdefault(e["owner"], e["owner_id"])
+    product_owners = sorted(product_ids, key=lambda o: product_ids[o])
     n_vaml = len(product_owners)
     info = {
         "rows": rows,
         "product_owners": product_owners,
         "n_vaml": n_vaml,
         "test_block": test_block,
-        "max_owner_id": max(r["owner_id"] for r in rows),
+        "max_owner_id": max([r["owner_id"] for r in rows] +
+                            [e["owner_id"] for e in element_rows]),
         "literal_sites": [],
         "product_pairs": {(r["owner"], r["name"]) for r in rows if r["owner_id"] < test_block},
         "test_pairs": {(r["owner"], r["name"]): None for r in rows
@@ -2520,16 +2939,30 @@ def manifest_to_info(root):
         "report_rows": [],
         "parsed": 0,
         "nonlit": 0,
-        "product_owner_ids": {r["owner"]: r["owner_id"] for r in rows},
+        "product_owner_ids": product_ids,
+        "element_owner_rows": element_rows,
+        "element_owner_error": element_error,
     }
+    # S1586 -- the WPF assembly DATA behind the literal IsKnownType. Loaded through
+    # the SAME single reader so no emitter can see a different table.
+    info["wpf_assembly_rows"] = None
+    info["wpf_assembly_error"] = None
+    try:
+        info["wpf_assembly_rows"] = load_element_wpf_assemblies(root)
+    except TableError as exc:
+        info["wpf_assembly_error"] = str(exc)
     # S1578_0: the numeric owner hierarchy. Resolve the nearest registered-owner
     # ancestor of every product owner (the WPF GetMetadata BaseType walk). The
     # manifest `base` column is consumed for registered owners when present; the
     # parsed C++ class graph supplies the non-owner intermediates either way.
+    # S1586: an owner-only row consumes ITS declared base the same way.
     graph = parse_class_bases(root)
     owner_set = set(product_owners)
     owner_base = {r["owner"]: r["base"] for r in rows
                   if r["owner"] in owner_set and r.get("base") is not None}
+    for e in element_rows:
+        if e["owner"] in owner_set:
+            owner_base[e["owner"]] = e["base"]
     info["full_graph"] = graph
     info["owner_base_col"] = owner_base
     info["parent_of"] = {o: resolve_parent_of(o, owner_set, owner_base, graph)
@@ -3070,6 +3503,90 @@ def validate_hierarchy(root, problems):
             cur = parent.get(cur)
 
 
+def check_element_type_owners(root, info, problems):
+    """S1586 (dep:S1585) -- prove the owner-only element-type rows.
+
+    THE FOUR PROOFS the token names, each of which CAN fail:
+    (1) ID DISTINCTNESS + DENSITY: every owner-only id is unique (the loader) and
+        the merged product block is exactly `range(VAML_LIMIT)` -- i.e. the new
+        rows are a DENSE continuation of the DP-owner block, so
+        `OwnerIDS::Count == VAML_LIMIT` and the census count holds.
+    (2) BASE CORRECTNESS: a row's `base_type_name` is the WPF source's base AND
+        the port's own `: public Base` clause -- the two must AGREE (drift in
+        either place is red). A row naming no C++ class is a phantom owner.
+    (3) ACYCLICITY / TERMINATION: the resolved `parent_of` walk of every row
+        terminates at DependencyObject within the bound.
+    (4) REACHABILITY: every resolved parent is a REGISTERED owner (or the root),
+        so each queried type resolves through the base chain -- the property
+        `is_assignable_from` / `GetStandardElementType` consume."""
+    element_rows = info.get("element_owner_rows") or []
+    if info.get("element_owner_error"):
+        problems.append("ELEMENT-OWNERS: %s" % info["element_owner_error"])
+        return
+    if not element_rows:
+        return
+    rows = info["rows"]
+    graph = info.get("full_graph") or {}
+    test_block = info["test_block"]
+    manifest_product_ids = {r["owner_id"] for r in rows if r["owner_id"] < test_block}
+    manifest_product_owners = {r["owner"] for r in rows if r["owner_id"] < test_block}
+    parent = info.get("parent_of", {})
+    owner_set = set(info["product_owners"])
+
+    ids = [e["owner_id"] for e in element_rows]
+    if len(set(ids)) != len(ids):
+        problems.append("ELEMENT-OWNERS: duplicate owner_id among the owner-only rows")
+    merged = sorted(manifest_product_ids | set(ids))
+    if merged != list(range(info["n_vaml"])):
+        problems.append("ELEMENT-OWNERS: merged product owner ids are not the dense "
+                        "range(VAML_LIMIT=%d) -- the owner-only rows must APPEND above "
+                        "the DP-owner block (first mismatch near %r)"
+                        % (info["n_vaml"], merged[:info["n_vaml"] + 4]))
+    for e in element_rows:
+        if e["owner"] in manifest_product_owners:
+            problems.append("ELEMENT-OWNERS: %r already owns manifest DP pairs -- a "
+                            "DP-owning class must NOT be declared owner-only (its id "
+                            "would collide with its pair owner id)" % e["owner"])
+        declared = e["base"]
+        actual = graph.get(e["owner"], "")
+        if not actual:
+            problems.append("ELEMENT-OWNERS: %r names no C++ class with a public base "
+                            "(a type must name a real class; a phantom is forbidden)"
+                            % e["owner"])
+        elif actual != declared:
+            problems.append("ELEMENT-OWNERS: base drift for %r: declared %r != the port's "
+                            "`: public %s`" % (e["owner"], declared, actual))
+        if e["base"] not in owner_set and e["base"] != "DependencyObject":
+            # the declared base may be a non-owner intermediate; it must still be a
+            # real class the walk can continue through.
+            if e["base"] not in graph:
+                problems.append("ELEMENT-OWNERS: %r declares base %r, which is neither a "
+                                "registered owner nor a class in the type graph"
+                                % (e["owner"], e["base"]))
+
+    for e in element_rows:
+        cur = e["owner"]
+        seen = set()
+        hops = 0
+        while cur is not None:
+            if cur in seen:
+                problems.append("ELEMENT-OWNERS: parent_of cycle at %r" % e["owner"])
+                break
+            seen.add(cur)
+            hops += 1
+            if hops > 64:
+                problems.append("ELEMENT-OWNERS: parent_of does not terminate within 64 "
+                                "hops from %r" % e["owner"])
+                break
+            nxt = parent.get(cur)
+            if nxt is not None and nxt not in owner_set:
+                problems.append("ELEMENT-OWNERS: parent %r of %r is not a registered owner "
+                                "-- the base chain must terminate through real owners"
+                                % (nxt, cur))
+                break
+            cur = nxt
+
+
 def _parse_forward_rows(text):
     """Parse `PropertyIdOwnerMap.inc` rows: `    { "Name", <id> },` -> [(name, id)].
 
@@ -3401,6 +3918,18 @@ def do_check(root):
 
     # S1578_0: the numeric owner hierarchy (acyclic + root-terminating + base col).
     validate_hierarchy(root, problems)
+    # S1586: the owner-only element-type rows (id distinctness/density, accurate
+    # base vs the type graph, acyclicity, and base-chain reachability).
+    check_element_type_owners(root, info, problems)
+    # S1586: the WPF assembly table (completeness + cite-in-the-declared-assembly).
+    if info.get("wpf_assembly_error"):
+        problems.append("WPF-ASSEMBLIES INPUT: %s" % info["wpf_assembly_error"])
+    else:
+        check_element_wpf_assemblies(root, info, problems)
+        if info.get("wpf_assembly_rows") is not None:
+            problems.append(diff_text(
+                root, ELEMENT_WPF_ASM_INC_REL,
+                render_element_type_assemblies(info, info["wpf_assembly_rows"])))
 
     # zero surviving literal `of("X","Y")` sites (cold_of is the only string seam)
     surviving = []
@@ -3930,6 +4459,10 @@ def main(argv):
     g.add_argument("--addowner-report", action="store_true")
     g.add_argument("--extract-addowner-candidates", action="store_true")
     g.add_argument("--verify-citations", action="store_true")
+    # S1586 -- derive the TRUE WPF assembly of every product type from the WPF
+    # source tree (the DATA behind the literal IsKnownType). WINDOWS-ONLY, like
+    # --verify-citations: the committed TSV is what the CI lanes consume.
+    g.add_argument("--emit-wpf-assemblies", action="store_true")
     ap.add_argument("--wpf-root", default=None,
                     help="--extract-addowner-candidates / --append: the WPF source tree")
     ap.add_argument("--append-classes", default=None,
@@ -4065,6 +4598,13 @@ def main(argv):
 
     if args.verify_citations:
         return do_verify_citations(root)
+
+    # S1586 -- the WPF assembly DATA (Windows-only: needs the WPF source tree).
+    if args.emit_wpf_assemblies:
+        if not args.wpf_root:
+            sys.stderr.write("--emit-wpf-assemblies needs --wpf-root <path>\n")
+            return 2
+        return do_emit_wpf_assemblies(root, os.path.abspath(args.wpf_root))
 
     return 0
 

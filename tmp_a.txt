@@ -1,1 +1,1 @@
-src\core\src\PropertyRegistry.cpp:102:    return stored == nullptr ? PropertyId{}
+audit-s1585 OK: no band literal in the codegen; no handwriting of a tail id; no v3 regression; wpf_assembly is registration-free; the registry is derived (codec ids + parent_of bases, one definition per axis constant, a function-pointer factory); PropertyCodec has one empty-owner authority; Type.h's marker is untouched

@@ -175,10 +175,13 @@ TEST_CASE("S1575 HOLDS: an owner id above Count is legal (open space, no exhaust
                .ShouldBe(static_cast<std::uint16_t>(vaml::DYNAMIC_BASE + 3)));
     // The product block is dense [0, Count): the first + last product owners.
     SHOULD(ShouldlyString(static_cast<std::uint16_t>(OwnerIDS::Adorner)).ShouldBe(std::uint16_t{0}));
-    // S1582: do not pin density to a specific owner NAME; `Slider` is the
-    // current max-id product owner after the source-faithful Slider self-DP
-    // append (an opaque-key append, not a renumber).
-    SHOULD(ShouldlyString(static_cast<std::uint16_t>(OwnerIDS::VamlTestSupport))
+    // S1582: do not pin density to a specific owner NAME (an opaque-key append,
+    // not a renumber). S1586: the product block now CLOSES at the top of the
+    // owner-only element-type block (FlowDocument is the last appended owner id),
+    // so `Count` IS the band base and the last product owner sits at Count - 1.
+    SHOULD(ShouldlyString(static_cast<std::uint16_t>(OwnerIDS::Count))
+               .ShouldBe(static_cast<std::uint16_t>(vaml::VAML_LIMIT)));
+    SHOULD(ShouldlyString(static_cast<std::uint16_t>(OwnerIDS::FlowDocument))
                .ShouldBe(static_cast<std::uint16_t>(vaml::VAML_LIMIT - 1)));
 }
 

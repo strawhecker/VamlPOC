@@ -79,6 +79,49 @@ namespace {
     return out;
 }
 
+// ---------------------------------------------------------------------------
+// S1586 -- THE WPF ASSEMBLY OF EVERY PRODUCT TYPE (the literal IsKnownType's DATA).
+//
+// WPF's rule is a MODULE-IDENTITY test, read directly at TextSchema.cs:267-271:
+//
+//     internal static bool IsKnownType(Type elementType)
+//     {
+//         return elementType.Module == typeof(System.Windows.Documents.TextElement).Module || // presentationframework
+//             elementType.Module == typeof(System.Windows.UIElement).Module; // presentationcore
+//     }
+//
+// A type's `Module` IS its assembly, and VAML translates all three WPF assemblies
+// into ONE block, so the block tag can never answer this question. The generated
+// `ElementTypeAssemblies.inc` carries the declaring assembly per type id, derived
+// from the WPF source tree with the declaring `.cs` cited per row (see
+// src/core/generated/element_type_wpf_assemblies.tsv). This is DATA, not a guess.
+// ---------------------------------------------------------------------------
+struct WpfAssemblyRow
+{
+    std::uint16_t id;
+    const char* assembly;      // "" == `none`: no WPF type of that name exists
+};
+
+const WpfAssemblyRow kWpfAssemblies[] = {
+#include "vaml/core/generated/ElementTypeAssemblies.inc"
+};
+
+[[nodiscard]] std::string_view wpf_assembly_of(std::uint16_t id) noexcept
+{
+    // Generated, id-ascending: a binary search over the static table, no map, no
+    // allocation, no lock (the table is immutable after translation).
+    const auto* begin = std::begin(kWpfAssemblies);
+    const auto* end = std::end(kWpfAssemblies);
+    const auto* it = std::lower_bound(
+        begin, end, id,
+        [](const WpfAssemblyRow& row, std::uint16_t key) { return row.id < key; });
+    if (it == end || it->id != id)
+    {
+        return std::string_view();
+    }
+    return std::string_view(it->assembly);
+}
+
 } // namespace
 
 namespace detail {
@@ -236,7 +279,9 @@ void ElementTypeRegistry::populate()
         rec.ns = std::string_view();              // VAML translates all three WPF
         rec.assembly = impl.own("vaml");           //   assemblies into ONE block
         rec.clr_namespace = impl.own(compose_clr_namespace(rec.ns, rec.assembly));
-        rec.wpf_assembly = std::string_view();    // unknown-until-S1586. Never guessed.
+        rec.wpf_assembly = wpf_assembly_of(id);   // S1586: the TRUE declaring assembly
+                                                  //   from the generated, cited table --
+                                                  //   never a guess, never the block tag.
         impl.records.emplace(id, rec);
         if (product)
         {
@@ -544,13 +589,26 @@ const ElementTypeRecord& ElementTypeRegistry::root() const noexcept
     return *rec;
 }
 
-// VAML's block rule, NOT WPF's module-identity test (§5.5). ONE divergence
-// (DependencyObject, WindowsBase), unreachable for both serialization consumers,
-// resolved by S1586 -- recorded in docs/roadmap.md and progress.md.
+// THE LITERAL TRANSLATION of WPF's IsKnownType (TextSchema.cs:267-271):
+//
+//     elementType.Module == typeof(TextElement).Module   // PresentationFramework
+//  || elementType.Module == typeof(UIElement).Module     // PresentationCore
+//
+// "Module" IS the declaring assembly, so the test is `wpf_assembly in {PF, PC}`.
+// The data comes from the generated, per-row-cited assembly table, which means
+// the S1585 divergence is GONE: DependencyObject now reads FALSE (WindowsBase) --
+// exactly WPF's answer -- and typeof(string) reads FALSE from the same uniform
+// rule (System.Private.CoreLib) with no special case. A record with no WPF type
+// of that name carries "" and also reads false (it is not a WPF type at all).
 bool ElementTypeRegistry::is_known_type(ElementTypeId id) const noexcept
 {
     const ElementTypeRecord* rec = find(id);
-    return rec != nullptr && rec->assembly_origin == TypeOrigin::Vaml;
+    if (rec == nullptr)
+    {
+        return false;                        // no record: not a type on this axis
+    }
+    return rec->wpf_assembly == "PresentationFramework" ||
+           rec->wpf_assembly == "PresentationCore";
 }
 
 std::optional<TypeOrigin> ElementTypeRegistry::origin_of(ElementTypeId id) const noexcept

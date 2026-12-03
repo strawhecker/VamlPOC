@@ -1,0 +1,709 @@
+[1/3] codegen audits ...
+parent_of: unchanged (128 owners), acyclic, root-terminating at DependencyObject; aliases add 0 owners
+check OK: 555 pairs (434 product / 121 test), N_vaml=128 TEST_BLOCK=128 DYNAMIC_BASE=256; artifacts == manifest; no literal sites
+audit-sites OK: no literal PropertyId::of(name, owner) call site remains
+audit-owners OK: every product-placed pair is registered under src/ or referenced by its emitted constant
+audit-addowner: N=620 C=36 K=0 S=70 Bd=358 Bs=156
+  universe = the COMMITTED, CITED candidate set (maximum over it, not a global maximum: completeness is the authoring-time re-grep obligation)
+audit-addowner OK: K == 0 (every seedable candidate is seeded -- S=70 seeded; blocked rows are a coverage backlog, not alias debt)
+[2/3] S1585 source audits ...
+audit-s1585 OK: no band literal in the codegen; no handwriting of a tail id; no v3 regression; wpf_assembly is registration-free; the registry is derived (codec ids + parent_of bases, one definition per axis constant, a function-pointer factory); PropertyCodec has one empty-owner authority; Type.h's marker is untouched
+[3/3] windows-msvc lane ...
+-- VAML artifact model: STATIC (default: static — build-model preference per ADR-003, not IP hiding)
+-- VAML deps root: E:/GitRepos/VamlPOC/third_party/deps
+-- Including Win32 support
+-- VAML PCH: vaml-core <- core
+-- VAML PCH: vaml-vulkan <- vulkan
+-- VAML PCH: vaml-tools <- tools
+-- VAML PCH: vamlcc <- std
+-- VAML PCH: vaml-presentation <- presentation
+-- VAML PCH: vaml-core-tests <- test + core
+-- VAML PCH: vaml-tools-tests <- test + tools
+-- VAML PCH: vaml-vulkan-tests <- test + vulkan
+-- VAML PCH: vaml-presentation-tests <- test + presentation
+-- VAML PCH: vaml-wsi-resize <- vulkan
+-- VAML PCH: vaml-wsi-appshell <- vulkan
+-- Configuring done (0.6s)
+-- Generating done (0.3s)
+-- Build files have been written to: E:/GitRepos/VamlPOC/build/msvc-debug
+[1/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\cmake_pch.cxx.obj
+[2/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\cmake_pch.cxx.obj
+[3/610] Building CXX object src\tools\CMakeFiles\vaml-tools.dir\cmake_pch.cxx.obj
+[4/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\version.cpp.obj
+[5/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\ObjectPool.cpp.obj
+[6/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\InternStore.cpp.obj
+[7/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\PropertyFlags.cpp.obj
+[8/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\Intern.cpp.obj
+[9/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\HeapStats.cpp.obj
+[10/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\ItemCollection.cpp.obj
+[11/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\Value.cpp.obj
+[12/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\PropertyAddOwnerRegistration.cpp.obj
+[13/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\PropertyId.cpp.obj
+[14/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\PropertyKey.cpp.obj
+[15/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\PropertyAddOwnerBindings.cpp.obj
+[16/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\PropertyMetadata.cpp.obj
+[17/610] Building CXX object src\vulkan\CMakeFiles\vaml-vulkan.dir\cmake_pch.cxx.obj
+[18/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\PropertyCodec.cpp.obj
+[19/610] Building CXX object test\unit\CMakeFiles\vaml-vulkan-tests.dir\cmake_pch.cxx.obj
+[20/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\PropertyRegistry.cpp.obj
+[21/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\DependencyPropertyExpression.cpp.obj
+[22/610] Building CXX object src\presentation\CMakeFiles\vaml-presentation.dir\cmake_pch.cxx.obj
+[23/610] Building CXX object test\wsi\CMakeFiles\vaml-wsi-resize.dir\cmake_pch.cxx.obj
+[24/610] Building CXX object test\wsi\CMakeFiles\vaml-wsi-appshell.dir\cmake_pch.cxx.obj
+[25/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\ElementTypeRegistry.cpp.obj
+[26/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\cmake_pch.cxx.obj
+[27/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\StackPanel.cpp.obj
+[28/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\Button.cpp.obj
+[29/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\UniformGrid.cpp.obj
+[30/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\ElementFactoryRegistry.cpp.obj
+[31/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\XmlScanner.cpp.obj
+[32/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\Canvas.cpp.obj
+[33/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\WrapPanel.cpp.obj
+[34/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\Grid.cpp.obj
+[35/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\ParsedElement.cpp.obj
+[36/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\DependencyProperty.cpp.obj
+[37/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\DependencyObject.cpp.obj
+[38/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\DockPanel.cpp.obj
+[39/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\Panel.cpp.obj
+[40/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\TextBlock.cpp.obj
+[41/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\RadioButton.cpp.obj
+[42/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\Icon.cpp.obj
+[43/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\TextBox.cpp.obj
+[44/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\CheckBox.cpp.obj
+[45/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\ScrollViewer.cpp.obj
+[46/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\CalendarDateRange.cpp.obj
+[47/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\Slider.cpp.obj
+[48/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\ListView.cpp.obj
+[49/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\TreeViewItem.cpp.obj
+[50/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\TreeView.cpp.obj
+[51/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\ComboBox.cpp.obj
+[52/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\CalendarDayButton.cpp.obj
+[53/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\ListBox.cpp.obj
+[54/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\CalendarBlackoutDatesCollection.cpp.obj
+[55/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\CalendarItem.cpp.obj
+[56/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\CalendarButton.cpp.obj
+[57/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\DatePickerTextBox.cpp.obj
+[58/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\DatePicker.cpp.obj
+[59/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\Calendar.cpp.obj
+[60/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\InkCanvas.cpp.obj
+[61/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\Page.cpp.obj
+[62/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\MediaElement.cpp.obj
+[63/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\InkPresenter.cpp.obj
+[64/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\Frame.cpp.obj
+[65/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\DocumentViewerBase.cpp.obj
+[66/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\FlowDocumentScrollViewer.cpp.obj
+[67/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\DocumentViewer.cpp.obj
+[68/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\SinglePageViewer.cpp.obj
+[69/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\Window.cpp.obj
+[70/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\Application.cpp.obj
+[71/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\FlowDocumentReader.cpp.obj
+[72/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\UserControl.cpp.obj
+[73/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\Rectangle.cpp.obj
+[74/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\ResourceDictionaryHolder.cpp.obj
+[75/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\Border.cpp.obj
+[76/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\Ellipse.cpp.obj
+[77/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\Line.cpp.obj
+[78/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\Shape.cpp.obj
+[79/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\Label.cpp.obj
+[80/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\Path.cpp.obj
+[81/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\Polygon.cpp.obj
+[82/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\Track.cpp.obj
+[83/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\Polyline.cpp.obj
+[84/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\TickBar.cpp.obj
+[85/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\Image.cpp.obj
+[86/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\Expander.cpp.obj
+[87/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\Separator.cpp.obj
+[88/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\GroupBox.cpp.obj
+[89/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\StatusBar.cpp.obj
+[90/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\PasswordBox.cpp.obj
+[91/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\ProgressBar.cpp.obj
+[92/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\ToolBar.cpp.obj
+[93/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\ScrollBar.cpp.obj
+[94/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\ToolBarTray.cpp.obj
+[95/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\Menu.cpp.obj
+[96/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\Viewbox.cpp.obj
+[97/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\GridSplitter.cpp.obj
+[98/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\RepeatButton.cpp.obj
+[99/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\ToolTip.cpp.obj
+[100/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\TabItem.cpp.obj
+[101/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\ContextMenu.cpp.obj
+[102/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\Popup.cpp.obj
+[103/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\DataGridColumn.cpp.obj
+[104/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\MenuItem.cpp.obj
+[105/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\TabControl.cpp.obj
+[106/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\ElementResolver.cpp.obj
+[107/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\RichTextBox.cpp.obj
+[108/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\TextBoxBase.cpp.obj
+[109/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\Control.cpp.obj
+[110/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\DataGrid.cpp.obj
+[111/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\SplayTreeNode.cpp.obj
+[112/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\FrameworkElement.cpp.obj
+[113/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\TextTreeTextBlock.cpp.obj
+[114/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\TextTreeTextNode.cpp.obj
+[115/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\TextTreeNode.cpp.obj
+[116/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\TextTreeRootTextBlock.cpp.obj
+[117/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\TextTreeText.cpp.obj
+[118/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\TextTreeRootNode.cpp.obj
+[119/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\TextTreeObjectNode.cpp.obj
+[120/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\TextTreeFixupNode.cpp.obj
+[121/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\TextContainerChangeEventArgs.cpp.obj
+[122/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\TextTreeTextElementNode.cpp.obj
+[123/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\KeyboardNavigation.cpp.obj
+[124/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\ButtonBase.cpp.obj
+[125/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\ContentControl.cpp.obj
+[126/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\Selector.cpp.obj
+[127/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\RangeBase.cpp.obj
+[128/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\ToggleButton.cpp.obj
+[129/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\MultiSelector.cpp.obj
+[130/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\HeaderedItemsControl.cpp.obj
+[131/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\HeaderedContentControl.cpp.obj
+[132/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\TextContainerChangedEventArgs.cpp.obj
+[133/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\GridLength.cpp.obj
+[134/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\LayoutSlot.cpp.obj
+[135/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\UIElement.cpp.obj
+[136/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\Transform.cpp.obj
+[137/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\Thickness.cpp.obj
+[138/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\Color.cpp.obj
+[139/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\Element.cpp.obj
+[140/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\LayoutManager.cpp.obj
+[141/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\ElementDpFidelity.cpp.obj
+[142/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\ValueConverter.cpp.obj
+[143/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\IconKey.cpp.obj
+[144/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\EnumDomainRegistry.cpp.obj
+[145/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\LayoutContext.cpp.obj
+[146/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\ResourceMarkup.cpp.obj
+[147/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\ResourceResolver.cpp.obj
+[148/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\ContentPresenter.cpp.obj
+[149/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\Style.cpp.obj
+[150/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\Brush.cpp.obj
+[151/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\ControlTemplate.cpp.obj
+[152/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\IItemContainerGenerator.cpp.obj
+[153/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\ItemsChangedEventArgs.cpp.obj
+[154/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\ResourceDictionary.cpp.obj
+[155/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\DataTemplate.cpp.obj
+[156/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\TailMechanism.cpp.obj
+[157/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\StyleApplier.cpp.obj
+[158/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\VectorDrawing.cpp.obj
+[159/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\Scaffolding.cpp.obj
+[160/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\BindingMarkup.cpp.obj
+[161/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\BindingDiagnostics.cpp.obj
+[162/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\BooleanToVisibilityConverter.cpp.obj
+[163/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\PropertyPath.cpp.obj
+[164/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\RelayCommand.cpp.obj
+[165/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\IValueConverter.cpp.obj
+[166/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\InputGesture.cpp.obj
+[167/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\ObservableObject.cpp.obj
+[168/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\AutomationProperties.cpp.obj
+[169/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\InputBinding.cpp.obj
+[170/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\Freezable.cpp.obj
+[171/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\FrameworkTemplate.cpp.obj
+[172/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\BindingExpression.cpp.obj
+[173/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\RoutedCommand.cpp.obj
+[174/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\CommandManager.cpp.obj
+[175/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\TriggerAction.cpp.obj
+[176/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\BindingBase.cpp.obj
+[177/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\Behavior.cpp.obj
+[178/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\InvokeCommandAction.cpp.obj
+[179/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\ObservableCollection.cpp.obj
+[180/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\ItemsControl.cpp.obj
+[181/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\Effect.cpp.obj
+[182/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\Storyboard.cpp.obj
+[183/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\EventTriggerBehavior.cpp.obj
+[184/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\BeginStoryboard.cpp.obj
+[185/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\InputMarshaller.cpp.obj
+[186/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\Animation.cpp.obj
+[187/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\BehaviorCollection.cpp.obj
+[188/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\FocusManager.cpp.obj
+[189/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\CollectionView.cpp.obj
+[190/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\RoutedEvent.cpp.obj
+[191/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\Media3D.cpp.obj
+[192/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\EventTriggerAction.cpp.obj
+[193/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\VamlReader.cpp.obj
+[194/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\Geometry3D.cpp.obj
+[195/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\VisualTreeHelper.cpp.obj
+[196/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\TextLayout.cpp.obj
+[197/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\Model3D.cpp.obj
+[198/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\AdornerDecorator.cpp.obj
+[199/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\StickyNoteAdorner.cpp.obj
+[200/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\Adorner.cpp.obj
+[201/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\Visual3D.cpp.obj
+[202/610] Building CXX object src\tools\CMakeFiles\vaml-tools.dir\src\version.cpp.obj
+[203/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\Viewport3D.cpp.obj
+[204/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\StickyNoteContentControl.cpp.obj
+[205/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\StickyNote.cpp.obj
+[206/610] Building CXX object src\tools\CMakeFiles\vaml-tools.dir\src\vbaml\VbamlSchema.cpp.obj
+[207/610] Building CXX object src\tools\CMakeFiles\vaml-tools.dir\src\BindingValidator.cpp.obj
+[208/610] Building CXX object src\core\CMakeFiles\vaml-core.dir\src\AdornerLayer.cpp.obj
+[209/610] Building CXX object src\vulkan\CMakeFiles\vaml-vulkan.dir\src\VulkanSurface.cpp.obj
+[210/610] Building CXX object src\tools\CMakeFiles\vaml-tools.dir\src\Pack.cpp.obj
+[211/610] Building CXX object src\tools\CMakeFiles\vaml-tools.dir\src\parity\DualPathParity.cpp.obj
+[212/610] Building CXX object src\vulkan\CMakeFiles\vaml-vulkan.dir\src\PlatformWindow.cpp.obj
+[213/610] Building CXX object src\tools\CMakeFiles\vaml-tools.dir\src\vbaml\VbamlSerializer.cpp.obj
+[214/610] Building CXX object src\tools\CMakeFiles\vaml-tools.dir\src\Vamlc.cpp.obj
+[215/610] Building CXX object src\vulkan\CMakeFiles\vaml-vulkan.dir\src\QueueFamilySelection.cpp.obj
+[216/610] Building CXX object src\vulkan\CMakeFiles\vaml-vulkan.dir\src\VulkanInstance.cpp.obj
+[217/610] Building CXX object src\vulkan\CMakeFiles\vaml-vulkan.dir\src\Device.cpp.obj
+[218/610] Building CXX object src\vulkan\CMakeFiles\vaml-vulkan.dir\src\MsaaTarget.cpp.obj
+[219/610] Building CXX object src\vulkan\CMakeFiles\vaml-vulkan.dir\src\VmaImpl.cpp.obj
+[220/610] Building CXX object src\vulkan\CMakeFiles\vaml-vulkan.dir\src\Pipeline.cpp.obj
+[221/610] Building CXX object src\tools\CMakeFiles\vaml-tools.dir\src\VBamlReader.cpp.obj
+[222/610] Building CXX object src\vulkan\CMakeFiles\vaml-vulkan.dir\src\ShaderModule.cpp.obj
+[223/610] Building CXX object src\vulkan\CMakeFiles\vaml-vulkan.dir\src\BestGpuSelection.cpp.obj
+[224/610] Building CXX object src\vulkan\CMakeFiles\vaml-vulkan.dir\src\Framebuffer.cpp.obj
+[225/610] Building CXX object src\vulkan\CMakeFiles\vaml-vulkan.dir\src\SwapchainState.cpp.obj
+[226/610] Building CXX object src\vulkan\CMakeFiles\vaml-vulkan.dir\src\Swapchain.cpp.obj
+[227/610] Building CXX object src\vulkan\CMakeFiles\vaml-vulkan.dir\src\RenderPass.cpp.obj
+[228/610] Building CXX object src\vulkan\CMakeFiles\vaml-vulkan.dir\src\quad\QuadVertex.cpp.obj
+[229/610] Building CXX object src\vulkan\CMakeFiles\vaml-vulkan.dir\src\CommandBuffer.cpp.obj
+[230/610] Building CXX object src\vulkan\CMakeFiles\vaml-vulkan.dir\src\FrameSync.cpp.obj
+[231/610] Building CXX object src\vulkan\CMakeFiles\vaml-vulkan.dir\src\quad\QuadPipeline.cpp.obj
+[232/610] Building CXX object src\vulkan\CMakeFiles\vaml-vulkan.dir\src\quad\QuadTexture.cpp.obj
+[233/610] Building CXX object src\vulkan\CMakeFiles\vaml-vulkan.dir\src\quad\QuadScene.cpp.obj
+[234/610] Building CXX object src\vulkan\CMakeFiles\vaml-vulkan.dir\src\icon\IconPipeline.cpp.obj
+[235/610] Building CXX object src\vulkan\CMakeFiles\vaml-vulkan.dir\src\icon\IconBestFit.cpp.obj
+[236/610] Building CXX object src\vulkan\CMakeFiles\vaml-vulkan.dir\src\icon\NanosvgImpl.cpp.obj
+[237/610] Building CXX object src\vulkan\CMakeFiles\vaml-vulkan.dir\src\icon\IconAtlas.cpp.obj
+[238/610] Building CXX object src\vulkan\CMakeFiles\vaml-vulkan.dir\src\ui\UiPipeline.cpp.obj
+[239/610] Building CXX object src\vulkan\CMakeFiles\vaml-vulkan.dir\src\icon\StbImageImpl.cpp.obj
+[240/610] Building CXX object src\vulkan\CMakeFiles\vaml-vulkan.dir\src\quad\TextureAtlas.cpp.obj
+[241/610] Building CXX object src\vulkan\CMakeFiles\vaml-vulkan.dir\src\font\SdfAtlas.cpp.obj
+[242/610] Building CXX object src\vulkan\CMakeFiles\vaml-vulkan.dir\src\font\TruetypeImpl.cpp.obj
+[243/610] Building CXX object src\vulkan\CMakeFiles\vaml-vulkan.dir\src\font\FontAtlas.cpp.obj
+[244/610] Linking CXX static library src\core\vaml-core.lib
+[245/610] Building CXX object src\vulkan\CMakeFiles\vaml-vulkan.dir\src\ui\RetainedBufferPool.cpp.obj
+[246/610] Building CXX object src\vulkan\CMakeFiles\vaml-vulkan.dir\src\ui\MarshalledScene.cpp.obj
+[247/610] Building CXX object src\vulkan\CMakeFiles\vaml-vulkan.dir\src\icon\IconGlyphPlan.cpp.obj
+[248/610] Building CXX object src\vulkan\CMakeFiles\vaml-vulkan.dir\src\ui\TextGlyphPlan.cpp.obj
+[249/610] Building CXX object src\vulkan\CMakeFiles\vaml-vulkan.dir\src\VulkanLoader.cpp.obj
+[250/610] Building CXX object src\vulkan\CMakeFiles\vaml-vulkan.dir\src\ui\SceneRenderer.cpp.obj
+[251/610] Building CXX object src\vulkan\CMakeFiles\vaml-vulkan.dir\src\ui\UiSceneEncoder.cpp.obj
+[252/610] Building CXX object src\vulkan\CMakeFiles\vaml-vulkan.dir\src\icon\ImageGlyphPlan.cpp.obj
+[253/610] Building CXX object src\vulkan\CMakeFiles\vaml-vulkan.dir\src\vector\VectorRaster.cpp.obj
+[254/610] Linking CXX static library src\tools\vaml-tools.lib
+[255/610] Building CXX object src\presentation\CMakeFiles\vaml-presentation.dir\src\CompositionEngine.cpp.obj
+[256/610] Building CXX object src\presentation\CMakeFiles\vaml-presentation.dir\src\Presenter.cpp.obj
+[257/610] Building CXX object src\presentation\CMakeFiles\vaml-presentation.dir\src\dpi.cpp.obj
+[258/610] Building CXX object src\vulkan\CMakeFiles\vaml-vulkan.dir\src\media3d\Media3DRaster.cpp.obj
+[259/610] Building CXX object src\presentation\CMakeFiles\vaml-presentation.dir\src\clear.cpp.obj
+[260/610] Building CXX object src\presentation\CMakeFiles\vaml-presentation.dir\src\scan\ScanDeclaration.cpp.obj
+[261/610] Building CXX object src\vulkan\CMakeFiles\vaml-vulkan.dir\src\ui\UiScene.cpp.obj
+[262/610] Building CXX object src\presentation\CMakeFiles\vaml-presentation.dir\src\scan\Scanner.cpp.obj
+[263/610] Building CXX object src\presentation\CMakeFiles\vaml-presentation.dir\src\VamlRenderer.cpp.obj
+[264/610] Building CXX object src\presentation\CMakeFiles\vaml-presentation.dir\src\scan\EmitterMetadata.cpp.obj
+[265/610] Building CXX object src\presentation\CMakeFiles\vaml-presentation.dir\src\scan\PixelDiff.cpp.obj
+[266/610] Building CXX object src\presentation\CMakeFiles\vaml-presentation.dir\src\version.cpp.obj
+[267/610] Building CXX object src\presentation\CMakeFiles\vaml-presentation.dir\src\RenderTarget.cpp.obj
+[268/610] Building CXX object src\presentation\CMakeFiles\vaml-presentation.dir\src\scan\CapabilityCatalogue.cpp.obj
+[269/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\TextTreeTextBlock_test.cpp.obj
+[270/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\TextTreeNode_test.cpp.obj
+[271/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\SplayTreeNode_test.cpp.obj
+[272/610] Linking CXX static library src\vulkan\vaml-vulkan.lib
+[273/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\TextTreeText_test.cpp.obj
+[274/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\ObjectPool_test.cpp.obj
+[275/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\Value_lifetime_test.cpp.obj
+[276/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\Intern_test.cpp.obj
+[277/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\shouldly_test.cpp.obj
+[278/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\Value_test.cpp.obj
+[279/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\BlockResidentStore_test.cpp.obj
+[280/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\InternStore_test.cpp.obj
+[281/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\PropertyKeyRegistry_test.cpp.obj
+[282/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\ITextViewInterface_test.cpp.obj
+[283/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\PropertyId_test.cpp.obj
+[284/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\TextTreeNodeCluster_test.cpp.obj
+[285/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\TextContainerSeams_test.cpp.obj
+[286/610] Linking CXX static library src\presentation\vaml-presentation.lib
+[287/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\OwnerHierarchy_s1578_0_test.cpp.obj
+[288/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\TextContainerChangeCluster_test.cpp.obj
+[289/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\AddOwner_s11dg_test.cpp.obj
+[290/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\PropertyIdHolds_s1575_test.cpp.obj
+[291/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\RegistryAlias_s1577_test.cpp.obj
+[292/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\SystemResources_s1580_test.cpp.obj
+[293/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\PropertyIdNumeric_s1574_test.cpp.obj
+[294/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\AddOwner_s1578_test.cpp.obj
+[295/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\FromId_s1578_5_test.cpp.obj
+[296/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\PropertyRegistryExhaustive_test.cpp.obj
+[297/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\ElementTypeRegistry_s1585_test.cpp.obj
+[298/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\NoNameStorage_s1578_6_test.cpp.obj
+[299/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\Codec_s1582_test.cpp.obj
+[300/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\S802_composite_store_test.cpp.obj
+[301/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\HeapChurn_test.cpp.obj
+[302/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\AddOwnerCodegen_s1579_test.cpp.obj
+[303/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\Value_roundtrip_test.cpp.obj
+[304/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\PropertyMetadata_semantics_test.cpp.obj
+[305/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\Asan_teardown_test.cpp.obj
+[306/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\MutexRelocation_rekey_test.cpp.obj
+[307/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\Codec_s1578_7_test.cpp.obj
+[308/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\DependencyObject_marshalling_test.cpp.obj
+[309/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\DependencyObject_test.cpp.obj
+[310/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\DependencyProperty_test.cpp.obj
+[311/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\PropertyMetadata_test.cpp.obj
+[312/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\EffectiveValue_test.cpp.obj
+[313/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\StringMaker_test.cpp.obj
+[314/610] Linking CXX executable src\tools\vamlcc.exe
+[315/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\ReadOnlyAndValidation_test.cpp.obj
+[316/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\InheritanceCascade_test.cpp.obj
+[317/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\XmlDirective_test.cpp.obj
+[318/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\AttributeValueGrammar_test.cpp.obj
+[319/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\AttachedProperty_test.cpp.obj
+[320/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\XmlScanner_test.cpp.obj
+[321/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\ParsedElement_test.cpp.obj
+[322/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\AttachedInheritanceNotification_test.cpp.obj
+[323/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\XmlNamespace_test.cpp.obj
+[324/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\DependencyCallbacks_test.cpp.obj
+[325/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\ParsedRoundtrip_test.cpp.obj
+[326/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\FreshElementReentrancy_test.cpp.obj
+[327/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\ElementResolver_test.cpp.obj
+[328/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\FrameworkElement_s824_test.cpp.obj
+[329/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\Measure_test.cpp.obj
+[330/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\Arrange_test.cpp.obj
+[331/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\ArrangeClip_test.cpp.obj
+[332/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\RenderSizeInk_s841_test.cpp.obj
+[333/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\VisualTree_test.cpp.obj
+[334/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\UIElement_test.cpp.obj
+[335/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\LeafPanelArchetype_test.cpp.obj
+[336/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\LayoutSlot_test.cpp.obj
+[337/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\ElementFactoryRegistry_test.cpp.obj
+[338/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\LayoutManager_test.cpp.obj
+[339/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\MeasureArrangeOverride_test.cpp.obj
+[340/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\DirtyOnlySubpass_test.cpp.obj
+[341/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\StackPanel_test.cpp.obj
+[342/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\AffectsInvalidation_test.cpp.obj
+[343/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\Grid_stretch_test.cpp.obj
+[344/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\Canvas_test.cpp.obj
+[345/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\GridSpan_test.cpp.obj
+[346/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\WrapPanel_test.cpp.obj
+[347/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\FlagsRuntime_s819_test.cpp.obj
+[348/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\StackPanel_stretch_test.cpp.obj
+[349/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\NamedColor_s11j3_test.cpp.obj
+[350/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\ValueConverterRegistry_test.cpp.obj
+[351/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\Grid_test.cpp.obj
+[352/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\Transform_render_test.cpp.obj
+[353/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\UserControl_s11j1_test.cpp.obj
+[354/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\ValueConverter_test.cpp.obj
+[355/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\ApplicationRoot_s11j6_test.cpp.obj
+[356/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\RDRoot_s11j2_test.cpp.obj
+[357/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\ButtonFamilyHierarchy_s1502_test.cpp.obj
+[358/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\RangeFamilyHierarchy_s1504_test.cpp.obj
+[359/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\SelectorFamilyHierarchy_s1503_test.cpp.obj
+[360/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\WindowDp_s11j4_test.cpp.obj
+[361/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\ControlDp_s11j5_test.cpp.obj
+[362/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\RichTextBox_s11k12_test.cpp.obj
+[363/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\ElementTriggers_s11j7_test.cpp.obj
+[364/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\DpFidelity_s11k9_test.cpp.obj
+[365/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\TagDp_s11j8_test.cpp.obj
+[366/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\ButtonFamilyOwnerChain_s1502_test.cpp.obj
+[367/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\ContentRouting_s11k11_test.cpp.obj
+[368/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\EventTrigger_s495a_test.cpp.obj
+[369/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\11k5_eventTrigger_test.cpp.obj
+[370/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\GridColumnDefs_s11j9_test.cpp.obj
+[371/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\Effect_test.cpp.obj
+[372/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\StoryboardAnimation_test.cpp.obj
+[373/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\ItemsControlTemplate_test.cpp.obj
+[374/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\PropertyElement_s452_test.cpp.obj
+[375/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\Animation_test.cpp.obj
+[376/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\EventTriggerAnimation_s512a_test.cpp.obj
+[377/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\VamlReader_defer_test.cpp.obj
+[378/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\Behaviors_test.cpp.obj
+[379/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\ConverterSurface_test.cpp.obj
+[380/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\VamlReader_s094_test.cpp.obj
+[381/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\VamlReader_s093_test.cpp.obj
+[382/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\VamlReader_test.cpp.obj
+[383/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\GoldenDocs_test.cpp.obj
+[384/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\ResourceDictionary_test.cpp.obj
+[385/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\ResourceAuthoring_s453_test.cpp.obj
+[386/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\IconKey_test.cpp.obj
+[387/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\StyleAuthoring_s454_test.cpp.obj
+[388/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\ResourceResolution_test.cpp.obj
+[389/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\Style_test.cpp.obj
+[390/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\BindingDiagnostics_test.cpp.obj
+[391/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\ControlTemplate_test.cpp.obj
+[392/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\TemplateBinding_test.cpp.obj
+[393/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\PropertyPath_test.cpp.obj
+[394/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\StyleApply_test.cpp.obj
+[395/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\ObservableObject_test.cpp.obj
+[396/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\BindingExpression_test.cpp.obj
+[397/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\BindingOneWay_test.cpp.obj
+[398/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\Freezable_s11n2_test.cpp.obj
+[399/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\BindingPolicy_test.cpp.obj
+[400/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\BindingLifecycle_test.cpp.obj
+[401/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\AutomationProperties_s11n1_test.cpp.obj
+[402/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\FrameworkTemplate_s11n3_test.cpp.obj
+[403/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\BindingTwoWay_test.cpp.obj
+[404/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\ICommand_s11n2_test.cpp.obj
+[405/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\BindingBase_s11n4_test.cpp.obj
+[406/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\ObservableCollection_s11n4_test.cpp.obj
+[407/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\BindingFailure_test.cpp.obj
+[408/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\ItemsControl_s11n4_test.cpp.obj
+[409/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\BindingAccess_test.cpp.obj
+[410/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\RelayCommand_test.cpp.obj
+[411/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\IWeakEventListener_s11n4_test.cpp.obj
+[412/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\CollectionView_s11n4_test.cpp.obj
+[413/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\BindingMarkup_test.cpp.obj
+[414/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\VmAgnosticInjection_test.cpp.obj
+[415/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\PropertyBindable_test.cpp.obj
+[416/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\__\__\vaml_viewer\file_watch.cpp.obj
+[417/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\__\__\vaml_viewer\load_file.cpp.obj
+[418/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\ViewerDropPlan_test.cpp.obj
+[419/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\VamlReader_binding_test.cpp.obj
+[420/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\FileWatch_test.cpp.obj
+[421/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\__\__\vaml_viewer\live_reload.cpp.obj
+[422/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\ViewerLoadFile_test.cpp.obj
+[423/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\LiveReload_test.cpp.obj
+[424/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\ViewerViewState_test.cpp.obj
+[425/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\ViewerCli_test.cpp.obj
+[426/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\ViewerSeedContext_s620_test.cpp.obj
+[427/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\ViewerBindingPlan_test.cpp.obj
+[428/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\Button_test.cpp.obj
+[429/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\ViewerSeedBrush_s621_test.cpp.obj
+[430/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\Controls_test.cpp.obj
+[431/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\Focus406_test.cpp.obj
+[432/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\TextBox_test.cpp.obj
+[433/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\ViewerInteractivePlan_test.cpp.obj
+[434/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\Text_test.cpp.obj
+[435/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\Window_rebase_test.cpp.obj
+[436/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\Label_test.cpp.obj
+[437/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\Milestone407_test.cpp.obj
+[438/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\Border_test.cpp.obj
+[439/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\Shapes_test.cpp.obj
+[440/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\Image_test.cpp.obj
+[441/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\PasswordGroupStatus_test.cpp.obj
+[442/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\ProgressBar_test.cpp.obj
+[443/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\__\__\vaml_viewer\app_shell_vm.cpp.obj
+[444/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\EventCodec_s1583_test.cpp.obj
+[445/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\ViewerHitTest_s595a_test.cpp.obj
+[446/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\VamlReader_event_test.cpp.obj
+[447/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\S323_Input_test.cpp.obj
+[448/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\AppShellViewModel_test.cpp.obj
+[449/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\AppShellBinding_test.cpp.obj
+[450/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\AppShellE2E_test.cpp.obj
+[451/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\S324_ClickFlow_test.cpp.obj
+[452/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\VisualTreeHelper_s11n6_test.cpp.obj
+[453/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\S325_Focus_test.cpp.obj
+[454/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\ValueTypeAware_s600_test.cpp.obj
+[455/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\GeometricValue_s601_test.cpp.obj
+[456/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\RoutedEvent_test.cpp.obj
+[457/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\StickyNote_s11ka_test.cpp.obj
+[458/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\ColorFidelity_s602_test.cpp.obj
+[459/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\BrushAuthoring_s603_test.cpp.obj
+[460/610] Building CXX object test\unit\CMakeFiles\vaml-vulkan-tests.dir\VulkanInit_test.cpp.obj
+[461/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\StructuredError_s604_test.cpp.obj
+[462/610] Building CXX object test\unit\CMakeFiles\vaml-vulkan-tests.dir\BestGpu_test.cpp.obj
+[463/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\HexBrushId_s643b_test.cpp.obj
+[464/610] Building CXX object test\unit\CMakeFiles\vaml-vulkan-tests.dir\VulkanQueueFamily_test.cpp.obj
+[465/610] Building CXX object test\unit\CMakeFiles\vaml-vulkan-tests.dir\ResizeRecreate_test.cpp.obj
+[466/610] Building CXX object test\unit\CMakeFiles\vaml-core-tests.dir\HexBrushId_s643a_test.cpp.obj
+[467/610] Building CXX object test\unit\CMakeFiles\vaml-vulkan-tests.dir\Swapchain_test.cpp.obj
+[468/610] Building CXX object test\unit\CMakeFiles\vaml-vulkan-tests.dir\SwapchainGeneration_test.cpp.obj
+[469/610] Building CXX object test\unit\CMakeFiles\vaml-vulkan-tests.dir\Pipeline_test.cpp.obj
+[470/610] Building CXX object test\unit\CMakeFiles\vaml-vulkan-tests.dir\Msaa_test.cpp.obj
+[471/610] Building CXX object test\unit\CMakeFiles\vaml-vulkan-tests.dir\CommandSync_test.cpp.obj
+[472/610] Building CXX object test\unit\CMakeFiles\vaml-vulkan-tests.dir\Device_test.cpp.obj
+[473/610] Building CXX object test\unit\CMakeFiles\vaml-vulkan-tests.dir\MockIcd_test.cpp.obj
+[474/610] Building CXX object test\unit\CMakeFiles\vaml-vulkan-tests.dir\TeardownOrder_test.cpp.obj
+[475/610] Building CXX object test\unit\CMakeFiles\vaml-vulkan-tests.dir\QuadScene_test.cpp.obj
+[476/610] Building CXX object test\unit\CMakeFiles\vaml-vulkan-tests.dir\Quad_test.cpp.obj
+[477/610] Building CXX object test\unit\CMakeFiles\vaml-vulkan-tests.dir\TextureAtlas_test.cpp.obj
+[478/610] Building CXX object test\unit\CMakeFiles\vaml-vulkan-tests.dir\RetainedBufferPool_test.cpp.obj
+[479/610] Building CXX object test\unit\CMakeFiles\vaml-vulkan-tests.dir\IconPipeline_test.cpp.obj
+[480/610] Building CXX object test\unit\CMakeFiles\vaml-vulkan-tests.dir\FontAtlas_test.cpp.obj
+[481/610] Building CXX object test\unit\CMakeFiles\vaml-vulkan-tests.dir\MonochromeTint_test.cpp.obj
+[482/610] Building CXX object test\unit\CMakeFiles\vaml-vulkan-tests.dir\SdfAtlas_test.cpp.obj
+[483/610] Building CXX object test\unit\CMakeFiles\vaml-vulkan-tests.dir\IconBestFit_test.cpp.obj
+[484/610] Building CXX object test\unit\CMakeFiles\vaml-vulkan-tests.dir\UiPipeline_test.cpp.obj
+[485/610] Building CXX object test\unit\CMakeFiles\vaml-vulkan-tests.dir\UiScene_test.cpp.obj
+[486/610] Building CXX object test\unit\CMakeFiles\vaml-vulkan-tests.dir\SceneRenderer_test.cpp.obj
+[487/610] Building CXX object test\unit\CMakeFiles\vaml-vulkan-tests.dir\UiSceneEncoder_test.cpp.obj
+[488/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\Presenter_test.cpp.obj
+[489/610] Building CXX object test\unit\CMakeFiles\vaml-vulkan-tests.dir\MarshalledScene_test.cpp.obj
+[490/610] Building CXX object test\unit\CMakeFiles\vaml-vulkan-tests.dir\UiSceneEncoder_effect_test.cpp.obj
+[491/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\Composition_test.cpp.obj
+[492/610] Building CXX object test\unit\CMakeFiles\vaml-vulkan-tests.dir\TextGlyphPlan_test.cpp.obj
+[493/610] Building CXX object test\unit\CMakeFiles\vaml-vulkan-tests.dir\UiSceneEncoder_transform_test.cpp.obj
+[494/610] Building CXX object test\unit\CMakeFiles\vaml-vulkan-tests.dir\ImageGlyphPlan_test.cpp.obj
+[495/610] Building CXX object test\unit\CMakeFiles\vaml-vulkan-tests.dir\IconGlyphPlan_test.cpp.obj
+[496/610] Building CXX object test\unit\CMakeFiles\vaml-vulkan-tests.dir\11k4_vectorResources_test.cpp.obj
+[497/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\VamlRenderer_vertical_test.cpp.obj
+[498/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\__\__\vaml_viewer\file_watch.cpp.obj
+[499/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\Dpi_test.cpp.obj
+[500/610] Building CXX object test\unit\CMakeFiles\vaml-vulkan-tests.dir\Viewport3D_s11n5_test.cpp.obj
+[501/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\__\__\vaml_viewer\live_reload.cpp.obj
+[502/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\__\__\vaml_viewer\load_file.cpp.obj
+[503/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\__\__\vaml_viewer\app_shell_vm.cpp.obj
+[504/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\ViewerPanZoom_test.cpp.obj
+[505/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\ViewerTextMaterial_test.cpp.obj
+[506/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\TextBlock_s11k1_test.cpp.obj
+[507/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\OverrideMetadata_s1580_test.cpp.obj
+[508/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\M1b_OverrideMetadata_s1580_test.cpp.obj
+[509/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\ViewerRenderPlan_test.cpp.obj
+[510/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\DependencyObjectType_s1580_test.cpp.obj
+[511/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\ViewerReloadPlan_test.cpp.obj
+[512/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\11k2_addedControls_test.cpp.obj
+[513/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\PanelFamily_s1501_test.cpp.obj
+[514/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\TailScaffolding_s550_test.cpp.obj
+[515/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\ViewerCompiledPlan_s293_test.cpp.obj
+[516/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\TailShape_s551_test.cpp.obj
+[517/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\TreeView_s552_test.cpp.obj
+[518/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\11k3_valueElems_test.cpp.obj
+[519/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\TailMedia_s554_test.cpp.obj
+[520/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\__\__\vaml_viewer\app.cpp.obj
+[521/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\TailDocument_s555_test.cpp.obj
+[522/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\DateCalendar_s553_test.cpp.obj
+[523/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\ViewerGrowth11m_test.cpp.obj
+[524/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\TailValueTypes_s557_test.cpp.obj
+[525/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\TailMechanism_s556_test.cpp.obj
+[526/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\ViewerButtonMaterial_test.cpp.obj
+[527/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\ViewerTextBoxMaterial_test.cpp.obj
+[528/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\ViewerIconMaterial_test.cpp.obj
+[529/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\ViewerControlsMaterial_test.cpp.obj
+[530/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\ViewerControlsPlan_s409_1_test.cpp.obj
+[531/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\ViewerGrowth_s475_test.cpp.obj
+[532/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\ViewerGrowth_s486_test.cpp.obj
+[533/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\ViewerGrowth_s495_test.cpp.obj
+[534/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\ViewerGrowth11f_test.cpp.obj
+[535/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\ViewerGrowth11g_test.cpp.obj
+[536/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\ViewerGrowth11k_test.cpp.obj
+[537/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\ViewerGrowthS11s_test.cpp.obj
+[538/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\ViewerGrowthS11dg_test.cpp.obj
+[539/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\ContainerMenu_s11e_test.cpp.obj
+[540/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\ViewerGrowth11dh_test.cpp.obj
+[541/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\ViewerSelectionMaterial_test.cpp.obj
+[542/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\ViewerGrowth11ab_test.cpp.obj
+[543/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\VamlRenderer_clear_test.cpp.obj
+[544/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\ViewerGrowthS11ka_test.cpp.obj
+[545/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\ViewerGrowth11ad_test.cpp.obj
+[546/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\VamlRenderer_alpha_test.cpp.obj
+[547/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\ViewerGrowth11ac_test.cpp.obj
+[548/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\AppShellPlan_s440_test.cpp.obj
+[549/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\ViewerTransparency_s595_test.cpp.obj
+[550/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\ViewerGrowth11ae_test.cpp.obj
+[551/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\ViewerHitTest_s595a_pres_test.cpp.obj
+[552/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\AppShellChurn_test.cpp.obj
+[553/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\ViewerImage_s640_test.cpp.obj
+[554/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\RenderTarget_s640a_test.cpp.obj
+[555/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\ViewerGrowth11df_test.cpp.obj
+[556/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\EmitterMetadata_s641_test.cpp.obj
+[557/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\ViewerGrowthS11q_test.cpp.obj
+[558/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\Scanner_s641_test.cpp.obj
+[559/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\ScanDeclaration_s641_test.cpp.obj
+[560/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\PixelDiff_s641_test.cpp.obj
+[561/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\CapabilityCatalogue_s642_test.cpp.obj
+[562/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\ComplianceCompare_s641_test.cpp.obj
+[563/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\ToolSmoke_s643_test.cpp.obj
+[564/610] Building CXX object test\wsi\CMakeFiles\vaml-wsi-appshell.dir\__\__\vaml_viewer\app_shell_vm.cpp.obj
+[565/610] Building CXX object test\unit\CMakeFiles\vaml-presentation-tests.dir\CapabilityCompare_s642_test.cpp.obj
+[566/610] Building CXX object test\wsi\CMakeFiles\vaml-wsi-resize.dir\WSIResize_main.cpp.obj
+[567/610] Building CXX object test\wsi\CMakeFiles\vaml-wsi-appshell.dir\WSIAppShell_main.cpp.obj
+[568/610] Linking CXX executable test\wsi\vaml-wsi-resize.exe
+[569/610] Linking CXX executable test\unit\vaml-vulkan-tests.exe
+[570/610] Linking CXX executable test\wsi\vaml-wsi-appshell.exe
+[571/610] Linking CXX executable test\unit\vaml-presentation-tests.exe
+[572/610] Building CXX object test\unit\CMakeFiles\vaml-tools-tests.dir\cmake_pch.cxx.obj
+[573/610] Linking CXX executable test\unit\vaml-core-tests.exe
+[574/610] Building CXX object test\unit\CMakeFiles\vaml-tools-tests.dir\PropertyElementS7_s452_test.cpp.obj
+[575/610] Building CXX object test\unit\CMakeFiles\vaml-tools-tests.dir\VBamlReader_s285_test.cpp.obj
+[576/610] Building CXX object test\unit\CMakeFiles\vaml-tools-tests.dir\VBamlReader_s286_test.cpp.obj
+[577/610] Building CXX object test\unit\CMakeFiles\vaml-tools-tests.dir\Vamlc_s287_test.cpp.obj
+[578/610] Building CXX object test\unit\CMakeFiles\vaml-tools-tests.dir\VbamlSchema_s281_test.cpp.obj
+[579/610] Building CXX object test\unit\CMakeFiles\vaml-tools-tests.dir\DockPanel_test.cpp.obj
+[580/610] Building CXX object test\unit\CMakeFiles\vaml-tools-tests.dir\Vamlc_s280_test.cpp.obj
+[581/610] Building CXX object test\unit\CMakeFiles\vaml-tools-tests.dir\Vamlc_s283_test.cpp.obj
+[582/610] Building CXX object test\unit\CMakeFiles\vaml-tools-tests.dir\RadioButton_test.cpp.obj
+[583/610] Building CXX object test\unit\CMakeFiles\vaml-tools-tests.dir\ListBoxListView_test.cpp.obj
+[584/610] Building CXX object test\unit\CMakeFiles\vaml-tools-tests.dir\ComboBox_test.cpp.obj
+[585/610] Building CXX object test\unit\CMakeFiles\vaml-tools-tests.dir\Pack_s289_test.cpp.obj
+[586/610] Building CXX object test\unit\CMakeFiles\vaml-tools-tests.dir\Vamlc_s280_1_test.cpp.obj
+[587/610] Building CXX object test\unit\CMakeFiles\vaml-tools-tests.dir\VbamlSerializer_s282_test.cpp.obj
+[588/610] Building CXX object test\unit\CMakeFiles\vaml-tools-tests.dir\Vamlc_s284_test.cpp.obj
+[589/610] Building CXX object test\unit\CMakeFiles\vaml-tools-tests.dir\VBamlReader_s288_parity_test.cpp.obj
+[590/610] Building CXX object test\unit\CMakeFiles\vaml-tools-tests.dir\DualPathParity_s1575_test.cpp.obj
+[591/610] Building CXX object test\unit\CMakeFiles\vaml-tools-tests.dir\TemplateParity_test.cpp.obj
+[592/610] Building CXX object test\unit\CMakeFiles\vaml-tools-tests.dir\MarkupStaticType_s461_test.cpp.obj
+[593/610] Building CXX object test\unit\CMakeFiles\vaml-tools-tests.dir\BrushAuthoring_s460_test.cpp.obj
+[594/610] Building CXX object test\unit\CMakeFiles\vaml-tools-tests.dir\VBamlCodec_s1583_test.cpp.obj
+[595/610] Building CXX object test\unit\CMakeFiles\vaml-tools-tests.dir\AttachedAuthoring_s462_test.cpp.obj
+[596/610] Building CXX object test\unit\CMakeFiles\vaml-tools-tests.dir\EventAttr_s463_test.cpp.obj
+[597/610] Building CXX object test\unit\CMakeFiles\vaml-tools-tests.dir\ViewerRestylePlan_test.cpp.obj
+[598/610] Building CXX object test\unit\CMakeFiles\vaml-tools-tests.dir\CommandParam_s464_test.cpp.obj
+[599/610] Building CXX object test\unit\CMakeFiles\vaml-tools-tests.dir\ViewerRestyleS11a_s455_test.cpp.obj
+[600/610] Building CXX object test\unit\CMakeFiles\vaml-tools-tests.dir\__\__\vaml_viewer\file_watch.cpp.obj
+[601/610] Building CXX object test\unit\CMakeFiles\vaml-tools-tests.dir\__\__\vaml_viewer\live_reload.cpp.obj
+[602/610] Building CXX object test\unit\CMakeFiles\vaml-tools-tests.dir\__\__\src\tools\demo_main_vbaml.cpp.obj
+[603/610] Building CXX object test\unit\CMakeFiles\vaml-tools-tests.dir\ViewerGrowth_s465_test.cpp.obj
+[604/610] Building CXX object test\unit\CMakeFiles\vaml-tools-tests.dir\__\__\vaml_viewer\load_file.cpp.obj
+[605/610] Building CXX object test\unit\CMakeFiles\vaml-tools-tests.dir\__\__\src\tools\app_shell_MainView_vbaml.cpp.obj
+[606/610] Building CXX object test\unit\CMakeFiles\vaml-tools-tests.dir\ViewerCompiledOpen_s293_test.cpp.obj
+[607/610] Building CXX object test\unit\CMakeFiles\vaml-tools-tests.dir\__\__\vaml_viewer\app_shell_vm.cpp.obj
+[608/610] Building CXX object test\unit\CMakeFiles\vaml-tools-tests.dir\AppShellCompile_test.cpp.obj
+[609/610] Building CXX object test\unit\CMakeFiles\vaml-tools-tests.dir\AppShellIntegration_test.cpp.obj
+[610/610] Linking CXX executable test\unit\vaml-tools-tests.exe
+Test project E:/GitRepos/VamlPOC/build/msvc-debug
+    Start 1: vaml-core-tests
+1/4 Test #1: vaml-core-tests ..................***Failed   16.69 sec
+[doctest] doctest version is "2.4.11"
+[doctest] run with "--help" for options
+===============================================================================
+E:\GitRepos\VamlPOC\test\unit\PropertyIdHolds_s1575_test.cpp(169):
+TEST CASE:  S1575 HOLDS: an owner id above Count is legal (open space, no exhaustive switch)
+
+E:\GitRepos\VamlPOC\test\unit\PropertyIdHolds_s1575_test.cpp(182): ERROR: CHECK( vaml::test::String(static_cast<std::uint16_t>(OwnerIDS::VamlTestSupport), "static_cast<std::uint16_t>(OwnerIDS::VamlTestSupport)") .ShouldBe(static_cast<std::uint16_t>(vaml::VAML_LIMIT - 1)) ) is NOT correct!
+  values: CHECK( static_cast<std::uint16_t>(OwnerIDS::VamlTestSupport)
+    should be equal
+127
+    but was
+107 )
+
+===============================================================================
+E:\GitRepos\VamlPOC\test\unit\PropertyIdNumeric_s1574_test.cpp(92):
+TEST CASE:  S1574: the S520 onboarding contract is emitted and pinned
+
+E:\GitRepos\VamlPOC\test\unit\PropertyIdNumeric_s1574_test.cpp(104): ERROR: CHECK( vaml::test::String(vaml::VAML_LIMIT, "vaml::VAML_LIMIT").ShouldBe(std::uint16_t{ 108 }) ) is NOT correct!
+  values: CHECK( vaml::VAML_LIMIT
+    should be equal
+108
+    but was
+128 )
+
+===============================================================================
+E:\GitRepos\VamlPOC\test\unit\shouldly_test.cpp(420):
+TEST CASE:  S036_1: a failing SHOULD is swallowed and routed into doctest (demonstration)
+
+E:\GitRepos\VamlPOC\test\unit\shouldly_test.cpp(424): ERROR: CHECK( vaml::test::Integral(5, "5").ShouldBe(6) ) is NOT correct!
+  values: CHECK( 5
+    should be equal
+6
+    but was
+5 )
+
+Failed as expected so marking it as not failed
+[S1580_1.0] ApplyReport applied=70 declarer_not_registered=0 already_aliased_identical=0 total=70
+===============================================================================
+E:\GitRepos\VamlPOC\test\unit\WrapPanel_test.cpp(535):
+TEST CASE:  S1580_1.0: ensure_all applies the committed AddOwner table 7/0 and Orientation is owner-scoped
+
+E:\GitRepos\VamlPOC\test\unit\WrapPanel_test.cpp(553): ERROR: CHECK( vaml::test::Integral(r.applied + r.already_aliased_identical, "r.applied + r.already_aliased_identical").ShouldBe(41u) ) is NOT correct!
+  values: CHECK( r.applied + r.already_aliased_identical
+    should be equal
+41
+    but was
+70 )
+
+[S1580_1.0] WrapPanel.orientation()=0 (Horizontal=0) | StackPanel.orientation()=1 (Vertical=1) | WrapPanel.ItemWidth(isnan)=1 ItemHeight(isnan)=1
+===============================================================================
+[doctest] test cases:  1481 |  1478 passed | 3 failed | 0 skipped
+[doctest] assertions: 41047 | 41043 passed | 4 failed |
+[doctest] Status: FAILURE!
+
+    Start 2: vaml-tools-tests
+2/4 Test #2: vaml-tools-tests .................   Passed    2.78 sec
+    Start 3: vaml-vulkan-tests
+3/4 Test #3: vaml-vulkan-tests ................   Passed    0.51 sec
+    Start 4: vaml-presentation-tests
+4/4 Test #4: vaml-presentation-tests ..........   Passed    4.71 sec
+
+75% tests passed, 1 tests failed out of 4
+
+Total Test time (real) =  26.56 sec
+
+The following tests FAILED:
+	  1 - vaml-core-tests (Failed)
+Errors while running CTest

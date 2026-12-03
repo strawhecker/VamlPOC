@@ -8,31 +8,52 @@
 // anchors and the runtime AddOwner binding table, so the three cannot drift.
 // Sorted by (name, secondary owner id). `AliasRow` + `kAliasPairs` are
 // declared by the consumer (src/core/src/PropertyCodec.cpp).
-inline constexpr std::array<AliasRow, 41> kAliasPairs{{
+inline constexpr std::array<AliasRow, 70> kAliasPairs{{
     { "AcceptsReturn", 91, 0x005A0000u },   // KeyboardNavigation.AcceptsReturn -> TextBoxBase
     { "Background", 3, 0x002E0000u },   // Panel.Background -> Border
     { "Background", 45, 0x002E0000u },   // Panel.Background -> Page
     { "Background", 70, 0x005C0002u },   // TextElement.Background -> TextBlock
     { "Background", 75, 0x002E0000u },   // Panel.Background -> ToolBarTray
+    { "Background", 124, 0x005C0002u },   // TextElement.Background -> AccessText
+    { "Background", 126, 0x002E0000u },   // Panel.Background -> TableColumn
+    { "BaselineOffset", 124, 0x00460005u },   // TextBlock.BaselineOffset -> AccessText
     { "CaretBrush", 47, 0x005B0002u },   // TextBoxBase.CaretBrush -> PasswordBox
     { "FlowDirection", 88, 0x00170002u },   // FrameworkElement.FlowDirection -> Block
     { "FlowDirection", 89, 0x00170002u },   // FrameworkElement.FlowDirection -> Inline
     { "FontFamily", 45, 0x005C0003u },   // TextElement.FontFamily -> Page
     { "FontFamily", 70, 0x005C0003u },   // TextElement.FontFamily -> TextBlock
+    { "FontFamily", 124, 0x005C0003u },   // TextElement.FontFamily -> AccessText
     { "FontSize", 45, 0x005C0000u },   // TextElement.FontSize -> Page
+    { "FontSize", 124, 0x005C0000u },   // TextElement.FontSize -> AccessText
     { "FontStretch", 14, 0x005C0005u },   // TextElement.FontStretch -> Control
+    { "FontStretch", 124, 0x005C0005u },   // TextElement.FontStretch -> AccessText
     { "FontStyle", 14, 0x005C0004u },   // TextElement.FontStyle -> Control
+    { "FontStyle", 124, 0x005C0004u },   // TextElement.FontStyle -> AccessText
     { "FontWeight", 14, 0x005C0006u },   // TextElement.FontWeight -> Control
+    { "FontWeight", 124, 0x005C0006u },   // TextElement.FontWeight -> AccessText
     { "Foreground", 14, 0x005C0001u },   // TextElement.Foreground -> Control
     { "Foreground", 45, 0x005C0001u },   // TextElement.Foreground -> Page
+    { "Foreground", 124, 0x005C0001u },   // TextElement.Foreground -> AccessText
+    { "HorizontalAlignment", 113, 0x00170004u },   // FrameworkElement.HorizontalAlignment -> Floater
     { "HorizontalScrollBarVisibility", 15, 0x00690001u },   // ScrollViewer.HorizontalScrollBarVisibility -> DataGrid
     { "HorizontalScrollBarVisibility", 91, 0x00690001u },   // ScrollViewer.HorizontalScrollBarVisibility -> TextBoxBase
     { "IsInactiveSelectionHighlightEnabled", 47, 0x005B0003u },   // TextBoxBase.IsInactiveSelectionHighlightEnabled -> PasswordBox
     { "IsSelectionActive", 47, 0x005B0005u },   // TextBoxBase.IsSelectionActive -> PasswordBox
     { "IsSelectionActive", 79, 0x003A0005u },   // Selector.IsSelectionActive -> TreeViewItem
     { "IsSelectionRangeEnabled", 72, 0x005D0008u },   // Slider.IsSelectionRangeEnabled -> TickBar
+    { "LineHeight", 111, 0x00580000u },   // Block.LineHeight -> AnchoredBlock
+    { "LineHeight", 118, 0x00580000u },   // Block.LineHeight -> ListItem
+    { "LineHeight", 121, 0x00580000u },   // Block.LineHeight -> TableCell
+    { "LineHeight", 124, 0x00580000u },   // Block.LineHeight -> AccessText
+    { "LineStackingStrategy", 111, 0x00580001u },   // Block.LineStackingStrategy -> AnchoredBlock
+    { "LineStackingStrategy", 118, 0x00580001u },   // Block.LineStackingStrategy -> ListItem
+    { "LineStackingStrategy", 121, 0x00580001u },   // Block.LineStackingStrategy -> TableCell
+    { "LineStackingStrategy", 124, 0x00580001u },   // Block.LineStackingStrategy -> AccessText
     { "Orientation", 87, 0x003F0000u },   // StackPanel.Orientation -> WrapPanel
     { "Padding", 70, 0x00580002u },   // Block.Padding -> TextBlock
+    { "Padding", 111, 0x00580002u },   // Block.Padding -> AnchoredBlock
+    { "Padding", 118, 0x00580002u },   // Block.Padding -> ListItem
+    { "Padding", 121, 0x00580002u },   // Block.Padding -> TableCell
     { "SelectionBrush", 47, 0x005B0007u },   // TextBoxBase.SelectionBrush -> PasswordBox
     { "SelectionEnd", 72, 0x005D000Au },   // Slider.SelectionEnd -> TickBar
     { "SelectionOpacity", 47, 0x005B0008u },   // TextBoxBase.SelectionOpacity -> PasswordBox
@@ -43,9 +64,17 @@ inline constexpr std::array<AliasRow, 41> kAliasPairs{{
     { "StretchDirection", 40, 0x00530001u },   // Viewbox.StretchDirection -> MediaElement
     { "Template", 45, 0x000E000Au },   // Control.Template -> Page
     { "TextAlignment", 71, 0x00580003u },   // Block.TextAlignment -> TextBox
+    { "TextAlignment", 111, 0x00580003u },   // Block.TextAlignment -> AnchoredBlock
+    { "TextAlignment", 118, 0x00580003u },   // Block.TextAlignment -> ListItem
+    { "TextAlignment", 121, 0x00580003u },   // Block.TextAlignment -> TableCell
+    { "TextAlignment", 124, 0x00580003u },   // Block.TextAlignment -> AccessText
     { "TextDecorations", 70, 0x00590001u },   // Inline.TextDecorations -> TextBlock
     { "TextDecorations", 71, 0x00590001u },   // Inline.TextDecorations -> TextBox
+    { "TextDecorations", 114, 0x00590001u },   // Inline.TextDecorations -> Paragraph
+    { "TextDecorations", 124, 0x00590001u },   // Inline.TextDecorations -> AccessText
+    { "TextTrimming", 124, 0x00460006u },   // TextBlock.TextTrimming -> AccessText
     { "TextWrapping", 71, 0x00460004u },   // TextBlock.TextWrapping -> TextBox
+    { "TextWrapping", 124, 0x00460004u },   // TextBlock.TextWrapping -> AccessText
     { "TickFrequency", 72, 0x005D0006u },   // Slider.TickFrequency -> TickBar
     { "Ticks", 72, 0x005D0007u },   // Slider.Ticks -> TickBar
     { "VerticalScrollBarVisibility", 15, 0x00690004u },   // ScrollViewer.VerticalScrollBarVisibility -> DataGrid

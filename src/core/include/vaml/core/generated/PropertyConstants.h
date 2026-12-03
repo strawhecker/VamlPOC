@@ -226,6 +226,26 @@ struct Block
     static constexpr ::vaml::PropertyId FlowDirection = ::vaml::ids::FrameworkElement::FlowDirection;
 };
 
+// AnchoredBlock
+struct AnchoredBlock
+{
+    // AddOwner alias (S1579): shares Block's id -- Block.LineHeight
+    static constexpr ::vaml::PropertyId LineHeight = ::vaml::ids::Block::LineHeight;
+    // AddOwner alias (S1579): shares Block's id -- Block.LineStackingStrategy
+    static constexpr ::vaml::PropertyId LineStackingStrategy = ::vaml::ids::Block::LineStackingStrategy;
+    // AddOwner alias (S1579): shares Block's id -- Block.Padding
+    static constexpr ::vaml::PropertyId Padding = ::vaml::ids::Block::Padding;
+    // AddOwner alias (S1579): shares Block's id -- Block.TextAlignment
+    static constexpr ::vaml::PropertyId TextAlignment = ::vaml::ids::Block::TextAlignment;
+};
+
+// Floater
+struct Floater
+{
+    // AddOwner alias (S1579): shares FrameworkElement's id -- FrameworkElement.HorizontalAlignment
+    static constexpr ::vaml::PropertyId HorizontalAlignment = ::vaml::ids::FrameworkElement::HorizontalAlignment;
+};
+
 // Geometry
 struct Geometry
 {
@@ -399,6 +419,19 @@ struct ListBoxItem
     static constexpr ::vaml::PropertyId IsSelected = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{39});
 };
 
+// ListItem
+struct ListItem
+{
+    // AddOwner alias (S1579): shares Block's id -- Block.LineHeight
+    static constexpr ::vaml::PropertyId LineHeight = ::vaml::ids::Block::LineHeight;
+    // AddOwner alias (S1579): shares Block's id -- Block.LineStackingStrategy
+    static constexpr ::vaml::PropertyId LineStackingStrategy = ::vaml::ids::Block::LineStackingStrategy;
+    // AddOwner alias (S1579): shares Block's id -- Block.Padding
+    static constexpr ::vaml::PropertyId Padding = ::vaml::ids::Block::Padding;
+    // AddOwner alias (S1579): shares Block's id -- Block.TextAlignment
+    static constexpr ::vaml::PropertyId TextAlignment = ::vaml::ids::Block::TextAlignment;
+};
+
 // ListView
 struct ListView
 {
@@ -480,6 +513,13 @@ struct Border
     static constexpr ::vaml::PropertyId Padding = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{3});
     // AddOwner alias (S1579): shares Panel's id -- Panel.Background
     static constexpr ::vaml::PropertyId Background = ::vaml::ids::Panel::Background;
+};
+
+// Paragraph
+struct Paragraph
+{
+    // AddOwner alias (S1579): shares Inline's id -- Inline.TextDecorations
+    static constexpr ::vaml::PropertyId TextDecorations = ::vaml::ids::Inline::TextDecorations;
 };
 
 // Path
@@ -734,6 +774,26 @@ struct TabItem
     static constexpr ::vaml::PropertyId TabStripPlacement = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{69});
 };
 
+// TableCell
+struct TableCell
+{
+    // AddOwner alias (S1579): shares Block's id -- Block.LineHeight
+    static constexpr ::vaml::PropertyId LineHeight = ::vaml::ids::Block::LineHeight;
+    // AddOwner alias (S1579): shares Block's id -- Block.LineStackingStrategy
+    static constexpr ::vaml::PropertyId LineStackingStrategy = ::vaml::ids::Block::LineStackingStrategy;
+    // AddOwner alias (S1579): shares Block's id -- Block.Padding
+    static constexpr ::vaml::PropertyId Padding = ::vaml::ids::Block::Padding;
+    // AddOwner alias (S1579): shares Block's id -- Block.TextAlignment
+    static constexpr ::vaml::PropertyId TextAlignment = ::vaml::ids::Block::TextAlignment;
+};
+
+// TableColumn
+struct TableColumn
+{
+    // AddOwner alias (S1579): shares Panel's id -- Panel.Background
+    static constexpr ::vaml::PropertyId Background = ::vaml::ids::Panel::Background;
+};
+
 // TextBoxBase
 struct TextBoxBase
 {
@@ -853,6 +913,39 @@ struct TextBlock
     static constexpr ::vaml::PropertyId Padding = ::vaml::ids::Block::Padding;
     // AddOwner alias (S1579): shares Inline's id -- Inline.TextDecorations
     static constexpr ::vaml::PropertyId TextDecorations = ::vaml::ids::Inline::TextDecorations;
+};
+
+// AccessText
+struct AccessText
+{
+    // AddOwner alias (S1579): shares TextElement's id -- TextElement.Background
+    static constexpr ::vaml::PropertyId Background = ::vaml::ids::TextElement::Background;
+    // AddOwner alias (S1579): shares TextBlock's id -- TextBlock.BaselineOffset
+    static constexpr ::vaml::PropertyId BaselineOffset = ::vaml::ids::TextBlock::BaselineOffset;
+    // AddOwner alias (S1579): shares TextElement's id -- TextElement.FontFamily
+    static constexpr ::vaml::PropertyId FontFamily = ::vaml::ids::TextElement::FontFamily;
+    // AddOwner alias (S1579): shares TextElement's id -- TextElement.FontSize
+    static constexpr ::vaml::PropertyId FontSize = ::vaml::ids::TextElement::FontSize;
+    // AddOwner alias (S1579): shares TextElement's id -- TextElement.FontStretch
+    static constexpr ::vaml::PropertyId FontStretch = ::vaml::ids::TextElement::FontStretch;
+    // AddOwner alias (S1579): shares TextElement's id -- TextElement.FontStyle
+    static constexpr ::vaml::PropertyId FontStyle = ::vaml::ids::TextElement::FontStyle;
+    // AddOwner alias (S1579): shares TextElement's id -- TextElement.FontWeight
+    static constexpr ::vaml::PropertyId FontWeight = ::vaml::ids::TextElement::FontWeight;
+    // AddOwner alias (S1579): shares TextElement's id -- TextElement.Foreground
+    static constexpr ::vaml::PropertyId Foreground = ::vaml::ids::TextElement::Foreground;
+    // AddOwner alias (S1579): shares Block's id -- Block.LineHeight
+    static constexpr ::vaml::PropertyId LineHeight = ::vaml::ids::Block::LineHeight;
+    // AddOwner alias (S1579): shares Block's id -- Block.LineStackingStrategy
+    static constexpr ::vaml::PropertyId LineStackingStrategy = ::vaml::ids::Block::LineStackingStrategy;
+    // AddOwner alias (S1579): shares Block's id -- Block.TextAlignment
+    static constexpr ::vaml::PropertyId TextAlignment = ::vaml::ids::Block::TextAlignment;
+    // AddOwner alias (S1579): shares Inline's id -- Inline.TextDecorations
+    static constexpr ::vaml::PropertyId TextDecorations = ::vaml::ids::Inline::TextDecorations;
+    // AddOwner alias (S1579): shares TextBlock's id -- TextBlock.TextTrimming
+    static constexpr ::vaml::PropertyId TextTrimming = ::vaml::ids::TextBlock::TextTrimming;
+    // AddOwner alias (S1579): shares TextBlock's id -- TextBlock.TextWrapping
+    static constexpr ::vaml::PropertyId TextWrapping = ::vaml::ids::TextBlock::TextWrapping;
 };
 
 // TextBox

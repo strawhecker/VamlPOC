@@ -24,6 +24,14 @@ add_executable(vaml-core-tests
     TextContainerSeams_test.cpp           # S1505 - TextContainer node-layer seams (InternalSymbolCount/generations/RootTextBlock/PlainTextOnly/GetNodeAndEdgeAtOffset/AdjustForZeroWidthNode)
     ITextViewInterface_test.cpp           # S1505 - ITextView internal interface surface (1:1 with ITextView.cs; compile-time member-signature pin; Bring*Async stripped)
     ElementTypeRegistry_s1585_test.cpp    # S1585 - D1: the element-type registry (System.Type analog): census/bands/tail/assignability/known-type/factory
+    # S1586 (dep:S1585, Sprint 11di) - D2: the TEXT-FAMILY element-type ids with an
+    # ACCURATE base. Kills the collapse: Run/Span/Hyperlink/AnchoredBlock/Figure/
+    # Floater/Paragraph/Section/List/Table/ListItem/TableRowGroup/TableRow/TableCell/
+    # BlockUIContainer/InlineUIContainer/AccessText/LineBreak/TableColumn/FlowDocument
+    # each own a DISTINCT id whose parent_of is the resolved nearest-owner ancestor.
+    # Proves it against the two WPF consumers read literally: GetStandardElementType
+    # (TextSchema.cs:360-442) and IsValidChild (TextSchema.cs:798-878). NO MINIMAL REAL.
+    ElementTypeTextFamily_s1586_test.cpp
     Value_roundtrip_test.cpp
     PropertyKeyRegistry_test.cpp
     PropertyId_test.cpp

@@ -123,11 +123,31 @@ enum class OwnerIDS : std::uint16_t
     ScrollViewer = 105,
     Thumb = 106,
     VamlTestSupport = 107,
-    Count = 108,
+    Run = 108,
+    Span = 109,
+    Hyperlink = 110,
+    AnchoredBlock = 111,
+    Figure = 112,
+    Floater = 113,
+    Paragraph = 114,
+    Section = 115,
+    List = 116,
+    Table = 117,
+    ListItem = 118,
+    TableRowGroup = 119,
+    TableRow = 120,
+    TableCell = 121,
+    BlockUIContainer = 122,
+    InlineUIContainer = 123,
+    AccessText = 124,
+    LineBreak = 125,
+    TableColumn = 126,
+    FlowDocument = 127,
+    Count = 128,
 };
 
 // VAML_LIMIT == the product-owner count == OwnerIDS::Count.
-inline constexpr std::uint16_t VAML_LIMIT = 108;
+inline constexpr std::uint16_t VAML_LIMIT = 128;
 // TEST_BLOCK = next_pow2(max vaml owner id + 1): the test-owner band base.
 // PRESUMPTIVE / NOT PRESCRIPTIVE -- the base + rounding depend on the
 // deferred 11h `S520` allocation shape (see the S520 contract below).
@@ -327,6 +347,26 @@ constexpr std::uint16_t parent_of(std::uint16_t owner) noexcept
     case static_cast<std::uint16_t>(OwnerIDS::ScrollViewer): return static_cast<std::uint16_t>(OwnerIDS::FrameworkElement);
     case static_cast<std::uint16_t>(OwnerIDS::Thumb): return PARENT_OF_ROOT;
     case static_cast<std::uint16_t>(OwnerIDS::VamlTestSupport): return PARENT_OF_ROOT;
+    case static_cast<std::uint16_t>(OwnerIDS::Run): return static_cast<std::uint16_t>(OwnerIDS::Inline);
+    case static_cast<std::uint16_t>(OwnerIDS::Span): return static_cast<std::uint16_t>(OwnerIDS::Inline);
+    case static_cast<std::uint16_t>(OwnerIDS::Hyperlink): return static_cast<std::uint16_t>(OwnerIDS::Span);
+    case static_cast<std::uint16_t>(OwnerIDS::AnchoredBlock): return static_cast<std::uint16_t>(OwnerIDS::Inline);
+    case static_cast<std::uint16_t>(OwnerIDS::Figure): return static_cast<std::uint16_t>(OwnerIDS::AnchoredBlock);
+    case static_cast<std::uint16_t>(OwnerIDS::Floater): return static_cast<std::uint16_t>(OwnerIDS::AnchoredBlock);
+    case static_cast<std::uint16_t>(OwnerIDS::Paragraph): return static_cast<std::uint16_t>(OwnerIDS::Block);
+    case static_cast<std::uint16_t>(OwnerIDS::Section): return static_cast<std::uint16_t>(OwnerIDS::Block);
+    case static_cast<std::uint16_t>(OwnerIDS::List): return static_cast<std::uint16_t>(OwnerIDS::Block);
+    case static_cast<std::uint16_t>(OwnerIDS::Table): return static_cast<std::uint16_t>(OwnerIDS::Block);
+    case static_cast<std::uint16_t>(OwnerIDS::ListItem): return static_cast<std::uint16_t>(OwnerIDS::TextElement);
+    case static_cast<std::uint16_t>(OwnerIDS::TableRowGroup): return static_cast<std::uint16_t>(OwnerIDS::TextElement);
+    case static_cast<std::uint16_t>(OwnerIDS::TableRow): return static_cast<std::uint16_t>(OwnerIDS::TextElement);
+    case static_cast<std::uint16_t>(OwnerIDS::TableCell): return static_cast<std::uint16_t>(OwnerIDS::TextElement);
+    case static_cast<std::uint16_t>(OwnerIDS::BlockUIContainer): return static_cast<std::uint16_t>(OwnerIDS::Block);
+    case static_cast<std::uint16_t>(OwnerIDS::InlineUIContainer): return static_cast<std::uint16_t>(OwnerIDS::Inline);
+    case static_cast<std::uint16_t>(OwnerIDS::AccessText): return static_cast<std::uint16_t>(OwnerIDS::FrameworkElement);
+    case static_cast<std::uint16_t>(OwnerIDS::LineBreak): return static_cast<std::uint16_t>(OwnerIDS::Inline);
+    case static_cast<std::uint16_t>(OwnerIDS::TableColumn): return PARENT_OF_ROOT;
+    case static_cast<std::uint16_t>(OwnerIDS::FlowDocument): return PARENT_OF_ROOT;
     default: return PARENT_OF_ROOT;   // root / unknown (e.g. test owners)
     }
 }
@@ -450,5 +490,25 @@ static_assert(parent_of_root_of(static_cast<std::uint16_t>(OwnerIDS::RectangleGe
 static_assert(parent_of_root_of(static_cast<std::uint16_t>(OwnerIDS::ScrollViewer)) == PARENT_OF_ROOT, "owner hierarchy from ScrollViewer does not terminate at DependencyObject");
 static_assert(parent_of_root_of(static_cast<std::uint16_t>(OwnerIDS::Thumb)) == PARENT_OF_ROOT, "owner hierarchy from Thumb does not terminate at DependencyObject");
 static_assert(parent_of_root_of(static_cast<std::uint16_t>(OwnerIDS::VamlTestSupport)) == PARENT_OF_ROOT, "owner hierarchy from VamlTestSupport does not terminate at DependencyObject");
+static_assert(parent_of_root_of(static_cast<std::uint16_t>(OwnerIDS::Run)) == PARENT_OF_ROOT, "owner hierarchy from Run does not terminate at DependencyObject");
+static_assert(parent_of_root_of(static_cast<std::uint16_t>(OwnerIDS::Span)) == PARENT_OF_ROOT, "owner hierarchy from Span does not terminate at DependencyObject");
+static_assert(parent_of_root_of(static_cast<std::uint16_t>(OwnerIDS::Hyperlink)) == PARENT_OF_ROOT, "owner hierarchy from Hyperlink does not terminate at DependencyObject");
+static_assert(parent_of_root_of(static_cast<std::uint16_t>(OwnerIDS::AnchoredBlock)) == PARENT_OF_ROOT, "owner hierarchy from AnchoredBlock does not terminate at DependencyObject");
+static_assert(parent_of_root_of(static_cast<std::uint16_t>(OwnerIDS::Figure)) == PARENT_OF_ROOT, "owner hierarchy from Figure does not terminate at DependencyObject");
+static_assert(parent_of_root_of(static_cast<std::uint16_t>(OwnerIDS::Floater)) == PARENT_OF_ROOT, "owner hierarchy from Floater does not terminate at DependencyObject");
+static_assert(parent_of_root_of(static_cast<std::uint16_t>(OwnerIDS::Paragraph)) == PARENT_OF_ROOT, "owner hierarchy from Paragraph does not terminate at DependencyObject");
+static_assert(parent_of_root_of(static_cast<std::uint16_t>(OwnerIDS::Section)) == PARENT_OF_ROOT, "owner hierarchy from Section does not terminate at DependencyObject");
+static_assert(parent_of_root_of(static_cast<std::uint16_t>(OwnerIDS::List)) == PARENT_OF_ROOT, "owner hierarchy from List does not terminate at DependencyObject");
+static_assert(parent_of_root_of(static_cast<std::uint16_t>(OwnerIDS::Table)) == PARENT_OF_ROOT, "owner hierarchy from Table does not terminate at DependencyObject");
+static_assert(parent_of_root_of(static_cast<std::uint16_t>(OwnerIDS::ListItem)) == PARENT_OF_ROOT, "owner hierarchy from ListItem does not terminate at DependencyObject");
+static_assert(parent_of_root_of(static_cast<std::uint16_t>(OwnerIDS::TableRowGroup)) == PARENT_OF_ROOT, "owner hierarchy from TableRowGroup does not terminate at DependencyObject");
+static_assert(parent_of_root_of(static_cast<std::uint16_t>(OwnerIDS::TableRow)) == PARENT_OF_ROOT, "owner hierarchy from TableRow does not terminate at DependencyObject");
+static_assert(parent_of_root_of(static_cast<std::uint16_t>(OwnerIDS::TableCell)) == PARENT_OF_ROOT, "owner hierarchy from TableCell does not terminate at DependencyObject");
+static_assert(parent_of_root_of(static_cast<std::uint16_t>(OwnerIDS::BlockUIContainer)) == PARENT_OF_ROOT, "owner hierarchy from BlockUIContainer does not terminate at DependencyObject");
+static_assert(parent_of_root_of(static_cast<std::uint16_t>(OwnerIDS::InlineUIContainer)) == PARENT_OF_ROOT, "owner hierarchy from InlineUIContainer does not terminate at DependencyObject");
+static_assert(parent_of_root_of(static_cast<std::uint16_t>(OwnerIDS::AccessText)) == PARENT_OF_ROOT, "owner hierarchy from AccessText does not terminate at DependencyObject");
+static_assert(parent_of_root_of(static_cast<std::uint16_t>(OwnerIDS::LineBreak)) == PARENT_OF_ROOT, "owner hierarchy from LineBreak does not terminate at DependencyObject");
+static_assert(parent_of_root_of(static_cast<std::uint16_t>(OwnerIDS::TableColumn)) == PARENT_OF_ROOT, "owner hierarchy from TableColumn does not terminate at DependencyObject");
+static_assert(parent_of_root_of(static_cast<std::uint16_t>(OwnerIDS::FlowDocument)) == PARENT_OF_ROOT, "owner hierarchy from FlowDocument does not terminate at DependencyObject");
 
 } // namespace vaml

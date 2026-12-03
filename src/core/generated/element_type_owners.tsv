@@ -1,0 +1,55 @@
+# S1586 (dep:S1585) -- THE OWNER-ONLY ELEMENT-TYPE ROWS.
+#
+# WHY THIS FILE EXISTS: the numeric owner ids in
+# src/core/generated/property_id_manifest.tsv are DERIVED from registered
+# DependencyProperty pairs, so a class that owns NO dependency property of its
+# own (Run, Span, Hyperlink, AnchoredBlock, Figure, Floater, Paragraph, Section,
+# List, Table, ListItem, TableRowGroup, TableRow, TableCell, BlockUIContainer,
+# InlineUIContainer, AccessText, LineBreak, TableColumn, FlowDocument) got no id
+# at all -- it was COLLAPSED onto its nearest DP-OWNING ancestor (Run -> Inline,
+# Hyperlink -> Inline, TableColumn -> FrameworkContentElement -> DependencyObject).
+# That collapse destroyed the element-type identity: `IsAssignableFrom`,
+# `GetStandardElementType` and `IsValidChild` could not distinguish Run from
+# Span, nor LineBreak from any other Inline (TextSchema.cs:388-390 classifies
+# LineBreak by EXACT type, TextSchema.cs:430-432 TableColumn likewise).
+#
+# This file is the SINGLE authority for those owner-only type ids. It is merged
+# as OWNER-ONLY rows (never as DP pairs) by tools/property_id_gen.py:
+#   * `--emit`  writes them into OwnerIDS (the enumerator), the numeric
+#               `parent_of` switch, PropertyIdOwnerMap.inc (name -> id) and
+#               PropertyIdOwnerIdMap.inc (id -> name) -- and into NOTHING that
+#               enumerates DP pairs (name table / info table / per-owner slot
+#               fragments / manifest check), so no phantom DP id is ever minted.
+#   * `--check` proves: ids distinct + dense (appended above the DP-owner block),
+#               base_type_name == the parsed C++ class graph's base (the port's
+#               type tree AGREES with the WPF source base), the walk is acyclic
+#               and root-terminating, and every row resolves through the base
+#               chain to a registered owner or DependencyObject.
+#
+# BASE COLUMN = the WPF source's base type name. It must equal the class's
+# `: public Base` in the port, so a wrong base in either place is a red build
+# rather than a silent divergence.
+#
+# DO NOT hand-write an id: append at the end of the block and let `--emit`
+# re-derive VAML_LIMIT / TEST_BLOCK / the parent_of switch.
+owner_id	owner_name	base_type_name
+108	Run	Inline
+109	Span	Inline
+110	Hyperlink	Span
+111	AnchoredBlock	Inline
+112	Figure	AnchoredBlock
+113	Floater	AnchoredBlock
+114	Paragraph	Block
+115	Section	Block
+116	List	Block
+117	Table	Block
+118	ListItem	TextElement
+119	TableRowGroup	TextElement
+120	TableRow	TextElement
+121	TableCell	TextElement
+122	BlockUIContainer	Block
+123	InlineUIContainer	Inline
+124	AccessText	FrameworkElement
+125	LineBreak	Inline
+126	TableColumn	FrameworkContentElement
+127	FlowDocument	FrameworkContentElement

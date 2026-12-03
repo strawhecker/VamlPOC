@@ -285,55 +285,56 @@ TEST_CASE("S1585/8.5: origin_of is total over the four terminal branches + both 
 }
 
 // ---------------------------------------------------------------------------
-// 8.6 is_known_type (VAML's block rule) + the unreachability pin
+// 8.6 is_known_type -- WPF's module-identity test over the S1586 assembly DATA
+//
+// S1585 could only offer a BLOCK rule and recorded one divergence
+// (DependencyObject, WindowsBase). S1586 carries the declaring assembly as data,
+// so the divergence is CLOSED: the assertions below are WPF's own answers.
 // ---------------------------------------------------------------------------
-TEST_CASE("S1585/8.6: is_known_type -- and the one merge-forced divergence")
+TEST_CASE("S1585/8.6: is_known_type is now WPF's module-identity test (S1586 data)")
 {
     ElementTypeRegistry& r = reg();
 
     // Faithful rows: vaml element / content types are known, typeof(string) is not.
-    CHECK(r.is_known_type(type_of(OwnerIDS::Button)) == true);
-    CHECK(r.is_known_type(type_of(OwnerIDS::UIElement)) == true);
-    CHECK(r.is_known_type(type_of(OwnerIDS::TextElement)) == true);
+    CHECK(r.is_known_type(type_of(OwnerIDS::Button)) == true);      // PresentationFramework
+    CHECK(r.is_known_type(type_of(OwnerIDS::UIElement)) == true);   // PresentationCore
+    CHECK(r.is_known_type(type_of(OwnerIDS::TextElement)) == true); // PresentationFramework
     CHECK(r.is_known_type(STRING_CONTENT_TYPE_ID) == false);   // System.Private.CoreLib
     CHECK(r.is_known_type(NO_ELEMENT_TYPE) == false);          // no record at all
 
-    // THE DIVERGENCE (recorded, resolved by S1586): VAML merges WindowsBase into
-    // the one block, so DependencyObject reads `true` where WPF's module-identity
-    // test (TextSchema.cs:267-271) reads `false`.
-    CHECK(r.is_known_type(DEPENDENCY_OBJECT_TYPE) == true);
+    // THE FORMER DIVERGENCE, now CLOSED: DependencyObject lives in WindowsBase, so
+    // WPF's module test answers FALSE (TextSchema.cs:267-271) -- and so do we.
     CHECK(r.root().wpf_assembly == "WindowsBase");
+    CHECK(r.is_known_type(DEPENDENCY_OBJECT_TYPE) == false);
 
-    // UNREACHABILITY PIN: DependencyObject carries NEITHER Element NOR
-    // ContentModel, and both serialization-candidate filters must therefore
-    // reject it (TextRangeSerialization.cs:564 element-type arm, :967-970
-    // property-owner arm).
+    // A type with no WPF counterpart of that name carries no assembly and reads
+    // false by the SAME uniform rule -- no special case anywhere.
+    const ElementTypeRecord* support = r.find("VamlTestSupport");
+    REQUIRE(support != nullptr);
+    CHECK(support->wpf_assembly.empty());
+    CHECK(r.is_known_type(support->id) == false);
+
+    // DependencyObject carries NEITHER Element NOR ContentModel, so both
+    // serialization-candidate filters reject it on the flags arm as well
+    // (TextRangeSerialization.cs:564 element-type arm, :967-970 property-owner arm).
     const ElementTypeRecord& root = r.root();
     CHECK(has(root.flags, TypeFlags::Element) == false);
     CHECK(has(root.flags, TypeFlags::ContentModel) == false);
-    for (std::size_t i = 0; i < r.type_count(); ++i)
-    {
-        const ElementTypeRecord& rec = r.type_at(i);
-        const bool element_candidate = has(rec.flags, TypeFlags::Element);
-        const bool content_candidate = has(rec.flags, TypeFlags::ContentModel);
-        if (rec.id == DEPENDENCY_OBJECT_TYPE)
-        {
-            REQUIRE(element_candidate == false);
-            REQUIRE(content_candidate == false);
-        }
-    }
 }
 
 // ---------------------------------------------------------------------------
-// 8.7 wpf_assembly -- DATA, never guessed
+// 8.7 wpf_assembly -- DATA, never guessed (S1586 fills it)
 // ---------------------------------------------------------------------------
-TEST_CASE("S1585/8.7: wpf_assembly is empty until S1586 fills it, and never invented")
+TEST_CASE("S1585/8.7: wpf_assembly is the true declaring assembly of every record")
 {
     ElementTypeRegistry& r = reg();
 
     CHECK(r.root().wpf_assembly == "WindowsBase");
     CHECK(r.find(STRING_CONTENT_TYPE_ID)->wpf_assembly == "System.Private.CoreLib");
 
+    // THE CENSUS: every product record now states its declaring assembly (or the
+    // explicit "no WPF type of this name" empty value). Nothing is left unknown.
+    std::size_t with_assembly = 0;
     for (std::size_t i = 0; i < r.type_count(); ++i)
     {
         const ElementTypeRecord& rec = r.type_at(i);
@@ -341,24 +342,32 @@ TEST_CASE("S1585/8.7: wpf_assembly is empty until S1586 fills it, and never inve
         {
             continue;
         }
-        CHECK_MESSAGE(rec.wpf_assembly.empty(),
-                      "census record " << rec.name << " must not guess a WPF assembly");
-    }
-    // Fortification: the only non-empty values in the whole table are the three
-    // translated assembly names.
-    for (std::size_t i = 0; i < r.type_count(); ++i)
-    {
-        const std::string_view asm_name = r.type_at(i).wpf_assembly;
-        if (asm_name.empty())
+        if (!rec.wpf_assembly.empty())
         {
-            continue;
+            ++with_assembly;
         }
-        const bool known = asm_name == "WindowsBase" ||
-                           asm_name == "System.Private.CoreLib" ||
-                           asm_name == "PresentationCore" ||
-                           asm_name == "PresentationFramework";
-        CHECK_MESSAGE(known, "unexpected wpf_assembly '" << asm_name << "'");
+        // Fortification: the only legal non-empty values are the four real names.
+        if (!rec.wpf_assembly.empty())
+        {
+            const bool known = rec.wpf_assembly == "WindowsBase" ||
+                               rec.wpf_assembly == "System.Private.CoreLib" ||
+                               rec.wpf_assembly == "PresentationCore" ||
+                               rec.wpf_assembly == "PresentationFramework";
+            CHECK_MESSAGE(known, "unexpected wpf_assembly '" << rec.wpf_assembly
+                                                             << "' on " << rec.name);
+        }
     }
+    // 112 PresentationFramework + 10 PresentationCore on the element axis, plus the
+    // WindowsBase / CoreLib synthetics handled above: the overwhelming majority of
+    // product records are classified, and NONE of them is a guess.
+    CHECK(with_assembly > 100);
+
+    // Spot-pins across the three assemblies, each from the generated cited table.
+    CHECK(r.record_at(type_of(OwnerIDS::Run)).wpf_assembly == "PresentationFramework");
+    CHECK(r.record_at(type_of(OwnerIDS::Table)).wpf_assembly == "PresentationFramework");
+    CHECK(r.record_at(type_of(OwnerIDS::AccessText)).wpf_assembly == "PresentationFramework");
+    CHECK(r.record_at(type_of(OwnerIDS::UIElement)).wpf_assembly == "PresentationCore");
+    CHECK(r.record_at(type_of(OwnerIDS::SolidColorBrush)).wpf_assembly == "PresentationCore");
 }
 
 // ---------------------------------------------------------------------------

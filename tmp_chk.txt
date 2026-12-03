@@ -1,7 +1,2 @@
-CHECK-P1-1: SEEDABLE candidate is not seeded: TextBoxBase.CaretBrush -> PasswordBox (src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Controls/PasswordBox.cs:309)
-CHECK-P1-1: SEEDABLE candidate is not seeded: TextBoxBase.IsInactiveSelectionHighlightEnabled -> PasswordBox (src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Controls/PasswordBox.cs:338)
-CHECK-P1-1: SEEDABLE candidate is not seeded: TextBoxBase.IsSelectionActive -> PasswordBox (src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Controls/PasswordBox.cs:324)
-CHECK-P1-1: SEEDABLE candidate is not seeded: TextBoxBase.SelectionBrush -> PasswordBox (src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Controls/PasswordBox.cs:264)
-CHECK-P1-1: SEEDABLE candidate is not seeded: TextBoxBase.SelectionOpacity -> PasswordBox (src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Controls/PasswordBox.cs:294)
-CHECK-P1-1: SEEDABLE candidate is not seeded: TextBoxBase.SelectionTextBrush -> PasswordBox (src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Controls/PasswordBox.cs:279)
-parent_of: unchanged (108 owners), acyclic, root-terminating at DependencyObject; aliases add 0 owners
+parent_of: unchanged (128 owners), acyclic, root-terminating at DependencyObject; aliases add 0 owners
+check OK: 555 pairs (434 product / 121 test), N_vaml=128 TEST_BLOCK=128 DYNAMIC_BASE=256; artifacts == manifest; no literal sites

@@ -28,6 +28,31 @@
 #include "vaml/core/Paragraph.h"
 #include "vaml/core/Span.h"
 #include "vaml/core/Run.h"
+// S1586: the REST of the content-model family (each its own pair, source-exact
+// base chain) joins the umbrella so every FlowDocument.h consumer sees the whole
+// text family:
+//   Hyperlink : Span                       AnchoredBlock : Inline (abstract)
+//   Figure/Floater : AnchoredBlock         List : Block
+//   ListItem : TextElement                 Table : Block
+//   TableRowGroup : TextElement            TableRow : TextElement
+//   TableCell : TextElement                TableColumn : FrameworkContentElement
+//   BlockUIContainer : Block               InlineUIContainer : Inline
+//   LineBreak : Inline                     AccessText : FrameworkElement
+#include "vaml/core/Hyperlink.h"
+#include "vaml/core/AnchoredBlock.h"
+#include "vaml/core/Figure.h"
+#include "vaml/core/Floater.h"
+#include "vaml/core/List.h"
+#include "vaml/core/ListItem.h"
+#include "vaml/core/TableColumn.h"
+#include "vaml/core/TableCell.h"
+#include "vaml/core/TableRow.h"
+#include "vaml/core/TableRowGroup.h"
+#include "vaml/core/Table.h"
+#include "vaml/core/BlockUIContainer.h"
+#include "vaml/core/InlineUIContainer.h"
+#include "vaml/core/LineBreak.h"
+#include "vaml/core/AccessText.h"
 
 #include <memory>
 #include <vector>
