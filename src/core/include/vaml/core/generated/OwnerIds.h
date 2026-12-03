@@ -134,9 +134,32 @@ inline constexpr std::uint16_t VAML_LIMIT = 108;
 inline constexpr std::uint16_t TEST_BLOCK = 128;
 // The dynamic-mint / 11h band base: next_pow2(max manifest owner id + 1).
 inline constexpr std::uint16_t DYNAMIC_BASE = 256;
-// The 16-bit owner sentinel (never a live owner).
-inline constexpr std::uint16_t SENTINEL_OWNER = 0xFFFFu;
 inline constexpr std::uint16_t MAX_MANIFEST_OWNER_ID = 164;
+
+// THE TAIL. No id in [OPEN_BAND_END, SENTINEL_OWNER] is ever a DP owner of the
+// product / test / open bands. Each id carries EXACTLY ONE role:
+inline constexpr std::uint16_t NULL_TYPE_ID    = 0xFFFCu;  // THE TYPE-AXIS NULL: "no type" (WPF `Type`
+                                                           //   null, TextSchema.cs:800-803). neither a live
+                                                           //   owner nor a live type.
+inline constexpr std::uint16_t STRING_SENTINEL = 0xFFFDu;  // a LIVE TYPE: typeof(string), the text-content
+                                                           //   sentinel (TextSchema.cs:88-91, :808-811).
+inline constexpr std::uint16_t EMPTY_OWNER     = 0xFFFEu;  // NEVER a type. It IS a live codec order key for
+                                                           //   "no explicit owner" (S1578_1: owner_id("")
+                                                           //   encodes to it) AND parent_of's poison value.
+inline constexpr std::uint16_t SENTINEL_OWNER  = 0xFFFFu;  // a LIVE TYPE: typeof(DependencyObject). It is
+                                                           //   PARENT_OF_ROOT -- the value parent_of returns
+                                                           //   for every root owner -- so "x : DependencyObject"
+                                                           //   needs no other representation. never a DP owner.
+inline constexpr std::uint16_t OPEN_BAND_END   = NULL_TYPE_ID;  // the open band ends BELOW the whole tail
+
+static_assert(NULL_TYPE_ID == OPEN_BAND_END,          "the open band ends at the first tail id");
+static_assert(OPEN_BAND_END > DYNAMIC_BASE,           "the tail sits above the open band base");
+static_assert(OPEN_BAND_END > MAX_MANIFEST_OWNER_ID,  "no manifest owner may reach the tail");
+static_assert(NULL_TYPE_ID < STRING_SENTINEL,         "tail order: null, string, empty, root");
+static_assert(STRING_SENTINEL < EMPTY_OWNER,          "tail order: null, string, empty, root");
+static_assert(EMPTY_OWNER < SENTINEL_OWNER,           "tail order: null, string, empty, root");
+static_assert(NULL_TYPE_ID != SENTINEL_OWNER,         "the null type is NOT the root type");
+static_assert(NULL_TYPE_ID != EMPTY_OWNER,            "the null type is NOT the live no-owner key");
 
 static_assert(static_cast<std::uint16_t>(OwnerIDS::Count) <= VAML_LIMIT,
               "OwnerIDS::Count must not exceed VAML_LIMIT");
@@ -159,11 +182,13 @@ static_assert(SENTINEL_OWNER > DYNAMIC_BASE,
 // the overlap; the static_asserts above convert that into a red build.
 //
 // Count-sum onboarding skeleton (the open 16-bit space):
-//   [0, VAML_LIMIT)                 product owners (dense, this enum)
-//   [TEST_BLOCK, DYNAMIC_BASE)      test owners  (vaml_test::*)
-//   [DYNAMIC_BASE, SENTINEL_OWNER)  the open band: S520 11h owners + the
-//                                   runtime dynamic-mint region
-//   SENTINEL_OWNER                  never a live owner
+//   [0, VAML_LIMIT)                  product DP owners (dense; the DP owner root is NOT here)
+//   [VAML_LIMIT, TEST_BLOCK)         the unlisted gap: no DP owner id, ever (asserted below)
+//   [TEST_BLOCK, DYNAMIC_BASE)       test DP owners (vaml_test::*)
+//   [DYNAMIC_BASE, OPEN_BAND_END)    the open band: S520 / 11h DP owners
+//   [OPEN_BAND_END, SENTINEL_OWNER]  the TAIL: NULL_TYPE_ID (type null), STRING_SENTINEL (live type),
+//                                    EMPTY_OWNER (live codec key, never a type), SENTINEL_OWNER
+//                                    (live type: typeof(DependencyObject) == PARENT_OF_ROOT)
 // Onboarding an 11h owner: add its pairs to the manifest, re-run
 // `python tools/property_id_gen.py --manifest --emit`, and let the asserts
 // re-derive the band. Never hand-write an owner id.
@@ -181,6 +206,12 @@ static_assert(SENTINEL_OWNER > DYNAMIC_BASE,
 // Do NOT hand-edit.
 // ---------------------------------------------------------------------------
 inline constexpr std::uint16_t PARENT_OF_ROOT = SENTINEL_OWNER;
+
+// S1585: the hierarchy root terminator IS typeof(DependencyObject) -- a LIVE
+// type on the element axis (not a mere sentinel), which is why the type axis
+// reads `parent_of(x) == PARENT_OF_ROOT` as "x : DependencyObject".
+static_assert(PARENT_OF_ROOT == SENTINEL_OWNER,
+              "the hierarchy root terminator is DependencyObject");
 
 // The nearest registered-owner ancestor of `owner` (most-derived first), or
 // PARENT_OF_ROOT at DependencyObject. constexpr: usable in static_assert.
@@ -309,7 +340,7 @@ constexpr std::uint16_t parent_of_root_of(std::uint16_t owner) noexcept
         if (owner == PARENT_OF_ROOT) return PARENT_OF_ROOT;
         owner = parent_of(owner);
     }
-    return static_cast<std::uint16_t>(0xFFFEu);
+    return EMPTY_OWNER;   // a non-terminating chain yields the no-owner key
 }
 static_assert(parent_of_root_of(static_cast<std::uint16_t>(OwnerIDS::Adorner)) == PARENT_OF_ROOT, "owner hierarchy from Adorner does not terminate at DependencyObject");
 static_assert(parent_of_root_of(static_cast<std::uint16_t>(OwnerIDS::Application)) == PARENT_OF_ROOT, "owner hierarchy from Application does not terminate at DependencyObject");

@@ -16,6 +16,8 @@ static constexpr ::vaml::PropertyId Author = ::vaml::ids::StickyNote::Author;
 static constexpr ::vaml::PropertyId Height = ::vaml::ids::StickyNote::Height;
 static constexpr ::vaml::PropertyId IsExpanded = ::vaml::ids::StickyNote::IsExpanded;
 static constexpr ::vaml::PropertyId PositionTransform = ::vaml::ids::StickyNote::PositionTransform;
-static constexpr ::vaml::PropertyId Type = ::vaml::ids::StickyNote::Type;
+// Type: the identifier shadows a TYPE or a member FUNCTION of this
+// class, so it is NOT injected here -- reference
+// ::vaml::ids::StickyNote::Type instead.
 static constexpr ::vaml::PropertyId Width = ::vaml::ids::StickyNote::Width;
 static constexpr ::vaml::PropertyId ZOrder = ::vaml::ids::StickyNote::ZOrder;

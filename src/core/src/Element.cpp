@@ -31,6 +31,7 @@
 #include "vaml/core/Visual3D.h"          // 11n-5 — Visual3D / ModelVisual3D
 #include "vaml/core/DependencyProperty.h"
 #include "vaml/core/ElementFactoryRegistry.h"
+#include "vaml/core/ElementTypeRegistry.h" // S1585 -- D1: ensure_element_types_registered()
 #include "vaml/core/FocusManager.h"      // S325/S402 — KeyCode (the TextBox edits on)
 #include "vaml/core/Geometry.h"
 #include "vaml/core/GridLength.h"
@@ -372,6 +373,12 @@ void register_builtin_elements()
     // Panel is `public abstract class Panel` (Panel.cs:22) — never an authored
     // element. Built-in count 109 -> 110 (bump authored at this step).
     registry.register_element("UniformGrid",       [] { return std::make_unique<UniformGrid>(); });        // 109
+
+    // --- S1585 (dep:S1582, S1584) -- D1: the ELEMENT TYPE REGISTRY (the
+    // `System.Type` analog of the text stack). LAST statement by contract: the
+    // census derives `TypeFlags::Element` from the factory table above, so the
+    // factories must all exist first. Idempotent (a second call is a no-op).
+    ensure_element_types_registered();
 }
 
 } // namespace vaml

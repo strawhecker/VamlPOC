@@ -621,6 +621,42 @@ def next_pow2(n):
     return 1 << (n - 1).bit_length()
 
 
+def derive_test_block(rows):
+    """S1585 -- THE test-owner band base, derived from the manifest ALONE.
+
+    The product owner ids are a DENSE block from 0 (`check_manifest_invariants`
+    proves the density below), so the product-owner COUNT is exactly the first
+    owner id that is not present. The band base is the next power of two at or
+    above that count. NO band literal exists in this file any more: the emitted
+    `TEST_BLOCK` and every `render_*` band comparison are this one expression, so
+    a band base and the band comparisons can never drift (S1585 §2.5)."""
+    present = {r["owner_id"] for r in rows}
+    n = 0
+    while n in present:
+        n += 1
+    return next_pow2(n)
+
+
+def derive_product_owner_ids(rows):
+    """The product owner -> owner_id map, banded by `derive_test_block`.
+
+    A product owner is an owner whose id sits in [0, TEST_BLOCK) -- the dense
+    product block; every test owner sits at or above TEST_BLOCK.
+    (`test_block = next_pow2(n_vaml)` and `n_vaml <= test_block` by definition,
+    so the band boundary is exact.)"""
+    tb = derive_test_block(rows)
+    return {r["owner"]: r["owner_id"] for r in rows if r["owner_id"] < tb}
+
+
+def derive_owner_band(rows):
+    """(test_block, dynamic_base) -- BOTH derived, no literals."""
+    test_block = derive_test_block(rows)
+    dynamic_base = next_pow2(max(r["owner_id"] for r in rows) + 1)
+    if dynamic_base <= test_block:
+        dynamic_base = test_block * 2
+    return test_block, dynamic_base
+
+
 # --------------------------------------------------------------------------
 # Classification + assignment (S1573 D1a provenance split + S1574 placement).
 # --------------------------------------------------------------------------
@@ -971,9 +1007,37 @@ def render_owner_ids(info):
     out.append("inline constexpr std::uint16_t TEST_BLOCK = %d;" % test_block)
     out.append("// The dynamic-mint / 11h band base: next_pow2(max manifest owner id + 1).")
     out.append("inline constexpr std::uint16_t DYNAMIC_BASE = %d;" % dynamic_base)
-    out.append("// The 16-bit owner sentinel (never a live owner).")
-    out.append("inline constexpr std::uint16_t SENTINEL_OWNER = 0xFFFFu;")
     out.append("inline constexpr std::uint16_t MAX_MANIFEST_OWNER_ID = %d;" % info["max_owner_id"])
+    out.append("")
+    # ---------------------------------------------------------------------
+    # S1585 (dep:S1582/S1584) -- THE TAIL. Four ids above the open band, each
+    # carrying EXACTLY ONE role. The type axis (the `System.Type` analog) needs
+    # three terminals, and `EMPTY_OWNER` already claimed the fourth slot.
+    # ---------------------------------------------------------------------
+    out.append("// THE TAIL. No id in [OPEN_BAND_END, SENTINEL_OWNER] is ever a DP owner of the")
+    out.append("// product / test / open bands. Each id carries EXACTLY ONE role:")
+    out.append("inline constexpr std::uint16_t NULL_TYPE_ID    = 0xFFFCu;  // THE TYPE-AXIS NULL: \"no type\" (WPF `Type`")
+    out.append("                                                           //   null, TextSchema.cs:800-803). neither a live")
+    out.append("                                                           //   owner nor a live type.")
+    out.append("inline constexpr std::uint16_t STRING_SENTINEL = 0xFFFDu;  // a LIVE TYPE: typeof(string), the text-content")
+    out.append("                                                           //   sentinel (TextSchema.cs:88-91, :808-811).")
+    out.append("inline constexpr std::uint16_t EMPTY_OWNER     = 0xFFFEu;  // NEVER a type. It IS a live codec order key for")
+    out.append("                                                           //   \"no explicit owner\" (S1578_1: owner_id(\"\")")
+    out.append("                                                           //   encodes to it) AND parent_of's poison value.")
+    out.append("inline constexpr std::uint16_t SENTINEL_OWNER  = 0xFFFFu;  // a LIVE TYPE: typeof(DependencyObject). It is")
+    out.append("                                                           //   PARENT_OF_ROOT -- the value parent_of returns")
+    out.append("                                                           //   for every root owner -- so \"x : DependencyObject\"")
+    out.append("                                                           //   needs no other representation. never a DP owner.")
+    out.append("inline constexpr std::uint16_t OPEN_BAND_END   = NULL_TYPE_ID;  // the open band ends BELOW the whole tail")
+    out.append("")
+    out.append("static_assert(NULL_TYPE_ID == OPEN_BAND_END,          \"the open band ends at the first tail id\");")
+    out.append("static_assert(OPEN_BAND_END > DYNAMIC_BASE,           \"the tail sits above the open band base\");")
+    out.append("static_assert(OPEN_BAND_END > MAX_MANIFEST_OWNER_ID,  \"no manifest owner may reach the tail\");")
+    out.append("static_assert(NULL_TYPE_ID < STRING_SENTINEL,         \"tail order: null, string, empty, root\");")
+    out.append("static_assert(STRING_SENTINEL < EMPTY_OWNER,          \"tail order: null, string, empty, root\");")
+    out.append("static_assert(EMPTY_OWNER < SENTINEL_OWNER,           \"tail order: null, string, empty, root\");")
+    out.append("static_assert(NULL_TYPE_ID != SENTINEL_OWNER,         \"the null type is NOT the root type\");")
+    out.append("static_assert(NULL_TYPE_ID != EMPTY_OWNER,            \"the null type is NOT the live no-owner key\");")
     out.append("")
     out.append("static_assert(static_cast<std::uint16_t>(OwnerIDS::Count) <= VAML_LIMIT,")
     out.append("              \"OwnerIDS::Count must not exceed VAML_LIMIT\");")
@@ -996,11 +1060,13 @@ def render_owner_ids(info):
     out.append("// the overlap; the static_asserts above convert that into a red build.")
     out.append("//")
     out.append("// Count-sum onboarding skeleton (the open 16-bit space):")
-    out.append("//   [0, VAML_LIMIT)                 product owners (dense, this enum)")
-    out.append("//   [TEST_BLOCK, DYNAMIC_BASE)      test owners  (vaml_test::*)")
-    out.append("//   [DYNAMIC_BASE, SENTINEL_OWNER)  the open band: S520 11h owners + the")
-    out.append("//                                   runtime dynamic-mint region")
-    out.append("//   SENTINEL_OWNER                  never a live owner")
+    out.append("//   [0, VAML_LIMIT)                  product DP owners (dense; the DP owner root is NOT here)")
+    out.append("//   [VAML_LIMIT, TEST_BLOCK)         the unlisted gap: no DP owner id, ever (asserted below)")
+    out.append("//   [TEST_BLOCK, DYNAMIC_BASE)       test DP owners (vaml_test::*)")
+    out.append("//   [DYNAMIC_BASE, OPEN_BAND_END)    the open band: S520 / 11h DP owners")
+    out.append("//   [OPEN_BAND_END, SENTINEL_OWNER]  the TAIL: NULL_TYPE_ID (type null), STRING_SENTINEL (live type),")
+    out.append("//                                    EMPTY_OWNER (live codec key, never a type), SENTINEL_OWNER")
+    out.append("//                                    (live type: typeof(DependencyObject) == PARENT_OF_ROOT)")
     out.append("// Onboarding an 11h owner: add its pairs to the manifest, re-run")
     out.append("// `python tools/property_id_gen.py --manifest --emit`, and let the asserts")
     out.append("// re-derive the band. Never hand-write an owner id.")
@@ -1018,6 +1084,12 @@ def render_owner_ids(info):
     out.append("// Do NOT hand-edit.")
     out.append("// ---------------------------------------------------------------------------")
     out.append("inline constexpr std::uint16_t PARENT_OF_ROOT = SENTINEL_OWNER;")
+    out.append("")
+    out.append("// S1585: the hierarchy root terminator IS typeof(DependencyObject) -- a LIVE")
+    out.append("// type on the element axis (not a mere sentinel), which is why the type axis")
+    out.append("// reads `parent_of(x) == PARENT_OF_ROOT` as \"x : DependencyObject\".")
+    out.append("static_assert(PARENT_OF_ROOT == SENTINEL_OWNER,")
+    out.append("              \"the hierarchy root terminator is DependencyObject\");")
     out.append("")
     out.append("// The nearest registered-owner ancestor of `owner` (most-derived first), or")
     out.append("// PARENT_OF_ROOT at DependencyObject. constexpr: usable in static_assert.")
@@ -1046,7 +1118,7 @@ def render_owner_ids(info):
     out.append("        if (owner == PARENT_OF_ROOT) return PARENT_OF_ROOT;")
     out.append("        owner = parent_of(owner);")
     out.append("    }")
-    out.append("    return static_cast<std::uint16_t>(0xFFFEu);")
+    out.append("    return EMPTY_OWNER;   // a non-terminating chain yields the no-owner key")
     out.append("}")
     for owner in product_owners:
         out.append('static_assert(parent_of_root_of(static_cast<std::uint16_t>(OwnerIDS::%s)) '
@@ -2376,7 +2448,7 @@ def do_bases(root):
     if rows is None:
         raise SystemExit("manifest missing: %s" % MANIFEST_REL)
     graph = parse_class_bases(root)
-    product_owners = {r["owner"] for r in rows if r["owner_id"] < 128}
+    product_owners = set(derive_product_owner_ids(rows))
     for r in rows:
         r["base"] = graph.get(r["owner"], "") if r["owner"] in product_owners else ""
     write_text(root, MANIFEST_REL, render_manifest(rows))
@@ -2425,16 +2497,16 @@ def manifest_to_info(root):
     rows = read_committed_manifest(root)
     if rows is None:
         raise SystemExit("manifest missing: %s" % MANIFEST_REL)
+    test_block = derive_test_block(rows)
     for r in rows:
-        r["product"] = r["owner_id"] < 128
+        r["product"] = r["owner_id"] < test_block
     product_owners = []
     seen = set()
     for r in sorted(rows, key=lambda x: x["owner_id"]):
-        if r["owner_id"] < 128 and r["owner"] not in seen:
+        if r["owner_id"] < test_block and r["owner"] not in seen:
             seen.add(r["owner"])
             product_owners.append(r["owner"])
     n_vaml = len(product_owners)
-    test_block = next_pow2(n_vaml)
     info = {
         "rows": rows,
         "product_owners": product_owners,
@@ -2442,8 +2514,9 @@ def manifest_to_info(root):
         "test_block": test_block,
         "max_owner_id": max(r["owner_id"] for r in rows),
         "literal_sites": [],
-        "product_pairs": {(r["owner"], r["name"]) for r in rows if r["owner_id"] < 128},
-        "test_pairs": {(r["owner"], r["name"]): None for r in rows if r["owner_id"] >= 128},
+        "product_pairs": {(r["owner"], r["name"]) for r in rows if r["owner_id"] < test_block},
+        "test_pairs": {(r["owner"], r["name"]): None for r in rows
+                       if r["owner_id"] >= test_block},
         "report_rows": [],
         "parsed": 0,
         "nonlit": 0,
@@ -2488,7 +2561,7 @@ def do_apply(root):
     # exact (owner,name) -> constant text, from the manifest
     table = {}
     for r in info["rows"]:
-        if r["owner_id"] < 128:
+        if r["owner_id"] < info["test_block"]:
             ident = member_ident(test_struct_name(r["owner"]), r["name"])
             if ident in vaml_type_names(root):
                 table[(r["owner"], r["name"])] = "::vaml::ids::%s::%s" % (r["owner"], ident)
@@ -2503,9 +2576,10 @@ def do_apply(root):
             if owner == new:
                 table[(old, name)] = expr
     # re-homed product-owner pairs: (product owner, name) with NO product row
-    product_rows = {(r["owner"], r["name"]) for r in info["rows"] if r["owner_id"] < 128}
+    product_rows = {(r["owner"], r["name"]) for r in info["rows"]
+                    if r["owner_id"] < info["test_block"]}
     for r in info["rows"]:
-        if r["owner_id"] >= 128:
+        if r["owner_id"] >= info["test_block"]:
             struct = test_struct_name(r["owner"])
             if struct in info["product_owners"] and (struct, r["name"]) not in product_rows:
                 table[(struct, r["name"])] = "::vaml_test_ids::%s::%s" % (
@@ -2864,12 +2938,44 @@ def check_manifest_invariants(root, problems):
     if rows is None:
         problems.append("manifest missing/unreadable: %s" % MANIFEST_REL)
         return None
-    product_owners = sorted({r["owner"] for r in rows if r["owner_id"] < 128},
+    # S1585: the band base is DERIVED from the manifest (no literal), so the
+    # emitted TEST_BLOCK and every band comparison below cannot drift.
+    test_block, dynamic_base = derive_owner_band(rows)
+    product_owners = sorted({r["owner"] for r in rows if r["owner_id"] < test_block},
                             key=lambda o: [r["owner_id"] for r in rows if r["owner"] == o][0])
     n_vaml = len(product_owners)
-    test_block = next_pow2(n_vaml)
-    if test_block != 128:
-        problems.append("TEST_BLOCK drift: next_pow2(%d)=%d" % (n_vaml, test_block))
+    if derive_test_block(rows) != test_block:
+        problems.append("TEST_BLOCK drift: derive_test_block=%d band=%d"
+                        % (derive_test_block(rows), test_block))
+    # S1585 (dep:S1582/S1584) -- the TAIL roles, proven as DATA.
+    open_band_end = 0xFFFC   # NULL_TYPE_ID (the first tail id)
+    for r in rows:
+        if r["owner_id"] >= open_band_end:
+            problems.append("RESERVED-TAIL LEAK: %s.%s carries owner id 0x%04X, which is in "
+                            "[OPEN_BAND_END, SENTINEL_OWNER] (never a DP owner)"
+                            % (r["owner"], r["name"], r["owner_id"]))
+    for r in rows:
+        if n_vaml <= r["owner_id"] < test_block:
+            problems.append("UNLISTED-GAP owner id: %s.%s sits in [VAML_LIMIT, TEST_BLOCK)"
+                            % (r["owner"], r["name"]))
+    # Product owner ids are EXACTLY range(VAML_LIMIT) (density): VAML_LIMIT is a
+    # count and the band base is its next power of two, so a gap would silently
+    # move the band.
+    present_product = sorted({r["owner_id"] for r in rows if r["owner_id"] < test_block})
+    if present_product != list(range(n_vaml)):
+        problems.append("PRODUCT-DENSITY: product owner ids are not exactly "
+                        "range(VAML_LIMIT=%d): %r" % (n_vaml, present_product[:n_vaml + 4]))
+    if dynamic_base <= test_block:
+        problems.append("DYNAMIC_BASE %d does not sit above TEST_BLOCK %d"
+                        % (dynamic_base, test_block))
+    # The two AXIS-SYNTHETIC names are registry rows owned by the TYPE axis, not
+    # manifest DP owners: a manifest owner of either name would be a phantom.
+    for owner in ("DependencyObject", "String"):
+        for r in rows:
+            if r["owner"] == owner:
+                problems.append("AXIS-SYNTHETIC-NAME: %r is a type-axis synthetic row, "
+                                "never a manifest DP owner" % owner)
+                break
     for idx, owner in enumerate(product_owners):
         if idx >= n_vaml:
             break
@@ -2885,9 +2991,9 @@ def check_manifest_invariants(root, problems):
     for r in rows:
         if r["raw"] != (r["owner_id"] << 16 | r["slot_id"]):
             problems.append("raw != (owner<<16)|slot for %s.%s" % (r["owner"], r["name"]))
-        if r["owner_id"] < 128 and r["owner"] not in product_owners:
+        if r["owner_id"] < test_block and r["owner"] not in product_owners:
             problems.append("product-block owner %r missing from the product set" % r["owner"])
-        if r["owner_id"] >= 128 and r["owner"] in product_owners:
+        if r["owner_id"] >= test_block and r["owner"] in product_owners:
             problems.append("PHANTOM LEAK: product owner %r in the test band" % r["owner"])
     for owner in PHANTOM_MUST_BE_TEST:
         for r in rows:
@@ -2911,8 +3017,9 @@ def validate_hierarchy(root, problems):
     rows = read_committed_manifest(root)
     if rows is None:
         return
+    test_block = derive_test_block(rows)
     product_owners = sorted(
-        {r["owner"] for r in rows if r["owner_id"] < 128},
+        {r["owner"] for r in rows if r["owner_id"] < test_block},
         key=lambda o: [r["owner_id"] for r in rows if r["owner"] == o][0])
     if not product_owners:
         return
@@ -3527,7 +3634,7 @@ def do_rewrite_register(root, apply):
 # Every existing manifest row is preserved verbatim (only new lines are inserted,
 # in (owner_id, slot_id) order). A new owner MUST name a real C++ type (phantom
 # rule) -- checked against the parsed class graph. If the append would push the
-# product-owner count past 128 (TEST_BLOCK would move 128->256) the tool HARD-
+# product-owner count past TEST_BLOCK (the band base would move) the tool HARD-
 # FAILS: that band renumber is the distinct atomic-emit unit and is not silently
 # forced here. `--dry-run` computes and prints the full plan (ids, slots, raws,
 # invariants) with NO writes and NO emit.
@@ -3661,11 +3768,12 @@ def do_append(root, wpf_root, class_names, dry_run=False):
         return 2
 
     existing = {(r["owner"], r["name"]) for r in rows}
+    append_test_block = derive_test_block(rows)
     existing_owner_ids = {}
     owner_slots = {}
     owner_base = {}
     for r in rows:
-        if r["owner_id"] < 128:
+        if r["owner_id"] < append_test_block:
             existing_owner_ids[r["owner"]] = r["owner_id"]
         owner_slots.setdefault(r["owner"], set()).add(r["slot_id"])
         if r["owner"] not in owner_base:
@@ -3709,12 +3817,13 @@ def do_append(root, wpf_root, class_names, dry_run=False):
                              "author the class first\n" % cls)
             return 4
     n_after = len(product_owners) + len(new_owners)
-    if next_pow2(n_after) != 128:
+    if next_pow2(n_after) != append_test_block:
         sys.stderr.write(
-            "append: BAND MOVE REQUIRED (product owners %d -> %d, TEST_BLOCK 128 -> %d). "
-            "Crossing 128 is the distinct atomic band-renumber unit; --append refuses to "
+            "append: BAND MOVE REQUIRED (product owners %d -> %d, TEST_BLOCK %d -> %d). "
+            "Crossing %d is the distinct atomic band-renumber unit; --append refuses to "
             "cross it silently. Append within the existing band first, or run the band "
-            "unit.\n" % (len(product_owners), n_after, next_pow2(n_after)))
+            "unit.\n" % (len(product_owners), n_after, append_test_block,
+                         next_pow2(n_after), append_test_block))
         return 3
 
     # --- assign ids (append-only) and slots (max+1) -------------------------
@@ -3748,9 +3857,9 @@ def do_append(root, wpf_root, class_names, dry_run=False):
 
     # --- report -------------------------------------------------------------
     print("append: %d new pair(s) across %d class(es) (%d new owner(s)); "
-          "product owners %d -> %d, TEST_BLOCK stays 128"
+          "product owners %d -> %d, TEST_BLOCK stays %d"
           % (len(appended), len(class_names), len(new_owners),
-             len(product_owners), n_after))
+             len(product_owners), n_after, append_test_block))
     for r in appended:
         print("  + %-28s %-32s owner_id=%-4d slot=%-3d raw=%d"
               % (r["owner"], r["name"], r["owner_id"], r["slot_id"], r["raw"]))

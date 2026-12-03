@@ -1,60 +1,87 @@
-# S1505 session-context
+# S1585 session-context
 
-last_command: implementit (uninterrupted) — STEP 2: ITextView interface + TextContainer.TextView seam.
-Authored src/core/include/vaml/core/ITextView.h as a 1:1 translation of the WPF internal
-ITextView.cs (901 lines) interface declaration proper (methods :59-481, properties :496-521,
-events :534-556). Header-only pure interface (exactly like ITextContainer.h / ITextSelection.h —
-an internal interface carries no .cpp). The TextContainer.TextView() / set_TextView() accessor
-seam was already present from step 1 and is confirmed faithful.
-  - Synchronous surface translated: GetTextPositionFromPoint/GetRectangleFromTextPosition/
-    GetRawRectangleFromTextPosition(out Transform)/GetTightBoundingGeometryFromTextPositions/
-    GetPositionAtNextLine/GetPositionAtNextPage/IsAtCaretUnitBoundary/GetNextCaretUnitPosition/
-    GetBackspaceCaretUnitPosition/GetLineRange/GetGlyphRuns/Contains/Validate()/Validate(Point)/
-    Validate(ITextPointer)/ThrottleBackgroundTasksForUserInput + properties RenderScope/
-    TextContainer/IsValid/RendersOwnSelection/TextSegments + Updated event.
-  - OMITTED-THREADING (deliberate strip, recorded in the header banner, NOT invented-over):
-    Bring{Position,Point,Line,Page}IntoViewAsync(:394/400/411/422), CancelAsync(:429), the four
-    Bring*IntoViewCompleted events + their four EventArgs (AsyncCompletedEventArgs) + four delegate
-    companions — all dispatcher-async machinery. Observable contract (bring-into-view) owned by the
-    concrete TextView's synchronous logic at its own step; async scheduling is host-injected.
-  - C++ type mappings match the sibling text interfaces exactly: Point/Rect from Geometry.h;
-    out Transform -> std::shared_ptr<Transform>&; Geometry return -> std::shared_ptr<Geometry>;
-    ReadOnlyCollection<GlyphRun> -> std::vector<std::shared_ptr<GlyphRun>>; TextSegment by value
-    (forward-declared) for GetLineRange, std::vector<std::shared_ptr<TextSegment>> for TextSegments
-    (matching ITextRange.h's existing mapping); double kept WPF-exact.
+last_command: >-
+  implementit (uninterrupted) — Sprint 11di D1: the ELEMENT TYPE REGISTRY (the `System.Type`
+  analog), dep S1582/S1584. Authored the real record + registry from the actual WPF source read
+  directly (TextSchema.cs:88-91/:267-271/:360+/:800-803/:808-811, TextRangeSerialization.cs:564/
+  :568-578/:967-970, TextRangeEdit.cs:29 — every line cited in the headers).
 plan_digest: >-
-  S1505 one-shot rebuild of TextBoxBase + WPF text family, 1:1 from E:\GitRepos\wpf.
-  DP identity = (name, owner), numeric PropertyId (id<<16|slot), appended via --append
-  (never --manifest). Engine core depth-first:
-  SplayTreeNode -> TextTreeNode -> {TextTreeTextNode, TextTreeRootNode, TextTreeObjectNode,
-  TextTreeTextElementNode} -> TextTreeTextBlock -> TextTreeRootTextBlock -> TextTreeText ->
-  [change-notification leaf cluster] -> [STEP 1: TextContainer node-layer seams] ->
-  [STEP 2: ITextView interface (DONE)] -> STEP 3 TextSchema predicate subset -> STEP 4a/4b/4c
-  TextPointerBase -> STEP 5 TextSchema remainder -> STEP 6 TextRangeEdit(+Tables) ->
-  STEP 7 TextPointer concrete -> STEP 8 TextContainer full bodies ->
-  STEP 9 TextRange/TextSelection/TextEditor -> facades.
+  S1585 D1 — one per-type record on the ELEMENT axis, keyed by an OPEN numeric id that DELEGATES to
+  the S1578_7 codec type domain (single authority; a second type table is a drift class).
+  DELIVERED: NEW ElementType.h (ElementTypeId — a DISTINCT struct whose DEFAULT is WPF `Type` null;
+  NO_ELEMENT_TYPE / DEPENDENCY_OBJECT_TYPE / STRING_CONTENT_TYPE_ID; TypeOrigin; NameSource;
+  TypeFlags; TypeFactoryFn; ElementTypeRecord), NEW ElementTypeRegistry.h/.cpp (one-pass census over
+  codec::owner_pair_at keeping CANONICAL owner rows in [0,VAML_LIMIT) + [DYNAMIC_BASE,OPEN_BAND_END);
+  bases ElementTypeId{parent_of(id)} with NO census transform; the two AxisSynthetic rows; DERIVED
+  TypeFlags; fail-closed register_type/register_axis_synthetic_types; find/type_id_of/type_name_of/
+  record_at/root/is_known_type/origin_of/is_assignable_from/create_instance/type_count/type_at;
+  TypeNotRegistered/TypeRegistryDefect; detail::validate_type_hierarchy), NEW
+  test/unit/ElementTypeRegistry_s1585_test.cpp (12 cases), NEW build/verify_s1585.cmd +
+  build/audit_s1585.py. CODEGEN: OwnerIds.h emits THE TAIL (NULL_TYPE_ID 0xFFFC / STRING_SENTINEL
+  0xFFFD / EMPTY_OWNER 0xFFFE / SENTINEL_OWNER 0xFFFF == PARENT_OF_ROOT, OPEN_BAND_END ==
+  NULL_TYPE_ID) + 8 role asserts + the rewritten band skeleton; EVERY `128` band literal in
+  tools/property_id_gen.py became derive_test_block(rows)/derive_product_owner_ids/derive_owner_band;
+  check_manifest_invariants gained RESERVED-TAIL-LEAK / UNLISTED-GAP / PRODUCT-DENSITY /
+  AXIS-SYNTHETIC-NAME; parent_of_root_of returns the named EMPTY_OWNER. PropertyCodec.cpp's
+  kEmptyOwnerId DELETED (the generated EMPTY_OWNER is the one authority). ensure_element_types_
+  registered() is the LAST statement of register_builtin_elements(). CHAIN: S1585 (D1, DONE) ->
+  S1586 (D2, accurate bases + wpf_assembly + the literal IsKnownType module test) -> S1587 (D3,
+  TextSchema numeric) -> S1588 (D4, ITextPointer off RTTI; the ONLY step permitted to replace
+  Type.h's MINIMAL REAL marker) -> S1589 (D5, O(1) render dispatch) -> S1590/S1591.
 files_touched:
-  - src/core/include/vaml/core/ITextView.h      # NEW: 1:1 internal ITextView interface (header-only). Full sync member surface pinned; async bring-into-view cluster recorded OMITTED-THREADING. Includes Geometry.h (Point/Rect) + LogicalDirection.h; forward-declares ITextPointer/ITextContainer/UIElement/Transform/Geometry/GlyphRun/TextSegment.
-  - test/unit/ITextViewInterface_test.cpp       # NEW: compile-time member-surface pin. static_assert(std::is_abstract_v) + one decltype(static_cast<&...>) static_assert per member pinning exact signature (names/param types/order/return/constness) incl. the 3 Validate overloads + the Updated data member. No implementer instantiated (TextSegment still forward-declared; PMF to incomplete-return fn is well-formed). Bring*Async asserted absent.
-  - test/unit/CMakeLists.txt                    # WIRED ITextViewInterface_test.cpp into vaml-core-tests (after TextContainerSeams_test.cpp).
+  - tools/property_id_gen.py                      # tail emission + asserts + band-comment rewrite; derive_test_block/derive_product_owner_ids/derive_owner_band replace EVERY 128; four new fail-closed invariants; parent_of_root_of -> EMPTY_OWNER
+  - src/core/include/vaml/core/generated/OwnerIds.h                    # regenerated (the tail + the S1585 asserts)
+  - src/core/include/vaml/core/generated/PropertyIdOwnerMap.inc        # re-emitted (PRE-EXISTING --check drift closed: TextTreeFixupNode had no forward row)
+  - src/core/include/vaml/core/generated/property/ids_*.inc            # 434 fragments re-emitted (PRE-EXISTING drift closed: StickyNote::Type now correctly ANCHOR-ONLY, shadowing vaml::Type)
+  - src/core/src/PropertyCodec.cpp                # kEmptyOwnerId DELETED -> generated EMPTY_OWNER (one authority)
+  - src/core/include/vaml/core/ElementType.h      # NEW: the type-axis id + the record struct + the three terminal constants + the generated-constant proofs
+  - src/core/include/vaml/core/ElementTypeRegistry.h  # NEW: the registry API + TypeNotRegistered/TypeRegistryDefect + detail::validate_type_hierarchy (the testable production validator) + friend ensure_element_types_registered
+  - src/core/src/ElementTypeRegistry.cpp          # NEW: census, axis rows, derived flags, all lookups, the validator
+  - src/core/CMakeLists.txt                       # wired src/ElementTypeRegistry.cpp into vaml-core
+  - src/core/src/Element.cpp                      # ensure_element_types_registered() as the last statement of register_builtin_elements()
+  - test/unit/ElementTypeRegistry_s1585_test.cpp  # NEW: 12 cases (8.1 census .. 8.12 factory)
+  - test/unit/CMakeLists.txt                      # wired the new TU into vaml-core-tests
+  - build/verify_s1585.cmd                        # NEW: codegen audits + audit_s1585.py + the windows-msvc lane
+  - build/audit_s1585.py                          # NEW: checks A-E (no band literal / no handwritten tail id / no v3 regression / wpf_assembly discipline / the registry is DERIVED + Type.h marker untouched)
+  - docs/roadmap.md                               # S1585 -> DONE with the digest; S1586/S1587/S1588/S1589 + 11h NO-GAP pointers restated
+  - progress.md                                   # new ACTIVE-CURRENT (11di-S1585) + the SPRINT 11di S1585 SURVIVOR block
+  - session-context.md                            # this file
 build_status: >-
-  windows-msvc: build\_chk.cmd -> GREEN (msvc-debug build warnings-as-errors clean + ctest PASS).
-  ubuntu-clang (VM, /mnt/hgfs/VamlPOC): cmake --preset clang-debug + build + ctest -> LINUX_GREEN.
+  windows-msvc: build\verify_s1585.cmd -> GREEN (codegen --check/--audit-sites/--audit-owners/
+  --audit-addowner clean; audit_s1585.py A-E OK; msvc-debug build warnings-as-errors clean;
+  ctest 4/4 100%, 1481 core cases).
+  ubuntu-clang (VM, /mnt/hgfs/VamlPOC): cmake --preset clang-debug + cmake --build --preset
+  clang-debug + ctest --preset clang-debug -> 4/4 100%; plus python3 tools/property_id_gen.py
+  --check and python3 build/audit_s1585.py -> OK. LINUX_GREEN.
 next_step: >-
-  STEP 3 — TextSchema predicate subset: IsFormattingType, IsMergeableInline, IsValidChild,
-  IsNonFormattingInline, IsParagraphOrBlockUIContainer (WPF System/Windows/Documents/TextSchema.cs,
-  1,221 lines). Rests only on the node layer + type introspection. PRECEDES step 4b (the
-  TextPointerBase insertion helpers) — the corrected dependency inversion. Remainder of TextSchema
-  at step 5. Then STEP 4a (TextPointerBase tree-only/navigation helpers), then 4b (after schema
-  predicates), then 4c (layout helpers; uses ITextView landed here at step 2).
+  S1586 (11di D2) — text-family element-type ids with ACCURATE base (kill the collapse): give the
+  content-model classes DISTINCT type ids with a faithful parent_of base (Run/Span/Hyperlink ->
+  Inline, AnchoredBlock -> Inline, Figure/Floater -> AnchoredBlock, Paragraph/Section/List/Table ->
+  Block, ListItem/TableRowGroup/TableRow/TableCell -> TextElement, BlockUIContainer -> Block,
+  InlineUIContainer -> Inline, AccessText/TextBlock on the FrameworkElement branch), extend the
+  codegen class-root rows, and in the SAME step fill every record's `wpf_assembly` and turn
+  `is_known_type` into the LITERAL translation of TextSchema.cs:267-271 (closing the single
+  DependencyObject divergence). NO registry reshape is needed — the census re-derives.
 notes: >-
-  SELF-AUDIT: authored ONLY from ITextView.cs. Every sync member present in source order
-  (methods → properties → events). OMITTED rows are the dispatch-async cluster ONLY (Bring*Async,
-  CancelAsync, the four *IntoViewCompleted events + their AsyncCompletedEventArgs types + four
-  delegates) — each is dispatcher-only, stripped per the translation contract, NOT silent.
-  DECISIVE: ITextView is header-only (pure internal interface) — no .cpp, matching ITextContainer/
-  ITextRange/ITextSelection/ITextPointer. No phantom fields, no placeholder bodies. The step-1
-  TextContainer.TextView()/set_TextView() seam already backed the ITextView* member. Step 4c
-  (TextPointerBase layout helpers) is the first consumer of this interface: GetLineRange,
-  GetPositionAtNextLine, GetRectangleFromTextPosition, RenderScope, Validate(ITextPointer),
-  IsAtCaretUnitBoundary — all present here.
+  DECISIVE (the axis, settled from the source): `parent_of(x) == PARENT_OF_ROOT` MEANS
+  "x : DependencyObject", so DependencyObject consumes NO new id; the type null is NULL_TYPE_ID
+  (0xFFFC) and is NOT that root — WPF distinguishes them (TextSchema.cs:800-803) and inverting them
+  flips IsAssignableFrom for every top-level type; `object` is deliberately OFF the axis (no id);
+  EMPTY_OWNER stays the live codec key + parent_of's poison, never a type.
+  | assertion | result |
+  | is_assignable_from(DO, UIElement) | true |
+  | is_assignable_from(DO, STRING_CONTENT_TYPE_ID) | false |
+  | find(NULL_TYPE_ID) / find(EMPTY_OWNER) | nullptr / nullptr |
+  | type_count() | VAML_LIMIT + 2 (= 110) |
+  TWO CORRECTIONS AGAINST THE PLAN, each recorded in the roadmap/progress with its reason:
+  (1) the hierarchy validator does NOT require strictly-decreasing ids — owner ids are OPAQUE
+  APPEND KEYS (S1582 appends at max+1 without renumbering peers), so Adorner 0 has base
+  FrameworkElement 23; the real invariants are TERMINATION + ACYCLICITY (no revisit, <= 64 hops).
+  (2) plan 8.12's "register a factory after bootstrap, then re-read create_instance" MUTATES the
+  process-wide factory census that Milestone407 pins at 110 (found by the build); the no-snapshot
+  property is therefore proven by the SHARED stateless function-pointer identity across all records.
+  ALSO CLOSED (pre-existing, found by the gate): PropertyIdOwnerMap.inc lacked the TextTreeFixupNode
+  forward row and ids_StickyNote.inc wrongly injected `Type` (which shadows vaml::Type) — both were
+  artifact drift against the current tree; `--emit` fixed them and `--check` is clean.
+  ZERO new locks (ADR-018): registration is startup-single-threaded; every lookup is const noexcept
+  over immutable storage; no store and no render path touched. NO MINIMAL REAL introduced.

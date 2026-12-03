@@ -19,10 +19,9 @@ namespace vaml {
 namespace {
 
 // S1578_1: the reserved OwnerID for the EMPTY owner string ("no explicit
-// owner"). Distinct from every manifest/test owner and from SENTINEL_OWNER, so
-// `cold_of(name, "")` has a stable numeric identity without any runtime owner
-// minting.
-constexpr std::uint16_t kEmptyOwnerId = 0xFFFEu;
+// owner") is the GENERATED `EMPTY_OWNER` (OwnerIds.h, the tail). S1585 deleted
+// the file-local `kEmptyOwnerId` duplicate: one authority for the empty-owner
+// id, so the codec key and the generated tail can never drift.
 
 // ---------------------------------------------------------------------------
 // The build-time static tables (generated from the committed manifest).
@@ -262,7 +261,7 @@ OwnerID owner_id_of(std::string_view owner)
     // binary search, one authority) -- this function only adds the policy that an
     // unknown owner THROWS here rather than reading as "not found". The EMPTY
     // owner stays a real, stable key ("no explicit owner") mapping to the
-    // reserved `kEmptyOwnerId`; the codec owns that rule too.
+    // reserved `EMPTY_OWNER`; the codec owns that rule too.
     // S1582_1'(d): the EXACT owner-identity seam. `codec::owner_id` resolves the
     // merged forward map, which now ALSO carries the 134 owner-LESS class roots
     // (S1582_1'(a)) FORWARDED to their nearest DP-owner ancestor. That forward is
@@ -332,7 +331,7 @@ std::optional<OwnerID> owner_id(std::string_view owner) noexcept
     // stable numeric identity, so it ENCODES successfully.
     if (owner.empty())
     {
-        return OwnerID{kEmptyOwnerId};
+        return OwnerID{EMPTY_OWNER};
     }
     if (const OwnerNameRow* row = owner_by_name(owner))
     {
@@ -343,7 +342,7 @@ std::optional<OwnerID> owner_id(std::string_view owner) noexcept
 
 std::string_view owner_name(OwnerID owner) noexcept
 {
-    if (owner.value() == kEmptyOwnerId)
+    if (owner.value() == EMPTY_OWNER)
     {
         return std::string_view();
     }

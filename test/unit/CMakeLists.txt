@@ -23,6 +23,7 @@ add_executable(vaml-core-tests
     TextContainerChangeCluster_test.cpp   # S1505 - TextContainer change-notification leaf cluster (enums/TextChange/ChangedEventArgs/FixupNode)
     TextContainerSeams_test.cpp           # S1505 - TextContainer node-layer seams (InternalSymbolCount/generations/RootTextBlock/PlainTextOnly/GetNodeAndEdgeAtOffset/AdjustForZeroWidthNode)
     ITextViewInterface_test.cpp           # S1505 - ITextView internal interface surface (1:1 with ITextView.cs; compile-time member-signature pin; Bring*Async stripped)
+    ElementTypeRegistry_s1585_test.cpp    # S1585 - D1: the element-type registry (System.Type analog): census/bands/tail/assignability/known-type/factory
     Value_roundtrip_test.cpp
     PropertyKeyRegistry_test.cpp
     PropertyId_test.cpp
