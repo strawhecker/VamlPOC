@@ -30,6 +30,7 @@
 #include "ObjectPool.h"                  // S145: the thread-local object block pool
 
 #include "vaml/core/DependencyProperty.h" // global descriptor for S039 inheritance
+#include "vaml/core/DependencyPropertyKey.h" // S1588c: VerifyReadOnlyKey (keyed Set)
 #include "vaml/core/PropertyCodec.h"      // S1582-4b: the ONE cold text edge (diagnostic_*)
 #include "vaml/core/DependencyPropertyExpression.h" // S811: the expression-as-value interface
 #include "vaml/core/Intern.h"            // S140: affinity-thread interned name keys (string_view)
@@ -679,6 +680,70 @@ Value DependencyObject::nearest_ancestor_local(
 VAML_CORE_EXPORT
 SetResult DependencyObject::Set(PropertyId id, const Value& input)
 {
+    // Keyless path — a read-only target throws PropertyReadOnlyException.
+    return SetCore(id, input, nullptr);
+}
+
+VAML_CORE_EXPORT
+SetResult DependencyObject::Set(PropertyId id, const Value& input,
+                                const DependencyPropertyKey& key)
+{
+    // S1588c — key-authorized path: a read-only target is written iff `key` is
+    // the property's owned read-only key (verified in SetCore).
+    return SetCore(id, input, &key);
+}
+
+// --- S1588d — WPF UncommonField<T> raw slot accessors -----------------------
+// The direct mapping of UncommonField.cs: `SetEffectiveValue(entryIndex, dp:null,
+// _globalIndex, metadata:null, valueObject, BaseValueSourceInternal.Local)` (:55)
+// and `EffectiveValues[entryIndex.Index].LocalValue` (:88), over the ONE store.
+// No DP/metadata is involved: the slot is created metadata-less (owned/borrowed
+// both null), carrying only `local`. A non-affine write THROWS, mirroring the
+// affinity discipline of Set()/GetEffectiveValue() (single-thread, ADR-018).
+void DependencyObject::SetUncommonValue(PropertyId id, const Value& value)
+{
+    if (affinity_ != std::this_thread::get_id())
+    {
+        throw WrongThreadException("DependencyObject::SetUncommonValue: cannot write from a thread other than the object's affinity thread");
+    }
+    if (PD* entry = resolve_entry(id))
+    {
+        entry->local = value;
+        return;
+    }
+    PD pd;
+    pd.key = id.raw();
+    pd.local = value;
+    store_.emplace(std::move(pd));
+}
+
+Value DependencyObject::GetUncommonValue(PropertyId id) const
+{
+    const PD* entry = resolve_entry(id);
+    return entry != nullptr ? entry->local : Value::Null();
+}
+
+void DependencyObject::ClearUncommonValue(PropertyId id)
+{
+    if (affinity_ != std::this_thread::get_id())
+    {
+        throw WrongThreadException("DependencyObject::ClearUncommonValue: cannot write from a thread other than the object's affinity thread");
+    }
+    if (PD* entry = resolve_entry(id))
+    {
+        // WPF UnsetEffectiveValue: the slot no longer contributes a local. We
+        // reset `local` to Null (== "no local override", the store's own
+        // convention) rather than erasing the entry — observably identical for
+        // GetUncommonValue (reads Null) and for the store's no-parallel-table
+        // invariant. The metadata-less entry lingers harmlessly.
+        entry->local = Value::Null();
+    }
+}
+
+VAML_CORE_EXPORT
+SetResult DependencyObject::SetCore(PropertyId id, const Value& input,
+                                    const DependencyPropertyKey* key)
+{
     // S811: a NON-affine Set THROWS WrongThreadException (WPF
     // DependencyObject.SetValue calls this.VerifyAccess(), DO.cs:412) BEFORE
     // resolving the property / running any pipeline — there is NO cross-thread
@@ -735,14 +800,27 @@ SetResult DependencyObject::Set(PropertyId id, const Value& input)
         set_current_expression(id, nullptr);
     }
 
-    // S045 read-only guard: structural + value-independent. Placed BEFORE
-    // coerce/validate (the pipeline never runs). Throws even when
-    // `input` equals the current/default value, and never materializes a
-    // borrowed store entry for a refused read-only write.
+    // S045 + S1588c read-only guard: structural + value-independent. Placed
+    // BEFORE coerce/validate (the pipeline never runs). The keyless path throws
+    // PropertyReadOnlyException; the KEYED path verifies the authorization key
+    // against the property's owned read-only key (WPF VerifyReadOnlyKey) and, on
+    // success, proceeds with the SAME pipeline. Never materializes a borrowed
+    // store entry for a refused read-only write.
     if (has_flag(md.flags(), PropertyFlags::ReadOnly))
     {
-        throw PropertyReadOnlyException(
-            "DependencyObject::Set: cannot Set a read-only property");
+        if (key == nullptr)
+        {
+            throw PropertyReadOnlyException(
+                "DependencyObject::Set: cannot Set a read-only property without its authorization key");
+        }
+        const DependencyProperty* globalDp = resolve_global(id);
+        if (globalDp == nullptr)
+        {
+            throw PropertyNotFound(
+                "DependencyObject::Set(key): the read-only property is not globally registered");
+        }
+        // Throws ReadOnlyKeyNotAuthorized when `key` does not match.
+        globalDp->VerifyReadOnlyKey(*key);
     }
 
     // D1 (S810) pipeline step 1: validate ON THE RAW input - WPF

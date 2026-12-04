@@ -122,6 +122,10 @@ namespace vaml {
 // (included only by DependencyObject.cpp to avoid a heavier public dependency).
 class DependencyProperty;
 
+// S1588c — the read-only AUTHORIZATION key (DependencyPropertyKey.h). The keyed
+// Set overload takes it by const reference; only the definition needs the type.
+class DependencyPropertyKey;
+
 // Forward declaration of the expression-as-value interface (WPF `Expression`,
 // DO.cs:705-708 / Expression.cs:140-155). A bound target DP holds ONE live
 // expression (e.g. a BindingExpression); a Set() on the affinity thread is
@@ -316,6 +320,33 @@ public:
     // PropertyReadOnlyException, whichever its guard reaches first). No local
     // override is materialized for a refused read-only write.
     [[nodiscard]] SetResult Set(PropertyId id, const Value& input);
+
+    // S1588c — WPF DependencyObject.SetValue(DependencyProperty, object,
+    // DependencyPropertyKey) (the read-only AUTHORIZED write). Identical to the
+    // keyless Set except the ReadOnly guard: instead of throwing
+    // PropertyReadOnlyException, it verifies `key` against the property's owned
+    // read-only key (DependencyProperty::VerifyReadOnlyKey) and, on success, runs
+    // the SAME validate -> coerce -> changed -> store pipeline. A wrong key ->
+    // ReadOnlyKeyNotAuthorized.
+    [[nodiscard]] SetResult Set(PropertyId id, const Value& input,
+                                const DependencyPropertyKey& key);
+
+    // --- S1588d — WPF UncommonField<T> RAW SLOT (metadata-less) -------------
+    // WPF UncommonField<T> (UncommonField.cs) stores into a DependencyObject's
+    // effective-value slot with dp:null / metadata:null
+    // (`SetEffectiveValue(entryIndex, dp:null, globalIndex, metadata:null,
+    // valueObject, BaseValueSourceInternal.Local)` :55) and reads
+    // `EffectiveValues[entryIndex.Index].LocalValue` directly (:88) — a RAW slot
+    // write/read with NO coerce / validate / changed / read-only / metadata. These
+    // three methods are that mapping onto the ONE per-object Store, keyed by a
+    // PropertyId minted through the codec's global-index allocator
+    // (codec::cold_of, the ported GetUniqueGlobalIndex). The slot carries only
+    // `local`, never owned/borrowed metadata — exactly WPF's dp:null/metadata:null
+    // entry. There is NO parallel table and NO second allocator; the SAME Store
+    // backs it. Returns Value::Null for an absent slot (the "UnsetValue" read).
+    void SetUncommonValue(PropertyId id, const Value& value);
+    [[nodiscard]] Value GetUncommonValue(PropertyId id) const;
+    void ClearUncommonValue(PropertyId id);
 
     // S1504-B — WPF DependencyObject.CoerceValue analogue. Re-runs a property's
     // object-aware CoerceValueCallback against the object's CURRENT effective
@@ -554,6 +585,12 @@ private:
     [[nodiscard]] const PD* resolve_entry(PropertyId id) const noexcept;
     [[nodiscard]] PD* resolve_entry(PropertyId id) noexcept;
     [[nodiscard]] const DependencyProperty* resolve_global(PropertyId id) const noexcept;
+
+    // S1588c — the shared Set pipeline. `key` is null for the keyless overload
+    // (read-only -> throw) and non-null for the key-authorized overload (verify
+    // then write). Both public Set overloads forward here; one pipeline body.
+    [[nodiscard]] SetResult SetCore(PropertyId id, const Value& input,
+                                    const DependencyPropertyKey* key);
 
     // S245: fires THIS object's registered destruction handlers (copy-before-
     // invoke, in registration order). Called at the START of the destructor,

@@ -43,7 +43,6 @@
 #include "vaml/core/ContentPosition.h"
 #include "vaml/core/ITextPointer.h"
 #include "vaml/core/LocalValueEnumerator.h"
-#include "vaml/core/Type.h"
 #include "vaml/core/SplayTreeNode.h"
 #include "vaml/core/TextTreeNode.h"
 

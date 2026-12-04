@@ -49,7 +49,8 @@
 //     classes) -> S1586
 //   * the TextSchema predicates that consume this record -> S1587
 //   * re-pointing ITextPointer::GetElementType / get_ParentType and deleting Type.h's
-//     [MINIMAL REAL] marker -> S1588 (the ONLY step permitted to touch that marker)
+//     [MINIMAL REAL] marker -> S1588a (RESOLVED: ITextPointer now returns ElementTypeId;
+//     Type.h is deleted by this step, the marker's sanctioned replacer)
 //
 // RESOLVED BY THIS STEP (S1586): the accurate ids/bases for the collapsed
 // content-model classes (see src/core/generated/element_type_owners.tsv) AND the

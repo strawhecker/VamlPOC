@@ -9,6 +9,8 @@
 add_executable(vaml-core-tests
     smoke_test.cpp
     shouldly_test.cpp
+    DependencyPropertyKey_s1588c_test.cpp
+    UncommonField_s1588d_test.cpp   # S1588c - DP register family + read-only authorization key
     BlockResidentStore_test.cpp
     ObjectPool_test.cpp
     Intern_test.cpp

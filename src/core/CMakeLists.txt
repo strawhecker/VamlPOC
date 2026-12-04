@@ -23,6 +23,7 @@ vaml_add_library(core
     src/PropertyMetadata.cpp
     src/DependencyObject.cpp
     src/DependencyProperty.cpp
+    src/DependencyPropertyKey.cpp # S1588c - the read-only authorization key (WPF DependencyPropertyKey.cs)
     src/DependencyPropertyExpression.cpp # S811 — the expression-as-value interface (WPF Expression)
     src/XmlScanner.cpp
     src/ParsedElement.cpp

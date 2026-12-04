@@ -27,15 +27,15 @@
 //
 //  #  Member (TextSchema.cs:LINE)                       Status
 //  1  static TextSchema() :36                           OMITTED (S1586 DP-surface)
-//  2  IsInTextContent(ITextPointer) :88                 DIVERGED (type-axis faithful = IsValidChild(parent, String); pos extraction -> S1588)
+//  2  IsInTextContent(ITextPointer) :88                 DIVERGED (type-axis faithful = IsValidChild(parent, String); pos extraction -> S1594)
 //  3  IsValidChild(TextElement,TextElement) :94         OMITTED (#if UNUSED, :94)
 //  4  ValidateChild(TextElement,TextElement,bool,bool) :100  OMITTED (live tree)
 //  5  IsValidChild(TextElement,Type) :119               OMITTED (live tree; type-core faithful)
 //  6  ValidateChild(TextElement,Type,bool,bool) :124    OMITTED (live tree)
-//  7  IsValidChild(TextPointer,Type) :150               OMITTED -> S1588
-//  8  ValidateChild(TextPointer,Type,bool,bool) :155     OMITTED -> S1588
+//  7  IsValidChild(TextPointer,Type) :150               OMITTED -> S1594
+//  8  ValidateChild(TextPointer,Type,bool,bool) :155     OMITTED -> S1594
 //  9  IsValidSibling(Type,Type) :182                    DONE (terminal -> defect)
-// 10  IsValidChild(ITextPointer,Type) :215             OMITTED -> S1588
+// 10  IsValidChild(ITextPointer,Type) :215             OMITTED -> S1594
 // 11  IsValidChildOfContainer(Type,Type) :231          DONE (Assert(!TextElement) -> defect)
 // 12  HasHyperlinkAncestor(TextElement) :238           OMITTED (live tree)
 // 13  IsFormattingType(Type) :256                      DONE
@@ -91,7 +91,7 @@
 //            + 40 OMITTED.
 //
 // NO-GAP forward tokens (named, binding -- none silent):
-//   * ITextPointer/TextPointer position overloads (:88,150,155,215) -> S1588.
+//   * ITextPointer/TextPointer position overloads (:88,150,155,215) -> S1594.
 //   * DependencyProperty[] arrays + Is*Property + the property getters
 //     (rows 1,24,25,27-31,36-59) -> the S1586 DP-surface programme.
 //   * live text-object-tree walks (:100,119,124,238,880) -> the live

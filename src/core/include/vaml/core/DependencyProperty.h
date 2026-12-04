@@ -43,9 +43,11 @@
 #include "vaml/core/PropertyCodec.h"
 #include "vaml/core/PropertyKey.h" // PropertyKey — the (name,type,owner,flags) tuple
 #include "vaml/core/PropertyMetadata.h" // PropertyMetadata, ValueTypeMismatch, MetadataSealed
+#include "vaml/core/DependencyPropertyKey.h" // S1588c: the read-only authorization key
 #include "vaml/core/detail/NameTable.h" // S146: promoted to public detail tree so the pimpl can collapse
 
 #include <map>
+#include <memory> // S1588c: std::unique_ptr<DependencyPropertyKey> (the owned read-only key)
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -103,6 +105,24 @@ public:
     explicit ReadOnlyOverrideNotAllowed(const char* what) : std::logic_error(what) {}
 };
 
+// S1588c — the supplied DependencyPropertyKey does not authorize THIS read-only
+// property (WPF `ReadOnlyKeyNotAuthorized`, DependencyProperty.cs
+// VerifyReadOnlyKey / the key.DependencyProperty != this arm of the keyed
+// OverrideMetadata). `std::invalid_argument` matches WPF's ArgumentException.
+class VAML_CORE_EXPORT ReadOnlyKeyNotAuthorized : public std::invalid_argument
+{
+public:
+    explicit ReadOnlyKeyNotAuthorized(const char* what) : std::invalid_argument(what) {}
+};
+
+// S1588c — a keyed `OverrideMetadata` targeted a property that is NOT read-only
+// (WPF `PropertyNotReadOnly`). The keyless overload must be used instead.
+class VAML_CORE_EXPORT PropertyNotReadOnly : public std::logic_error
+{
+public:
+    explicit PropertyNotReadOnly(const char* what) : std::logic_error(what) {}
+};
+
 class VAML_CORE_EXPORT DependencyProperty
 {
 public:
@@ -116,6 +136,64 @@ public:
     // committed id, so the declarer invariant / dedupe / validation are identical.
     [[nodiscard]] static DependencyProperty& Register(
         PropertyId id, ValueType type, PropertyMetadata metadata);
+
+    // ===== S1588c — the WPF DependencyProperty.cs register FAMILY =====
+    // 10 public overloads + the private RegisterCommon (DependencyProperty.cs
+    // :30/:44/:59 Register x3, :86/:100 RegisterReadOnly x2, :200/:214/:229
+    // RegisterAttached x3, :154/:164 RegisterAttachedReadOnly x2, :249
+    // RegisterCommon). Translated onto the NUMERIC identity axis: `PropertyId`
+    // folds the (name, ownerType) pair (`FromNameKey`); `ValueType` folds the
+    // `System.Type` propertyType. Row count == source member count (10 public +
+    // 1 private).
+    //
+    // WPF Register vs RegisterAttached: BOTH funnel into RegisterCommon (the
+    // attach distinction — :200-215 RegisterAttached — is a naming CONVENTION on
+    // the owner class, not a DP-level attribute; there is no "IsAttached" flag on
+    // a WPF DependencyProperty). They differ ONLY in how a supplied metadata is
+    // applied: Register's becomes an owner OVERRIDE (:59-77), RegisterAttached's
+    // becomes the DEFAULT (:214-233). VAML has a SINGLE metadata descriptor per
+    // DP (the declarer/default), so both fold onto RegisterCommon identically —
+    // faithful to the collapse already recorded for DependencyProperty::Register
+    // (the caller still names the same committed id either way; no second
+    // authority).
+    [[nodiscard]] static DependencyProperty& Register(PropertyId id, ValueType type);
+    [[nodiscard]] static DependencyProperty& Register(
+        PropertyId id, ValueType type, PropertyMetadata metadata,
+        PropertyMetadata::ValidateFunc validate);
+
+    // RegisterReadOnly (:86/:100) -> the read-only AUTHORIZATION KEY. Marks the
+    // property ReadOnly (PropertyFlags::ReadOnly + the owned key) and returns the
+    // key a caller stores to later authorize a Set. RegisterAttachedReadOnly
+    // (:154/:164) forwards here (attach == convention, per the note above).
+    [[nodiscard]] static DependencyPropertyKey& RegisterReadOnly(
+        PropertyId id, ValueType type, PropertyMetadata metadata);
+    [[nodiscard]] static DependencyPropertyKey& RegisterReadOnly(
+        PropertyId id, ValueType type, PropertyMetadata metadata,
+        PropertyMetadata::ValidateFunc validate);
+    [[nodiscard]] static DependencyPropertyKey& RegisterAttachedReadOnly(
+        PropertyId id, ValueType type, PropertyMetadata metadata);
+    [[nodiscard]] static DependencyPropertyKey& RegisterAttachedReadOnly(
+        PropertyId id, ValueType type, PropertyMetadata metadata,
+        PropertyMetadata::ValidateFunc validate);
+
+    // RegisterAttached (:200/:214/:229) -> forwards to Register (the collapse).
+    [[nodiscard]] static DependencyProperty& RegisterAttached(PropertyId id, ValueType type);
+    [[nodiscard]] static DependencyProperty& RegisterAttached(
+        PropertyId id, ValueType type, PropertyMetadata metadata);
+    [[nodiscard]] static DependencyProperty& RegisterAttached(
+        PropertyId id, ValueType type, PropertyMetadata metadata,
+        PropertyMetadata::ValidateFunc validate);
+
+    // WPF `public bool ReadOnly { get { return (_readOnlyKey != null); } }`
+    // (:966-972). VAML: true when THIS property carries an owned read-only key
+    // OR its metadata declares ReadOnly (a data-only read-only property).
+    [[nodiscard]] bool ReadOnly() const noexcept;
+
+    // WPF `internal void VerifyReadOnlyKey(DependencyPropertyKey candidateKey)`
+    // (:990-999): throws ReadOnlyKeyNotAuthorized unless `candidateKey` IS this
+    // property's owned key (identity compare).
+    void VerifyReadOnlyKey(const DependencyPropertyKey& candidateKey) const;
+
 
     // S1574: the NUMERIC read path — the global DependencyProperty for `id`, or
     // nullptr. A binary search over the id-keyed GlobalTable: no string_view, no
@@ -192,6 +270,16 @@ public:
     // then store+merge+seal into the per-owner map. Throws on any violation.
     void OverrideMetadata(OwnerID forType, PropertyMetadata metadata);
 
+    // OverrideMetadata(OwnerID, PropertyMetadata, DependencyPropertyKey) — WPF
+    // DependencyProperty.OverrideMetadata(forType, typeMetadata, key)
+    // (DependencyProperty.cs:520-556): the KEY-AUTHORIZED path for a read-only
+    // property. Requires ReadOnly (else PropertyNotReadOnly), checks
+    // key.DependencyProperty == this (:539-543, ReadOnlyKeyNotAuthorized) then
+    // VerifyReadOnlyKey, then ProcessOverrideMetadata. Same validations as the
+    // keyless overload except the read-only arm is satisfied by the key.
+    void OverrideMetadata(OwnerID forType, PropertyMetadata metadata,
+                          const DependencyPropertyKey& key);
+
     // GetMetadata(OwnerID) — WPF DependencyProperty.GetMetadata (numeric
     // BaseType walk): the exact per-owner override if present, else the nearest
     // ANCESTOR owner's override (via `parent_of`), else THIS declarer's
@@ -204,6 +292,35 @@ public:
     ~DependencyProperty();
 
 private:
+    // S1588c — RegisterCommon(DependencyProperty.cs:249): the single registration
+    // authority every public Register* overload funnels into. Performs the
+    // type/metadata coherence check, the default-value ValidateFunc check, the
+    // registry dedupe (PropertyAlreadyRegistered on a duplicate pair), and the
+    // GlobalTable insert; returns the process-lifetime DependencyProperty.
+    static DependencyProperty& RegisterCommon(
+        PropertyId id, ValueType type, PropertyMetadata defaultMetadata);
+
+    // S1588c — the two WPF helpers RegisterCommon consults when no metadata is
+    // supplied (DependencyProperty.cs AutoGenerateDefaultValue :269-293 /
+    // AutoGeneratePropertyMetadata :295-321): a default-constructed value for
+    // `type` (WPF `Activator.CreateInstance(propertyType)`), and a metadata
+    // carrying it as its default. VAML correlates the value TYPE with the
+    // metadata's bound type, so AutoGenerateDefaultValue returns a correctly-
+    // TAGGED zero/null per ValueType (Value::Null() only for the Null tag).
+    [[nodiscard]] static Value AutoGenerateDefaultValue(ValueType type);
+    [[nodiscard]] static PropertyMetadata AutoGeneratePropertyMetadata(ValueType type);
+
+    // S1588c — the shared core of the keyless/keyed OverrideMetadata overloads.
+    // Runs the WPF SetupOverrideMetadata validations (sealed-incoming, known-
+    // owner, default-if-modified coherence, base-metadata type coherence) and the
+    // read-only arm. `readOnlyAuthorized` selects the keyed behavior: when false
+    // a read-only target throws ReadOnlyOverrideNotAllowed (the keyless path);
+    // when true `key` must match this property (VerifyReadOnlyKey). Steps 1-5 of
+    // the WPF contract are identical in both overloads; only the read-only gate
+    // differs.
+    void OverrideMetadataCore(OwnerID forType, PropertyMetadata metadata,
+                              bool readOnlyAuthorized, const DependencyPropertyKey* key);
+
     // S146: pimpl collapsed — the definitional data is plain by-value members.
     // S1578_6 (D1b-6) — NUMBERS ONLY: `metadata_` (the move-only PropertyMetadata
     // definition = flags + default + callbacks) and `id_` (the numeric identity)
@@ -220,6 +337,15 @@ private:
     // keyed map; move-only because PropertyMetadata is move-only. Single-threaded
     // (ADR-018: ZERO new locks).
     std::map<OwnerID, PropertyMetadata> metadataMap_;
+
+    // S1588c — the OWNED read-only authorization key (WPF `_readOnlyKey`).
+    // nullptr for a normal (settable) DP. For a RegisterReadOnly/Register-
+    // AttachedReadOnly property, this holds the one DependencyPropertyKey whose
+    // GetDependencyProperty() == this; DependencyObject::Set verifies a caller-
+    // supplied key against it (VerifyReadOnlyKey) before honoring a read-only
+    // write. Owned here so the key lives for the process lifetime with the DP in
+    // the GlobalTable; the caller stores a REFERENCE (see RegisterReadOnly).
+    std::unique_ptr<DependencyPropertyKey> readOnlyKey_;
 
     // Built ONLY through the COLLAPSED ctor below (internal; Register()'s
     // GlobalTable stores DependencyProperty via unique_ptr). move-only (copy

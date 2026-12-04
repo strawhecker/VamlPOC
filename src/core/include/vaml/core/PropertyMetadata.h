@@ -94,6 +94,12 @@ public:
     [[nodiscard]] PropertyMetadata with_coerce(CoerceFunc) &&;
     [[nodiscard]] PropertyMetadata with_validate(ValidateFunc) &&;
     [[nodiscard]] PropertyMetadata with_changed(ChangedFunc) &&;
+    // S1588c — OR `flags` into this metadata's flag set at BUILD time (before
+    // Seal/Merge). Used by DependencyProperty::RegisterReadOnly to mark the
+    // property ReadOnly without the caller restating every flag (WPF's read-only
+    // registration implies ReadOnly; VAML materializes it here). Faithful to the
+    // flags being a validating carrier the registrar composes.
+    [[nodiscard]] PropertyMetadata with_added_flags(PropertyFlags flags) &&;
     // S1504-B: object-aware builder hooks (WPF-parity d-carrying callbacks).
     [[nodiscard]] PropertyMetadata with_object_coerce(ObjectCoerceFunc) &&;
     [[nodiscard]] PropertyMetadata with_object_changed(ObjectChangedFunc) &&;

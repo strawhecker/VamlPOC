@@ -8,7 +8,7 @@
 //   * TextSchema.cs:88    IsInTextContent           -> S1587
 //   * TextRangeSerialization.cs:564/:967-970        -> S1587
 //   * TextRangeEdit.cs:29 Activator.CreateInstance  -> S1587 (via create_instance)
-//   * ITextPointer::GetElementType / get_ParentType -> S1588
+//   * ITextPointer::GetElementType / get_ParentType -> S1588a (RESOLVED: returns ElementTypeId)
 //   * the hot render dispatch (O(1))                -> S1589
 //
 // SHAPE OF THE TABLE (source order, one pass, band-exact)

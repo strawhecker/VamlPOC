@@ -21,6 +21,20 @@ PropertyMetadata PropertyMetadata::WithDefault(Value defaultValue, PropertyFlags
 }
 
 VAML_CORE_EXPORT
+PropertyMetadata PropertyMetadata::with_added_flags(PropertyFlags added) &&
+{
+    PropertyMetadata out(std::move(defaultValue_), flags_ | added);
+    out.coerce_    = std::move(coerce_);
+    out.validate_  = std::move(validate_);
+    out.changed_   = std::move(changed_);
+    out.object_coerce_  = std::move(object_coerce_);
+    out.object_changed_ = std::move(object_changed_);
+    out.sealed_          = sealed_;          // S1578_2: carry seal state
+    out.defaultModified_ = defaultModified_; // S1578_2: carry default-modified state
+    return out;
+}
+
+VAML_CORE_EXPORT
 PropertyMetadata PropertyMetadata::with_coerce(CoerceFunc f) &&
 {
     coerce_ = std::move(f);

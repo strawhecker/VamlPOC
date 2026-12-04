@@ -4,14 +4,19 @@
 //
 // C++ mappings (match the conventions already used by StaticTextPointer / ITextContainer):
 //   C# object             -> ::vaml::Value
-//   C# Type               -> ::vaml::Type
+//   C# Type               -> ::vaml::ElementTypeId   (the numeric type axis; S1588a)
 //   C# DependencyProperty -> ::vaml::DependencyProperty*
 //   C# string             -> std::string
 //   C# char[]             -> char*
 //   C# Rect               -> ::vaml::Rect
 // By-value return types are forward-declared here (legal in pure-virtual declarations);
 // implementers/consumers include the concrete headers.
-// TRACKING: S1505.
+//
+// THE INTERFACE AXIS (S1588): members that RETURN a System.Type carry the numeric
+// ElementTypeId on the S1585/S1586 type axis (GetElementType, get_ParentType). By
+// contrast, is/as TYPE-PROBES stay dynamic_cast / query_interface and are COLD --
+// they never travel through this axis.
+// TRACKING: S1505 -> S1588.
 
 #include <string>
 
@@ -23,12 +28,12 @@
 namespace vaml {
 
 struct Rect;
+struct ElementTypeId;
 struct StaticTextPointer;
 class ITextContainer;
 class DependencyObject;
 class DependencyProperty;
 class LocalValueEnumerator;
-class Type;
 class Value;
 
 class VAML_CORE_EXPORT ITextPointer
@@ -70,7 +75,7 @@ public:
     virtual ITextPointer* GetFrozenPointer(LogicalDirection logicalDirection) = 0;
     virtual void InsertTextInRun(std::string textData) = 0;
     virtual void DeleteContentToPosition(ITextPointer* limit) = 0;
-    virtual Type GetElementType(LogicalDirection direction) = 0;
+    virtual ElementTypeId GetElementType(LogicalDirection direction) = 0;
     virtual Value GetValue(DependencyProperty* formattingProperty) = 0;
     virtual Value ReadLocalValue(DependencyProperty* formattingProperty) = 0;
     virtual LocalValueEnumerator GetLocalValueEnumerator() = 0;
@@ -81,7 +86,7 @@ public:
     virtual bool get_HasValidLayout() const = 0;
     virtual bool get_IsAtCaretUnitBoundary() const = 0;
     virtual LogicalDirection get_LogicalDirection() const = 0;
-    virtual Type get_ParentType() const = 0;
+    virtual ElementTypeId get_ParentType() const = 0;
     virtual bool get_IsAtInsertionPosition() const = 0;
     virtual bool get_IsFrozen() const = 0;
     virtual int get_Offset() const = 0;
