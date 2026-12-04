@@ -32,6 +32,12 @@ add_executable(vaml-core-tests
     # Proves it against the two WPF consumers read literally: GetStandardElementType
     # (TextSchema.cs:360-442) and IsValidChild (TextSchema.cs:798-878). NO MINIMAL REAL.
     ElementTypeTextFamily_s1586_test.cpp
+    # S1587 (dep:S1586) - D3: TextSchema, numeric (the WPF TextSchema base-chain
+    # walks over the numeric element type id; coverage table == the 59 source
+    # members: 14 DONE / 5 DIVERGED / 40 OMITTED). NO strings, NO RTTI on any
+    # predicate; the DIVERGED double/struct/GridLength/Brush arms + the
+    # TypeFlags::NonMergeable derivation are exercised here.
+    TextSchema_s1587_test.cpp
     Value_roundtrip_test.cpp
     PropertyKeyRegistry_test.cpp
     PropertyId_test.cpp

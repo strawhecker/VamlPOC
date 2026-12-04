@@ -68,6 +68,41 @@ namespace {
     return false;
 }
 
+// S1587 (D2) -- the DERIVED `TypeFlags::NonMergeable`:
+// WPF `TextSchema.IsNonMergeableInline` (:283) reads the INHERITED
+// `TextElementEditingBehaviorAttribute` (`Attribute.GetCustomAttribute(...,
+// inherit:true)`). The attribute lives on ONE of three owners:
+//   Inline            IsMergeable = true   (Inline.cs:15)
+//   Hyperlink         IsMergeable = false  (Hyperlink.cs:26)
+//   InlineUIContainer IsMergeable = false  (InlineUIContainer.cs:19)
+// `inherit:true` returns the attribute of the NEAREST such ancestor; a type
+// with no attribute on its chain is mergeable (false). Walking `parent_of`
+// (the adopted owner hierarchy) and stopping at the FIRST of the three owners
+// reproduces that exactly, derived from the same generated data -- not a
+// hand-maintained flag column.
+[[nodiscard]] bool is_non_mergeable_inline_ancestor_of(std::uint16_t id) noexcept
+{
+    std::uint16_t cursor = id;
+    for (int hops = 0; hops <= 64; ++hops)
+    {
+        if (cursor == static_cast<std::uint16_t>(OwnerIDS::Hyperlink) ||
+            cursor == static_cast<std::uint16_t>(OwnerIDS::InlineUIContainer))
+        {
+            return true;
+        }
+        if (cursor == static_cast<std::uint16_t>(OwnerIDS::Inline))
+        {
+            return false; // nearest attribute-bearing ancestor is Inline (mergeable)
+        }
+        if (cursor == PARENT_OF_ROOT || cursor == NULL_TYPE_ID || cursor == EMPTY_OWNER)
+        {
+            return false; // no attribute on the chain -> mergeable
+        }
+        cursor = parent_of(cursor);
+    }
+    return false;
+}
+
 // "clr-namespace:<ns>;assembly=<assembly>" (TextRangeSerialization.cs:571). ONE
 // composition rule for EVERY record -- no privileged literal (gate-proven).
 [[nodiscard]] std::string compose_clr_namespace(std::string_view ns, std::string_view assembly)
@@ -407,6 +442,13 @@ void ElementTypeRegistry::derive_element_flags() noexcept
             reaches_text_element(rec.id.value()))
         {
             flags = flags | TypeFlags::ContentModel;
+        }
+        // S1587 D2: the inherited TextElementEditingBehaviorAttribute, derived
+        // from the parent_of chain (Hyperlink / InlineUIContainer are
+        // NonMergeable; everything under Inline is mergeable).
+        if (is_non_mergeable_inline_ancestor_of(rec.id.value()))
+        {
+            flags = flags | TypeFlags::NonMergeable;
         }
         rec.flags = flags;
     }

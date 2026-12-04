@@ -53,6 +53,13 @@ public:
     // NO-GAP not silent). Pure + headless-testable.
     [[nodiscard]] virtual Color color() const = 0;
 
+    // S1587 -- the NON-RTTI `brush1 as SolidColorBrush` discriminator used by
+    // `TextSchema::AreBrushesEqual` (the WPF cast at TextSchema.cs:908). A
+    // concrete brush that IS a SolidColorBrush reports true; every other brush
+    // reports false. Deliberately not RTTI: the identity axis stays numeric and
+    // the TextSchema predicates stay RTTI-free.
+    [[nodiscard]] virtual bool is_solid_color_brush() const noexcept { return false; }
+
 protected:
     Brush() = default;
 };
@@ -163,6 +170,9 @@ public:
     // Set/Get(PropertyId("Color")).
     [[nodiscard]] SetResult set_color(const vaml::Color& value);
     [[nodiscard]] vaml::Color color() const override;
+
+    // S1587 -- the non-RTTI SolidColorBrush discriminator (TextSchema:908).
+    [[nodiscard]] bool is_solid_color_brush() const noexcept override { return true; }
 };
 
 // S643b-4 (D3 — SHARED FROZEN, no waiver) — the WPF `IFreezeFreezables.

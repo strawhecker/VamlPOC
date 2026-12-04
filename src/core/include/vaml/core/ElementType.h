@@ -160,6 +160,11 @@ enum class TypeFlags : std::uint8_t
     Element       = 1u << 0,   // a factory exists (derived from ElementFactoryRegistry)
     ContentModel  = 1u << 1,   // a node of the text content model (parent_of reaches TextElement)
     StringContent = 1u << 2,   // the ONE String content sentinel
+    NonMergeable  = 1u << 3,   // S1587: the nearest inherited
+                               //   TextElementEditingBehaviorAttribute on the
+                               //   parent_of chain has IsMergeable=false
+                               //   (Hyperlink / InlineUIContainer). Feeds
+                               //   TextSchema::IsNonMergeableInline (:283).
 };
 
 [[nodiscard]] constexpr TypeFlags operator|(TypeFlags a, TypeFlags b) noexcept
