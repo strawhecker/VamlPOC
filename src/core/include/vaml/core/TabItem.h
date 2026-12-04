@@ -44,6 +44,7 @@ class VAML_CORE_EXPORT TabItem final : public HeaderedContentControl
 {
 public:
     #include "vaml/core/generated/property/ids_TabItem.inc"
+    [[nodiscard]] ::vaml::ElementTypeId gettype() const noexcept override { return ::vaml::ElementTypeId{ static_cast<std::uint16_t>(::vaml::OwnerIDS::TabItem) }; }
     TabItem();
 
     // --- Header (REAL DP; String, default "") ---------------------------

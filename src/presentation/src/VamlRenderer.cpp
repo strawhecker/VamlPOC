@@ -107,7 +107,8 @@ vaml::Value read_paint_background(const vaml::UIElement& element)
 vaml::vulkan::ui::ElementVisual
 classify_merge_element(const vaml::UIElement& element) noexcept
 {
-    // A real S400 Text control classifies to the TEXT material: it emits an SDF
+
+    const std::uint16_t vaml_elem_tid = element.gettype().value();    // A real S400 Text control classifies to the TEXT material: it emits an SDF
     // glyph-quad DrawItem (MaterialKind::Text -> DrawItemKind::TextGlyph) built
     // through the S400 text_layout_plan (the wrapped layout) + the resolved
     // foreground color + a NOMINAL atlas cell (the vertical-slice default has no
@@ -122,7 +123,7 @@ classify_merge_element(const vaml::UIElement& element) noexcept
     // S409_1 VIEWER-GROWTH token (it replaces this default with the real per-
     // control materials via encode_visual_slice). This S400 classifier proves the
     // text glyph material + the resolved foreground end-to-end (headlessly).
-    if (auto* text = dynamic_cast<const vaml::TextBlock*>(&element))
+    if (auto* text = ((vaml_elem_tid == static_cast<std::uint16_t>(vaml::OwnerIDS::TextBlock)) ? static_cast<const vaml::TextBlock*>(&element) : static_cast<const vaml::TextBlock*>(nullptr)))
     {
         const vaml::Rect r = element.ink_rect();
         const float fs = static_cast<float>(text->font_size());
@@ -162,7 +163,7 @@ classify_merge_element(const vaml::UIElement& element) noexcept
     // [s401-live] render step, recorded NO-GAP not silent). A Button is a real
     // hit-testable control, so the S324 click flow raises ClickEvent on it
     // directly (source==the Button).
-    if (auto* button = dynamic_cast<const vaml::Button*>(&element))
+    if (auto* button = ((vaml_elem_tid == static_cast<std::uint16_t>(vaml::OwnerIDS::Button)) ? static_cast<const vaml::Button*>(&element) : static_cast<const vaml::Button*>(nullptr)))
     {
         vaml::vulkan::ui::ElementVisual v;
         v.kind = vaml::vulkan::ui::MaterialKind::Solid;
@@ -196,7 +197,7 @@ classify_merge_element(const vaml::UIElement& element) noexcept
     // growth — recorded NO-GAP not silent). The S402 editing model + caret +
     // two-way binding are core (headless-tested); the rendered field box is the
     // honest vertical-slice default.
-    if (dynamic_cast<const vaml::TextBox*>(&element))
+    if (((vaml_elem_tid == static_cast<std::uint16_t>(vaml::OwnerIDS::TextBox)) ? static_cast<const vaml::TextBox*>(&element) : static_cast<const vaml::TextBox*>(nullptr)))
     {
         vaml::vulkan::ui::ElementVisual v;
         v.kind = vaml::vulkan::ui::MaterialKind::Solid;
@@ -210,7 +211,7 @@ classify_merge_element(const vaml::UIElement& element) noexcept
     // default track box) at its arranged final_rect. The track+thumb visuals are
     // the S409_1 viewer draw (recorded NO-GAP not silent); the Value/range/
     // change + thumb-drag + two-way binding are the S403 real algorithm (core).
-    if (dynamic_cast<const vaml::Slider*>(&element))
+    if (((vaml_elem_tid == static_cast<std::uint16_t>(vaml::OwnerIDS::Slider)) ? static_cast<const vaml::Slider*>(&element) : static_cast<const vaml::Slider*>(nullptr)))
     {
         vaml::vulkan::ui::ElementVisual v;
         v.kind = vaml::vulkan::ui::MaterialKind::Solid;
@@ -226,7 +227,7 @@ classify_merge_element(const vaml::UIElement& element) noexcept
     // + nullable IsChecked (WPF-faithful third state) + two-way binding are the
     // S404 real algorithm (core); the filled-vs-outline glyph is the honest
     // vertical-slice default (S409_1 draws the check marker live).
-    if (auto* cb = dynamic_cast<const vaml::CheckBox*>(&element))
+    if (auto* cb = ((vaml_elem_tid == static_cast<std::uint16_t>(vaml::builtin_type_ids::CheckBox)) ? static_cast<const vaml::CheckBox*>(&element) : static_cast<const vaml::CheckBox*>(nullptr)))
     {
         vaml::vulkan::ui::ElementVisual v;
         v.kind = vaml::vulkan::ui::MaterialKind::Solid;
@@ -245,7 +246,7 @@ classify_merge_element(const vaml::UIElement& element) noexcept
     // S405 default viewport-clip box) at its arranged final_rect. The scrollbar
     // + the content beyond the viewport are the S409_1 viewer draw (recorded
     // NO-GAP not silent); the offset/clipping/wheel are the S405 real algorithm.
-    if (dynamic_cast<const vaml::ScrollViewer*>(&element))
+    if (((vaml_elem_tid == static_cast<std::uint16_t>(vaml::OwnerIDS::ScrollViewer)) ? static_cast<const vaml::ScrollViewer*>(&element) : static_cast<const vaml::ScrollViewer*>(nullptr)))
     {
         vaml::vulkan::ui::ElementVisual v;
         v.kind = vaml::vulkan::ui::MaterialKind::Solid;
@@ -263,7 +264,7 @@ classify_merge_element(const vaml::UIElement& element) noexcept
     //   * S472 ComboBox -> an EditField-style field box with a `→` arrow hint
     //     (the minimal dropdown chrome; full styled chrome is S649 NO-GAP).
     //   * S473 ListBox/ListView -> a list-fill box.
-    if (dynamic_cast<const vaml::DockPanel*>(&element))
+    if (((vaml_elem_tid == static_cast<std::uint16_t>(vaml::OwnerIDS::DockPanel)) ? static_cast<const vaml::DockPanel*>(&element) : static_cast<const vaml::DockPanel*>(nullptr)))
     {
         vaml::vulkan::ui::ElementVisual v;
         v.kind = vaml::vulkan::ui::MaterialKind::Solid;
@@ -272,7 +273,7 @@ classify_merge_element(const vaml::UIElement& element) noexcept
                                               vaml::vulkan::ui::Color4{ 0.30f, 0.34f, 0.40f, 1.0f });
         return v;
     }
-    if (auto* rb = dynamic_cast<const vaml::RadioButton*>(&element))
+    if (auto* rb = ((vaml_elem_tid == static_cast<std::uint16_t>(vaml::OwnerIDS::RadioButton)) ? static_cast<const vaml::RadioButton*>(&element) : static_cast<const vaml::RadioButton*>(nullptr)))
     {
         vaml::vulkan::ui::ElementVisual v;
         v.kind = vaml::vulkan::ui::MaterialKind::Solid;
@@ -286,7 +287,7 @@ classify_merge_element(const vaml::UIElement& element) noexcept
                                                   on ? 1.0f : 0.6f });
         return v;
     }
-    if (auto* cb = dynamic_cast<const vaml::ComboBox*>(&element))
+    if (auto* cb = ((vaml_elem_tid == static_cast<std::uint16_t>(vaml::OwnerIDS::ComboBox)) ? static_cast<const vaml::ComboBox*>(&element) : static_cast<const vaml::ComboBox*>(nullptr)))
     {
         vaml::vulkan::ui::ElementVisual v;
         v.kind = vaml::vulkan::ui::MaterialKind::Solid;
@@ -298,8 +299,8 @@ classify_merge_element(const vaml::UIElement& element) noexcept
         (void)cb;
         return v;
     }
-    if (dynamic_cast<const vaml::ListBox*>(&element) ||
-        dynamic_cast<const vaml::ListView*>(&element))
+    if (((vaml_elem_tid == static_cast<std::uint16_t>(vaml::OwnerIDS::ListBox)) ? static_cast<const vaml::ListBox*>(&element) : static_cast<const vaml::ListBox*>(nullptr)) ||
+        ((vaml_elem_tid == static_cast<std::uint16_t>(vaml::OwnerIDS::ListView)) ? static_cast<const vaml::ListView*>(&element) : static_cast<const vaml::ListView*>(nullptr)))
     {
         vaml::vulkan::ui::ElementVisual v;
         v.kind = vaml::vulkan::ui::MaterialKind::Solid;
@@ -319,7 +320,7 @@ classify_merge_element(const vaml::UIElement& element) noexcept
     // S213_1 best-fit is proven by IconGlyphPlan_test headlessly, and the real
     // atlas render is S409_1, recorded NO-GAP not silent). A resolved real
     // asset renders via the IconGlyphPlan seam on the live path.
-    if (auto* icon = dynamic_cast<const vaml::Icon*>(&element))
+    if (auto* icon = ((vaml_elem_tid == static_cast<std::uint16_t>(vaml::OwnerIDS::Icon)) ? static_cast<const vaml::Icon*>(&element) : static_cast<const vaml::Icon*>(nullptr)))
     {
         vaml::vulkan::ui::ElementVisual v;
         v.kind = vaml::vulkan::ui::MaterialKind::Monochrome;
@@ -342,7 +343,7 @@ classify_merge_element(const vaml::UIElement& element) noexcept
     //    CornerRadius, a small AA feather. The BorderBrush color is resolved
     //    through the S364 brush read (mirrors Text resolve_foreground_color).
     //    This closes the dormant BorderRect seam at its own step (NO-GAP).
-    if (auto* border = dynamic_cast<const vaml::Border*>(&element))
+    if (auto* border = ((vaml_elem_tid == static_cast<std::uint16_t>(vaml::OwnerIDS::Border)) ? static_cast<const vaml::Border*>(&element) : static_cast<const vaml::Border*>(nullptr)))
     {
         const vaml::Rect r = element.ink_rect();
         const vaml::Color bc = border->border_brush()->color();
@@ -370,7 +371,7 @@ classify_merge_element(const vaml::UIElement& element) noexcept
     //    the S400_1 Icon; the headless default emits the fallback glyph at its
     //    arranged box; the real atlas quad is the S409_1-style render path,
     //    recorded NO-GAP not silent).
-    if (auto* image = dynamic_cast<const vaml::Image*>(&element))
+    if (auto* image = ((vaml_elem_tid == static_cast<std::uint16_t>(vaml::OwnerIDS::Image)) ? static_cast<const vaml::Image*>(&element) : static_cast<const vaml::Image*>(nullptr)))
     {
         vaml::vulkan::ui::ElementVisual v;
         v.kind = vaml::vulkan::ui::MaterialKind::Monochrome;
@@ -391,7 +392,7 @@ classify_merge_element(const vaml::UIElement& element) noexcept
     //    coloring (like the Text arm) uses the resolved Foreground alpha; the box is
     //    the honest vertical-slice default. The encoder's single effective_opacity
     //    fold (S593) reduces the box's alpha from 1.0.
-    if (auto* label = dynamic_cast<const vaml::Label*>(&element))
+    if (auto* label = ((vaml_elem_tid == static_cast<std::uint16_t>(vaml::OwnerIDS::Label)) ? static_cast<const vaml::Label*>(&element) : static_cast<const vaml::Label*>(nullptr)))
     {
         vaml::vulkan::ui::ElementVisual v;
         v.kind = vaml::vulkan::ui::MaterialKind::Solid;
@@ -406,7 +407,7 @@ classify_merge_element(const vaml::UIElement& element) noexcept
 
     //  * S482 shapes — Rectangle/Ellipse/Line fill/outline boxes (Solid). The
     //    fill box at the arranged rect, resolved through the Fill brush read.
-    if (auto* rect = dynamic_cast<const vaml::Rectangle*>(&element))
+    if (auto* rect = ((vaml_elem_tid == static_cast<std::uint16_t>(vaml::OwnerIDS::Rectangle)) ? static_cast<const vaml::Rectangle*>(&element) : static_cast<const vaml::Rectangle*>(nullptr)))
     {
         vaml::vulkan::ui::ElementVisual v;
         v.kind = vaml::vulkan::ui::MaterialKind::Solid;
@@ -421,7 +422,7 @@ classify_merge_element(const vaml::UIElement& element) noexcept
         (void)rect;
         return v;
     }
-    if (auto* el = dynamic_cast<const vaml::Ellipse*>(&element))
+    if (auto* el = ((vaml_elem_tid == static_cast<std::uint16_t>(vaml::OwnerIDS::Ellipse)) ? static_cast<const vaml::Ellipse*>(&element) : static_cast<const vaml::Ellipse*>(nullptr)))
     {
         vaml::vulkan::ui::ElementVisual v;
         v.kind = vaml::vulkan::ui::MaterialKind::Solid;
@@ -436,7 +437,7 @@ classify_merge_element(const vaml::UIElement& element) noexcept
         (void)el;
         return v;
     }
-    if (auto* ln = dynamic_cast<const vaml::Line*>(&element))
+    if (auto* ln = ((vaml_elem_tid == static_cast<std::uint16_t>(vaml::OwnerIDS::Line)) ? static_cast<const vaml::Line*>(&element) : static_cast<const vaml::Line*>(nullptr)))
     {
         vaml::vulkan::ui::ElementVisual v;
         v.kind = vaml::vulkan::ui::MaterialKind::Solid;
@@ -457,7 +458,7 @@ classify_merge_element(const vaml::UIElement& element) noexcept
     //    ink is the 11k-4 vector seam (the whole-quad fill + the S649 curved-
     //    shape continuation, recorded NO-GAP not silent). Fill color via the
     //    Shape Fill read.
-    if (auto* path = dynamic_cast<const vaml::Path*>(&element))
+    if (auto* path = ((vaml_elem_tid == static_cast<std::uint16_t>(vaml::OwnerIDS::Path)) ? static_cast<const vaml::Path*>(&element) : static_cast<const vaml::Path*>(nullptr)))
     {
         vaml::vulkan::ui::ElementVisual v;
         v.kind = vaml::vulkan::ui::MaterialKind::Solid;
@@ -472,7 +473,7 @@ classify_merge_element(const vaml::UIElement& element) noexcept
         (void)path;
         return v;
     }
-    if (auto* polygon = dynamic_cast<const vaml::Polygon*>(&element))
+    if (auto* polygon = ((vaml_elem_tid == static_cast<std::uint16_t>(vaml::OwnerIDS::Polygon)) ? static_cast<const vaml::Polygon*>(&element) : static_cast<const vaml::Polygon*>(nullptr)))
     {
         vaml::vulkan::ui::ElementVisual v;
         v.kind = vaml::vulkan::ui::MaterialKind::Solid;
@@ -487,7 +488,7 @@ classify_merge_element(const vaml::UIElement& element) noexcept
         (void)polygon;
         return v;
     }
-    if (auto* pline = dynamic_cast<const vaml::Polyline*>(&element))
+    if (auto* pline = ((vaml_elem_tid == static_cast<std::uint16_t>(vaml::OwnerIDS::Polyline)) ? static_cast<const vaml::Polyline*>(&element) : static_cast<const vaml::Polyline*>(nullptr)))
     {
         vaml::vulkan::ui::ElementVisual v;
         v.kind = vaml::vulkan::ui::MaterialKind::Solid;
@@ -506,7 +507,7 @@ classify_merge_element(const vaml::UIElement& element) noexcept
     //  * S551 chrome — Track / TickBar (the slider/scrollbar channel + tick
     //    surface) classify Solid (the chrome vertical-slice; the thumb is the
     //    Slider/ScrollBar arm, the tick raster is the S649 continuation).
-    if (auto* trk = dynamic_cast<const vaml::Track*>(&element))
+    if (auto* trk = ((vaml_elem_tid == static_cast<std::uint16_t>(vaml::OwnerIDS::Track)) ? static_cast<const vaml::Track*>(&element) : static_cast<const vaml::Track*>(nullptr)))
     {
         vaml::vulkan::ui::ElementVisual v;
         v.kind = vaml::vulkan::ui::MaterialKind::Solid;
@@ -517,7 +518,7 @@ classify_merge_element(const vaml::UIElement& element) noexcept
         (void)trk;
         return v;
     }
-    if (auto* tb = dynamic_cast<const vaml::TickBar*>(&element))
+    if (auto* tb = ((vaml_elem_tid == static_cast<std::uint16_t>(vaml::OwnerIDS::TickBar)) ? static_cast<const vaml::TickBar*>(&element) : static_cast<const vaml::TickBar*>(nullptr)))
     {
         vaml::vulkan::ui::ElementVisual v;
         v.kind = vaml::vulkan::ui::MaterialKind::Solid;
@@ -537,7 +538,7 @@ classify_merge_element(const vaml::UIElement& element) noexcept
     //  * S552 tree — TreeView fill (Solid) + TreeViewItem fill (Solid; the
     //    selected item tints, a leaf). The real per-item indentation + the
     //    expander glyph are the S649 continuation (recorded NO-GAP not silent).
-    if (auto* tv = dynamic_cast<const vaml::TreeView*>(&element))
+    if (auto* tv = ((vaml_elem_tid == static_cast<std::uint16_t>(vaml::OwnerIDS::TreeView)) ? static_cast<const vaml::TreeView*>(&element) : static_cast<const vaml::TreeView*>(nullptr)))
     {
         vaml::vulkan::ui::ElementVisual v;
         v.kind = vaml::vulkan::ui::MaterialKind::Solid;
@@ -548,7 +549,7 @@ classify_merge_element(const vaml::UIElement& element) noexcept
         (void)tv;
         return v;
     }
-    if (auto* tvi = dynamic_cast<const vaml::TreeViewItem*>(&element))
+    if (auto* tvi = ((vaml_elem_tid == static_cast<std::uint16_t>(vaml::OwnerIDS::TreeViewItem)) ? static_cast<const vaml::TreeViewItem*>(&element) : static_cast<const vaml::TreeViewItem*>(nullptr)))
     {
         vaml::vulkan::ui::ElementVisual v;
         v.kind = vaml::vulkan::ui::MaterialKind::Solid;
@@ -567,12 +568,12 @@ classify_merge_element(const vaml::UIElement& element) noexcept
     //    date-picker field + the calendar month-grid chrome; the real day-cell
     //    glyphs + the dropdown layering are the S649 continuation, recorded
     //    NO-GAP not silent).
-    if (dynamic_cast<const vaml::DatePicker*>(&element) ||
-        dynamic_cast<const vaml::DatePickerTextBox*>(&element) ||
-        dynamic_cast<const vaml::Calendar*>(&element) ||
-        dynamic_cast<const vaml::CalendarItem*>(&element) ||
-        dynamic_cast<const vaml::CalendarDayButton*>(&element) ||
-        dynamic_cast<const vaml::CalendarButton*>(&element))
+    if (((vaml_elem_tid == static_cast<std::uint16_t>(vaml::OwnerIDS::DatePicker)) ? static_cast<const vaml::DatePicker*>(&element) : static_cast<const vaml::DatePicker*>(nullptr)) ||
+        ((vaml_elem_tid == static_cast<std::uint16_t>(vaml::OwnerIDS::DatePickerTextBox)) ? static_cast<const vaml::DatePickerTextBox*>(&element) : static_cast<const vaml::DatePickerTextBox*>(nullptr)) ||
+        ((vaml_elem_tid == static_cast<std::uint16_t>(vaml::OwnerIDS::Calendar)) ? static_cast<const vaml::Calendar*>(&element) : static_cast<const vaml::Calendar*>(nullptr)) ||
+        ((vaml_elem_tid == static_cast<std::uint16_t>(vaml::OwnerIDS::CalendarItem)) ? static_cast<const vaml::CalendarItem*>(&element) : static_cast<const vaml::CalendarItem*>(nullptr)) ||
+        ((vaml_elem_tid == static_cast<std::uint16_t>(vaml::OwnerIDS::CalendarDayButton)) ? static_cast<const vaml::CalendarDayButton*>(&element) : static_cast<const vaml::CalendarDayButton*>(nullptr)) ||
+        ((vaml_elem_tid == static_cast<std::uint16_t>(vaml::OwnerIDS::CalendarButton)) ? static_cast<const vaml::CalendarButton*>(&element) : static_cast<const vaml::CalendarButton*>(nullptr)))
     {
         vaml::vulkan::ui::ElementVisual v;
         v.kind = vaml::vulkan::ui::MaterialKind::Solid;
@@ -587,7 +588,7 @@ classify_merge_element(const vaml::UIElement& element) noexcept
     //    surface box; the per-stroke pen raster is the S649 continuation),
     //    MediaElement Monochrome (the media frame; the buffered/playback chrome
     //    is the S649 continuation, recorded NO-GAP not silent).
-    if (auto* ink = dynamic_cast<const vaml::InkCanvas*>(&element))
+    if (auto* ink = ((vaml_elem_tid == static_cast<std::uint16_t>(vaml::OwnerIDS::InkCanvas)) ? static_cast<const vaml::InkCanvas*>(&element) : static_cast<const vaml::InkCanvas*>(nullptr)))
     {
         vaml::vulkan::ui::ElementVisual v;
         v.kind = vaml::vulkan::ui::MaterialKind::Solid;
@@ -598,7 +599,7 @@ classify_merge_element(const vaml::UIElement& element) noexcept
         (void)ink;
         return v;
     }
-    if (auto* inkp = dynamic_cast<const vaml::InkPresenter*>(&element))
+    if (auto* inkp = ((vaml_elem_tid == static_cast<std::uint16_t>(vaml::OwnerIDS::InkPresenter)) ? static_cast<const vaml::InkPresenter*>(&element) : static_cast<const vaml::InkPresenter*>(nullptr)))
     {
         vaml::vulkan::ui::ElementVisual v;
         v.kind = vaml::vulkan::ui::MaterialKind::Solid;
@@ -609,7 +610,7 @@ classify_merge_element(const vaml::UIElement& element) noexcept
         (void)inkp;
         return v;
     }
-    if (auto* media = dynamic_cast<const vaml::MediaElement*>(&element))
+    if (auto* media = ((vaml_elem_tid == static_cast<std::uint16_t>(vaml::OwnerIDS::MediaElement)) ? static_cast<const vaml::MediaElement*>(&element) : static_cast<const vaml::MediaElement*>(nullptr)))
     {
         vaml::vulkan::ui::ElementVisual v;
         v.kind = vaml::vulkan::ui::MaterialKind::Monochrome;
@@ -625,12 +626,12 @@ classify_merge_element(const vaml::UIElement& element) noexcept
     //    FlowDocumentScrollViewer/SinglePageViewer classify Solid (the document
     //    pane; the real flow/rich-text glyphs are the S649/11k-11 continuation,
     //    recorded NO-GAP not silent).
-    if (dynamic_cast<const vaml::Page*>(&element) ||
-        dynamic_cast<const vaml::Frame*>(&element) ||
-        dynamic_cast<const vaml::DocumentViewer*>(&element) ||
-        dynamic_cast<const vaml::FlowDocumentReader*>(&element) ||
-        dynamic_cast<const vaml::FlowDocumentScrollViewer*>(&element) ||
-        dynamic_cast<const vaml::SinglePageViewer*>(&element))
+    if (((vaml_elem_tid == static_cast<std::uint16_t>(vaml::OwnerIDS::Page)) ? static_cast<const vaml::Page*>(&element) : static_cast<const vaml::Page*>(nullptr)) ||
+        ((vaml_elem_tid == static_cast<std::uint16_t>(vaml::OwnerIDS::Frame)) ? static_cast<const vaml::Frame*>(&element) : static_cast<const vaml::Frame*>(nullptr)) ||
+        ((vaml_elem_tid == static_cast<std::uint16_t>(vaml::builtin_type_ids::DocumentViewer)) ? static_cast<const vaml::DocumentViewer*>(&element) : static_cast<const vaml::DocumentViewer*>(nullptr)) ||
+        ((vaml_elem_tid == static_cast<std::uint16_t>(vaml::builtin_type_ids::FlowDocumentReader)) ? static_cast<const vaml::FlowDocumentReader*>(&element) : static_cast<const vaml::FlowDocumentReader*>(nullptr)) ||
+        ((vaml_elem_tid == static_cast<std::uint16_t>(vaml::builtin_type_ids::FlowDocumentScrollViewer)) ? static_cast<const vaml::FlowDocumentScrollViewer*>(&element) : static_cast<const vaml::FlowDocumentScrollViewer*>(nullptr)) ||
+        ((vaml_elem_tid == static_cast<std::uint16_t>(vaml::OwnerIDS::SinglePageViewer)) ? static_cast<const vaml::SinglePageViewer*>(&element) : static_cast<const vaml::SinglePageViewer*>(nullptr)))
     {
         vaml::vulkan::ui::ElementVisual v;
         v.kind = vaml::vulkan::ui::MaterialKind::Solid;
@@ -646,7 +647,7 @@ classify_merge_element(const vaml::UIElement& element) noexcept
     //    fraction computed at the classifier from the range DPs). An
     //    indeterminate/undefined (Value == Minimum) state = a track-only box
     //    (recorded NO-GAP not silent; segmented/marquee chrome = S649).
-    if (auto* pb = dynamic_cast<const vaml::ProgressBar*>(&element))
+    if (auto* pb = ((vaml_elem_tid == static_cast<std::uint16_t>(vaml::OwnerIDS::ProgressBar)) ? static_cast<const vaml::ProgressBar*>(&element) : static_cast<const vaml::ProgressBar*>(nullptr)))
     {
         const vaml::Rect r = element.ink_rect();
         const double lo = std::min(pb->minimum(), pb->maximum());
@@ -677,7 +678,7 @@ classify_merge_element(const vaml::UIElement& element) noexcept
     //  * S485 PasswordBox — the masked edit-field fill box (Solid, mirroring
     //    the S402 TextBox field; the masked bullets render via the S400 Text
     //    path, recorded NO-GAP not silent).
-    if (dynamic_cast<const vaml::PasswordBox*>(&element))
+    if (((vaml_elem_tid == static_cast<std::uint16_t>(vaml::OwnerIDS::PasswordBox)) ? static_cast<const vaml::PasswordBox*>(&element) : static_cast<const vaml::PasswordBox*>(nullptr)))
     {
         vaml::vulkan::ui::ElementVisual v;
         v.kind = vaml::vulkan::ui::MaterialKind::Solid;
@@ -690,7 +691,7 @@ classify_merge_element(const vaml::UIElement& element) noexcept
     //  * S485 GroupBox — a bordered group box + header band (Solid + Border).
     //    The vertical-slice default emits the bordered group fill; the header
     //    band is represented by the header-colored top strip.
-    if (auto* gb = dynamic_cast<const vaml::GroupBox*>(&element))
+    if (auto* gb = ((vaml_elem_tid == static_cast<std::uint16_t>(vaml::OwnerIDS::GroupBox)) ? static_cast<const vaml::GroupBox*>(&element) : static_cast<const vaml::GroupBox*>(nullptr)))
     {
         vaml::vulkan::ui::ElementVisual v;
         v.kind = vaml::vulkan::ui::MaterialKind::Solid;
@@ -703,7 +704,7 @@ classify_merge_element(const vaml::UIElement& element) noexcept
 
     //  * S485 Expander — the header + expandable content container (Solid; the
     //    expand chevron is the S649 continuation, recorded NO-GAP not silent).
-    if (auto* ex = dynamic_cast<const vaml::Expander*>(&element))
+    if (auto* ex = ((vaml_elem_tid == static_cast<std::uint16_t>(vaml::OwnerIDS::Expander)) ? static_cast<const vaml::Expander*>(&element) : static_cast<const vaml::Expander*>(nullptr)))
     {
         vaml::vulkan::ui::ElementVisual v;
         v.kind = vaml::vulkan::ui::MaterialKind::Solid;
@@ -715,7 +716,7 @@ classify_merge_element(const vaml::UIElement& element) noexcept
     }
 
     //  * S485 Separator — a thin divider rule (Solid).
-    if (auto* sep = dynamic_cast<const vaml::Separator*>(&element))
+    if (auto* sep = ((vaml_elem_tid == static_cast<std::uint16_t>(vaml::OwnerIDS::Separator)) ? static_cast<const vaml::Separator*>(&element) : static_cast<const vaml::Separator*>(nullptr)))
     {
         vaml::vulkan::ui::ElementVisual v;
         v.kind = vaml::vulkan::ui::MaterialKind::Solid;
@@ -727,7 +728,7 @@ classify_merge_element(const vaml::UIElement& element) noexcept
     }
 
     //  * S485 StatusBar — the docking item host fill (Solid).
-    if (auto* sb = dynamic_cast<const vaml::StatusBar*>(&element))
+    if (auto* sb = ((vaml_elem_tid == static_cast<std::uint16_t>(vaml::OwnerIDS::StatusBar)) ? static_cast<const vaml::StatusBar*>(&element) : static_cast<const vaml::StatusBar*>(nullptr)))
     {
         vaml::vulkan::ui::ElementVisual v;
         v.kind = vaml::vulkan::ui::MaterialKind::Solid;
@@ -746,7 +747,7 @@ classify_merge_element(const vaml::UIElement& element) noexcept
     //     WITHOUT this explicit arm, the non-Text fallback below would emit a
     //     Solid box FOR the Viewbox itself — wrong. So the Viewbox arm returns
     //     None and contributes no draw.
-    if (dynamic_cast<const vaml::Viewbox*>(&element))
+    if (((vaml_elem_tid == static_cast<std::uint16_t>(vaml::OwnerIDS::Viewbox)) ? static_cast<const vaml::Viewbox*>(&element) : static_cast<const vaml::Viewbox*>(nullptr)))
     {
         vaml::vulkan::ui::ElementVisual v;
         v.kind = vaml::vulkan::ui::MaterialKind::None;
@@ -754,7 +755,7 @@ classify_merge_element(const vaml::UIElement& element) noexcept
     }
     //   * RepeatButton -> a solid spin-button slot (the toolkit NumericUpDown /
     //     NumUpDown up/down arrow box).
-    if (dynamic_cast<const vaml::RepeatButton*>(&element))
+    if (((vaml_elem_tid == static_cast<std::uint16_t>(vaml::OwnerIDS::RepeatButton)) ? static_cast<const vaml::RepeatButton*>(&element) : static_cast<const vaml::RepeatButton*>(nullptr)))
     {
         vaml::vulkan::ui::ElementVisual v;
         v.kind = vaml::vulkan::ui::MaterialKind::Solid;
@@ -765,7 +766,7 @@ classify_merge_element(const vaml::UIElement& element) noexcept
     }
     //   * ScrollBar -> a scrollbar track box; the vertical default is a narrow
     //     column; the thumb + page-up/down chrome is the S649 continuation.
-    if (auto* sbar = dynamic_cast<const vaml::ScrollBar*>(&element))
+    if (auto* sbar = ((vaml_elem_tid == static_cast<std::uint16_t>(vaml::OwnerIDS::ScrollBar)) ? static_cast<const vaml::ScrollBar*>(&element) : static_cast<const vaml::ScrollBar*>(nullptr)))
     {
         vaml::vulkan::ui::ElementVisual v;
         v.kind = vaml::vulkan::ui::MaterialKind::Solid;
@@ -776,7 +777,7 @@ classify_merge_element(const vaml::UIElement& element) noexcept
         return v;
     }
     //   * ToolBar -> a toolbar strip fill (Solid).
-    if (dynamic_cast<const vaml::ToolBar*>(&element))
+    if (((vaml_elem_tid == static_cast<std::uint16_t>(vaml::OwnerIDS::ToolBar)) ? static_cast<const vaml::ToolBar*>(&element) : static_cast<const vaml::ToolBar*>(nullptr)))
     {
         vaml::vulkan::ui::ElementVisual v;
         v.kind = vaml::vulkan::ui::MaterialKind::Solid;
@@ -786,7 +787,7 @@ classify_merge_element(const vaml::UIElement& element) noexcept
         return v;
     }
     //   * ToolBarTray -> the toolbar-tray host fill (Solid).
-    if (dynamic_cast<const vaml::ToolBarTray*>(&element))
+    if (((vaml_elem_tid == static_cast<std::uint16_t>(vaml::OwnerIDS::ToolBarTray)) ? static_cast<const vaml::ToolBarTray*>(&element) : static_cast<const vaml::ToolBarTray*>(nullptr)))
     {
         vaml::vulkan::ui::ElementVisual v;
         v.kind = vaml::vulkan::ui::MaterialKind::Solid;
@@ -810,7 +811,7 @@ classify_merge_element(const vaml::UIElement& element) noexcept
     //   * DataGrid -> the list/grid fill (Solid) — the native VAML analog's
     //     header + cell chrome (recorded NO-GAP: per-cell glyphs + focus chrome
     //     are the S649 continuation).
-    if (dynamic_cast<const vaml::TabControl*>(&element))
+    if (((vaml_elem_tid == static_cast<std::uint16_t>(vaml::OwnerIDS::TabControl)) ? static_cast<const vaml::TabControl*>(&element) : static_cast<const vaml::TabControl*>(nullptr)))
     {
         vaml::vulkan::ui::ElementVisual v;
         v.kind = vaml::vulkan::ui::MaterialKind::Solid;
@@ -819,7 +820,7 @@ classify_merge_element(const vaml::UIElement& element) noexcept
                                               vaml::vulkan::ui::Color4{ 0.85f, 0.87f, 0.91f, 1.0f });
         return v;
     }
-    if (auto* tab = dynamic_cast<const vaml::TabItem*>(&element))
+    if (auto* tab = ((vaml_elem_tid == static_cast<std::uint16_t>(vaml::OwnerIDS::TabItem)) ? static_cast<const vaml::TabItem*>(&element) : static_cast<const vaml::TabItem*>(nullptr)))
     {
         vaml::vulkan::ui::ElementVisual v;
         v.kind = vaml::vulkan::ui::MaterialKind::Solid;
@@ -832,7 +833,7 @@ classify_merge_element(const vaml::UIElement& element) noexcept
                 : vaml::vulkan::ui::Color4{ 0.78f, 0.80f, 0.85f, 1.0f });
         return v;
     }
-    if (dynamic_cast<const vaml::Menu*>(&element))
+    if (((vaml_elem_tid == static_cast<std::uint16_t>(vaml::OwnerIDS::Menu)) ? static_cast<const vaml::Menu*>(&element) : static_cast<const vaml::Menu*>(nullptr)))
     {
         vaml::vulkan::ui::ElementVisual v;
         v.kind = vaml::vulkan::ui::MaterialKind::Solid;
@@ -841,7 +842,7 @@ classify_merge_element(const vaml::UIElement& element) noexcept
                                               vaml::vulkan::ui::Color4{ 0.55f, 0.58f, 0.64f, 1.0f });
         return v;
     }
-    if (auto* mi = dynamic_cast<const vaml::MenuItem*>(&element))
+    if (auto* mi = ((vaml_elem_tid == static_cast<std::uint16_t>(vaml::OwnerIDS::MenuItem)) ? static_cast<const vaml::MenuItem*>(&element) : static_cast<const vaml::MenuItem*>(nullptr)))
     {
         vaml::vulkan::ui::ElementVisual v;
         v.kind = vaml::vulkan::ui::MaterialKind::Solid;
@@ -853,7 +854,7 @@ classify_merge_element(const vaml::UIElement& element) noexcept
                 : vaml::vulkan::ui::Color4{ 0.62f, 0.64f, 0.68f, 1.0f });
         return v;
     }
-    if (auto* cm = dynamic_cast<const vaml::ContextMenu*>(&element))
+    if (auto* cm = ((vaml_elem_tid == static_cast<std::uint16_t>(vaml::OwnerIDS::ContextMenu)) ? static_cast<const vaml::ContextMenu*>(&element) : static_cast<const vaml::ContextMenu*>(nullptr)))
     {
         vaml::vulkan::ui::ElementVisual v;
         v.kind = vaml::vulkan::ui::MaterialKind::Solid;
@@ -867,7 +868,7 @@ classify_merge_element(const vaml::UIElement& element) noexcept
                                               vaml::vulkan::ui::Color4{ 0.58f, 0.60f, 0.66f, 1.0f });
         return v;
     }
-    if (auto* tip = dynamic_cast<const vaml::ToolTip*>(&element))
+    if (auto* tip = ((vaml_elem_tid == static_cast<std::uint16_t>(vaml::OwnerIDS::ToolTip)) ? static_cast<const vaml::ToolTip*>(&element) : static_cast<const vaml::ToolTip*>(nullptr)))
     {
         vaml::vulkan::ui::ElementVisual v;
         v.kind = vaml::vulkan::ui::MaterialKind::Solid;
@@ -879,7 +880,7 @@ classify_merge_element(const vaml::UIElement& element) noexcept
                                               vaml::vulkan::ui::Color4{ 0.22f, 0.24f, 0.28f, 0.95f });
         return v;
     }
-    if (auto* pop = dynamic_cast<const vaml::Popup*>(&element))
+    if (auto* pop = ((vaml_elem_tid == static_cast<std::uint16_t>(vaml::OwnerIDS::Popup)) ? static_cast<const vaml::Popup*>(&element) : static_cast<const vaml::Popup*>(nullptr)))
     {
         vaml::vulkan::ui::ElementVisual v;
         v.kind = vaml::vulkan::ui::MaterialKind::Solid;
@@ -891,7 +892,7 @@ classify_merge_element(const vaml::UIElement& element) noexcept
                                               vaml::vulkan::ui::Color4{ 0.30f, 0.34f, 0.42f, 0.90f });
         return v;
     }
-    if (auto* gs = dynamic_cast<const vaml::GridSplitter*>(&element))
+    if (auto* gs = ((vaml_elem_tid == static_cast<std::uint16_t>(vaml::OwnerIDS::GridSplitter)) ? static_cast<const vaml::GridSplitter*>(&element) : static_cast<const vaml::GridSplitter*>(nullptr)))
     {
         vaml::vulkan::ui::ElementVisual v;
         v.kind = vaml::vulkan::ui::MaterialKind::Solid;
@@ -901,7 +902,7 @@ classify_merge_element(const vaml::UIElement& element) noexcept
         (void)gs;
         return v;
     }
-    if (auto* dg = dynamic_cast<const vaml::DataGrid*>(&element))
+    if (auto* dg = ((vaml_elem_tid == static_cast<std::uint16_t>(vaml::OwnerIDS::DataGrid)) ? static_cast<const vaml::DataGrid*>(&element) : static_cast<const vaml::DataGrid*>(nullptr)))
     {
         vaml::vulkan::ui::ElementVisual v;
         v.kind = vaml::vulkan::ui::MaterialKind::Solid;

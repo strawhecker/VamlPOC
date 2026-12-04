@@ -28,6 +28,7 @@ class VAML_CORE_EXPORT StatusBar final : public Control
 {
 public:
     #include "vaml/core/generated/property/ids_StatusBar.inc"
+    [[nodiscard]] ::vaml::ElementTypeId gettype() const noexcept override { return ::vaml::ElementTypeId{ static_cast<std::uint16_t>(::vaml::OwnerIDS::StatusBar) }; }
     StatusBar();
 
     // --- Attached StatusBar.Dock (REAL DP, S485) --------------------------

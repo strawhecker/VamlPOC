@@ -68,6 +68,7 @@ class VAML_CORE_EXPORT TextBox final : public TextBoxBase
 {
 public:
     #include "vaml/core/generated/property/ids_TextBox.inc"
+    [[nodiscard]] ::vaml::ElementTypeId gettype() const noexcept override { return ::vaml::ElementTypeId{ static_cast<std::uint16_t>(::vaml::OwnerIDS::TextBox) }; }
     TextBox();
 
     // --- Text (REAL DP; String, default "") -------------------------------

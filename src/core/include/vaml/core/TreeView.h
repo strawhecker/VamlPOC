@@ -42,6 +42,7 @@ class VAML_CORE_EXPORT TreeView final : public FrameworkElement
 {
 public:
     #include "vaml/core/generated/property/ids_TreeView.inc"
+    [[nodiscard]] ::vaml::ElementTypeId gettype() const noexcept override { return ::vaml::ElementTypeId{ static_cast<std::uint16_t>(::vaml::OwnerIDS::TreeView) }; }
     TreeView();
 
     // --- ItemsSource / SelectedItem / SelectedValue / SelectedValuePath -----

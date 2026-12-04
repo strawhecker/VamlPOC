@@ -200,6 +200,7 @@ struct ElementTypeRecord
     std::string_view assembly;                // block/segment assembly label
     std::string_view clr_namespace;           // PRECOMPUTED "clr-namespace:<ns>;assembly=<assembly>"
     std::string_view wpf_assembly;            // S1586: the TRUE declaring WPF assembly
+
                                               //   ("PresentationFramework", "PresentationCore",
                                               //   "WindowsBase", "System.Private.CoreLib") from the
                                               //   generated, per-row-cited
@@ -208,5 +209,35 @@ struct ElementTypeRecord
                                               //   owner), which reads false by the same uniform rule.
                                               //   This is the DATA behind the literal IsKnownType.
 };
+
+// ---------------------------------------------------------------------------
+// S1589 (dep:S1586) -- D5: the render-dispatch TYPE IDS for the built-in
+// element classes that own NO dependency property and therefore have NO
+// OwnerIDS id (CheckBox owns none: its DPs are ToggleButton's; the document
+// viewers own none yet -- their real DP surfaces are the named S1505a/S1505f
+// steps).
+//
+// WHY THE OPEN BAND, NOT OwnerIDS: the product block [0,VAML_LIMIT) is fully
+// dense and the S1586 owner-only rows end flush against TEST_BLOCK; a single
+// product-block addition re-derives TEST_BLOCK to the next power of two and
+// re-bands every test owner (tools/property_id_gen.py: `append: BAND MOVE
+// REQUIRED`). That band renumber is a distinct atomic unit, NOT part of render
+// dispatch. So these ids live in the S1585 OPEN NUMERIC band the D5 title names
+// -- "open ids, no closed enum" -- assigned DESCENDING from OPEN_BAND_END so
+// they can never collide with the runtime dynamic-mint watermark (which starts
+// at DYNAMIC_BASE and increments upward). Adding a class here renumbers nothing.
+// ---------------------------------------------------------------------------
+namespace builtin_type_ids
+{
+inline constexpr std::uint16_t CheckBox                 = OPEN_BAND_END - 1u; // 0xFFFB
+inline constexpr std::uint16_t DocumentViewer           = OPEN_BAND_END - 2u; // 0xFFFA
+inline constexpr std::uint16_t FlowDocumentReader       = OPEN_BAND_END - 3u; // 0xFFF9
+inline constexpr std::uint16_t FlowDocumentScrollViewer = OPEN_BAND_END - 4u; // 0xFFF8
+} // namespace builtin_type_ids
+
+static_assert(builtin_type_ids::CheckBox >= DYNAMIC_BASE,
+              "a builtin dispatch id must sit in the open band, above the dynamic-mint base");
+static_assert(builtin_type_ids::CheckBox < OPEN_BAND_END,
+              "a builtin dispatch id must sit BELOW the reserved tail");
 
 } // namespace vaml

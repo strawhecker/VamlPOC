@@ -29,6 +29,7 @@ class VAML_CORE_EXPORT Polygon : public Shape
 {
 public:
     #include "vaml/core/generated/property/ids_Polygon.inc"
+    [[nodiscard]] ::vaml::ElementTypeId gettype() const noexcept override { return ::vaml::ElementTypeId{ static_cast<std::uint16_t>(::vaml::OwnerIDS::Polygon) }; }
     Polygon();
 
     // `Points` — authored "x1,y1 x2,y2 ..." (WPF PointsConverter); parsed

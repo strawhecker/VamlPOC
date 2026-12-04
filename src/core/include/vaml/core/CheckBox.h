@@ -47,6 +47,7 @@ namespace vaml {
 class VAML_CORE_EXPORT CheckBox final : public ToggleButton
 {
 public:
+    [[nodiscard]] ::vaml::ElementTypeId gettype() const noexcept override { return ::vaml::ElementTypeId{ static_cast<std::uint16_t>(::vaml::builtin_type_ids::CheckBox) }; }
     CheckBox();
 
     // The nullable bool surface (the WPF-faithful third state). 0=unchecked,

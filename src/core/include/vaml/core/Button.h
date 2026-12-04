@@ -63,6 +63,7 @@ class VAML_CORE_EXPORT Button final : public ButtonBase
 {
 public:
     #include "vaml/core/generated/property/ids_Button.inc"
+    [[nodiscard]] ::vaml::ElementTypeId gettype() const noexcept override { return ::vaml::ElementTypeId{ static_cast<std::uint16_t>(::vaml::OwnerIDS::Button) }; }
     Button();
     // S1502a/S1502b — the former pimpl is DISSOLVED; the VisualState set is a
     // direct member (VisualState is now complete via ControlTemplate.h). The

@@ -24,6 +24,7 @@ class VAML_CORE_EXPORT TickBar : public FrameworkElement
 {
 public:
     #include "vaml/core/generated/property/ids_TickBar.inc"
+    [[nodiscard]] ::vaml::ElementTypeId gettype() const noexcept override { return ::vaml::ElementTypeId{ static_cast<std::uint16_t>(::vaml::OwnerIDS::TickBar) }; }
     TickBar();
 
     // `Minimum`/`Maximum`/`Frequency` (Double) + `IsDirectionReversed` (Bool) —

@@ -26,6 +26,7 @@ class VAML_CORE_EXPORT CalendarItem final : public FrameworkElement
 {
 public:
     #include "vaml/core/generated/property/ids_CalendarItem.inc"
+    [[nodiscard]] ::vaml::ElementTypeId gettype() const noexcept override { return ::vaml::ElementTypeId{ static_cast<std::uint16_t>(::vaml::OwnerIDS::CalendarItem) }; }
     CalendarItem();
     [[nodiscard]] SetResult set_display_mode(std::int32_t value);
     [[nodiscard]] std::int32_t display_mode() const;

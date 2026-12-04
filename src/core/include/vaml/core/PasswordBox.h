@@ -36,6 +36,7 @@ class VAML_CORE_EXPORT PasswordBox final : public Control
 {
 public:
     #include "vaml/core/generated/property/ids_PasswordBox.inc"
+    [[nodiscard]] ::vaml::ElementTypeId gettype() const noexcept override { return ::vaml::ElementTypeId{ static_cast<std::uint16_t>(::vaml::OwnerIDS::PasswordBox) }; }
     PasswordBox();
 
     [[nodiscard]] SetResult set_password(std::string value);

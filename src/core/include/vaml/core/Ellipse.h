@@ -25,6 +25,7 @@ class VAML_CORE_EXPORT Ellipse final : public Shape
 {
 public:
     #include "vaml/core/generated/property/ids_Ellipse.inc"
+    [[nodiscard]] ::vaml::ElementTypeId gettype() const noexcept override { return ::vaml::ElementTypeId{ static_cast<std::uint16_t>(::vaml::OwnerIDS::Ellipse) }; }
     Ellipse();
 
     [[nodiscard]] SetResult set_fill(std::shared_ptr<Brush> brush);

@@ -15,142 +15,88 @@ namespace vaml::vulkan::ui {
 
 MaterialKind classify_element(const vaml::UIElement& element) noexcept
 {
-    // The material authority for the S207 "draw list by material" grouping. The
-    // S400 real per-control material is authored HERE: a vaml::TextBlock (11k-1
-    // re-binds the S087 `Text` name) classifies to MaterialKind::Text (the SDF
-    // glyph-quad material), so the encoder emits its glyph quads. Every
-    // non-text-leaf base UIElement / plain container contributes NO material
-    // (None) — real controls replace this seam in place (Button->S401,
-    // templates->S364, etc.), kept-and-extended, never silently backfilled. A
-    // host element that WANTS a draw supplies its own ElementVisual via the
-    // encoder's `visualOf` callback; classify_element is the default for
-    // unhandled elements.
-    if (dynamic_cast<const vaml::TextBlock*>(&element) != nullptr)
+    // S1589 (dep:S1586) D5 — O(1) render dispatch. The material authority for
+    // the S207 "draw list by material" grouping, now a SINGLE
+    // switch(element.gettype().value()) jump-table (the S1585 open-numeric type
+    // id) instead of the ~15-deep dynamic_cast chain. NO RTTI. Each case is the
+    // exact type-id of one concrete element class; a plain container / base
+    // UIElement contributes NO material (default -> None). The S400 real
+    // per-control material and the S400_1/S401-S494 control arms are preserved
+    // 1:1 below (each comment records its sprint). Real controls replace this
+    // seam in place (kept-and-extended, never silently backfilled). A host
+    // element that WANTS a draw supplies its own ElementVisual via the encoder's
+    // `visualOf` callback; classify_element is the default for unhandled
+    // elements.
+    switch (element.gettype().value())
     {
+    // S400 / 11k-1: TextBlock -> SDF glyph-quad material.
+    case static_cast<std::uint16_t>(vaml::OwnerIDS::TextBlock):
         return MaterialKind::Text;
-    }
-    // S400_1: a real Icon control classifies to the MONOCHROME material (the
-    // S400_1 TintMode default — Monochrome tint; the actual shader path is
-    // chosen by the DP + produced by IconGlyphPlan's render seam, and the full
-    // multicolor/Preserve path lands with the real atlas at S409_1). The S207
-    // material authority is real here (a control contributes a draw material).
-    if (dynamic_cast<const vaml::Icon*>(&element) != nullptr)
-    {
+    // S400_1: Icon -> MONOCHROME (TintMode default Monochrome).
+    case static_cast<std::uint16_t>(vaml::OwnerIDS::Icon):
         return MaterialKind::Monochrome;
-    }
-    // S401: a real Button control classifies to the SOLID material (the S401
-    // default Button material — the default fill quad, whose Background brush
-    // color the S364 visual states swap for Hover/Pressed/Disabled). The S207
-    // material authority is real (a Button contributes its default draw).
-    if (dynamic_cast<const vaml::Button*>(&element) != nullptr)
-    {
+    // S401: Button -> SOLID (default fill quad; S364 visual states swap it).
+    case static_cast<std::uint16_t>(vaml::OwnerIDS::Button):
         return MaterialKind::Solid;
-    }
-    // S402: a real TextBox control classifies to the SOLID material (the S402
-    // default edit-field fill box; the typed text glyphs are the S409_1 viewer
-    // path, recorded NO-GAP not silent).
-    if (dynamic_cast<const vaml::TextBox*>(&element) != nullptr)
-    {
+    // S402: TextBox -> SOLID (edit-field fill; glyphs are the S409_1 viewer).
+    case static_cast<std::uint16_t>(vaml::OwnerIDS::TextBox):
         return MaterialKind::Solid;
-    }
-    // S403/S404/S405: the real Slider / CheckBox / ScrollViewer controls all
-    // classify to the SOLID material (the S403 track, S404 check box, S405
-    // viewport-clip default draw boxes — the S207 material authority is real).
-    if (dynamic_cast<const vaml::Slider*>(&element) != nullptr ||
-        dynamic_cast<const vaml::CheckBox*>(&element) != nullptr ||
-        dynamic_cast<const vaml::ScrollViewer*>(&element) != nullptr)
-    {
+    // S403/S404/S405: Slider / CheckBox / ScrollViewer -> SOLID. CheckBox owns
+    // no DP so it carries an open-band builtin type id (see ElementType.h).
+    case static_cast<std::uint16_t>(vaml::OwnerIDS::Slider):
+    case static_cast<std::uint16_t>(vaml::builtin_type_ids::CheckBox):
+    case static_cast<std::uint16_t>(vaml::OwnerIDS::ScrollViewer):
         return MaterialKind::Solid;
-    }
-    // Sprint 11c (S470–S473): the DockPanel layout container + the selection
-    // controls all classify to the SOLID material (the S470 DockPanel fill, the
-    // S471 RadioButton check-glyph, the S472 ComboBox field, the S473 ListBox/
-    // ListView fill). The S207 material authority is real — each contributes its
-    // default draw.
-    if (dynamic_cast<const vaml::DockPanel*>(&element) != nullptr ||
-        dynamic_cast<const vaml::RadioButton*>(&element) != nullptr ||
-        dynamic_cast<const vaml::ComboBox*>(&element) != nullptr ||
-        dynamic_cast<const vaml::ListBox*>(&element) != nullptr ||
-        dynamic_cast<const vaml::ListView*>(&element) != nullptr)
-    {
+    // Sprint 11c (S470-S473): DockPanel + the selection controls -> SOLID.
+    case static_cast<std::uint16_t>(vaml::OwnerIDS::DockPanel):
+    case static_cast<std::uint16_t>(vaml::OwnerIDS::RadioButton):
+    case static_cast<std::uint16_t>(vaml::OwnerIDS::ComboBox):
+    case static_cast<std::uint16_t>(vaml::OwnerIDS::ListBox):
+    case static_cast<std::uint16_t>(vaml::OwnerIDS::ListView):
         return MaterialKind::Solid;
-    }
-    // Sprint 11d (S480–S486) — the core display + input controls.
-    //  * S481 Border is the FIRST production user of the dormant BORDER
-    //    material: it classifies to MaterialKind::Border (the S205 border_rect
-    //    pipeline), closing the dormant seam at its own step (NO-GAP). The
-    //    full stroke rectangle (thickness/radius) is emitted by
-    //    classify_merge_element at the presentation boundary.
-    if (dynamic_cast<const vaml::Border*>(&element) != nullptr)
-    {
+    // S481: Border -> BORDER material (the S205 border_rect pipeline).
+    case static_cast<std::uint16_t>(vaml::OwnerIDS::Border):
         return MaterialKind::Border;
-    }
-    //  * S483 Image classifies to MONOCHROME (the S400_1 icon asset pipeline:
-    //    mirrors the Icon — the headless default emits the fallback glyph via
-    //    IconGlyphPlan/IconBestFit; the real atlas quad is the S409_1-style
-    //    render path, recorded NO-GAP not silent).
-    if (dynamic_cast<const vaml::Image*>(&element) != nullptr)
-    {
+    // S483: Image -> MONOCHROME (the S400_1 icon asset pipeline).
+    case static_cast<std::uint16_t>(vaml::OwnerIDS::Image):
         return MaterialKind::Monochrome;
-    }
-    //  * S480 Label (the content box; glyphs defactor to the S400 Text path),
-    //    S482 Rectangle/Ellipse/Line (the fill/stroke solid boxes), S484
-    //    ProgressBar (the track + determinate fill), S485 PasswordBox (the
-    //    masked edit-field fill), GroupBox/Expander (the bordered container),
-    //    Separator (the thin rule), StatusBar (the bar host) all classify to
-    //    SOLID.
-    if (dynamic_cast<const vaml::Label*>(&element) != nullptr ||
-        dynamic_cast<const vaml::Rectangle*>(&element) != nullptr ||
-        dynamic_cast<const vaml::Ellipse*>(&element) != nullptr ||
-        dynamic_cast<const vaml::Line*>(&element) != nullptr ||
-        dynamic_cast<const vaml::ProgressBar*>(&element) != nullptr ||
-        dynamic_cast<const vaml::PasswordBox*>(&element) != nullptr ||
-        dynamic_cast<const vaml::GroupBox*>(&element) != nullptr ||
-        dynamic_cast<const vaml::Expander*>(&element) != nullptr ||
-        dynamic_cast<const vaml::Separator*>(&element) != nullptr ||
-        dynamic_cast<const vaml::StatusBar*>(&element) != nullptr)
-    {
+    // S480 Label / S482 Rectangle-Ellipse-Line / S484 ProgressBar / S485
+    // PasswordBox / GroupBox / Expander / Separator / StatusBar -> SOLID.
+    case static_cast<std::uint16_t>(vaml::OwnerIDS::Label):
+    case static_cast<std::uint16_t>(vaml::OwnerIDS::Rectangle):
+    case static_cast<std::uint16_t>(vaml::OwnerIDS::Ellipse):
+    case static_cast<std::uint16_t>(vaml::OwnerIDS::Line):
+    case static_cast<std::uint16_t>(vaml::OwnerIDS::ProgressBar):
+    case static_cast<std::uint16_t>(vaml::OwnerIDS::PasswordBox):
+    case static_cast<std::uint16_t>(vaml::OwnerIDS::GroupBox):
+    case static_cast<std::uint16_t>(vaml::OwnerIDS::Expander):
+    case static_cast<std::uint16_t>(vaml::OwnerIDS::Separator):
+    case static_cast<std::uint16_t>(vaml::OwnerIDS::StatusBar):
         return MaterialKind::Solid;
-    }
-    // 11k-2 — the missing WPF controls the corpus consumes. RepeatButton /
-    // ScrollBar / ToolBar / ToolBarTray are REAL re-based UIElements that
-    // classify to the SOLID material (the repeat spin-button slot, the
-    // scrollbar track + thumb, the toolbar strip, the toolbar-tray host).
-    // Viewbox classifies to NONE — "Viewbox -> its content" (the scale-contain
-    // single-child decorator renders its CONTENT CHILD's own material, NOT a
-    // box of its own). The Viewbox arm is placed here so the content child
-    // carries the material; the Viewbox itself contributes no draw.
-    if (dynamic_cast<const vaml::RepeatButton*>(&element) != nullptr ||
-        dynamic_cast<const vaml::ScrollBar*>(&element) != nullptr ||
-        dynamic_cast<const vaml::ToolBar*>(&element) != nullptr ||
-        dynamic_cast<const vaml::ToolBarTray*>(&element) != nullptr)
-    {
+    // 11k-2: RepeatButton / ScrollBar / ToolBar / ToolBarTray -> SOLID.
+    case static_cast<std::uint16_t>(vaml::OwnerIDS::RepeatButton):
+    case static_cast<std::uint16_t>(vaml::OwnerIDS::ScrollBar):
+    case static_cast<std::uint16_t>(vaml::OwnerIDS::ToolBar):
+    case static_cast<std::uint16_t>(vaml::OwnerIDS::ToolBarTray):
         return MaterialKind::Solid;
-    }
-    if (dynamic_cast<const vaml::Viewbox*>(&element) != nullptr)
-    {
+    // Viewbox -> its CONTENT child's material; the decorator itself is None.
+    case static_cast<std::uint16_t>(vaml::OwnerIDS::Viewbox):
+        return MaterialKind::None;
+    // Sprint 11e (S490-S495): TabControl / TabItem / Menu / MenuItem /
+    // ContextMenu / ToolTip / Popup / GridSplitter / DataGrid -> SOLID.
+    case static_cast<std::uint16_t>(vaml::OwnerIDS::TabControl):
+    case static_cast<std::uint16_t>(vaml::OwnerIDS::TabItem):
+    case static_cast<std::uint16_t>(vaml::OwnerIDS::Menu):
+    case static_cast<std::uint16_t>(vaml::OwnerIDS::MenuItem):
+    case static_cast<std::uint16_t>(vaml::OwnerIDS::ContextMenu):
+    case static_cast<std::uint16_t>(vaml::OwnerIDS::ToolTip):
+    case static_cast<std::uint16_t>(vaml::OwnerIDS::Popup):
+    case static_cast<std::uint16_t>(vaml::OwnerIDS::GridSplitter):
+    case static_cast<std::uint16_t>(vaml::OwnerIDS::DataGrid):
+        return MaterialKind::Solid;
+    default:
         return MaterialKind::None;
     }
-    // Sprint 11e (S490–S495): the container + menu controls. TabControl /
-    // TabItem / Menu / MenuItem / ContextMenu / ToolTip / Popup / GridSplitter
-    // all classify to the SOLID material (the S490 tab strip + content chrome,
-    // the S491 menu bar / item rows / popup panel, the S492 tooltip/popup panel,
-    // the S493 splitter bar). DataGrid classifies to the SOLID material (the
-    // S494 list/grid fill — header + row cells emitted at the presentation
-    // boundary).
-    if (dynamic_cast<const vaml::TabControl*>(&element) != nullptr ||
-        dynamic_cast<const vaml::TabItem*>(&element) != nullptr ||
-        dynamic_cast<const vaml::Menu*>(&element) != nullptr ||
-        dynamic_cast<const vaml::MenuItem*>(&element) != nullptr ||
-        dynamic_cast<const vaml::ContextMenu*>(&element) != nullptr ||
-        dynamic_cast<const vaml::ToolTip*>(&element) != nullptr ||
-        dynamic_cast<const vaml::Popup*>(&element) != nullptr ||
-        dynamic_cast<const vaml::GridSplitter*>(&element) != nullptr ||
-        dynamic_cast<const vaml::DataGrid*>(&element) != nullptr)
-    {
-        return MaterialKind::Solid;
-    }
-    return MaterialKind::None;
 }
 
 // S208 effective opacity — the S208 Opacity seam, honored at the renderer. The

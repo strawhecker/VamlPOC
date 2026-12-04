@@ -24,6 +24,7 @@ class VAML_CORE_EXPORT SinglePageViewer final : public FrameworkElement
 {
 public:
     #include "vaml/core/generated/property/ids_SinglePageViewer.inc"
+    [[nodiscard]] ::vaml::ElementTypeId gettype() const noexcept override { return ::vaml::ElementTypeId{ static_cast<std::uint16_t>(::vaml::OwnerIDS::SinglePageViewer) }; }
     SinglePageViewer();
     [[nodiscard]] SetResult set_document(std::string value);
     [[nodiscard]] std::string document() const;

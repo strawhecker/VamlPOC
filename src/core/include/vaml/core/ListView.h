@@ -25,6 +25,7 @@ class VAML_CORE_EXPORT ListView final : public ListBox
 {
 public:
     #include "vaml/core/generated/property/ids_ListView.inc"
+    [[nodiscard]] ::vaml::ElementTypeId gettype() const noexcept override { return ::vaml::ElementTypeId{ static_cast<std::uint16_t>(::vaml::OwnerIDS::ListView) }; }
     ListView();
 };
 

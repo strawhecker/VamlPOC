@@ -54,6 +54,7 @@ class VAML_CORE_EXPORT DockPanel : public Panel
 {
 public:
     #include "vaml/core/generated/property/ids_DockPanel.inc"
+    [[nodiscard]] ::vaml::ElementTypeId gettype() const noexcept override { return ::vaml::ElementTypeId{ static_cast<std::uint16_t>(::vaml::OwnerIDS::DockPanel) }; }
     DockPanel();
 
     // --- ATTACHED DockPanel.Dock (REAL DP, S470) --------------------------

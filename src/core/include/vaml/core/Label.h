@@ -56,6 +56,7 @@ class VAML_CORE_EXPORT Label final : public ContentControl
 {
 public:
     #include "vaml/core/generated/property/ids_Label.inc"
+    [[nodiscard]] ::vaml::ElementTypeId gettype() const noexcept override { return ::vaml::ElementTypeId{ static_cast<std::uint16_t>(::vaml::OwnerIDS::Label) }; }
     Label();
 
     // --- Content (REAL DP; String, default "") ----------------------------

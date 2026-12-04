@@ -43,6 +43,7 @@ class VAML_CORE_EXPORT ListBox : public Selector
 {
 public:
     #include "vaml/core/generated/property/ids_ListBox.inc"
+    [[nodiscard]] ::vaml::ElementTypeId gettype() const noexcept override { return ::vaml::ElementTypeId{ static_cast<std::uint16_t>(::vaml::OwnerIDS::ListBox) }; }
     ListBox();
 
     // --- Items / ItemsSource (REAL DPs; String) ---------------------------

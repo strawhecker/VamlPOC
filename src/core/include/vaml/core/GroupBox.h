@@ -30,6 +30,7 @@ class VAML_CORE_EXPORT GroupBox final : public HeaderedContentControl
 {
 public:
     #include "vaml/core/generated/property/ids_GroupBox.inc"
+    [[nodiscard]] ::vaml::ElementTypeId gettype() const noexcept override { return ::vaml::ElementTypeId{ static_cast<std::uint16_t>(::vaml::OwnerIDS::GroupBox) }; }
     GroupBox();
 
     [[nodiscard]] SetResult set_header(std::string value);

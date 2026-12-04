@@ -24,6 +24,7 @@ class VAML_CORE_EXPORT Popup final : public FrameworkElement
 {
 public:
     #include "vaml/core/generated/property/ids_Popup.inc"
+    [[nodiscard]] ::vaml::ElementTypeId gettype() const noexcept override { return ::vaml::ElementTypeId{ static_cast<std::uint16_t>(::vaml::OwnerIDS::Popup) }; }
     Popup();
 
     [[nodiscard]] SetResult set_is_open(bool value);

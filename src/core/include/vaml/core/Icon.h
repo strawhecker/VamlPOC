@@ -36,6 +36,7 @@ class VAML_CORE_EXPORT Icon final : public FrameworkElement
 {
 public:
     #include "vaml/core/generated/property/ids_Icon.inc"
+    [[nodiscard]] ::vaml::ElementTypeId gettype() const noexcept override { return ::vaml::ElementTypeId{ static_cast<std::uint16_t>(::vaml::OwnerIDS::Icon) }; }
     Icon();
 
     // --- IconKey (REAL DP; String, default "") -----------------------------

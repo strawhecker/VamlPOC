@@ -27,6 +27,7 @@ class VAML_CORE_EXPORT ToolBarTray final : public FrameworkElement
 {
 public:
     #include "vaml/core/generated/property/ids_ToolBarTray.inc"
+    [[nodiscard]] ::vaml::ElementTypeId gettype() const noexcept override { return ::vaml::ElementTypeId{ static_cast<std::uint16_t>(::vaml::OwnerIDS::ToolBarTray) }; }
     ToolBarTray();
 
     // --- Orientation (REAL DP; Int32, default Horizontal=1) ---------------

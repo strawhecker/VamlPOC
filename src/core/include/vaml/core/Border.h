@@ -43,6 +43,7 @@ class VAML_CORE_EXPORT Border final : public FrameworkElement
 {
 public:
     #include "vaml/core/generated/property/ids_Border.inc"
+    [[nodiscard]] ::vaml::ElementTypeId gettype() const noexcept override { return ::vaml::ElementTypeId{ static_cast<std::uint16_t>(::vaml::OwnerIDS::Border) }; }
     Border();
 
     // --- BorderBrush (REAL DP; Brush OBJECT, default shared opaque black) --

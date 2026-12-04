@@ -24,6 +24,7 @@ class VAML_CORE_EXPORT TreeViewItem final : public FrameworkElement
 {
 public:
     #include "vaml/core/generated/property/ids_TreeViewItem.inc"
+    [[nodiscard]] ::vaml::ElementTypeId gettype() const noexcept override { return ::vaml::ElementTypeId{ static_cast<std::uint16_t>(::vaml::OwnerIDS::TreeViewItem) }; }
     TreeViewItem();
 
     // --- IsExpanded / IsSelected / Header (REAL DPs) ------------------------

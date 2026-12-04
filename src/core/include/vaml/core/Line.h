@@ -25,6 +25,7 @@ class VAML_CORE_EXPORT Line final : public Shape
 {
 public:
     #include "vaml/core/generated/property/ids_Line.inc"
+    [[nodiscard]] ::vaml::ElementTypeId gettype() const noexcept override { return ::vaml::ElementTypeId{ static_cast<std::uint16_t>(::vaml::OwnerIDS::Line) }; }
     Line();
 
     [[nodiscard]] SetResult set_fill(std::shared_ptr<Brush> brush);

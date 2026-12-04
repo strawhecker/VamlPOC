@@ -47,6 +47,7 @@ class VAML_CORE_EXPORT ScrollBar final : public RangeBase
 {
 public:
     #include "vaml/core/generated/property/ids_ScrollBar.inc"
+    [[nodiscard]] ::vaml::ElementTypeId gettype() const noexcept override { return ::vaml::ElementTypeId{ static_cast<std::uint16_t>(::vaml::OwnerIDS::ScrollBar) }; }
     ScrollBar();
 
     // --- Value / Minimum / Maximum (REAL DPs; Double, RangeBase-faithful) -

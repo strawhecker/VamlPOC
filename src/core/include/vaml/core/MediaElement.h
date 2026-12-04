@@ -25,6 +25,7 @@ class VAML_CORE_EXPORT MediaElement final : public FrameworkElement
 {
 public:
     #include "vaml/core/generated/property/ids_MediaElement.inc"
+    [[nodiscard]] ::vaml::ElementTypeId gettype() const noexcept override { return ::vaml::ElementTypeId{ static_cast<std::uint16_t>(::vaml::OwnerIDS::MediaElement) }; }
     MediaElement();
 
     [[nodiscard]] SetResult set_source(std::string value);

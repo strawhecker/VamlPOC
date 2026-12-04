@@ -40,6 +40,7 @@ class VAML_CORE_EXPORT ProgressBar final : public RangeBase
 {
 public:
     #include "vaml/core/generated/property/ids_ProgressBar.inc"
+    [[nodiscard]] ::vaml::ElementTypeId gettype() const noexcept override { return ::vaml::ElementTypeId{ static_cast<std::uint16_t>(::vaml::OwnerIDS::ProgressBar) }; }
     ProgressBar();
 
     [[nodiscard]] SetResult set_value(double v);

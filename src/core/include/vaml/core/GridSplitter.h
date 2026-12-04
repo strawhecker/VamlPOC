@@ -29,6 +29,7 @@ class VAML_CORE_EXPORT GridSplitter final : public FrameworkElement
 {
 public:
     #include "vaml/core/generated/property/ids_GridSplitter.inc"
+    [[nodiscard]] ::vaml::ElementTypeId gettype() const noexcept override { return ::vaml::ElementTypeId{ static_cast<std::uint16_t>(::vaml::OwnerIDS::GridSplitter) }; }
     GridSplitter();
 
     // --- ResizeDirection / ResizeBehavior (REAL DPs; Int32) -----------------

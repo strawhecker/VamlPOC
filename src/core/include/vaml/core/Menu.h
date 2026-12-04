@@ -24,6 +24,7 @@ class VAML_CORE_EXPORT Menu final : public FrameworkElement
 {
 public:
     #include "vaml/core/generated/property/ids_Menu.inc"
+    [[nodiscard]] ::vaml::ElementTypeId gettype() const noexcept override { return ::vaml::ElementTypeId{ static_cast<std::uint16_t>(::vaml::OwnerIDS::Menu) }; }
     Menu();
 
     // --- IsMainMenu (REAL DP; Bool via Int32, default false) ----------------

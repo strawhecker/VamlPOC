@@ -31,6 +31,7 @@ class VAML_CORE_EXPORT Viewbox final : public FrameworkElement
 {
 public:
     #include "vaml/core/generated/property/ids_Viewbox.inc"
+    [[nodiscard]] ::vaml::ElementTypeId gettype() const noexcept override { return ::vaml::ElementTypeId{ static_cast<std::uint16_t>(::vaml::OwnerIDS::Viewbox) }; }
     Viewbox();
 
     // --- Stretch / StretchDirection (REAL DPs; Int32, reuse IconStretch) --

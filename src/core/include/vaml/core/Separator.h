@@ -26,6 +26,7 @@ class VAML_CORE_EXPORT Separator final : public Control
 {
 public:
     #include "vaml/core/generated/property/ids_Separator.inc"
+    [[nodiscard]] ::vaml::ElementTypeId gettype() const noexcept override { return ::vaml::ElementTypeId{ static_cast<std::uint16_t>(::vaml::OwnerIDS::Separator) }; }
     Separator();
 
     [[nodiscard]] SetResult set_thickness(double value);

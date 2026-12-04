@@ -25,6 +25,7 @@ class VAML_CORE_EXPORT Expander final : public HeaderedContentControl
 {
 public:
     #include "vaml/core/generated/property/ids_Expander.inc"
+    [[nodiscard]] ::vaml::ElementTypeId gettype() const noexcept override { return ::vaml::ElementTypeId{ static_cast<std::uint16_t>(::vaml::OwnerIDS::Expander) }; }
     Expander();
 
     [[nodiscard]] SetResult set_header(std::string value);

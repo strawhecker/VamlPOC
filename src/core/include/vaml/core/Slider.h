@@ -56,6 +56,7 @@ class VAML_CORE_EXPORT Slider final : public RangeBase
 {
 public:
     #include "vaml/core/generated/property/ids_Slider.inc"
+    [[nodiscard]] ::vaml::ElementTypeId gettype() const noexcept override { return ::vaml::ElementTypeId{ static_cast<std::uint16_t>(::vaml::OwnerIDS::Slider) }; }
     Slider();
 
     // --- Value / Minimum / Maximum (REAL DPs; Double) ----------------------

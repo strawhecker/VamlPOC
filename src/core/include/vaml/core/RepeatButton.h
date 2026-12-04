@@ -31,6 +31,7 @@ class VAML_CORE_EXPORT RepeatButton final : public ButtonBase
 {
 public:
     #include "vaml/core/generated/property/ids_RepeatButton.inc"
+    [[nodiscard]] ::vaml::ElementTypeId gettype() const noexcept override { return ::vaml::ElementTypeId{ static_cast<std::uint16_t>(::vaml::OwnerIDS::RepeatButton) }; }
     RepeatButton();
 
     // --- Click routed event (ButtonBase-faithful) -------------------------

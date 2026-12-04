@@ -41,6 +41,7 @@ class VAML_CORE_EXPORT Rectangle final : public Shape
 {
 public:
     #include "vaml/core/generated/property/ids_Rectangle.inc"
+    [[nodiscard]] ::vaml::ElementTypeId gettype() const noexcept override { return ::vaml::ElementTypeId{ static_cast<std::uint16_t>(::vaml::OwnerIDS::Rectangle) }; }
     Rectangle();
 
     // S643b-1 (closes D1): Fill/Stroke as Brush OBJECTs (Shape.Fill/Stroke are

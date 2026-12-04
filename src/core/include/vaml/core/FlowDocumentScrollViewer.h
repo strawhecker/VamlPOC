@@ -24,6 +24,7 @@ namespace vaml {
 class VAML_CORE_EXPORT FlowDocumentScrollViewer : public DocumentViewerBase
 {
 public:
+    [[nodiscard]] ::vaml::ElementTypeId gettype() const noexcept override { return ::vaml::ElementTypeId{ static_cast<std::uint16_t>(::vaml::builtin_type_ids::FlowDocumentScrollViewer) }; }
     FlowDocumentScrollViewer();
 };
 

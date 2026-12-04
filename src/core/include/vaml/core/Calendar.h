@@ -26,6 +26,7 @@ class VAML_CORE_EXPORT Calendar final : public FrameworkElement
 {
 public:
     #include "vaml/core/generated/property/ids_Calendar.inc"
+    [[nodiscard]] ::vaml::ElementTypeId gettype() const noexcept override { return ::vaml::ElementTypeId{ static_cast<std::uint16_t>(::vaml::OwnerIDS::Calendar) }; }
     Calendar();
 
     [[nodiscard]] SetResult set_display_date(std::int64_t value);

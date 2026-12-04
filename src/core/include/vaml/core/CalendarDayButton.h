@@ -25,6 +25,7 @@ class VAML_CORE_EXPORT CalendarDayButton final : public FrameworkElement
 {
 public:
     #include "vaml/core/generated/property/ids_CalendarDayButton.inc"
+    [[nodiscard]] ::vaml::ElementTypeId gettype() const noexcept override { return ::vaml::ElementTypeId{ static_cast<std::uint16_t>(::vaml::OwnerIDS::CalendarDayButton) }; }
     CalendarDayButton();
     [[nodiscard]] SetResult set_is_today(bool value);
     [[nodiscard]] bool is_today() const;

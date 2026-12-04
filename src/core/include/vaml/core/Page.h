@@ -33,6 +33,7 @@ class VAML_CORE_EXPORT Page final : public FrameworkElement
 {
 public:
     #include "vaml/core/generated/property/ids_Page.inc"
+    [[nodiscard]] ::vaml::ElementTypeId gettype() const noexcept override { return ::vaml::ElementTypeId{ static_cast<std::uint16_t>(::vaml::OwnerIDS::Page) }; }
     Page();
     [[nodiscard]] SetResult set_content(std::string value);
     [[nodiscard]] std::string content() const;

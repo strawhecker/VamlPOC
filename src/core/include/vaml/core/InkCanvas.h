@@ -32,6 +32,7 @@ class VAML_CORE_EXPORT InkCanvas final : public FrameworkElement
 {
 public:
     #include "vaml/core/generated/property/ids_InkCanvas.inc"
+    [[nodiscard]] ::vaml::ElementTypeId gettype() const noexcept override { return ::vaml::ElementTypeId{ static_cast<std::uint16_t>(::vaml::OwnerIDS::InkCanvas) }; }
     InkCanvas();
 
     // `Strokes` — the authored stroke collection (a real data surface: the

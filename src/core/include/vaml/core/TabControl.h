@@ -26,6 +26,7 @@ class VAML_CORE_EXPORT TabControl final : public Selector
 {
 public:
     #include "vaml/core/generated/property/ids_TabControl.inc"
+    [[nodiscard]] ::vaml::ElementTypeId gettype() const noexcept override { return ::vaml::ElementTypeId{ static_cast<std::uint16_t>(::vaml::OwnerIDS::TabControl) }; }
     TabControl();
 
     // --- SelectedIndex / SelectedItem (REAL DPs; Int32 / String) ----------

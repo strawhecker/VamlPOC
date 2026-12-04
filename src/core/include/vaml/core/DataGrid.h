@@ -31,6 +31,7 @@ class VAML_CORE_EXPORT DataGrid final : public MultiSelector
 {
 public:
     #include "vaml/core/generated/property/ids_DataGrid.inc"
+    [[nodiscard]] ::vaml::ElementTypeId gettype() const noexcept override { return ::vaml::ElementTypeId{ static_cast<std::uint16_t>(::vaml::OwnerIDS::DataGrid) }; }
     DataGrid();
 
     // --- Items / ItemsSource (REAL DPs; String) -----------------------------

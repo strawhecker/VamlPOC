@@ -67,6 +67,7 @@
 #include "vaml/core/DependencyObject.h"
 
 #include "vaml/core/PropertyId.h" // PropertyId (Set/Get key)
+#include "vaml/core/ElementType.h" // S1589: ElementTypeId gettype() dispatch id
 #include "vaml/core/Value.h"      // Value, ValueType
 
 #include "vaml/core/Geometry.h"     // Size, Rect
@@ -119,6 +120,16 @@ class VAML_CORE_EXPORT UIElement : public DependencyObject
     friend class vaml::detail::LayoutContext; // S844 (G3): may fire on_render_size_changed
 public:
     #include "vaml/core/generated/property/ids_UIElement.inc"
+    // --- S1589 (dep:S1586) D5: the O(1) render-dispatch TYPE ID ------------
+    // WPF `GetType()` analogue as a stable numeric id (NO RTTI, NO dynamic_cast).
+    // The base returns UIElement's own OwnerIDS id; every concrete subclass
+    // overrides it with its own id (an OwnerIDS value, or an open-band
+    // builtin_type_ids value for a DP-less class), so a single switch in the
+    // renderer's classify paths dispatches O(1) via a jump table -> static_cast.
+    [[nodiscard]] virtual ::vaml::ElementTypeId gettype() const noexcept
+    {
+        return ::vaml::ElementTypeId{ static_cast<std::uint16_t>(OwnerIDS::UIElement) };
+    }
     UIElement();
     // S121: the pimpl owns the visual children (unique_ptr<UIElement>), so the
     // destructor must be out-of-line (default) for the Impl to be complete here.

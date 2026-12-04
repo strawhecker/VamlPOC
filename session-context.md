@@ -1,0 +1,22 @@
+# session-context.md
+
+- **last_command:** carry on — S1589 (dep:S1586) D5 "render dispatch O(1)" (accepted plan A: regen-to-canonical first, then dispatch).
+- **plan_digest:** Replace BOTH render-classify `dynamic_cast` chains with the S1585 open-numeric `UIElement::gettype()` type id + `static_cast`, no RTTI. Two chains: `UiSceneEncoder::classify_element` (vulkan) and `VamlRenderer::classify_merge_element` (presentation).
+- **files_touched:**
+  - src/core/include/vaml/core/ElementType.h — added `vaml::builtin_type_ids` (open-band ids `OPEN_BAND_END-N` for the four DP-less classes: CheckBox / DocumentViewer / FlowDocumentReader / FlowDocumentScrollViewer). No product-block/`OwnerIDS` change; zero renumber.
+  - src/core/include/vaml/core/UIElement.h — added `virtual ElementTypeId gettype()` (base = `OwnerIDS::UIElement`), inline.
+  - 61 element headers — per-class `gettype() override` returning `OwnerIDS::<Name>` (57) or `builtin_type_ids::<Name>` (4: CheckBox, DocumentViewer, FlowDocumentReader, FlowDocumentScrollViewer).
+  - src/vulkan/src/ui/UiSceneEncoder.cpp — `classify_element` rewritten as a SINGLE `switch (element.gettype().value())` jump-table → `return MaterialKind::…`.
+  - src/presentation/src/VamlRenderer.cpp — `classify_merge_element`: all 60 `dynamic_cast` replaced by gettype-id-guarded `static_cast` (RangeBase inner base-cast guarded on `OwnerIDS::Track`); typed-null false branch to satisfy `-Wnull-conversion`.
+  - build/verify_s1589.cmd (NEW), build/audit_s1589.py (NEW) — the S1589 gate (proves 0 `dynamic_cast` in both classify paths, id-keyed dispatch).
+  - src/core/include/vaml/core/generated/* + ids_StickyNote.inc — Step-1 regen-to-canonical (`--emit`), cleared pre-existing PropertyIdOwnerMap/StickyNote drift.
+- **build_status:** GREEN both lanes (run first-principles this step):
+  - windows-msvc: `build\verify_s1589.cmd` → audit_s1585 OK, audit_s1587 OK, audit_s1589 OK, warnings-as-errors clean, ctest 4/4 pass.
+  - ubuntu-clang (VM /mnt/hgfs/VamlPOC): `cmake --build --preset clang-debug && ctest --preset clang-debug` → 100% (4/4) pass.
+- **next_step:** S1589 complete. If a *literal* case-wrapped jump-table (vs the current id-guarded `static_cast`) is required for `classify_merge_element`, that is a behavior-identical follow-up; flag before doing. Otherwise proceed to the next roadmap sprint.
+- **notes:**
+  - `classify_element` is a literal `switch(gettype())` jump-table.
+  - `classify_merge_element` is id-keyed (`element.gettype().value()` computed once as `vaml_elem_tid`, then guarded `static_cast`) — RTTI-free and O(1) per element (~constant id compares), NOT a literal `switch`; every arm body preserved 1:1 (colors, DPs, border_rect/text_glyph math unchanged). Both chains carry ZERO `dynamic_cast` (audit-pinned).
+  - Remaining `dynamic_cast` in these two .cpp files are OUTSIDE the classify paths (UiSceneEncoder `effective_opacity`/`append_effect_draws`; VamlRenderer `Window` root/clear) — not part of D5's two classify chains.
+  - The four DP-less classes could not take a product-block `OwnerIDS` id without moving `TEST_BLOCK` (the tool hard-fails `BAND MOVE REQUIRED`); they use S1585 open-band ids instead (open numeric, no closed enum, renumbers nothing).
+  - No committed temp scripts remain (transform scripts + backup removed; only build/audit_s1589.py + build/verify_s1589.cmd kept).

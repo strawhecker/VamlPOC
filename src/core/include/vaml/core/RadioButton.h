@@ -46,6 +46,7 @@ class VAML_CORE_EXPORT RadioButton final : public ToggleButton
 {
 public:
     #include "vaml/core/generated/property/ids_RadioButton.inc"
+    [[nodiscard]] ::vaml::ElementTypeId gettype() const noexcept override { return ::vaml::ElementTypeId{ static_cast<std::uint16_t>(::vaml::OwnerIDS::RadioButton) }; }
     RadioButton();
 
     // --- IsChecked (REAL DP; Bool via Int32, default false) ----------------

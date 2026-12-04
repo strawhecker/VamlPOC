@@ -29,6 +29,7 @@ class VAML_CORE_EXPORT Path : public Shape
 {
 public:
     #include "vaml/core/generated/property/ids_Path.inc"
+    [[nodiscard]] ::vaml::ElementTypeId gettype() const noexcept override { return ::vaml::ElementTypeId{ static_cast<std::uint16_t>(::vaml::OwnerIDS::Path) }; }
     Path();
 
     // `Data` — the authored WPF MiniLanguage path string (e.g. "M0,0 L10,10

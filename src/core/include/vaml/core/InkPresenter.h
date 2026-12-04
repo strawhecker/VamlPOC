@@ -24,6 +24,7 @@ class VAML_CORE_EXPORT InkPresenter final : public FrameworkElement
 {
 public:
     #include "vaml/core/generated/property/ids_InkPresenter.inc"
+    [[nodiscard]] ::vaml::ElementTypeId gettype() const noexcept override { return ::vaml::ElementTypeId{ static_cast<std::uint16_t>(::vaml::OwnerIDS::InkPresenter) }; }
     InkPresenter();
 
     // `Strokes` — the authored stroke collection (the ink surface the presenter

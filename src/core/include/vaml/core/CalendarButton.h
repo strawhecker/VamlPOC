@@ -25,6 +25,7 @@ class VAML_CORE_EXPORT CalendarButton final : public FrameworkElement
 {
 public:
     #include "vaml/core/generated/property/ids_CalendarButton.inc"
+    [[nodiscard]] ::vaml::ElementTypeId gettype() const noexcept override { return ::vaml::ElementTypeId{ static_cast<std::uint16_t>(::vaml::OwnerIDS::CalendarButton) }; }
     CalendarButton();
     [[nodiscard]] SetResult set_display_date(std::int64_t value);
     [[nodiscard]] std::int64_t display_date() const;

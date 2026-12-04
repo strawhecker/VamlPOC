@@ -30,6 +30,7 @@ class VAML_CORE_EXPORT Track : public FrameworkElement
 {
 public:
     #include "vaml/core/generated/property/ids_Track.inc"
+    [[nodiscard]] ::vaml::ElementTypeId gettype() const noexcept override { return ::vaml::ElementTypeId{ static_cast<std::uint16_t>(::vaml::OwnerIDS::Track) }; }
     Track();
 
     // `Minimum`/`Maximum`/`Value` (Double) — the spanned range the track
