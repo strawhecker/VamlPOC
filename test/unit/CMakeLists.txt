@@ -1261,6 +1261,16 @@ add_executable(vaml-vulkan-tests
     RetainedBufferPool_test.cpp
     UiSceneEncoder_test.cpp
     UiSceneEncoder_transform_test.cpp
+    # S1590a (dep:S1589) — the WPF VISIBILITY-SEMANTICS oracle for the encoder:
+    # Hidden emits nothing; Hidden/Collapsed subtrees pruned (WPF VisualOpacity-0
+    # composition, UIElement.cs:3023); Visible opacity product unchanged; detached
+    # root draws at own opacity. Headless.
+    VisibilitySemanticsS1590a_test.cpp
+    # S1590b (dep:S1589) — the hot-loop de-alloc + de-cast: the threaded DFS
+    # (effectiveOpacity + hiddenAncestor) is parity-identical to the S1590a cold
+    # oracle for every node (deep chain, hidden/collapsed subtrees, detached root)
+    # + the persistent DrawItem encode buffer is realloc-flat across frames.
+    HotLoopS1590b_test.cpp
     # S511 — the EFFECT render seam (headless VERTICAL-SLICE): the encoder emits a
     # DropShadowEffect's offset translucent shadow BEHIND the element, BlurEffect
     # passes through. The offscreen blur shader is the NO-GAP forward token.

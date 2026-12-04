@@ -310,22 +310,31 @@ void encode_visual_tree(const vaml::UIElement& root,
                         const std::function<ElementVisual(const vaml::UIElement&)>& visualOf,
                         std::vector<DrawItem>& out)
 {
-    // Depth-first PRE-ORDER walk over the REAL core visual tree: UIElement::walk
-    // visits (this, then children in index/visual order), which IS the z-order
-    // (tree order) — the S121 traversal is the single source of it. Honoring
-    // the skip rules independently per element: a None/Collapsed/degenerate
-    // element still contributes no draw but its SUBTREE still walks.
-    root.walk([&](vaml::UIElement& element) {
+    // Depth-first PRE-ORDER walk over the REAL core visual tree. S1590b THREADS
+    // the S822 compositor ancestor-chain opacity product AND the WPF visibility-
+    // prune flag DOWN the traversal (O(1) per element — NO per-ancestor up-walk,
+    // NO dynamic_cast). WPF ground truth: `pushOpacity()` pushes VisualOpacity
+    // only when Visible (UIElement.cs:2687-2689) and `ensureInvisible()` sets it
+    // to 0 for BOTH Hidden AND Collapsed (UIElement.cs:3023); VisualOpacity
+    // composes down the whole subtree, so a non-Visible element contributes no
+    // draw AND prunes its subtree. The one-arg UIElement::walk is unchanged.
+    root.walk([&](vaml::UIElement& element, double effectiveOpacity,
+                  bool hiddenAncestor) {
+        // WPF visibility prune (S1590a semantics, Threaded in S1590b): THIS
+        // element or any visual ancestor Hidden/Collapsed => draw nothing and
+        // prune the whole subtree (VisualOpacity 0 composes down — UIElement.cs:
+        // 3023). This supersedes the old Collapsed-only, self-only skip (which
+        // let a Hidden element draw at full opacity and let a Collapsed parent's
+        // subtree still emit — both real WPF divergences, now closed).
+        if (hiddenAncestor)
+            return;
+
         // Classify -> ElementVisual via the caller's `visualOf` callback (the
         // material authority seam; real controls replace it at S400/S364).
         ElementVisual visual = visualOf(element);
 
-        // Skip rules (visual_walk_steps order):
         //   1. SkipNone: None material -> contribute nothing (subtree still walks)
         if (visual.kind == MaterialKind::None)
-            return;
-        //   2. SkipCollapsed: Visibility::Collapsed -> not rendered (subtree walks)
-        if (element.visibility() == vaml::Visibility::Collapsed)
             return;
 
         // S409_1 — MULTI-GLYPH text: a TextBlock whose visual carries a non-empty
@@ -336,13 +345,13 @@ void encode_visual_tree(const vaml::UIElement& root,
         const bool multiGlyph = !visual.glyphs.empty();
         if (multiGlyph)
         {
-            // S208 Opacity: fold the element's effective opacity into EVERY glyph
-            // (a zero-opacity Text renders nothing). The S208 RenderTransform+Clip
-            // fold applies per glyph too (a needs_clip Text clips each quad to the
-            // slot-client window — S833; a fitting Text stays unclipped). The
-            // S511 drop-shadow is emitted once behind the glyph block (the
-            // block's z-order host).
-            const float op = static_cast<float>(effective_opacity(element));
+            // S208 Opacity: fold the element's THREADED effective opacity into
+            // EVERY glyph (a zero-opacity Text renders nothing). The S208
+            // RenderTransform+Clip fold applies per glyph too (a needs_clip Text
+            // clips each quad to the slot-client window — S833; a fitting Text
+            // stays unclipped). The S511 drop-shadow is emitted once behind the
+            // glyph block (the block's z-order host).
+            const float op = static_cast<float>(effectiveOpacity);
             append_effect_draws(element.effect(), element, visual, out);
             for (DrawItem& glyph : visual.glyphs)
             {
@@ -359,11 +368,12 @@ void encode_visual_tree(const vaml::UIElement& root,
         if (ui_item_degenerate(visual.item))
             return;
 
-        // S208 Opacity: fold the element's EFFECTIVE opacity (the ancestor-chain
-        // product) into the item alpha. A zero-opacity element keeps alpha 0
-        // (no visible draw) but its subtree still walked above. The folded alpha
-        // feeds ui_batch_key's color, so distinct alphas -> distinct batches.
-        visual.item.a *= static_cast<float>(effective_opacity(element));
+        // S208 Opacity: fold the THREADED effective opacity (the ancestor-chain
+        // product, accumulated O(1) down the walk) into the item alpha. A zero-
+        // opacity element keeps alpha 0 (no visible draw) but its subtree still
+        // walked above. The folded alpha feeds ui_batch_key's color, so distinct
+        // alphas -> distinct batches.
+        visual.item.a *= static_cast<float>(effectiveOpacity);
 
         // S208 RenderTransform + Clip: fold the per-element Model into the item
         // and (S833) mark the clip to the slot-client window ONLY when the

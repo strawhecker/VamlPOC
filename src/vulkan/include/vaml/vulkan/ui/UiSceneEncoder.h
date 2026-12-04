@@ -141,6 +141,12 @@ VAML_VULKAN_EXPORT MaterialKind classify_element(const vaml::UIElement& element)
 // A child's OWN local opacity multiplies in under its ancestors (0.8 under a
 // 0.5 parent → 0.4, WPF-observable). The encoder folds the result into the
 // item alpha. Pure + headless-testable.
+//
+// S1590b: this standalone function is RETAINED COLD (external/test callers; it
+// intrinsically needs an ancestor up-walk). It is NO LONGER called per element
+// in the encoder hot loop — `encode_visual_tree` now THREADS the same product
+// down the DFS walk (O(1) per element). Retained for the parity-oracle test +
+// any cold caller; kept-and-extended, never silently dropped.
 VAML_VULKAN_EXPORT double effective_opacity(const vaml::UIElement& element) noexcept;
 
 // Counts the number of CONTIGUOUS same-material runs in a draw list — the
@@ -204,9 +210,17 @@ append_effect_draws(const vaml::Effect* effect, const vaml::UIElement& element,
 //   * DRAW LIST BY MATERIAL: `visualOf(element)` returns the element's
 //     ElementVisual (material + draw); non-None visuals append their item.
 //   * SKIP RULES (per visited element, in visual_walk_steps order):
+//       Hidden/Collapsed (self OR any visual ancestor) -> contributed nothing
+//           AND its SUBTREE is PRUNED (WPF VisualOpacity-0 composition,
+//           UIElement.cs:3023; pushOpacity only when Visible, :2687-2689) —
+//           realized by the S1590b threaded walk's `hiddenAncestor` flag.
 //       MaterialKind::None  -> contributed nothing (its subtree still walks)
-//       Visibility::Collapsed -> contributed nothing (its subtree still walks)
 //       ui_item_degenerate(item) (zero/negative extent) -> skipped (no draw)
+//   * OPACITY: the effective subtree alpha (Π opacity over the visual-ancestor
+//     chain incl. this element) is THREADED down the S1590b walk as
+//     `effectiveOpacity` — O(1) per element, no per-ancestor up-walk, no cast.
+//     (`effective_opacity(...)` is retained COLD for external/test callers and
+//     is no longer called per element in the hot loop.)
 //   * `out` is APPENDED to in tree order (the caller may feed a scratch vector);
 //     it is z-ordered AND naturally material-grouped (adjacent same-material
 //     elements are contiguous) — the exact input S206's batch_plan turns into

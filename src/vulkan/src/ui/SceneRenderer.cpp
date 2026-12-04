@@ -102,19 +102,21 @@ bool SceneRenderer::record(VkCommandBuffer cmd)
 bool SceneRenderer::consume_changes()
 {
     // S211 — the render thread's per-frame marshalled-change drain (the loop's
-    // ConsumeMarshalled). Copy the LATEST published snapshot out once; if a newer
-    // version was drained, re-encode the retained buffers via set_scene (EncodeIfDirty).
-    // An idle frame (nothing new) returns false WITHOUT re-encoding — the retained
-    // buffers are recorded as-is (the "retained scene drawn each frame" across a
-    // marshalled handoff). The postbox is lock-free (release/acquire atomics).
-    std::vector<DrawItem> snapshot;
+    // ConsumeMarshalled). S1590b — drain into the PERSISTENT snapshotScratch_
+    // buffer: consume_latest() copy-assigns the latest slot into it, which REUSES
+    // this vector's capacity (no per-frame std::vector<DrawItem> alloc). If a
+    // newer version was drained, re-encode the retained buffers via set_scene
+    // (EncodeIfDirty). An idle frame (nothing new) returns false WITHOUT
+    // re-encoding — snapshotScratch_ keeps stale data but is never consumed (the
+    // early return); a real frame fully replaces it. The postbox is lock-free
+    // (release/acquire atomics). Zero new locks (ADR-018).
     const std::uint64_t before = marshalled_.last_consumed_version();
-    const std::uint64_t drained = marshalled_.consume_latest(snapshot);
+    const std::uint64_t drained = marshalled_.consume_latest(snapshotScratch_);
     if (drained == before)
         return false;  // nothing newer this frame
     // A newer UI-thread version was consumed: re-encode the retained scene with it.
     if (scene_)
-        set_scene(snapshot);
+        set_scene(snapshotScratch_);
     return true;
 }
 

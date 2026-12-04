@@ -189,6 +189,12 @@ private:
 
     std::unique_ptr<UiScene> scene_;
     MarshalledScene marshalled_;    // S211: the lock-free UI→render change postbox
+    // S1590b — PERSISTENT drain buffer for consume_changes(). consume_latest()
+    // COPY-ASSIGNS the latest slot into it, which REUSES this vector's capacity
+    // (no per-frame std::vector<DrawItem> alloc + realloc). Single-thread (render
+    // affinity, ADR-018 — zero new locks). Idle frames (nothing newer) leave it
+    // stale but CONSUME NOTHING (early return); a real frame fully re-assigns it.
+    std::vector<DrawItem> snapshotScratch_;
     bool dirty_ = false;            // a set_scene happened; the next record uses it
     std::uint32_t lastEncodeCount_ = 0;  // encode counter for the no-op retained check
 };

@@ -1,22 +1,30 @@
 # session-context.md
 
-- **last_command:** carry on — S1589 (dep:S1586) D5 "render dispatch O(1)" (accepted plan A: regen-to-canonical first, then dispatch).
-- **plan_digest:** Replace BOTH render-classify `dynamic_cast` chains with the S1585 open-numeric `UIElement::gettype()` type id + `static_cast`, no RTTI. Two chains: `UiSceneEncoder::classify_element` (vulkan) and `VamlRenderer::classify_merge_element` (presentation).
+- **last_command:** implementit — S1590 (dep:S1589) D6 "visibility semantics → hot-loop de-alloc + de-cast" (two ordered sub-steps S1590a + S1590b).
+- **plan_digest:** S1590a makes the encoder's draw/encode output WPF-visibility-faithful (Hidden emits nothing; Hidden/Collapsed subtrees pruned; `effective_opacity` retained cold) as the byte oracle. S1590b makes it fast AND identical: a 3-arg threading `UIElement::walk` carries `effectiveOpacity` + `hiddenAncestor` down the DFS (O(1)/element, no ancestor up-walk, no cast); `encode_visual_tree` consumes it and drops both hot `effective_opacity(element)` calls; persistent `DrawItem` buffers (`VamlRenderer::encodeScratch_`, `SceneRenderer::snapshotScratch_`) remove per-frame realloc.
 - **files_touched:**
-  - src/core/include/vaml/core/ElementType.h — added `vaml::builtin_type_ids` (open-band ids `OPEN_BAND_END-N` for the four DP-less classes: CheckBox / DocumentViewer / FlowDocumentReader / FlowDocumentScrollViewer). No product-block/`OwnerIDS` change; zero renumber.
-  - src/core/include/vaml/core/UIElement.h — added `virtual ElementTypeId gettype()` (base = `OwnerIDS::UIElement`), inline.
-  - 61 element headers — per-class `gettype() override` returning `OwnerIDS::<Name>` (57) or `builtin_type_ids::<Name>` (4: CheckBox, DocumentViewer, FlowDocumentReader, FlowDocumentScrollViewer).
-  - src/vulkan/src/ui/UiSceneEncoder.cpp — `classify_element` rewritten as a SINGLE `switch (element.gettype().value())` jump-table → `return MaterialKind::…`.
-  - src/presentation/src/VamlRenderer.cpp — `classify_merge_element`: all 60 `dynamic_cast` replaced by gettype-id-guarded `static_cast` (RangeBase inner base-cast guarded on `OwnerIDS::Track`); typed-null false branch to satisfy `-Wnull-conversion`.
-  - build/verify_s1589.cmd (NEW), build/audit_s1589.py (NEW) — the S1589 gate (proves 0 `dynamic_cast` in both classify paths, id-keyed dispatch).
-  - src/core/include/vaml/core/generated/* + ids_StickyNote.inc — Step-1 regen-to-canonical (`--emit`), cleared pre-existing PropertyIdOwnerMap/StickyNote drift.
+  - src/core/include/vaml/core/UIElement.h — added the 3-arg threading `walk(visitor, inheritedOpacity=1.0, inheritedHidden=false)` overload (one-arg `walk` unchanged).
+  - src/core/src/UIElement.cpp — implemented the 3-arg `walk` (threads `effectiveOpacity = inherited*opacity()`; `hiddenAncestor = inheritedHidden || visibility()!=Visible`; recurses via `visual_child_at`).
+  - src/vulkan/src/ui/UiSceneEncoder.cpp — `encode_visual_tree` consumes the threaded walk: prunes on `hiddenAncestor`; folds threaded `effectiveOpacity` into both glyph + single-item arms; removed both hot `effective_opacity(element)` calls (no `dynamic_cast` in the encode body). `effective_opacity` retained cold.
+  - src/vulkan/include/vaml/vulkan/ui/UiSceneEncoder.h — docs: Hidden/Collapsed prune + opacity threading; `effective_opacity` retained-cold note.
+  - src/presentation/include/vaml/presentation/VamlRenderer.h — added `std::vector<DrawItem> encodeScratch_`.
+  - src/presentation/src/VamlRenderer.cpp — `invalidate()` uses `encodeScratch_`: `clear()` + `reserve(64)` + encode; no local `items` vector.
+  - src/vulkan/include/vaml/vulkan/ui/SceneRenderer.h — added `std::vector<DrawItem> snapshotScratch_`.
+  - src/vulkan/src/ui/SceneRenderer.cpp — `consume_changes()` drains into `snapshotScratch_` (capacity-reusing copy-assign); no local `snapshot` vector.
+  - test/unit/VisibilitySemanticsS1590a_test.cpp (NEW) — Hidden emits nothing; Hidden/Collapsed subtrees pruned; Visible 0.5×0.8=0.4 unchanged; detached root own opacity.
+  - test/unit/HotLoopS1590b_test.cpp (NEW) — threaded DFS output == S1590a cold oracle for every node (deep ≥6 chain + hidden/collapsed subtrees + detached root) + DrawItem buffer realloc-flat across 100 frames.
+  - test/unit/CMakeLists.txt — wired both new TUs into `vaml-vulkan-tests`.
+  - build/audit_s1590a.py (NEW), build/audit_s1590b.py (NEW) — the S1590 gates (comment-stripped func-span greps).
+  - build/audit_s1590.py — now an aggregate shim running both a + b gates.
+  - build/verify_s1590.cmd — runs audit_s1590a + audit_s1590b + windows-msvc lane.
+  - docs/roadmap.md — S1590 marked DELIVERED (S1590a + S1590b), B3→S1593 / B4→S1594 tokens recorded.
 - **build_status:** GREEN both lanes (run first-principles this step):
-  - windows-msvc: `build\verify_s1589.cmd` → audit_s1585 OK, audit_s1587 OK, audit_s1589 OK, warnings-as-errors clean, ctest 4/4 pass.
-  - ubuntu-clang (VM /mnt/hgfs/VamlPOC): `cmake --build --preset clang-debug && ctest --preset clang-debug` → 100% (4/4) pass.
-- **next_step:** S1589 complete. If a *literal* case-wrapped jump-table (vs the current id-guarded `static_cast`) is required for `classify_merge_element`, that is a behavior-identical follow-up; flag before doing. Otherwise proceed to the next roadmap sprint.
+  - windows-msvc: `build\verify_s1590.cmd` → audit_s1590a OK, audit_s1590b OK, warnings-as-errors clean, ctest 4/4 pass.
+  - ubuntu-clang (VM /mnt/hgfs/VamlPOC): `cmake --preset clang-debug && cmake --build --preset clang-debug && ctest --preset clang-debug` → 100% (4/4) pass.
+- **next_step:** S1590 complete. Next per roadmap: S1591 (optional D7 virtual `encode`) / S1592 (D8 gate + records). Named, non-blocking forward tokens: **S1593** — effect-kind enum dispatch to remove the residual per-element `dynamic_cast<const DropShadowEffect*>` in `append_effect_draws` (still O(elements), not an ancestor cast); **S1594** — `ElementVisual::glyphs` per-element vector.
 - **notes:**
-  - `classify_element` is a literal `switch(gettype())` jump-table.
-  - `classify_merge_element` is id-keyed (`element.gettype().value()` computed once as `vaml_elem_tid`, then guarded `static_cast`) — RTTI-free and O(1) per element (~constant id compares), NOT a literal `switch`; every arm body preserved 1:1 (colors, DPs, border_rect/text_glyph math unchanged). Both chains carry ZERO `dynamic_cast` (audit-pinned).
-  - Remaining `dynamic_cast` in these two .cpp files are OUTSIDE the classify paths (UiSceneEncoder `effective_opacity`/`append_effect_draws`; VamlRenderer `Window` root/clear) — not part of D5's two classify chains.
-  - The four DP-less classes could not take a product-block `OwnerIDS` id without moving `TEST_BLOCK` (the tool hard-fails `BAND MOVE REQUIRED`); they use S1585 open-band ids instead (open numeric, no closed enum, renumbers nothing).
-  - No committed temp scripts remain (transform scripts + backup removed; only build/audit_s1589.py + build/verify_s1589.cmd kept).
+  - WPF source cited: `UIElement.cs:2687-2689` (pushOpacity only when Visible), `UIElement.cs:3023` (ensureInvisible → VisualOpacity 0 for Hidden AND Collapsed). Confirmed against E:\GitRepos\wpf.
+  - The 3-arg `walk` overload does NOT create ambiguity with 1-arg callers (`walk([&](UIElement&)…)`, `walk(std::ref(collector))`): a 1-arg callable is not invocable with 3 args, so only the 1-arg overload is viable.
+  - `effective_opacity(...)` kept (cold); no longer in the per-element loop. Parity is pinned by HotLoopS1590b_test.cpp comparing the fast path to a self-contained cold oracle.
+  - No new locks (ADR-018, single-thread affinity). No new WPF public surface. ADR-011 clean.
+  - "no NEW md files": only session-context.md + docs/roadmap.md (both pre-existing) were updated; no guide/summary md created.

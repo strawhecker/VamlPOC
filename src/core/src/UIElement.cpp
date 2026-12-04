@@ -1704,6 +1704,37 @@ void UIElement::walk(const std::function<void(UIElement&)>& visitor) const
     }
 }
 
+VAML_CORE_EXPORT
+void UIElement::walk(const std::function<void(UIElement&, double, bool)>& visitor,
+                     double inheritedOpacity, bool inheritedHidden) const
+{
+    // S1590b — depth-first PRE-ORDER walk THREADING the S822 compositor opacity
+    // product AND the WPF visibility-prune flag down the traversal (O(1) per
+    // element). WPF: base.VisualOpacity is pushed only when Visible
+    // (UIElement.cs:2687-2689, pushOpacity) and ensureInvisible sets it to 0 for
+    // BOTH Hidden and Collapsed (UIElement.cs:3023); VisualOpacity composes down
+    // the whole subtree, so a non-Visible element prunes itself AND every
+    // descendant. No per-ancestor up-walk, no dynamic_cast.
+    const double effectiveOpacity = inheritedOpacity * opacity();
+    const bool hiddenAncestor =
+        inheritedHidden || visibility() != Visibility::Visible;
+
+    if (visitor)
+    {
+        visitor(const_cast<UIElement&>(*this), effectiveOpacity, hiddenAncestor);
+    }
+    // S1501: walk in VISUAL order through the seam (identity for every element
+    // except a Panel, whose ZIndex LUT reorders visuals — Panel.cs:371-381).
+    const std::size_t count = visual_child_count();
+    for (std::size_t i = 0; i < count; ++i)
+    {
+        if (UIElement* c = visual_child_at(i))
+        {
+            c->walk(visitor, effectiveOpacity, hiddenAncestor);
+        }
+    }
+}
+
 // --- S321 routed-event engine (bubbling + tunneling + handled) --------------
 
 VAML_CORE_EXPORT

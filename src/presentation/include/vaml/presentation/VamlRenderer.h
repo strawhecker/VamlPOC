@@ -331,6 +331,13 @@ private:
     float frameH_ = 0.0f;
     VisualOf visualOf_;
     vaml::vulkan::ui::MarshalledScene postbox_;   // S211 (headless path)
+    // S1590b — PERSISTENT per-host DrawItem encode buffer. `invalidate()` clears
+    // it (keeping capacity), encodes the arranged tree into it, then publishes a
+    // COPY to the postbox. Reusing one vector across frames removes the per-frame
+    // std::vector<DrawItem> allocation + realloc-as-it-grows (zero steady-frame
+    // DrawItem-buffer churn once it has peaked). Single-thread (UI affinity,
+    // ADR-018 — zero new locks). The local `items` vector is gone.
+    std::vector<vaml::vulkan::ui::DrawItem> encodeScratch_;
     bool dirty_ = false;
     // S213 — the derived framebuffer scale of the last record_draw (1.0 before any).
     float lastFramebufferScale_ = 1.0f;

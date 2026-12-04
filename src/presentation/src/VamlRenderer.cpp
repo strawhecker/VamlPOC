@@ -1091,15 +1091,19 @@ std::uint64_t VamlRenderer::invalidate()
         vaml::Rect{ 0.0f, 0.0f, frameW_, frameH_ });
 
     // CPU-encode the arranged tree into the S206 draw list (the S207 encoder via
-    // the host's visualOf seam).
-    std::vector<vaml::vulkan::ui::DrawItem> items;
-    encode_visual_slice(*root_, visualOf_, items);
+    // the host's visualOf seam). S1590b — encode into the PERSISTENT
+    // encodeScratch_ buffer: clear() KEEPS capacity (encode_visual_tree APPENDS
+    // and never clears), a floor reserve avoids first-frame incremental growth,
+    // and reuse drops the per-frame std::vector<DrawItem> alloc + realloc.
+    encodeScratch_.clear();
+    encodeScratch_.reserve(64);  // steady-state floor; capacity is retained across frames
+    encode_visual_slice(*root_, visualOf_, encodeScratch_);
 
     // Publish the snapshot to the LIVE SceneRenderer's postbox when present (the
     // DrawBody's consume_changes drains it), else to this host's own postbox_.
     vaml::vulkan::ui::MarshalledScene& box =
         sceneRenderer_ ? sceneRenderer_->postbox() : postbox_;
-    box.mutate(items);
+    box.mutate(encodeScratch_);
     const std::uint64_t version = box.publish();
     dirty_ = true;  // a re-encode is pending on the render side
     return version;
