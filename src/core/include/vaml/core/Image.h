@@ -53,6 +53,17 @@ public:
 
 protected:
     vaml::Size MeasureOverride(const vaml::Size& available) override;
+
+    // --- S1591 / D7 (item C) — Image.OnRender (WPF Image.cs:246) --------------
+    // `protected override void OnRender(DrawingContext dc)`:
+    //     ImageSource imageSource = Source;
+    //     if (imageSource == null) return;
+    //     dc.DrawImage(imageSource, new Rect(new Point(), RenderSize));
+    // VAML bridges its authored Source/IconKey identity into an IconImageSource
+    // (the ImageSource `DrawImage` consumes) and draws it at the arranged ink box;
+    // the vulkan render backend resolves the asset (S640/S483). A null/empty
+    // Source draws nothing (the WPF null guard).
+    void OnRender(DrawingContext& drawingContext) override;
 };
 
 } // namespace vaml

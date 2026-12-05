@@ -18,6 +18,7 @@
 #include "vaml/core/ElementFactoryRegistry.h"
 #include "vaml/core/FocusManager.h"      // S325/S402 — KeyCode (the TextBox edits on)
 #include "vaml/core/Geometry.h"
+#include "vaml/core/DrawingContext.h"    // S1591 — Rectangle::OnRender record surface
 #include "vaml/core/GridLength.h"
 #include "vaml/core/LayoutSlot.h"
 #include "vaml/core/PropertyFlags.h"
@@ -49,50 +50,32 @@ Rectangle::Rectangle()
     ensure_rectangle_properties_registered();
 }
 
+// S1591 shape band de-duplication: Fill / Stroke / StrokeThickness accessors are
+// INHERITED from Shape (WPF Rectangle.cs declares only RadiusX/RadiusY). Only
+// the Rectangle-owned radius accessors remain here.
+
 VAML_CORE_EXPORT
-SetResult Rectangle::set_fill(std::shared_ptr<Brush> brush)
+SetResult Rectangle::set_radius_x(double value)
 {
-    if (!brush)
-        brush = default_black_brush();
-    return Set(::vaml::ids::Rectangle::Fill, Value::Brush(std::move(brush)));
+    return Set(::vaml::ids::Rectangle::RadiusX, Value::Double(value));
 }
 
 VAML_CORE_EXPORT
-std::shared_ptr<Brush> Rectangle::fill() const
+double Rectangle::radius_x() const
 {
-    const Value v = Get(::vaml::ids::Rectangle::Fill);
-    if (v.type() == ValueType::Brush)
-        return v.get<std::shared_ptr<::vaml::Brush>>();
-    return default_black_brush();
+    return Get(::vaml::ids::Rectangle::RadiusX).get<double>();
 }
 
 VAML_CORE_EXPORT
-SetResult Rectangle::set_stroke(std::shared_ptr<Brush> brush)
+SetResult Rectangle::set_radius_y(double value)
 {
-    if (!brush)
-        brush = default_black_brush();
-    return Set(::vaml::ids::Rectangle::Stroke, Value::Brush(std::move(brush)));
+    return Set(::vaml::ids::Rectangle::RadiusY, Value::Double(value));
 }
 
 VAML_CORE_EXPORT
-std::shared_ptr<Brush> Rectangle::stroke() const
+double Rectangle::radius_y() const
 {
-    const Value v = Get(::vaml::ids::Rectangle::Stroke);
-    if (v.type() == ValueType::Brush)
-        return v.get<std::shared_ptr<::vaml::Brush>>();
-    return default_black_brush();
-}
-
-VAML_CORE_EXPORT
-SetResult Rectangle::set_stroke_thickness(double value)
-{
-    return Set(::vaml::ids::Rectangle::StrokeThickness, Value::Double(value));
-}
-
-VAML_CORE_EXPORT
-double Rectangle::stroke_thickness() const
-{
-    return Get(::vaml::ids::Rectangle::StrokeThickness).get<double>();
+    return Get(::vaml::ids::Rectangle::RadiusY).get<double>();
 }
 
 VAML_CORE_EXPORT
@@ -105,6 +88,29 @@ Size Rectangle::MeasureOverride(const Size& available)
     const float w = available.width > 0.0f ? std::min(available.width, 200.0f) : 0.0f;
     const float h = available.height > 0.0f ? std::min(available.height, 120.0f) : 0.0f;
     return Size{ std::max(0.0f, w), std::max(0.0f, h) };
+}
+
+VAML_CORE_EXPORT
+void Rectangle::OnRender(DrawingContext& drawingContext)
+{
+    // WPF Rectangle.OnRender (Rectangle.cs:230), verbatim:
+    //     Pen pen = GetPen();
+    //     drawingContext.DrawRoundedRectangle(Fill, pen, _rect, RadiusX, RadiusY);
+    // _rect is the arranged ink box; RadiusX/RadiusY == 0 (the default) yields
+    // the identical sharp-cornered primitive through the same DrawRoundedRectangle
+    // call, exactly as WPF routes both cases.
+    const Rect rect = ink_rect();
+
+    std::shared_ptr<Brush> fillBrush = fill();
+    std::shared_ptr<Brush> strokeBrush = stroke();
+
+    Pen pen; // a null-brush pen strokes nothing (GetPen returns null when no stroke)
+    if (strokeBrush && stroke_thickness() > 0.0)
+    {
+        pen = Pen(strokeBrush, stroke_thickness());
+    }
+
+    drawingContext.DrawRoundedRectangle(fillBrush.get(), pen, rect, radius_x(), radius_y());
 }
 
 } // namespace vaml

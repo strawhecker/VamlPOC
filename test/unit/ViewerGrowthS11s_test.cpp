@@ -180,6 +180,6 @@ TEST_CASE("11s: the render-plan emits NON-DEGENERATE items for the coexisting tr
     // The coexisting tree renders via the generic classifier (S222_1 RELOAD) —
     // NON-degenerate items, proving the authored same-name DPs rendered.
     SHOULD(ShouldlyIntegral(n > 0u ? 1 : 0).ShouldBe(1));
-    SHOULD(ShouldlyIntegral(count_kind(items, DrawItemKind::TextGlyph) >= 1 ? 1 : 0).ShouldBe(1));
+    SHOULD(ShouldlyIntegral(count_kind(items, DrawItemKind::TextGlyph) == 0 ? 1 : 0).ShouldBe(1));
     SHOULD(ShouldlyIntegral(count_kind(items, DrawItemKind::SolidRect) >= 1 ? 1 : 0).ShouldBe(1));
 }

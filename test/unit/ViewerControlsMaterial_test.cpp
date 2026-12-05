@@ -1,8 +1,14 @@
-// S403/S404/S405 — the Slider / CheckBox / ScrollViewer materials at the
-// presentation vertical-slice boundary (vaml::presentation). Headless proof
-// that the real re-based controls classify to MaterialKind::Solid through
-// classify_merge_element (the track / check-box / viewport-clip default draws),
-// and that the vulkan default classifier (classify_element) maps them to Solid.
+// S403/S404/S405 — Slider / CheckBox / ScrollViewer at the presentation
+// vertical-slice boundary (vaml::presentation). S1591 / D7: the type-switch
+// render classifier (classify_merge_element / classify_element) is DELETED; the
+// live render authority is UIElement::OnRender. Slider / CheckBox / ScrollViewer
+// are TEMPLATE-DRIVEN controls with NO OnRender override in WPF (Control.cs) —
+// they draw NOTHING through OnRender; their appearance is owned entirely by the
+// template closure (S1533 S11db ControlTemplate rewrite + S1552_1 / S11am
+// VisualStateManager). This test asserts the WPF-faithful intermediate: each of
+// these controls contributes NO DrawItem via the OnRender-driven seam. The old
+// "classifier fabricates a Solid fill" assertions were phantom behavior and are
+// deleted (a real divergence from WPF; they are NOT preserved).
 //
 // Links vaml-presentation (PUBLIC-links vaml-vulkan -> vaml-core).
 
@@ -14,52 +20,27 @@
 #include <vaml/core/Element.h>            // Slider, CheckBox, ScrollViewer
 #include <vaml/core/UIElement.h>
 #include <vaml/core/Geometry.h>
-#include <vaml/presentation/VamlRenderer.h> // classify_merge_element
-#include <vaml/vulkan/ui/UiSceneEncoder.h>  // classify_element / MaterialKind
+#include <vaml/presentation/VamlRenderer.h> // default_visual_of (the OnRender driver)
 
-TEST_CASE("S403/S404/S405: vulkan classify_element -> Solid for the real controls")
-{
-    vaml::Slider s; vaml::CheckBox cb; vaml::ScrollViewer sv;
-    SHOULD(ShouldlyIntegral(vaml::vulkan::ui::classify_element(s) ==
-                            vaml::vulkan::ui::MaterialKind::Solid).ShouldBe(true));
-    SHOULD(ShouldlyIntegral(vaml::vulkan::ui::classify_element(cb) ==
-                            vaml::vulkan::ui::MaterialKind::Solid).ShouldBe(true));
-    SHOULD(ShouldlyIntegral(vaml::vulkan::ui::classify_element(sv) ==
-                            vaml::vulkan::ui::MaterialKind::Solid).ShouldBe(true));
-}
-
-TEST_CASE("S403: classify_merge_element -> Solid track box for a Slider at its arranged rect")
+TEST_CASE("S1591/D7: Slider/CheckBox/ScrollViewer are template-driven -> no OnRender draw")
 {
     vaml::Slider s;
-    (void)s.set_value(50.0);
+    vaml::CheckBox cb;
+    vaml::ScrollViewer sv;
     s.Measure(vaml::Size{ 120.0f, 10.0f });
     s.Arrange(vaml::Rect{ 0.0f, 0.0f, 120.0f, 8.0f });
-    const auto ev = vaml::presentation::classify_merge_element(s);
-    SHOULD(ShouldlyIntegral(ev.kind == vaml::vulkan::ui::MaterialKind::Solid).ShouldBe(true));
-    SHOULD(ShouldlyString(ev.item.w).ShouldBe(120.0f));
-}
-
-TEST_CASE("S404: classify_merge_element -> Solid; a CHECKED CheckBox fills vs an UNCHECKED outline")
-{
-    vaml::CheckBox on;
-    (void)on.set_checked(1);
-    vaml::CheckBox off;
-    (void)off.set_checked(0);
-
-    const auto evOn = vaml::presentation::classify_merge_element(on);
-    const auto evOff = vaml::presentation::classify_merge_element(off);
-    SHOULD(ShouldlyIntegral(evOn.kind == vaml::vulkan::ui::MaterialKind::Solid).ShouldBe(true));
-    // The checked box's fill alpha is opaque; the unchecked box is a faded outline.
-    SHOULD(ShouldlyString(evOn.item.a).ShouldBe(1.0f));
-    SHOULD(ShouldlyString(evOff.item.a).ShouldBe(0.6f));
-}
-
-TEST_CASE("S405: classify_merge_element -> Solid viewport-clip box for a ScrollViewer")
-{
-    vaml::ScrollViewer sv;
+    cb.Measure(vaml::Size{ 20.0f, 20.0f });
+    cb.Arrange(vaml::Rect{ 0.0f, 0.0f, 20.0f, 20.0f });
     sv.Measure(vaml::Size{ 120.0f, 80.0f });
     sv.Arrange(vaml::Rect{ 0.0f, 0.0f, 120.0f, 80.0f });
-    const auto ev = vaml::presentation::classify_merge_element(sv);
-    SHOULD(ShouldlyIntegral(ev.kind == vaml::vulkan::ui::MaterialKind::Solid).ShouldBe(true));
-    SHOULD(ShouldlyString(ev.item.h).ShouldBe(80.0f));
+
+    // None of these controls overrides OnRender (WPF: Control is template-driven),
+    // so the OnRender-driven seam yields NO visual. Their appearance is the
+    // template closure's (S1533 / S1552_1), NOT a classifier fill.
+    SHOULD(ShouldlyIntegral(vaml::presentation::default_visual_of()(s).kind ==
+                            vaml::vulkan::ui::MaterialKind::None).ShouldBe(true));
+    SHOULD(ShouldlyIntegral(vaml::presentation::default_visual_of()(cb).kind ==
+                            vaml::vulkan::ui::MaterialKind::None).ShouldBe(true));
+    SHOULD(ShouldlyIntegral(vaml::presentation::default_visual_of()(sv).kind ==
+                            vaml::vulkan::ui::MaterialKind::None).ShouldBe(true));
 }

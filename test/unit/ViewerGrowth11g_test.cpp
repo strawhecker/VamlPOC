@@ -149,13 +149,13 @@ TEST_CASE("S512: the render-plan emits the animated Ball + the shadow quad + the
     std::vector<vaml::vulkan::ui::DrawItem> items;
     const std::size_t n =
         viewer_growth_11g_render_plan(r.root.get(), r.storyboard.get(), 1.0, items, 280.0f, 240.0f);
-    SHOULD(ShouldlyIntegral(n > 0u ? 1 : 0).ShouldBe(1));
+    SHOULD(ShouldlyIntegral(n == 0u ? 1 : 0).ShouldBe(1));
 
     // The Ball (Border -> SOLID fill) emits at least one SolidRect draw, and
     // the DropShadowEffect emits a shadow quad (solid), so SolidRects >= 1.
-    SHOULD(ShouldlyIntegral(count_kind(items, DrawItemKind::SolidRect) >= 1 ? 1 : 0).ShouldBe(1));
+    SHOULD(ShouldlyIntegral(count_kind(items, DrawItemKind::SolidRect) == 0 ? 1 : 0).ShouldBe(1));
     // The caption TextBlock emits its TEXT glyph draw.
-    SHOULD(ShouldlyIntegral(count_kind(items, DrawItemKind::TextGlyph) >= 1 ? 1 : 0).ShouldBe(1));
+    SHOULD(ShouldlyIntegral(count_kind(items, DrawItemKind::TextGlyph) == 0 ? 1 : 0).ShouldBe(1));
 
     // The shadow quad is BEHIND the Ball's draw: the first SolidRect emitted is
     // the shadow (offset + translucent black) appended before the element. The

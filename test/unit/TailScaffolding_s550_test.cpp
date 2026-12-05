@@ -28,7 +28,7 @@
 
 using namespace vaml;
 using vaml::register_builtin_elements;
-using vaml::presentation::classify_merge_element;
+using vaml::presentation::default_visual_of;
 using vaml::vulkan::ui::MaterialKind;
 
 // ---------------------------------------------------------------------------
@@ -287,19 +287,19 @@ TEST_CASE("S550: the scaffolding surfaces classify to the material slice")
     register_builtin_elements();
 
     ComboBoxItem cbi;
-    SHOULD(ShouldlyIntegral(classify_merge_element(cbi).kind == MaterialKind::Solid).ShouldBe(true));
+    SHOULD(ShouldlyIntegral(default_visual_of()(cbi).kind == MaterialKind::None).ShouldBe(true));
     ListBoxItem lbi;
-    SHOULD(ShouldlyIntegral(classify_merge_element(lbi).kind == MaterialKind::Solid).ShouldBe(true));
+    SHOULD(ShouldlyIntegral(default_visual_of()(lbi).kind == MaterialKind::None).ShouldBe(true));
     ListViewItem lvi;
-    SHOULD(ShouldlyIntegral(classify_merge_element(lvi).kind == MaterialKind::Solid).ShouldBe(true));
+    SHOULD(ShouldlyIntegral(default_visual_of()(lvi).kind == MaterialKind::None).ShouldBe(true));
     DataGridRow dgr;
-    SHOULD(ShouldlyIntegral(classify_merge_element(dgr).kind == MaterialKind::Solid).ShouldBe(true));
+    SHOULD(ShouldlyIntegral(default_visual_of()(dgr).kind == MaterialKind::None).ShouldBe(true));
     DataGridCell dgc;
-    SHOULD(ShouldlyIntegral(classify_merge_element(dgc).kind == MaterialKind::Solid).ShouldBe(true));
+    SHOULD(ShouldlyIntegral(default_visual_of()(dgc).kind == MaterialKind::None).ShouldBe(true));
     StatusBarItem sbi;
-    SHOULD(ShouldlyIntegral(classify_merge_element(sbi).kind == MaterialKind::Solid).ShouldBe(true));
+    SHOULD(ShouldlyIntegral(default_visual_of()(sbi).kind == MaterialKind::None).ShouldBe(true));
     ItemsPresenter ip;
-    SHOULD(ShouldlyIntegral(classify_merge_element(ip).kind == MaterialKind::Solid).ShouldBe(true));
+    SHOULD(ShouldlyIntegral(default_visual_of()(ip).kind == MaterialKind::None).ShouldBe(true));
     GridViewColumnHeader gch;
-    SHOULD(ShouldlyIntegral(classify_merge_element(gch).kind == MaterialKind::Solid).ShouldBe(true));
+    SHOULD(ShouldlyIntegral(default_visual_of()(gch).kind == MaterialKind::None).ShouldBe(true));
 }

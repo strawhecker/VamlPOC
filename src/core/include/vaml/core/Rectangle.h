@@ -44,20 +44,27 @@ public:
     [[nodiscard]] ::vaml::ElementTypeId gettype() const noexcept override { return ::vaml::ElementTypeId{ static_cast<std::uint16_t>(::vaml::OwnerIDS::Rectangle) }; }
     Rectangle();
 
-    // S643b-1 (closes D1): Fill/Stroke as Brush OBJECTs (Shape.Fill/Stroke are
-    // Brush in WPF). The int32 accessors are REMOVED.
-    [[nodiscard]] SetResult set_fill(std::shared_ptr<Brush> brush);
-    [[nodiscard]] std::shared_ptr<Brush> fill() const;
-    [[nodiscard]] SetResult set_stroke(std::shared_ptr<Brush> brush);
-    [[nodiscard]] std::shared_ptr<Brush> stroke() const;
-    [[nodiscard]] SetResult set_stroke_thickness(double value);
-    [[nodiscard]] double stroke_thickness() const;
+    // WPF Rectangle.cs OWNS only RadiusX / RadiusY; Fill / Stroke /
+    // StrokeThickness are INHERITED from Shape (no concrete-owner duplicate;
+    // S1591 shape band de-duplication). The inherited Shape accessors are used.
+    // S1591 D7 — WPF Rectangle's OWN RadiusX / RadiusY (Rectangle.cs:44-78,
+    // double default 0d, AffectsRender). A non-zero radius rounds the rendered
+    // corners (DrawRoundedRectangle, Rectangle.cs:230).
+    [[nodiscard]] SetResult set_radius_x(double value);
+    [[nodiscard]] double radius_x() const;
+    [[nodiscard]] SetResult set_radius_y(double value);
+    [[nodiscard]] double radius_y() const;
     // Width/Height are the base UIElement WPF-style layout DPs (auto/NaN — the
     // S123 reconciler applies them, recorded NO-GAP not silent); a shape's box
     // is the inherited base Width/Height + the S123 stretch-vs-wrap finalizer.
 
 protected:
     vaml::Size MeasureOverride(const vaml::Size& available) override;
+    // WPF Rectangle.OnRender (Rectangle.cs:230):
+    //     drawingContext.DrawRoundedRectangle(Fill, GetPen(), _rect, RadiusX, RadiusY);
+    // Faithful: the sharp-cornered case (default RadiusX==RadiusY==0) and the
+    // rounded case are the SAME DrawRoundedRectangle primitive, exactly as WPF.
+    void OnRender(DrawingContext& drawingContext) override;
 };
 
 } // namespace vaml

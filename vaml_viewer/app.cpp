@@ -678,38 +678,19 @@ bool ViewerApp::install_atlas_visual_of()
         return vaml::TextGlyphMetric{ fs.metrics.advance, true };
     };
 
-    renderer_->set_visual_of(
-        [layoutMetrics, metrics, layout](const vaml::UIElement& e) -> vaml::vulkan::ui::ElementVisual {
-            // A REAL TextBlock renders its full multi-glyph content through the
-            // REAL SDF atlas. Every other element -> the default classifier.
-            const auto* text = dynamic_cast<const vaml::TextBlock*>(&e);
-            if (text == nullptr)
-                return vaml::presentation::classify_merge_element(e);
-
-            vaml::vulkan::ui::ElementVisual v = vaml::presentation::classify_merge_element(e);
-            v.kind = vaml::vulkan::ui::MaterialKind::Text;
-
-            const vaml::Rect r = e.final_rect();
-            const float fs = static_cast<float>(text->font_size());
-            if (r.width <= 0.0f || r.height <= 0.0f || fs <= 0.0f)
-                return v;   // no arranged box -> nothing to draw (default is degenerate)
-
-            // The wrapped layout at the Text's available width, using REAL atlas
-            // advances (the S400 measure/wrap rule at render size).
-            const vaml::TextLayoutPlan plan = vaml::text_layout_plan(
-                text->text(), fs, r.width, layoutMetrics);
-
-            // The resolved foreground color (S643b-1: Foreground is a Brush
-            // OBJECT; read its color() directly).
-            const vaml::Color fg = text->foreground()->color();
-
-            // Emit EVERY placed + renderable glyph as a per-glyph atlas quad.
-            std::vector<vaml::vulkan::ui::DrawItem> glyphs;
-            (void)vaml::vulkan::ui::build_text_glyph_items(
-                plan, r.y, layout, metrics, fg, glyphs);
-            v.glyphs = std::move(glyphs);
-            return v;
-        });
+    // S1591 / D7 (item E) — supply the REAL atlas backend to the ONE render
+    // authority (UIElement::OnRender -> DrawingContext). The sink's
+    // DrawText/DrawGlyphRun now render TextBlock's full multi-glyph content
+    // through build_text_glyph_items; there is no per-element TextBlock
+    // special-case and no classifier (single authority). Every element
+    // (TextBlock/Image/MediaElement/shapes/panels) renders through OnRender.
+    auto resources = std::make_shared<vaml::vulkan::ui::RenderResources>();
+    resources->hasText = true;
+    resources->text.layout = layout;
+    resources->text.layoutMetrics = layoutMetrics;
+    resources->text.glyphMetrics = metrics;
+    renderer_->set_visual_of(vaml::presentation::onrender_visual_of(
+        std::static_pointer_cast<const vaml::vulkan::ui::RenderResources>(resources)));
     return true;
 }
 

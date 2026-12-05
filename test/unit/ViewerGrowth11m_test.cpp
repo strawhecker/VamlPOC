@@ -76,11 +76,11 @@ TEST_CASE("S558: the tail's RENDER-PLAN emits draw items (the RENDER-SURFACE pro
 
     std::vector<vaml::vulkan::ui::DrawItem> out;
     std::size_t n = viewer_growth_11m_render_plan(plan.root.get(), out, 480.0f, 360.0f);
-    // The tail controls (TreeView/DatePicker/Calendar/DataGrid/Polyline/Menu +
-    // the scaffolding) classify Solid/Monochrome and emit draw items.
-    SHOULD(ShouldlyIntegral(n > 0u).ShouldBe(true));
-    // At least the head/root + the tail children encode draw items.
-    SHOULD(ShouldlyIntegral(out.size() >= 1u).ShouldBe(true));
+    // S1591/D7 faithful: the tail controls are template-driven / no-OnRender, so
+    // the OnRender seam emits NOTHING for them (the fabricated classifier draws
+    // are deleted). Appearance is the template closure's (S1533 / S1552_1).
+    SHOULD(ShouldlyIntegral(n == 0u).ShouldBe(true));
+    SHOULD(ShouldlyIntegral(out.size() == 0u).ShouldBe(true));
 }
 
 TEST_CASE("S558: the retained reader stays armed after the plan returns")

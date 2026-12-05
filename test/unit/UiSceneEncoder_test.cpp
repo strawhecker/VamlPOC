@@ -27,6 +27,7 @@
 
 #include <vaml/vulkan/ui/UiScene.h>          // DrawItem, Color4, solid_rect/border_rect/text_glyph
 #include <vaml/vulkan/ui/UiSceneEncoder.h>   // the S207 encoder surface
+#include <vaml/vulkan/ui/DrawingContextVk.h> // render_element_to_items (S1591/D7)
 
 #include <vaml/core/Element.h>   // StackPanel + Orientation (the real panel)
 #include <vaml/core/UIElement.h> // UIElement, Visibility
@@ -73,9 +74,12 @@ ElementVisual visual_of(const vaml::UIElement& e)
     auto it = g_visuals.find(&e);
     if (it != g_visuals.end())
         return it->second;
-    // Unlisted: the default classifier (None) governs — a plain container /
-    // base element contributes no draw (its subtree still walks).
-    return { classify_element(e), DrawItem{} };
+    // Unlisted: contributes no draw (None) — a plain container / base element
+    // contributes nothing (its subtree still walks). S1591/D7: there is no
+    // type-switch classifier; the DEFAULT production seam (default_visual_of)
+    // renders through OnRender, but this test supplies its own pointer-keyed
+    // seam to prove the walker, so unlisted -> None.
+    return { MaterialKind::None, DrawItem{} };
 }
 
 // Assigns a SOLID visual of `color` to `e`, emitting a solid_rect at e's arranged
@@ -114,14 +118,16 @@ void clear_visuals()
 
 } // namespace
 
-TEST_CASE("S207: classify_element default -> None for a base element (no visual yet, recorded)")
+TEST_CASE("S207: a base element contributes no draw (None) — the render authority is OnRender")
 {
-    // The default classifier is the forward seam: a base UIElement / plain
-    // container contributes NO draw until a real control material exists
-    // (Text->S400, Button->S401, templates->S364). This is NOT lazy — it is the
-    // declared forward seam real controls replace in place (NO-GAP).
+    // S1591/D7: the type-switch classifier is gone; a base UIElement has the
+    // empty base OnRender -> contributes NO DrawItem. (The production seam
+    // default_visual_of drives OnRender; the live per-class draws come from the
+    // Panel/Border/Shape/... OnRender overrides.)
     vaml::UIElement base;
-    CHECK(classify_element(base) == MaterialKind::None);
+    std::vector<DrawItem> out;
+    vaml::vulkan::ui::render_element_to_items(base, out);
+    CHECK(out.empty());
 }
 
 TEST_CASE("S207: Z-ORDER via tree order — pre-order walk emits later children on top")

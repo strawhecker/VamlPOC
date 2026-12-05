@@ -26,6 +26,7 @@
 #include <vaml/core/TextLayout.h>     // text_layout_plan / default_text_metric
 #include <vaml/vulkan/ui/TextGlyphPlan.h> // text_glyph_uv / build_text_glyph_items
 #include <vaml/vulkan/ui/UiSceneEncoder.h> // classify_element / MaterialKind
+#include <vaml/vulkan/ui/DrawingContextVk.h> // render_element_to_items (S1591/D7)
 #include <vaml/vulkan/ui/UiScene.h>   // DrawItem / text_glyph
 
 #include <cstdint>
@@ -142,12 +143,15 @@ TEST_CASE("S400: build_text_glyph_items — spaces emit nothing; unmapped/degen 
     SHOULD(ShouldlyIntegral(out2.size()).ShouldBe(0u));
 }
 
-TEST_CASE("S400: classify_element -> MaterialKind::Text for a real TextBlock")
+TEST_CASE("S1591/D7: TextBlock has no OnRender yet -> nothing via the OnRender seam")
 {
-    // The S207 default classifier recognizes the REAL S400 TextBlock control
-    // (11k-1 re-binds the S087 Text name) -> Text material (the encoder's "draw
-    // list by material" authority for the SDF text).
+    // S1591/D7: the type-switch classifier is DELETED. A real TextBlock renders
+    // through `TextBlock::OnRender` (the S409_1 multi-glyph DrawText path) once
+    // that leaf lands; until then it has NO OnRender override, so it contributes
+    // nothing through the OnRender seam. The glyph assembly itself (the
+    // build_text_glyph_items seam above) is fully proven independently.
     vml::TextBlock t;
-    const auto kind = classify_element(t);
-    SHOULD(ShouldlyIntegral(kind == MaterialKind::Text).ShouldBe(true));
+    std::vector<DrawItem> out;
+    vaml::vulkan::ui::render_element_to_items(t, out);
+    SHOULD(ShouldlyIntegral(out.empty()).ShouldBe(true));
 }

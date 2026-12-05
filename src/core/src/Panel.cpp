@@ -5,6 +5,7 @@
 #include "vaml/core/Panel.h"
 
 #include "vaml/core/DependencyProperty.h"
+#include "vaml/core/DrawingContext.h"   // S1591 / D7 — Panel::OnRender record surface
 #include "vaml/core/PropertyFlags.h"
 #include "vaml/core/PropertyMetadata.h"
 
@@ -112,6 +113,29 @@ const DependencyProperty& Panel::resolve_background_property(const DependencyObj
 Value Panel::resolve_background(const DependencyObject& obj)
 {
     return obj.Get(resolve_background_property(obj).property_id());
+}
+
+// ---------------------------------------------------------------------------
+// OnRender (Panel.cs:57-69)
+// ---------------------------------------------------------------------------
+void Panel::OnRender(DrawingContext& drawingContext)
+{
+    // WPF (Panel.cs:60-68):
+    //     Brush background = Background;
+    //     if (background != null)
+    //     {
+    //         Size renderSize = RenderSize;
+    //         dc.DrawRectangle(background, null,
+    //                          new Rect(0.0, 0.0, renderSize.Width, renderSize.Height));
+    //     }
+    // A null Background paints nothing. The `null` pen is the default (empty)
+    // Pen — it draws no outline (same convention as Ellipse/Rectangle::OnRender).
+    std::shared_ptr<Brush> background = this->background();
+    if (background)
+    {
+        const Rect renderBounds = ink_rect(); // {layout_offset, RenderSize}
+        drawingContext.DrawRectangle(background.get(), Pen{}, renderBounds);
+    }
 }
 
 // ---------------------------------------------------------------------------

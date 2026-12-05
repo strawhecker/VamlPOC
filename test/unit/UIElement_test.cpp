@@ -36,10 +36,13 @@
 #include "vaml/core/PropertyId.h"
 #include "vaml/core/UIElement.h"
 #include "vaml/core/Value.h"
+#include "vaml/core/VectorDrawing.h"   // S1591: RectangleGeometry (Clip DP payload)
 
 #include <cmath>
+#include <type_traits>
 #include <cstdint>
 #include <limits>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -363,4 +366,108 @@ TEST_CASE("S120: Visibility + Opacity resolve globally against plain DependencyO
     SHOULD(ShouldlyString(plain.Set(UIElement::Opacity, Value::Double(5.0)))
                 .ShouldBe(SetResult::APPLIED));
     SHOULD(ShouldlyString(plain.Get(UIElement::Opacity).get<double>()).ShouldBe(5.0));
+}
+
+// ---------------------------------------------------------------------------
+// S1591 (D7) — the `UIElement : Visual` REBASE (S145 side-tabled register).
+// WPF hierarchy: UIElement : Visual : DependencyObject. Visual carries ZERO
+// data members (its register lives OUT-OF-LINE in a per-object side-table), so
+// the object-pool slot budget is unchanged (ObjectPool_test static_asserts stay
+// green). Proves: the hierarchy, the side-tabled register round-trip
+// (opacity/offset + the coalesced composition-dirty bit, per-object isolation),
+// and the `Visual` structural parent/child side-table on a live UIElement.
+// ---------------------------------------------------------------------------
+namespace {
+// Publicizes the protected Visual register so the test can drive it directly.
+struct VisualProbe : vaml::UIElement
+{
+    using vaml::Visual::GetVisualOpacity;
+    using vaml::Visual::SetVisualOpacity;
+    using vaml::Visual::GetVisualOffset;
+    using vaml::Visual::SetVisualOffset;
+    using vaml::Visual::is_composition_dirty;
+    using vaml::Visual::clear_composition_dirty;
+};
+} // namespace
+
+TEST_CASE("S1591 D7: UIElement IS-A Visual (WPF hierarchy) + side-tabled register")
+{
+    static_assert(std::is_base_of<vaml::Visual, vaml::UIElement>::value,
+                  "S1591: UIElement must derive Visual");
+    static_assert(std::is_base_of<vaml::DependencyObject, vaml::Visual>::value,
+                  "S1591: Visual must derive DependencyObject");
+
+    VisualProbe e;
+
+    // WPF default VisualOpacity == 1.0 with no side-table entry yet.
+    CHECK(e.GetVisualOpacity() == doctest::Approx(1.0));
+
+    // Set drives the register through the side-table + coalesces the dirty bit.
+    e.SetVisualOpacity(0.25);
+    CHECK(e.GetVisualOpacity() == doctest::Approx(0.25));
+    CHECK(e.is_composition_dirty());
+    e.clear_composition_dirty();
+    CHECK_FALSE(e.is_composition_dirty());
+
+    // A second independent element has its own register (per-object side-table).
+    VisualProbe other;
+    CHECK(other.GetVisualOpacity() == doctest::Approx(1.0));
+    CHECK(e.GetVisualOpacity() == doctest::Approx(0.25));
+
+    // Offset (Vector) round-trips through the same side-table.
+    e.SetVisualOffset(vaml::Vector{3.0, 4.0});
+    CHECK(e.GetVisualOffset().x == doctest::Approx(3.0));
+    CHECK(e.GetVisualOffset().y == doctest::Approx(4.0));
+
+    // Structural: the Visual parent/child side-table links two elements, and
+    // removing unwinds the parent pointer.
+    VisualProbe child;
+    e.add_visual_child(&child);
+    CHECK(e.get_visual_children_count() == 1);
+    CHECK(child.get_visual_parent() == static_cast<vaml::Visual*>(&e));
+    e.remove_visual_child(&child);
+    CHECK(e.get_visual_children_count() == 0);
+    CHECK(child.get_visual_parent() == nullptr);
+}
+
+// ---------------------------------------------------------------------------
+// S1591 (D7) — the `Clip` DP (Geometry, owner UIElement, default null).
+// Source: UIElement.cs:3379-3406. Proves default null, the typed round-trip,
+// the standard Set/Get path agreement, and the WPF Clip_Changed invalidation
+// gate (only after the first measure/arrange — UIElement.cs:3390-3400).
+// ---------------------------------------------------------------------------
+TEST_CASE("S1591 D7: Clip DP — owner UIElement, Geometry default null, round-trip")
+{
+    UIElement el;
+
+    // Default is null (WPF `(Geometry) null`).
+    CHECK(el.clip() == nullptr);
+
+    auto geom = std::make_shared<vaml::RectangleGeometry>();
+    CHECK(el.set_clip(geom) == SetResult::APPLIED);
+    CHECK(el.clip() == geom);
+
+    // The generic Set/Get path reads the SAME value (single authority).
+    CHECK(el.Get(::vaml::ids::UIElement::Clip)
+              .get<std::shared_ptr<vaml::Geometry>>() == geom);
+
+    // Clearing back to null is a real change.
+    CHECK(el.set_clip(nullptr) == SetResult::APPLIED);
+    CHECK(el.clip() == nullptr);
+}
+
+TEST_CASE("S1591 D7: Clip_Changed invalidates arrange only after first Measure/Arrange")
+{
+    UIElement el;
+    el.Measure(vaml::Size{ 100.0f, 100.0f });
+    el.Arrange(vaml::Rect{ 0.0f, 0.0f, 100.0f, 100.0f });
+
+    // After a completed Arrange the arrange axis is clean.
+    REQUIRE_FALSE(el.is_arrange_dirty());
+
+    // A Clip change now runs WPF Clip_Changed -> InvalidateArrange
+    // (`!NeverMeasured || !NeverArranged` is true — UIElement.cs:3395).
+    auto geom = std::make_shared<vaml::RectangleGeometry>();
+    (void)el.set_clip(geom);
+    CHECK(el.is_arrange_dirty());
 }

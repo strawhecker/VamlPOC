@@ -18,6 +18,8 @@
 #include "vaml/core/ElementFactoryRegistry.h"
 #include "vaml/core/FocusManager.h"      // S325/S402 — KeyCode (the TextBox edits on)
 #include "vaml/core/Geometry.h"
+#include "vaml/core/DrawingContext.h"    // S1591 — Shape::OnRender record surface (Pen, DrawGeometry)
+#include "vaml/core/VectorDrawing.h"     // S1591 — Geometry::bounds (DefiningGeometry base)
 #include "vaml/core/GridLength.h"
 #include "vaml/core/LayoutSlot.h"
 #include "vaml/core/PropertyFlags.h"
@@ -101,6 +103,68 @@ Size Shape::MeasureShape(const Size& available) const
     const float w = std::isfinite(available.width) && available.width > 0.0f ? std::min(available.width, available.width) : 0.0f;
     const float h = std::isfinite(available.height) && available.height > 0.0f ? std::min(available.height, available.height) : 0.0f;
     return Size{ std::max(0.0f, w), std::max(0.0f, h) };
+}
+
+VAML_CORE_EXPORT
+std::shared_ptr<Geometry> Shape::defining_geometry() const
+{
+    // WPF Shape.DefiningGeometry is abstract; the base has no geometry of its
+    // own. A leaf that overrides OnRender directly (Rectangle/Ellipse) never
+    // consults this; a DefiningGeometry-based leaf (Path/Polygon/Polyline)
+    // overrides it to yield its authored figure stream.
+    return nullptr;
+}
+
+VAML_CORE_EXPORT
+bool Shape::is_pen_noop() const
+{
+    // WPF Shape.IsPenNoOp (Shape.cs): `(Stroke == null) || IsNaN(t) || IsZero(t)`.
+    // Shape.Stroke's default is now null (WPF-faithful, Shape.cs:StrokeProperty),
+    // so BOTH the null-stroke and the non-positive-thickness discriminators apply
+    // exactly as WPF: an unauthored Shape strokes nothing.
+    if (!stroke())
+    {
+        return true;
+    }
+    const double t = stroke_thickness();
+    return !(t > 0.0);
+}
+
+VAML_CORE_EXPORT
+Pen Shape::get_pen() const
+{
+    // WPF Shape.GetPen (Shape.cs): a null pen when IsPenNoOp, else a Pen with
+    // |StrokeThickness| and the Stroke brush. (The cap/join/dash sub-properties
+    // land with their DPs at the shape translation's own step; the observable
+    // fill+stroke contract is preserved.)
+    if (is_pen_noop())
+    {
+        return Pen{};   // null-brush pen => DrawGeometry strokes nothing
+    }
+    return Pen(stroke(), std::abs(stroke_thickness()));
+}
+
+VAML_CORE_EXPORT
+void Shape::OnRender(DrawingContext& drawingContext)
+{
+    // WPF Shape.OnRender (Shape.cs):
+    //     EnsureRenderedGeometry();
+    //     if (_renderedGeometry != Geometry.Empty)
+    //         drawingContext.DrawGeometry(Fill, GetPen(), _renderedGeometry);
+    // The rendered geometry is recomputed from DefiningGeometry each render (the
+    // encoder rebuilds the DrawItem stream from scratch, so the observable output
+    // is identical to WPF's retained cache; no stale _renderedGeometry state).
+    const std::shared_ptr<Geometry> geometry = defining_geometry();
+    if (!geometry)
+    {
+        return;
+    }
+    const Rect bounds = geometry->bounds();
+    if (bounds.width <= 0.0f && bounds.height <= 0.0f)
+    {
+        return;   // Geometry.Empty: nothing to draw
+    }
+    drawingContext.DrawGeometry(fill().get(), get_pen(), *geometry);
 }
 
 } // namespace vaml

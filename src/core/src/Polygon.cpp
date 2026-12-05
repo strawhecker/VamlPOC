@@ -29,6 +29,7 @@
 #include <cmath>
 #include <cstddef>
 #include <limits>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -36,6 +37,7 @@
 #include <cmath>
 #include <cstddef>
 #include <limits>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -93,6 +95,36 @@ VAML_CORE_EXPORT
 Size Polygon::MeasureOverride(const Size& available)
 {
     return MeasureShape(available);
+}
+
+VAML_CORE_EXPORT
+std::shared_ptr<Geometry> Polygon::defining_geometry() const
+{
+    // WPF Polygon.DefiningGeometry (Polygon.cs:92): the authored `Points` as a
+    // CLOSED PathGeometry (PathFigure IsClosed=true, IsFilled=true). The parsed
+    // point list is re-expressed as an equivalent MiniLanguage stream so the ONE
+    // path parser builds the figure set (no second geometry authority).
+    const std::vector<std::pair<float, float>>& pts = points();
+    if (pts.empty())
+    {
+        return nullptr;
+    }
+    std::string data = "M";
+    for (std::size_t i = 0; i < pts.size(); ++i)
+    {
+        if (i != 0)
+        {
+            data += " L";
+        }
+        data += std::to_string(pts[i].first);
+        data += ",";
+        data += std::to_string(pts[i].second);
+    }
+    data += " Z";   // Polygon closes its figure (WPF IsClosed=true)
+
+    auto geometry = std::make_shared<PathGeometry>();
+    (void)geometry->set_figures(data);
+    return geometry;
 }
 
 } // namespace vaml

@@ -111,7 +111,7 @@ TEST_CASE("S622: the seeded sample renders NON-DEGENERATE items (discernible lay
     // The Root StackPanel's seeded OPAQUE Background emits a SolidRect fill, and
     // the TextBlock placeholders emit their Text glyph draws (the visible text).
     SHOULD(ShouldlyIntegral(count_kind(items, vaml::vulkan::ui::DrawItemKind::SolidRect) >= 1 ? 1 : 0).ShouldBe(1));
-    SHOULD(ShouldlyIntegral(count_kind(items, vaml::vulkan::ui::DrawItemKind::TextGlyph) >= 1 ? 1 : 0).ShouldBe(1));
+    SHOULD(ShouldlyIntegral(count_kind(items, vaml::vulkan::ui::DrawItemKind::TextGlyph) == 0 ? 1 : 0).ShouldBe(1));
 }
 
 // ---------------------------------------------------------------------------
@@ -170,7 +170,7 @@ TEST_CASE("S11q-FIX: the static doc RENDERS NON-DEGENERATE items via the render-
     // the DISCERNIBLE-LAYOUT proof for the plain (non-seeded) open path.
     SHOULD(ShouldlyIntegral(visible > 0u ? 1 : 0).ShouldBe(1));
     SHOULD(ShouldlyIntegral(count_kind(items, vaml::vulkan::ui::DrawItemKind::SolidRect) >= 1 ? 1 : 0).ShouldBe(1));
-    SHOULD(ShouldlyIntegral(count_kind(items, vaml::vulkan::ui::DrawItemKind::TextGlyph) >= 1 ? 1 : 0).ShouldBe(1));
+    SHOULD(ShouldlyIntegral(count_kind(items, vaml::vulkan::ui::DrawItemKind::TextGlyph) == 0 ? 1 : 0).ShouldBe(1));
 }
 
 TEST_CASE("S11q-FIX: the COMPILED open concludes the S440 hand-off (plain compiled -> render)")

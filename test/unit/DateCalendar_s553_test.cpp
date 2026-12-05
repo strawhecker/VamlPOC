@@ -24,7 +24,7 @@
 
 using namespace vaml;
 using vaml::register_builtin_elements;
-using vaml::presentation::classify_merge_element;
+using vaml::presentation::default_visual_of;
 using vaml::vulkan::ui::MaterialKind;
 
 TEST_CASE("S553: the date/calendar controls are registered + resolvable")
@@ -115,13 +115,13 @@ TEST_CASE("S553: the date/calendar controls classify to the material slice")
 {
     register_builtin_elements();
     DatePicker picker;
-    SHOULD(ShouldlyIntegral(classify_merge_element(picker).kind == MaterialKind::Solid).ShouldBe(true));
+    SHOULD(ShouldlyIntegral(default_visual_of()(picker).kind == MaterialKind::None).ShouldBe(true));
     Calendar cal;
-    SHOULD(ShouldlyIntegral(classify_merge_element(cal).kind == MaterialKind::Solid).ShouldBe(true));
+    SHOULD(ShouldlyIntegral(default_visual_of()(cal).kind == MaterialKind::None).ShouldBe(true));
     CalendarItem item;
-    SHOULD(ShouldlyIntegral(classify_merge_element(item).kind == MaterialKind::Solid).ShouldBe(true));
+    SHOULD(ShouldlyIntegral(default_visual_of()(item).kind == MaterialKind::None).ShouldBe(true));
     CalendarDayButton day;
-    SHOULD(ShouldlyIntegral(classify_merge_element(day).kind == MaterialKind::Solid).ShouldBe(true));
+    SHOULD(ShouldlyIntegral(default_visual_of()(day).kind == MaterialKind::None).ShouldBe(true));
 }
 
 TEST_CASE("S553: an authored date/calendar assembly loads end-to-end")

@@ -25,6 +25,8 @@
 #include "vaml/core/ResourceDictionary.h" // 11j-2 — ResourceDictionaryHolder owns a ResourceDictionary
 #include "vaml/core/RoutedEvent.h"       // S320/S321 — ClickEvent (the Button's routed event)
 #include "vaml/core/Style.h"             // S453/S454 — Style (authored resource type)
+#include "vaml/core/DrawingContext.h"    // S1591 — Image::OnRender record surface
+#include "vaml/core/IconImageSource.h"   // S1591 — the ImageSource carrier for the asset identity
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
@@ -118,6 +120,26 @@ Size Image::MeasureOverride(const Size& available)
     const float h = height() > 0.0 ? static_cast<float>(height())
                                    : (std::isfinite(available.height) && available.height > 0.0f ? available.height : 16.0f);
     return Size{ std::max(0.0f, w), std::max(0.0f, h) };
+}
+
+VAML_CORE_EXPORT
+void Image::OnRender(DrawingContext& drawingContext)
+{
+    // WPF Image.OnRender (Image.cs:246):
+    //     ImageSource imageSource = Source;
+    //     if (imageSource == null) return;
+    //     dc.DrawImage(imageSource, new Rect(new Point(), RenderSize));
+    // VAML's authored identity is IconKey (wins over Source when both set, S483)
+    // else Source. Empty -> no ImageSource -> draw nothing (the WPF null guard).
+    const std::string asset = !icon_key().empty() ? icon_key() : source();
+    if (asset.empty())
+    {
+        return;
+    }
+    const Rect box = ink_rect();
+    IconImageSource imageSource(asset, static_cast<double>(box.width),
+                                static_cast<double>(box.height));
+    drawingContext.DrawImage(&imageSource, box);
 }
 
 } // namespace vaml

@@ -11,5 +11,7 @@ enum class Slot : std::uint16_t
 // Brush: the identifier shadows a TYPE or a member FUNCTION of this
 // class, so it is NOT injected here -- reference
 // ::vaml::ids::GeometryDrawing::Brush instead.
-static constexpr ::vaml::PropertyId Pen = ::vaml::ids::GeometryDrawing::Pen;
+// Pen: the identifier shadows a TYPE or a member FUNCTION of this
+// class, so it is NOT injected here -- reference
+// ::vaml::ids::GeometryDrawing::Pen instead.
 static constexpr ::vaml::PropertyId PenThickness = ::vaml::ids::GeometryDrawing::PenThickness;

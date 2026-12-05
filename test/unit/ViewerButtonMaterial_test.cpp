@@ -1,8 +1,10 @@
-// S401 (dep:S400) — Button material at the presentation vertical-slice boundary
-// (vaml::presentation). Headless proof that a REAL S401 Button control gets the
-// default Button material (MaterialKind::Solid — the S401 default fill) through
-// classify_merge_element, at its arranged final_rect, honoring the visual-state
-// Background color + IsEnabled (a disabled Button's fill is faded).
+// S401 (dep:S400) — Button at the presentation vertical-slice boundary.
+// S1591 / D7: the type-switch render classifier is DELETED; the live render
+// authority is UIElement::OnRender. A Button is TEMPLATE-DRIVEN with no OnRender
+// override in WPF — it contributes NO DrawItem through the OnRender seam; its
+// appearance (fill/states/IsEnabled fade) is owned by the template closure
+// (S1533 / S1552_1). The fabricated classifier fill was phantom behavior and is
+// deleted (NOT preserved).
 //
 // Links vaml-presentation (PUBLIC-links vaml-vulkan -> vaml-core).
 
@@ -14,40 +16,22 @@
 #include <vaml/core/Element.h>            // Button (S401)
 #include <vaml/core/UIElement.h>
 #include <vaml/core/Geometry.h>           // Size, Rect
-#include <vaml/presentation/VamlRenderer.h> // classify_merge_element
-#include <vaml/vulkan/ui/UiScene.h>       // DrawItemKind
+#include <vaml/presentation/VamlRenderer.h> // default_visual_of (the OnRender driver)
 
-TEST_CASE("S401: classify_merge_element -> Solid material for a Button at its arranged rect")
+TEST_CASE("S1591/D7: Button is template-driven (no OnRender) -> no draw")
 {
     vaml::Button b;
     b.Measure(vaml::Size{ 100.0f, 40.0f });
     b.Arrange(vaml::Rect{ 5.0f, 7.0f, 60.0f, 24.0f });
 
-    const vaml::vulkan::ui::ElementVisual ev = vaml::presentation::classify_merge_element(b);
+    SHOULD(ShouldlyIntegral(vaml::presentation::default_visual_of()(b).kind ==
+                            vaml::vulkan::ui::MaterialKind::None).ShouldBe(true));
 
-    // A Button is a real control that renders its default fill (Solid).
-    SHOULD(ShouldlyIntegral(ev.kind == vaml::vulkan::ui::MaterialKind::Solid).ShouldBe(true));
-    SHOULD(ShouldlyIntegral(ev.item.kind == vaml::vulkan::ui::DrawItemKind::SolidRect).ShouldBe(true));
-    // At the arranged origin + extent. S832 (11ad): the Button measured 100x40 but
-    // was offered a smaller 60x24 arrange slot, so it CHILD-WINS at its full
-    // measured 100x40 (the rect the encoder draws); the deferred S833 scissor
-    // trims it to the slot.
-    SHOULD(ShouldlyString(ev.item.x).ShouldBe(5.0f));
-    SHOULD(ShouldlyString(ev.item.y).ShouldBe(7.0f));
-    SHOULD(ShouldlyString(ev.item.w).ShouldBe(100.0f));
-    SHOULD(ShouldlyString(ev.item.h).ShouldBe(40.0f));
-}
-
-TEST_CASE("S401: a disabled Button renders a faded fill (IsEnabled honored)")
-{
-    vaml::Button enabled;
+    // A disabled Button is likewise template-owned -> no OnRender draw.
     vaml::Button disabled;
     (void)disabled.set_is_enabled(false);
-
-    const auto evEnabled = vaml::presentation::classify_merge_element(enabled);
-    const auto evDisabled = vaml::presentation::classify_merge_element(disabled);
-
-    // The disabled Button's fill alpha is faded (0.55) vs the enabled (1.0).
-    SHOULD(ShouldlyString(evEnabled.item.a).ShouldBe(1.0f));
-    SHOULD(ShouldlyString(evDisabled.item.a).ShouldBe(0.55f));
+    disabled.Measure(vaml::Size{ 100.0f, 40.0f });
+    disabled.Arrange(vaml::Rect{ 0.0f, 0.0f, 60.0f, 24.0f });
+    SHOULD(ShouldlyIntegral(vaml::presentation::default_visual_of()(disabled).kind ==
+                            vaml::vulkan::ui::MaterialKind::None).ShouldBe(true));
 }

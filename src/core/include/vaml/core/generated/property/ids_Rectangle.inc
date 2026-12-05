@@ -3,11 +3,9 @@
 // Slot ordinals are the manifest slot ids (never reordered).
 enum class Slot : std::uint16_t
 {
-    Fill = 0,
-    Stroke = 1,
-    StrokeThickness = 2,
-    SlotCount = 3,
+    RadiusX = 3,
+    RadiusY = 4,
+    SlotCount = 5,
 };
-static constexpr ::vaml::PropertyId Fill = ::vaml::ids::Rectangle::Fill;
-static constexpr ::vaml::PropertyId Stroke = ::vaml::ids::Rectangle::Stroke;
-static constexpr ::vaml::PropertyId StrokeThickness = ::vaml::ids::Rectangle::StrokeThickness;
+static constexpr ::vaml::PropertyId RadiusX = ::vaml::ids::Rectangle::RadiusX;
+static constexpr ::vaml::PropertyId RadiusY = ::vaml::ids::Rectangle::RadiusY;

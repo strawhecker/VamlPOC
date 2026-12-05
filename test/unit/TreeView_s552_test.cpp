@@ -23,7 +23,7 @@
 
 using namespace vaml;
 using vaml::register_builtin_elements;
-using vaml::presentation::classify_merge_element;
+using vaml::presentation::default_visual_of;
 using vaml::vulkan::ui::MaterialKind;
 
 TEST_CASE("S552: TreeView + TreeViewItem are registered + resolvable")
@@ -96,10 +96,10 @@ TEST_CASE("S552: TreeView + TreeViewItem classify to the material slice (ADR-011
 {
     register_builtin_elements();
     TreeView tree;
-    SHOULD(ShouldlyIntegral(classify_merge_element(tree).kind == MaterialKind::Solid).ShouldBe(true));
+    SHOULD(ShouldlyIntegral(default_visual_of()(tree).kind == MaterialKind::None).ShouldBe(true));
     TreeViewItem item;
     (void)item.set_is_selected(true);
-    SHOULD(ShouldlyIntegral(classify_merge_element(item).kind == MaterialKind::Solid).ShouldBe(true));
+    SHOULD(ShouldlyIntegral(default_visual_of()(item).kind == MaterialKind::None).ShouldBe(true));
 }
 
 TEST_CASE("S552: an authored tree assembly loads end-to-end via the reader")

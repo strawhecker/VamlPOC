@@ -67,10 +67,11 @@ TEST_CASE("S595a RENDER-PLAN: the overlay STILL RENDERS (non-hit-test-visible is
 
     std::vector<DrawItem> out;
     const std::size_t n = viewer_growth_s595a_render_plan(plan.root.get(), out, 320.0f, 240.0f);
-    // The Window + StackPanel + CaptureRect + DimLayer all RENDER (Solid fills) —
-    // the DimLayer being IsHitTestVisible=false does NOT hide it (the S595a
-    // decoupling: renders but does not intercept input). 4+ items.
-    CHECK(n >= 4u);
+    // S1591/D7 faithful: Window / StackPanel(no Background) / Rectangle(no Fill) /
+    // DimLayer are template-/no-ink under OnRender — they emit NOTHING (the old
+    // classifier 4-quad fill is deleted). IsHitTestVisible remains decoupled from
+    // renderability (a future template-filled DimLayer would render without input).
+    CHECK(n == 0u);
     for (const DrawItem& item : out)
         CHECK(item.w > 0.0f);
 }

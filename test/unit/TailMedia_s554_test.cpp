@@ -25,7 +25,7 @@
 
 using namespace vaml;
 using vaml::register_builtin_elements;
-using vaml::presentation::classify_merge_element;
+using vaml::presentation::default_visual_of;
 using vaml::vulkan::ui::MaterialKind;
 
 TEST_CASE("S554: InkCanvas/InkPresenter/MediaElement are registered; WebBrowser/ViewPort3D are not")
@@ -84,11 +84,11 @@ TEST_CASE("S554: the drawing/media tail classifies to the correct material slice
 {
     register_builtin_elements();
     InkCanvas canvas;
-    SHOULD(ShouldlyIntegral(classify_merge_element(canvas).kind == MaterialKind::Solid).ShouldBe(true));
+    SHOULD(ShouldlyIntegral(default_visual_of()(canvas).kind == MaterialKind::None).ShouldBe(true));
     InkPresenter presenter;
-    SHOULD(ShouldlyIntegral(classify_merge_element(presenter).kind == MaterialKind::Solid).ShouldBe(true));
+    SHOULD(ShouldlyIntegral(default_visual_of()(presenter).kind == MaterialKind::None).ShouldBe(true));
     MediaElement media;
-    SHOULD(ShouldlyIntegral(classify_merge_element(media).kind == MaterialKind::Monochrome).ShouldBe(true));
+    SHOULD(ShouldlyIntegral(default_visual_of()(media).kind == MaterialKind::None).ShouldBe(true));
 }
 
 TEST_CASE("S554: an authored drawing/media assembly loads end-to-end")

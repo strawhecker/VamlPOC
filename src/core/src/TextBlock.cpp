@@ -25,6 +25,8 @@
 #include "vaml/core/ResourceDictionary.h" // 11j-2 — ResourceDictionaryHolder owns a ResourceDictionary
 #include "vaml/core/RoutedEvent.h"       // S320/S321 — ClickEvent (the Button's routed event)
 #include "vaml/core/Style.h"             // S453/S454 — Style (authored resource type)
+#include "vaml/core/DrawingContext.h"    // S1591 — TextBlock::OnRender record surface
+#include "vaml/core/FormattedText.h"     // S1591 — FormattedText (DrawText payload)
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
@@ -128,6 +130,32 @@ Size TextBlock::MeasureOverride(const Size& available)
         content, fontSize, available.width,
         [fontSize](std::uint32_t cp) { return default_text_metric(cp, fontSize); });
     return Size{ plan.measuredWidth, plan.measuredHeight };
+}
+
+VAML_CORE_EXPORT
+void TextBlock::OnRender(DrawingContext& drawingContext)
+{
+    // WPF TextBlock.OnRender (TextBlock.cs:1475, sealed):
+    //     Brush background = this.Background;
+    //     if (background != null) ctx.DrawRectangle(...);   // VAML TextBlock has
+    //                                                        // no Background DP -> none
+    //     ... line.Render(ctx, lineOffset);                  // the text lines
+    // VAML expresses the formatted run as a FormattedText value (its DP inputs) and
+    // hands it to the WPF public-non-virtual DrawingContext::DrawText, which the
+    // S1591 sink backend renders as real per-glyph atlas quads (S400 + S409_1).
+    const std::string content = text();
+    if (content.empty())
+    {
+        return;
+    }
+    FormattedText formatted(content, font_size(), foreground());
+    const Rect ink = ink_rect();
+    if (ink.width > 0.0f)
+    {
+        // Wrap within the arranged ink width (the S400 wrap rule at render size).
+        formatted.SetMaxTextWidth(static_cast<double>(ink.width));
+    }
+    drawingContext.DrawText(formatted, Point{ ink.x, ink.y });
 }
 
 } // namespace vaml

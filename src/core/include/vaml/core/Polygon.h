@@ -44,6 +44,9 @@ public:
 
 protected:
     vaml::Size MeasureOverride(const vaml::Size& available) override;
+    // WPF Polygon.DefiningGeometry (Polygon.cs:92) — the authored `Points` as a
+    // CLOSED PathGeometry. Drawn by the inherited Shape.OnRender.
+    [[nodiscard]] std::shared_ptr<Geometry> defining_geometry() const override;
 
 private:
     std::shared_ptr<void> state_;

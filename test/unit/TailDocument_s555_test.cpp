@@ -23,7 +23,7 @@
 
 using namespace vaml;
 using vaml::register_builtin_elements;
-using vaml::presentation::classify_merge_element;
+using vaml::presentation::default_visual_of;
 using vaml::vulkan::ui::MaterialKind;
 
 TEST_CASE("S555: the document/frame controls are registered + resolvable")
@@ -99,13 +99,13 @@ TEST_CASE("S555: the document/frame controls classify to the material slice")
 {
     register_builtin_elements();
     Page page;
-    SHOULD(ShouldlyIntegral(classify_merge_element(page).kind == MaterialKind::Solid).ShouldBe(true));
+    SHOULD(ShouldlyIntegral(default_visual_of()(page).kind == MaterialKind::None).ShouldBe(true));
     Frame frame;
-    SHOULD(ShouldlyIntegral(classify_merge_element(frame).kind == MaterialKind::Solid).ShouldBe(true));
+    SHOULD(ShouldlyIntegral(default_visual_of()(frame).kind == MaterialKind::None).ShouldBe(true));
     DocumentViewer viewer;
-    SHOULD(ShouldlyIntegral(classify_merge_element(viewer).kind == MaterialKind::Solid).ShouldBe(true));
+    SHOULD(ShouldlyIntegral(default_visual_of()(viewer).kind == MaterialKind::None).ShouldBe(true));
     FlowDocumentReader reader;
-    SHOULD(ShouldlyIntegral(classify_merge_element(reader).kind == MaterialKind::Solid).ShouldBe(true));
+    SHOULD(ShouldlyIntegral(default_visual_of()(reader).kind == MaterialKind::None).ShouldBe(true));
 }
 
 TEST_CASE("S555: an authored document/frame assembly loads end-to-end")

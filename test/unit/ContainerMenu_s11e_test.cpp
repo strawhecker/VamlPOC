@@ -47,7 +47,7 @@ using vaml::TabItem;
 using vaml::ToolTip;
 using vaml::UIElement;
 using vaml::register_builtin_elements;
-using vaml::presentation::classify_merge_element;
+using vaml::presentation::default_visual_of;
 using vaml::vulkan::ui::MaterialKind;
 
 // ---------------------------------------------------------------------------
@@ -279,30 +279,30 @@ TEST_CASE("11e: classify_element emits Solid for the container/menu/tooltip/popu
 {
     register_builtin_elements();
     TabControl tc;
-    SHOULD(ShouldlyIntegral(static_cast<int>(classify_merge_element(tc).kind) ==
-                            static_cast<int>(MaterialKind::Solid)).ShouldBe(true));
+    SHOULD(ShouldlyIntegral(static_cast<int>(default_visual_of()(tc).kind) ==
+                            static_cast<int>(MaterialKind::None)).ShouldBe(true));
     TabItem ti;
-    SHOULD(ShouldlyIntegral(static_cast<int>(classify_merge_element(ti).kind) ==
-                            static_cast<int>(MaterialKind::Solid)).ShouldBe(true));
+    SHOULD(ShouldlyIntegral(static_cast<int>(default_visual_of()(ti).kind) ==
+                            static_cast<int>(MaterialKind::None)).ShouldBe(true));
     Menu menu;
-    SHOULD(ShouldlyIntegral(static_cast<int>(classify_merge_element(menu).kind) ==
-                            static_cast<int>(MaterialKind::Solid)).ShouldBe(true));
+    SHOULD(ShouldlyIntegral(static_cast<int>(default_visual_of()(menu).kind) ==
+                            static_cast<int>(MaterialKind::None)).ShouldBe(true));
     MenuItem mi;
-    SHOULD(ShouldlyIntegral(static_cast<int>(classify_merge_element(mi).kind) ==
-                            static_cast<int>(MaterialKind::Solid)).ShouldBe(true));
+    SHOULD(ShouldlyIntegral(static_cast<int>(default_visual_of()(mi).kind) ==
+                            static_cast<int>(MaterialKind::None)).ShouldBe(true));
     ContextMenu cm;
-    SHOULD(ShouldlyIntegral(static_cast<int>(classify_merge_element(cm).kind) ==
-                            static_cast<int>(MaterialKind::Solid)).ShouldBe(true));
+    SHOULD(ShouldlyIntegral(static_cast<int>(default_visual_of()(cm).kind) ==
+                            static_cast<int>(MaterialKind::None)).ShouldBe(true));
     ToolTip tip;
-    SHOULD(ShouldlyIntegral(static_cast<int>(classify_merge_element(tip).kind) ==
-                            static_cast<int>(MaterialKind::Solid)).ShouldBe(true));
+    SHOULD(ShouldlyIntegral(static_cast<int>(default_visual_of()(tip).kind) ==
+                            static_cast<int>(MaterialKind::None)).ShouldBe(true));
     Popup pop;
-    SHOULD(ShouldlyIntegral(static_cast<int>(classify_merge_element(pop).kind) ==
-                            static_cast<int>(MaterialKind::Solid)).ShouldBe(true));
+    SHOULD(ShouldlyIntegral(static_cast<int>(default_visual_of()(pop).kind) ==
+                            static_cast<int>(MaterialKind::None)).ShouldBe(true));
     GridSplitter gs;
-    SHOULD(ShouldlyIntegral(static_cast<int>(classify_merge_element(gs).kind) ==
-                            static_cast<int>(MaterialKind::Solid)).ShouldBe(true));
+    SHOULD(ShouldlyIntegral(static_cast<int>(default_visual_of()(gs).kind) ==
+                            static_cast<int>(MaterialKind::None)).ShouldBe(true));
     DataGrid dg;
-    SHOULD(ShouldlyIntegral(static_cast<int>(classify_merge_element(dg).kind) ==
-                            static_cast<int>(MaterialKind::Solid)).ShouldBe(true));
+    SHOULD(ShouldlyIntegral(static_cast<int>(default_visual_of()(dg).kind) ==
+                            static_cast<int>(MaterialKind::None)).ShouldBe(true));
 }

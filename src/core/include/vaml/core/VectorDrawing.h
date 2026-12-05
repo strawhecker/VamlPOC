@@ -196,11 +196,19 @@ public:
     [[nodiscard]] SetResult set_radius_y(double ry);
     [[nodiscard]] double radius_y() const noexcept { return radiusY_; }
 
+    // `Center` — the WPF EllipseGeometry.Center (Point, default (0,0)). Added so
+    // `Ellipse::OnRender` can build the faithful `new EllipseGeometry(_rect)`
+    // (center = rect center, radii = half-extent) that WPF Ellipse.cs:180 draws
+    // through DrawGeometry. Source: Media/EllipseGeometry.cs `CenterProperty`.
+    [[nodiscard]] SetResult set_center(vaml::Point center);
+    [[nodiscard]] vaml::Point center() const noexcept { return center_; }
+
     [[nodiscard]] vaml::Rect bounds() const override;
 
 private:
-    double radiusX_ = 0.0;
-    double radiusY_ = 0.0;
+    double       radiusX_ = 0.0;
+    double       radiusY_ = 0.0;
+    vaml::Point  center_{};
 };
 
 // ---------------------------------------------------------------------------

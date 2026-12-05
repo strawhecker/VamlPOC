@@ -27,8 +27,13 @@
 #include <vaml/core/UIElement.h>    // UIElement, Visibility
 #include <vaml/core/VamlReader.h>   // VamlReader::Load (the VAML disk -> tree path)
 #include <vaml/core/Geometry.h>     // Size, Rect
+#include <vaml/core/DrawingContext.h> // vaml::DrawingContext / Pen (S1591/D7 OnRender)
+#include <vaml/core/Brush.h>        // SolidColorBrush
+#include <vaml/core/Color.h>        // vaml::Color
 
 #include "doctest/doctest.h"
+
+#include "vaml_test_brush.h"        // vaml::test::brush_value (Panel Background)
 
 #include <cstdint>
 #include <memory>
@@ -44,13 +49,15 @@ using vaml::vulkan::ui::solid_rect;
 namespace {
 
 // A VAML-declared single-panel dock (real panels only, per the current control set).
+// S1591/D7: the root Panel carries a Background so Panel::OnRender emits a rect.
 const char* kSliceDoc = R"(
-<StackPanel x:Name="root" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" />
+<StackPanel x:Name="root" Background="#FF3050A0" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" />
 )";
 
 // A test-local content leaf (a UIElement with a real MeasureOverride content extent)
 // so a hand-built panel tree has NON-degenerate final_rects for the multi-node slice
-// proof. Not a control seed — test/POC-local, mirroring PocLeaf/RecordLeaf.
+// proof. S1591/D7: it overrides OnRender to paint its box (the render authority is
+// OnRender — a bare FrameworkElement draws nothing).
 class ContentLeaf : public vaml::FrameworkElement
 {
 public:
@@ -60,6 +67,13 @@ protected:
     vaml::Size MeasureOverride(const vaml::Size& /*available*/) override
     {
         return extent_;
+    }
+
+    void OnRender(vaml::DrawingContext& drawingContext) override
+    {
+        vaml::SolidColorBrush brush;
+        (void)brush.set_color(vaml::Color{ 40, 120, 200, 255 });
+        drawingContext.DrawRectangle(&brush, vaml::Pen{}, ink_rect());
     }
 
 private:
@@ -109,6 +123,8 @@ TEST_CASE("S212: default visual-of fills every real panel at its final_rect (acc
     // A hand-built panel tree with real content leaves (non-degenerate extents) so
     // EVERY node carries a real final_rect — the multi-node slice.
     vaml::StackPanel root;
+    (void)root.Set(::vaml::ids::Panel::Background,
+                   vaml::test::brush_value(vaml::parse_color("#FF203040")));
     ContentLeaf* a = root.create_child<ContentLeaf>(100.0f, 40.0f);
     ContentLeaf* b = root.create_child<ContentLeaf>(100.0f, 60.0f);
 
@@ -142,6 +158,8 @@ TEST_CASE("S212: the encoder honestly skips a degenerate (zero-extent) panel")
     // while the last-child-stretch panel fills the remaining track. This is the REAL
     // layout: an empty container contributes no geometry, honestly skipped.
     vaml::StackPanel root;
+    (void)root.Set(::vaml::ids::Panel::Background,
+                   vaml::test::brush_value(vaml::parse_color("#FF203040")));
     vaml::StackPanel* empty = root.create_child<vaml::StackPanel>();
     ContentLeaf* fill = root.create_child<ContentLeaf>(100.0f, 50.0f);
 

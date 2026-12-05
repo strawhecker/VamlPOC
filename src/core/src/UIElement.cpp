@@ -27,6 +27,7 @@
 #include "vaml/core/BehaviorCollection.h"   // S502 — remove_element_behaviors (side-table teardown)
 #include "vaml/core/ResourceDictionary.h" // S360 — the complete Resources slot type (dtor + accessors)
 #include "vaml/core/Effect.h"           // S511 — the complete Effect type (side-table payload)
+#include "vaml/core/DrawingContext.h"   // S1591 / D7 — the retained-draw seam (OnRender param)
 #include "vaml/core/DependencyProperty.h"
 #include "vaml/core/PropertyMetadata.h"
 #include "vaml/core/PropertyFlags.h"
@@ -153,6 +154,33 @@ void register_uielement_properties()
     // `ClipToBounds="true"/"false"` converts via the Bool converter. ZERO new
     // locks.
     (void)DependencyProperty::Register(::vaml::ids::UIElement::ClipToBounds, ValueType::Bool, PropertyMetadata::WithDefault(Value::Bool(false), PropertyFlags::AffectsArrange));
+
+    // Clip (S1591 / D7): WPF-faithful UIElement.Clip (UIElement.cs:3379-3406).
+    // Geometry DP, owner typeof(UIElement), default null, plain PropertyMetadata
+    // (NO AffectsArrange flag — the change callback is the ONLY invalidation
+    // path, exactly as WPF, so a Clip write before the first pass does NOT arm
+    // an arrange). The changed callback mirrors Clip_Changed verbatim
+    // (UIElement.cs:3390-3400):
+    //     if (!uie.NeverMeasured || !uie.NeverArranged) uie.InvalidateArrange();
+    // The ObjectChangedFunc carries the owning DependencyObject (the WPF
+    // PropertyChangedCallback `d` parameter), cast to UIElement to reach the
+    // never-measured/never-arranged observables + InvalidateArrange.
+    (void)DependencyProperty::Register(
+        ::vaml::ids::UIElement::Clip, ValueType::Geometry,
+        PropertyMetadata::WithDefault(Value::Geometry(nullptr), PropertyFlags::None)
+            .with_object_changed([](DependencyObject* d, const Value&, const Value&) {
+                auto* uie = dynamic_cast<UIElement*>(d);
+                if (uie == nullptr)
+                {
+                    return;
+                }
+                // WPF Clip_Changed: only re-arrange an element that has already
+                // been measured OR arranged (a fresh element is arranged later).
+                if (!uie->never_measured() || !uie->never_arranged())
+                {
+                    uie->InvalidateArrange();
+                }
+            }));
 
     // Tag (11j-8) has been MOVED to the FrameworkElement base (owner
     // "FrameworkElement", register_framework_element_properties) per the WPF
@@ -435,6 +463,23 @@ VAML_CORE_EXPORT
 bool UIElement::clip_to_bounds() const
 {
     return Get(::vaml::ids::UIElement::ClipToBounds).get<bool>();
+}
+
+// S1591 / D7 — Clip (Geometry DP, owner UIElement, default null, plain
+// PropertyMetadata). Source: UIElement.cs:3379-3406. The registered
+// with_object_changed callback runs the WPF Clip_Changed InvalidateArrange gate
+// (see register_uielement_properties), so the setter needs no extra
+// invalidation of its own — the change callback owns it, faithfully.
+VAML_CORE_EXPORT
+SetResult UIElement::set_clip(std::shared_ptr<vaml::Geometry> value)
+{
+    return Set(::vaml::ids::UIElement::Clip, Value::Geometry(std::move(value)));
+}
+
+VAML_CORE_EXPORT
+std::shared_ptr<vaml::Geometry> UIElement::clip() const
+{
+    return Get(::vaml::ids::UIElement::Clip).get<std::shared_ptr<vaml::Geometry>>();
 }
 
 VAML_CORE_EXPORT
@@ -1194,11 +1239,33 @@ bool UIElement::is_renderable() const
     {
         return false;
     }
-    if (visibility() == Visibility::Collapsed)
+    // WPF `if (ReadFlag(CoreFlags.IsCollapsed)) return false;` — the second
+    // IsRenderable guard reads the IsCollapsed FLAG, which is equivalent to
+    // `Visibility == Collapsed` in steady state (see is_collapsed()). Hidden
+    // is NOT collapsed, so a Hidden element stays renderable (UIElement.cs:189-205).
+    if (is_collapsed())
     {
         return false;
     }
     return is_measure_valid() && is_arrange_valid();
+}
+
+VAML_CORE_EXPORT
+bool UIElement::is_collapsed() const noexcept
+{
+    // WPF CoreFlags.IsCollapsed read. Equivalent to the Visibility enum in
+    // steady state: ensureInvisible(true) sets the flag only on the ->Collapsed
+    // edge; ensureVisible / ensureInvisible(false) clear it; Hidden never sets
+    // it (UIElement.cs switchVisibilityIfNeeded / ensureVisible / ensureInvisible).
+    return visibility() == Visibility::Collapsed;
+}
+
+VAML_CORE_EXPORT
+void UIElement::clear_rendering_invalidated() noexcept
+{
+    // WPF `RenderingInvalidated = false;` in the render-cycle finally block
+    // (UIElement.cs Arrange: `finally { dc.Close(); RenderingInvalidated = false; }`).
+    rendering_invalidated_ = false;
 }
 
 VAML_CORE_EXPORT
@@ -1312,6 +1379,25 @@ bool UIElement::mark_for_size_changed_if_needed(vaml::Size oldSize, vaml::Size n
 void UIElement::on_render_size_changed(vaml::Size /*previous*/, vaml::Size /*newSize*/)
 {
     // WPF UIElement.OnRenderSizeChanged base is empty; FrameworkElement overrides.
+}
+
+void UIElement::OnRender(DrawingContext& drawingContext)
+{
+    // WPF UIElement.OnRender base body `{ }` exactly (UIElement.cs:969). The
+    // base element paints nothing; a subclass overrides to record its draw
+    // commands through the DrawingContext (the single render authority).
+    (void)drawingContext;
+}
+
+VAML_CORE_EXPORT
+void UIElement::RenderContent(DrawingContext& drawingContext)
+{
+    // WPF UIElement.RenderContent (UIElement.cs:3258) — the internal method the
+    // render pass calls to invoke the protected OnRender. Reproduced here as the
+    // public driver seam (§2): it forwards to the virtual OnRender, which a
+    // subclass overrides to record its draw commands. The Renderable gate +
+    // RenderOpen + Close commit live at the caller (the encoder drive loop).
+    OnRender(drawingContext);
 }
 
 // --- S840 distinct WPF bit accessors (UIElement.cs:108-109 / :225-240) ------
@@ -1433,6 +1519,29 @@ void UIElement::OnPropertyChanged(
             // suppression / IsRenderable gate. Recorded, not silently dropped.
             signal_desired_size_change();
         }
+    }
+
+    // 0b) S1591 / D7 §4 — mirror the render composition DPs into the Visual
+    //     register so the register is the CONSUMED composition source (not a
+    //     write-only side structure). WPF's own change path is exactly this:
+    //     `pushOpacity` sets `base.VisualOpacity = Opacity` (UIElement.cs:2689),
+    //     the Clip change callback routes the geometry to the composition node
+    //     (ChangeVisualClip, UIElement.cs:3075), and the RenderTransform change
+    //     handler pushes it via UpdateTransform (Visual.cs:1375). This DP→register
+    //     sync fires for EVERY Set (typed accessor, {Binding} push, or reader
+    //     Set), so the register never drifts from the DP. The render walk reads
+    //     the register through Visual::composition_values().
+    if (id == ::vaml::ids::UIElement::Opacity)
+    {
+        SetVisualOpacity(newValue.get<double>());
+    }
+    else if (id == ::vaml::ids::UIElement::Clip)
+    {
+        SetVisualClip(newValue.get<std::shared_ptr<vaml::Geometry>>());
+    }
+    else if (id == ::vaml::ids::UIElement::RenderTransform)
+    {
+        SetVisualTransform(newValue.get<std::shared_ptr<vaml::Transform>>());
     }
 
     // 1) AffectsParentMeasure / AffectsParentArrange: walk to the NEAREST
@@ -1715,7 +1824,13 @@ void UIElement::walk(const std::function<void(UIElement&, double, bool)>& visito
     // BOTH Hidden and Collapsed (UIElement.cs:3023); VisualOpacity composes down
     // the whole subtree, so a non-Visible element prunes itself AND every
     // descendant. No per-ancestor up-walk, no dynamic_cast.
-    const double effectiveOpacity = inheritedOpacity * opacity();
+    // D7 §4 — read the OPACITY from the Visual composition register
+    // (GetVisualOpacity / VisualOpacity), not the raw DP. The DP is mirrored into
+    // the register by OnPropertyChanged (SetVisualOpacity), so the value is
+    // identical but flows through the register — the register is the consumed
+    // composition source (not write-only). GetVisualOpacity returns the WPF
+    // default 1.0 for an element whose register entry was never created.
+    const double effectiveOpacity = inheritedOpacity * GetVisualOpacity();
     const bool hiddenAncestor =
         inheritedHidden || visibility() != Visibility::Visible;
 

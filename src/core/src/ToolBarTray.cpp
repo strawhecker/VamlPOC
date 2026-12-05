@@ -39,6 +39,8 @@
 #include <utility>
 #include <vector>
 
+#include "vaml/core/DrawingContext.h"   // S1591 / D7 — ToolBarTray::OnRender record surface
+
 namespace vaml {
 
 using namespace vaml::detail;
@@ -76,6 +78,46 @@ VAML_CORE_EXPORT
 bool ToolBarTray::is_locked() const
 {
     return Get(::vaml::ids::ToolBarTray::IsLocked).get<int>() != 0;
+}
+
+// ---------------------------------------------------------------------------
+// Background (WPF ToolBarTray.cs:71-79 — Panel.BackgroundProperty.AddOwner)
+// ---------------------------------------------------------------------------
+VAML_CORE_EXPORT
+SetResult ToolBarTray::set_background(std::shared_ptr<Brush> value)
+{
+    // The AddOwner alias shares Panel's Background id (Background is the SAME WPF
+    // DependencyProperty — Panel.cs:132-138, AddOwner'd); default null = no fill.
+    return Set(::vaml::ids::ToolBarTray::Background, Value::Brush(std::move(value)));
+}
+
+VAML_CORE_EXPORT
+std::shared_ptr<Brush> ToolBarTray::background() const
+{
+    return Get(::vaml::ids::ToolBarTray::Background).get<std::shared_ptr<Brush>>();
+}
+
+// ---------------------------------------------------------------------------
+// OnRender (WPF ToolBarTray.cs:324-334)
+// ---------------------------------------------------------------------------
+void ToolBarTray::OnRender(DrawingContext& drawingContext)
+{
+    // WPF (ToolBarTray.cs:326-334):
+    //     Brush background = this.Background;
+    //     if (background != null)
+    //     {
+    //         dc.DrawRectangle(background, null,
+    //                          new Rect(0, 0, RenderSize.Width, RenderSize.Height));
+    //     }
+    // The `null` pen is the default (empty) Pen — no outline. The render box is
+    // the ink ({layout_offset, RenderSize}) so the fill lands in world coords
+    // (the Panel::OnRender convention).
+    std::shared_ptr<Brush> backgroundBrush = this->background();
+    if (backgroundBrush)
+    {
+        const Rect renderBounds = ink_rect();
+        drawingContext.DrawRectangle(backgroundBrush.get(), Pen{}, renderBounds);
+    }
 }
 
 VAML_CORE_EXPORT

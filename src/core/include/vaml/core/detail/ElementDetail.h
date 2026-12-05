@@ -40,6 +40,12 @@
 namespace vaml {
 namespace detail {
 
+// Forward declaration: the Shape base registration is defined further below
+// (register_shape_properties). Rectangle/Ellipse/Line's ensure_* call it (their
+// Fill/Stroke/StrokeThickness are Shape's, resolved through the owner-chain),
+// and those ensurers precede the Shape definitions in this header.
+inline void ensure_shape_properties_registered();
+
 inline void register_stackpanel_properties()
 {
     (void)DependencyProperty::Register(::vaml::ids::StackPanel::Orientation, ValueType::Int32, PropertyMetadata::WithDefault(
@@ -1167,9 +1173,23 @@ inline void ensure_border_properties_registered()
 
 inline void register_rectangle_properties()
 {
-    (void)DependencyProperty::Register(::vaml::ids::Rectangle::Fill, ValueType::Brush, PropertyMetadata::WithDefault(Value::Brush(default_black_brush()), PropertyFlags::None));
-    (void)DependencyProperty::Register(::vaml::ids::Rectangle::Stroke, ValueType::Brush, PropertyMetadata::WithDefault(Value::Brush(default_black_brush()), PropertyFlags::None));
-    (void)DependencyProperty::Register(::vaml::ids::Rectangle::StrokeThickness, ValueType::Double, PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None));
+    // WPF Rectangle.cs OWNS only RadiusX / RadiusY. Fill / Stroke /
+    // StrokeThickness are declared by the Shape base (Shape.cs:FillProperty /
+    // StrokeProperty / StrokeThicknessProperty) and resolved through the
+    // owner-chain — Rectangle declares NONE of them (the S1591 shape band
+    // de-duplication; the phantom concrete-owner trio is DEMOLISHED). Ensure the
+    // Shape base is registered so the inherited accessors resolve.
+    ensure_shape_properties_registered();
+    // S1591 D7 — WPF Rectangle's OWN RadiusX / RadiusY DPs (Rectangle.cs:44-78):
+    //     Rectangle.RadiusXProperty = DependencyProperty.Register(
+    //         "RadiusX", typeof(double), typeof(Rectangle),
+    //         new FrameworkPropertyMetadata(0d, FrameworkPropertyMetadataOptions.AffectsRender));
+    //     Rectangle.RadiusYProperty = ... identical (0d, AffectsRender).
+    // Added via the sanctioned --append codegen (names + ids are WPF-true). A
+    // non-zero radius makes the Rectangle render as a DrawRoundedRectangle
+    // (Rectangle.cs:230). Registered under the real Rectangle owner.
+    (void)DependencyProperty::Register(::vaml::ids::Rectangle::RadiusX, ValueType::Double, PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::AffectsRender));
+    (void)DependencyProperty::Register(::vaml::ids::Rectangle::RadiusY, ValueType::Double, PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::AffectsRender));
     // Width/Height ride the BASE UIElement S123 layout DPs (auto/NaN), NOT a
     // duplicate custom DP (recorded NO-GAP — the shape box is the inherited
     // WPF-style Width/Height the S123 reconciler applies).
@@ -1187,10 +1207,12 @@ inline void ensure_rectangle_properties_registered()
 
 inline void register_ellipse_properties()
 {
-    (void)DependencyProperty::Register(::vaml::ids::Ellipse::Fill, ValueType::Brush, PropertyMetadata::WithDefault(Value::Brush(default_black_brush()), PropertyFlags::None));
-    (void)DependencyProperty::Register(::vaml::ids::Ellipse::Stroke, ValueType::Brush, PropertyMetadata::WithDefault(Value::Brush(default_black_brush()), PropertyFlags::None));
-    (void)DependencyProperty::Register(::vaml::ids::Ellipse::StrokeThickness, ValueType::Double, PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None));
-    // Width/Height ride the base UIElement S123 layout DPs (auto/NaN).
+    // WPF Ellipse.cs declares NO dependency properties of its own: Fill / Stroke /
+    // StrokeThickness are all Shape's (Shape.cs), resolved via the owner-chain.
+    // The phantom concrete-owner trio is DEMOLISHED (S1591 shape band
+    // de-duplication). Ensure the Shape base is registered so the inherited
+    // accessors resolve. Width/Height ride the base UIElement S123 layout DPs.
+    ensure_shape_properties_registered();
 }
 
 inline void ensure_ellipse_properties_registered()
@@ -1205,9 +1227,19 @@ inline void ensure_ellipse_properties_registered()
 
 inline void register_line_properties()
 {
-    (void)DependencyProperty::Register(::vaml::ids::Line::Fill, ValueType::Brush, PropertyMetadata::WithDefault(Value::Brush(default_black_brush()), PropertyFlags::None));
-    (void)DependencyProperty::Register(::vaml::ids::Line::Stroke, ValueType::Brush, PropertyMetadata::WithDefault(Value::Brush(default_black_brush()), PropertyFlags::None));
-    (void)DependencyProperty::Register(::vaml::ids::Line::StrokeThickness, ValueType::Double, PropertyMetadata::WithDefault(Value::Double(1.0), PropertyFlags::None));
+    // WPF Line.cs OWNS only X1 / Y1 / X2 / Y2. Fill / Stroke / StrokeThickness are
+    // Shape's (Shape.cs), resolved through the owner-chain — Line declares NONE
+    // of them (S1591 shape band de-duplication; the phantom concrete-owner trio
+    // is DEMOLISHED). Ensure the Shape base is registered.
+    ensure_shape_properties_registered();
+    // S1591 D7 — the WPF Line endpoint geometry (`Line.cs`: X1/Y1/X2/Y2, each a
+    // double DP default 0.0 with AffectsMeasure|AffectsRender). DefiningGeometry
+    // is `new LineGeometry(P1, P2)` stroked by Shape.GetPen. Registered under the
+    // real Line owner via the --append codegen (names/ids are WPF-true).
+    (void)DependencyProperty::Register(::vaml::ids::Line::X1, ValueType::Double, PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::Line::X2, ValueType::Double, PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::Line::Y1, ValueType::Double, PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::Line::Y2, ValueType::Double, PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None));
     // Width/Height ride the base UIElement S123 layout DPs (auto/NaN).
 }
 
@@ -1223,9 +1255,20 @@ inline void ensure_line_properties_registered()
 
 inline void register_shape_properties()
 {
-    (void)DependencyProperty::Register(::vaml::ids::Shape::Fill, ValueType::Brush, PropertyMetadata::WithDefault(Value::Brush(default_black_brush()), PropertyFlags::None));
-    (void)DependencyProperty::Register(::vaml::ids::Shape::Stroke, ValueType::Brush, PropertyMetadata::WithDefault(Value::Brush(default_black_brush()), PropertyFlags::None));
-    (void)DependencyProperty::Register(::vaml::ids::Shape::StrokeThickness, ValueType::Double, PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None));
+    // WPF Shape.cs ground truth (E:\GitRepos\wpf, Shape.cs:91-124):
+    //   Fill            : (Brush) null, AffectsRender | SubPropertiesDoNotAffectRender
+    //   Stroke          : (Brush) null, AffectsMeasure | AffectsRender | SubPropertiesDoNotAffectRender (+ OnPenChanged)
+    //   StrokeThickness : 1.0d,        AffectsMeasure | AffectsRender (+ OnPenChanged)
+    // The prior Vaml defaults (opaque-black Fill/Stroke, StrokeThickness 0.0)
+    // DIVERGED from WPF; a Shape with no authored paint must draw NOTHING (null
+    // Fill and null Stroke), and a default StrokeThickness is 1.0. Exact WPF
+    // defaults are restored here (Rule 4 — no divergence kept for convenience).
+    (void)DependencyProperty::Register(::vaml::ids::Shape::Fill, ValueType::Brush, PropertyMetadata::WithDefault(
+            Value::Brush(std::shared_ptr<Brush>{}), PropertyFlags::AffectsRender));
+    (void)DependencyProperty::Register(::vaml::ids::Shape::Stroke, ValueType::Brush, PropertyMetadata::WithDefault(
+            Value::Brush(std::shared_ptr<Brush>{}), PropertyFlags::AffectsMeasure | PropertyFlags::AffectsRender));
+    (void)DependencyProperty::Register(::vaml::ids::Shape::StrokeThickness, ValueType::Double, PropertyMetadata::WithDefault(
+            Value::Double(1.0), PropertyFlags::AffectsMeasure | PropertyFlags::AffectsRender));
 }
 
 inline void ensure_shape_properties_registered()
@@ -1335,6 +1378,35 @@ inline void register_tickbar_properties()
     (void)DependencyProperty::Register(::vaml::ids::TickBar::Maximum, ValueType::Double, PropertyMetadata::WithDefault(Value::Double(100.0), PropertyFlags::None));
     (void)DependencyProperty::Register(::vaml::ids::TickBar::Frequency, ValueType::Double, PropertyMetadata::WithDefault(Value::Double(1.0), PropertyFlags::None));
     (void)DependencyProperty::Register(::vaml::ids::TickBar::IsDirectionReversed, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    // S1591 D7 — the TickBar-owned surface (WPF Primitives\TickBar.cs), added via
+    // the sanctioned --append codegen (names + ids are WPF-true):
+    //   Fill         Brush, default null          (TickBar.cs:73-95)
+    //   Placement    TickBarPlacement, default Top (TickBar.cs:265-289, validate 0..3)
+    //   ReservedSpace double, default 0            (TickBar.cs:298-321)
+    (void)DependencyProperty::Register(::vaml::ids::TickBar::Fill, ValueType::Brush, PropertyMetadata::WithDefault(Value::Brush(std::shared_ptr<Brush>{}), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::TickBar::Placement, ValueType::Int32, std::move(PropertyMetadata::WithDefault(
+                Value::Int32(1), PropertyFlags::None)) // TickBarPlacement.Top == 1
+            .with_validate([](const Value& v) {
+                const int x = v.get<int>();
+                return x >= 0 && x <= 3; // Left|Top|Right|Bottom (IsValidTickBarPlacement)
+            }));
+    (void)DependencyProperty::Register(::vaml::ids::TickBar::ReservedSpace, ValueType::Double, PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None));
+    // The Slider AddOwner aliases (WPF TickBar re-uses Slider's Ticks/TickFrequency/
+    // SelectionStart/SelectionEnd/IsSelectionRangeEnabled via AddOwner — the SAME
+    // DependencyProperty, so the id is shared). Guarded so this coexists with
+    // register_slider_properties regardless of ctor order. Defaults follow the
+    // shared Slider carrier (the one-id AddOwner contract): TickFrequency 1.0,
+    // Ticks empty, SelectionStart/End 0.0, IsSelectionRangeEnabled false.
+    if (DependencyProperty::FromId(::vaml::ids::TickBar::TickFrequency) == nullptr)
+        (void)DependencyProperty::Register(::vaml::ids::TickBar::TickFrequency, ValueType::Double, PropertyMetadata::WithDefault(Value::Double(1.0), PropertyFlags::None));
+    if (DependencyProperty::FromId(::vaml::ids::TickBar::Ticks) == nullptr)
+        (void)DependencyProperty::Register(::vaml::ids::TickBar::Ticks, ValueType::Object, PropertyMetadata::WithDefault(Value::Object(std::string{}), PropertyFlags::None));
+    if (DependencyProperty::FromId(::vaml::ids::TickBar::SelectionStart) == nullptr)
+        (void)DependencyProperty::Register(::vaml::ids::TickBar::SelectionStart, ValueType::Double, PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None));
+    if (DependencyProperty::FromId(::vaml::ids::TickBar::SelectionEnd) == nullptr)
+        (void)DependencyProperty::Register(::vaml::ids::TickBar::SelectionEnd, ValueType::Double, PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None));
+    if (DependencyProperty::FromId(::vaml::ids::TickBar::IsSelectionRangeEnabled) == nullptr)
+        (void)DependencyProperty::Register(::vaml::ids::TickBar::IsSelectionRangeEnabled, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
 }
 
 inline void ensure_tickbar_properties_registered()
@@ -1657,6 +1729,13 @@ inline void register_toolbartray_properties()
     // "IsLocked" is not taken globally).
     (void)DependencyProperty::Register(::vaml::ids::ToolBarTray::IsLocked, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
             .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
+    // Background — WPF ToolBarTray.cs:71-79 `Panel.BackgroundProperty.AddOwner`
+    // (the SAME WPF DependencyProperty). The `ids::ToolBarTray::Background` alias
+    // shares Panel.Background's id; guard so we never double-register (whichever
+    // owner registers first carries the null-Brush default, AffectsRender).
+    if (DependencyProperty::FromId(::vaml::ids::ToolBarTray::Background) == nullptr)
+        (void)DependencyProperty::Register(::vaml::ids::ToolBarTray::Background, ValueType::Brush, PropertyMetadata::WithDefault(
+                Value::Brush(std::shared_ptr<Brush>{}), PropertyFlags::AffectsRender));
 }
 
 inline void ensure_toolbartray_properties_registered()

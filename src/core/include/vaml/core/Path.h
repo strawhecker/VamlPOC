@@ -45,6 +45,10 @@ public:
 
 protected:
     vaml::Size MeasureOverride(const vaml::Size& available) override;
+    // WPF Path.DefiningGeometry (Path.cs:69) — the parsed `Data` figure stream as
+    // a PathGeometry (the inherited Shape.OnRender draws it: DrawGeometry(Fill,
+    // GetPen(), <this>)). nullptr until a Data string is authored.
+    [[nodiscard]] std::shared_ptr<Geometry> defining_geometry() const override;
 
 private:
     std::shared_ptr<void> state_; // owned parsed figure stream (S039 opaque state slot)

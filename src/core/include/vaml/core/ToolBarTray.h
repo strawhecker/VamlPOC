@@ -38,7 +38,15 @@ public:
     [[nodiscard]] SetResult set_is_locked(bool value);
     [[nodiscard]] bool is_locked() const;
 
+    // --- Background (REAL DP; Brush, default null) — WPF ToolBarTray.cs:71-79,
+    //     Panel.BackgroundProperty.AddOwner(ToolBarTray). Null = no fill. ------
+    [[nodiscard]] SetResult set_background(std::shared_ptr<Brush> value);
+    [[nodiscard]] std::shared_ptr<Brush> background() const;
+
 protected:
+    // ToolBarTray.cs:324-334 — paint the background brush across the render box.
+    void OnRender(DrawingContext& drawingContext) override;
+
     // 11k-2 real ToolBarTray algorithm: lays its ToolBar children along the
     // tray orientation (a StackPanel-style host). The S123 finalizer applies
     // the stretch-vs-wrap.

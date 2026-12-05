@@ -132,9 +132,10 @@ TEST_CASE("S475: the 11c sample renders REAL Solid materials through the viewer 
     panel->Measure(slot);
     panel->Arrange(vaml::Rect{ 0.0f, 0.0f, 800.0f, 600.0f });
 
-    // DockPanel -> Solid (the dock layout container fill).
-    const auto dockV = vaml::presentation::classify_merge_element(*panel);
-    SHOULD(ShouldlyIntegral(dockV.kind == vaml::vulkan::ui::MaterialKind::Solid).ShouldBe(true));
+    // S1591/D7 faithful: DockPanel is a container with no OnRender ink (no
+    // Background in the sample) -> contributes nothing through the OnRender seam.
+    const auto dockV = vaml::presentation::default_visual_of()(*panel);
+    SHOULD(ShouldlyIntegral(dockV.kind == vaml::vulkan::ui::MaterialKind::None).ShouldBe(true));
     // The dock layout split is REAL: the Left-docked nav (child 0) is placed at
     // the panel's left interior, and the Fill content (child 2) is placed to the
     // RIGHT of it (the WPF-faithful remaining-slot rule) — the canonical

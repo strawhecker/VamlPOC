@@ -19,6 +19,9 @@
 
 namespace vaml {
 
+// Forward: the playback object OnRender hands to DrawingContext::DrawVideo
+// (MediaPlayer.cs is the WPF type; owned lazily when a Source is authored).
+class MediaPlayer;
 
 // MediaElement — REAL (S554). Media surface + the Media* routed identities.
 class VAML_CORE_EXPORT MediaElement final : public FrameworkElement
@@ -27,6 +30,7 @@ public:
     #include "vaml/core/generated/property/ids_MediaElement.inc"
     [[nodiscard]] ::vaml::ElementTypeId gettype() const noexcept override { return ::vaml::ElementTypeId{ static_cast<std::uint16_t>(::vaml::OwnerIDS::MediaElement) }; }
     MediaElement();
+    ~MediaElement() override;
 
     [[nodiscard]] SetResult set_source(std::string value);
     [[nodiscard]] std::string source() const;
@@ -43,10 +47,25 @@ public:
 protected:
     vaml::Size MeasureOverride(const vaml::Size& available) override;
 
+    // --- S1591 / D7 (item C) — MediaElement.OnRender (WPF MediaElement.cs:726) -
+    // `protected override void OnRender(DrawingContext drawingContext)`:
+    //     if (_helper.Player == null) return;
+    //     drawingContext.DrawVideo(_helper.Player, new Rect(new Point(), RenderSize));
+    // The player is created lazily from the authored Source; a null player draws
+    // nothing (the WPF null guard). The video frame raster is the injected render
+    // backend (the MediaFoundation decode mechanism is stripped — the observable
+    // contract DrawVideo is preserved).
+    void OnRender(DrawingContext& drawingContext) override;
+
 private:
+    // The playback object this element renders (WPF `_helper.Player`). Created
+    // lazily from the authored Source; null until then. Out-of-line dtor.
+    [[nodiscard]] MediaPlayer* player();
+
     vaml::Signal<void()> onMediaOpened_;
     vaml::Signal<void()> onMediaEnded_;
     vaml::Signal<void()> onMediaFailed_;
+    std::unique_ptr<MediaPlayer> player_;   // WPF _helper.Player (lazy, from Source)
 };
 
 } // namespace vaml

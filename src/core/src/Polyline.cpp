@@ -29,6 +29,7 @@
 #include <cmath>
 #include <cstddef>
 #include <limits>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -36,6 +37,7 @@
 #include <cmath>
 #include <cstddef>
 #include <limits>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -81,6 +83,36 @@ VAML_CORE_EXPORT
 Size Polyline::MeasureOverride(const Size& available)
 {
     return MeasureShape(available);
+}
+
+VAML_CORE_EXPORT
+std::shared_ptr<Geometry> Polyline::defining_geometry() const
+{
+    // WPF Polyline.DefiningGeometry (Polyline.cs:92): the authored `Points` as an
+    // OPEN PathGeometry (PathFigure IsClosed=false). The geometry is the same
+    // figure stream as Polygon without the closing "Z"; the inherited
+    // Shape.OnRender draws it with Fill + GetPen.
+    const std::vector<std::pair<float, float>>& pts = points();
+    if (pts.empty())
+    {
+        return nullptr;
+    }
+    std::string data = "M";
+    for (std::size_t i = 0; i < pts.size(); ++i)
+    {
+        if (i != 0)
+        {
+            data += " L";
+        }
+        data += std::to_string(pts[i].first);
+        data += ",";
+        data += std::to_string(pts[i].second);
+    }
+    // No trailing "Z": Polyline is open (unlike Polygon).
+
+    auto geometry = std::make_shared<PathGeometry>();
+    (void)geometry->set_figures(data);
+    return geometry;
 }
 
 } // namespace vaml

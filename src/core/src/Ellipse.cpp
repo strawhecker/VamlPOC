@@ -18,6 +18,7 @@
 #include "vaml/core/ElementFactoryRegistry.h"
 #include "vaml/core/FocusManager.h"      // S325/S402 — KeyCode (the TextBox edits on)
 #include "vaml/core/Geometry.h"
+#include "vaml/core/DrawingContext.h"    // S1591 — Ellipse::OnRender record surface
 #include "vaml/core/GridLength.h"
 #include "vaml/core/LayoutSlot.h"
 #include "vaml/core/PropertyFlags.h"
@@ -49,51 +50,9 @@ Ellipse::Ellipse()
     ensure_ellipse_properties_registered();
 }
 
-VAML_CORE_EXPORT
-SetResult Ellipse::set_fill(std::shared_ptr<Brush> brush)
-{
-    if (!brush)
-        brush = default_black_brush();
-    return Set(::vaml::ids::Ellipse::Fill, Value::Brush(std::move(brush)));
-}
-
-VAML_CORE_EXPORT
-std::shared_ptr<Brush> Ellipse::fill() const
-{
-    const Value v = Get(::vaml::ids::Ellipse::Fill);
-    if (v.type() == ValueType::Brush)
-        return v.get<std::shared_ptr<::vaml::Brush>>();
-    return default_black_brush();
-}
-
-VAML_CORE_EXPORT
-SetResult Ellipse::set_stroke(std::shared_ptr<Brush> brush)
-{
-    if (!brush)
-        brush = default_black_brush();
-    return Set(::vaml::ids::Ellipse::Stroke, Value::Brush(std::move(brush)));
-}
-
-VAML_CORE_EXPORT
-std::shared_ptr<Brush> Ellipse::stroke() const
-{
-    const Value v = Get(::vaml::ids::Ellipse::Stroke);
-    if (v.type() == ValueType::Brush)
-        return v.get<std::shared_ptr<::vaml::Brush>>();
-    return default_black_brush();
-}
-
-VAML_CORE_EXPORT
-SetResult Ellipse::set_stroke_thickness(double value)
-{
-    return Set(::vaml::ids::Ellipse::StrokeThickness, Value::Double(value));
-}
-
-VAML_CORE_EXPORT
-double Ellipse::stroke_thickness() const
-{
-    return Get(::vaml::ids::Ellipse::StrokeThickness).get<double>();
-}
+// S1591 shape band de-duplication: Fill / Stroke / StrokeThickness accessors are
+// INHERITED from Shape (WPF Ellipse.cs declares no fill/stroke members). Ellipse
+// only overrides MeasureOverride + OnRender.
 
 VAML_CORE_EXPORT
 Size Ellipse::MeasureOverride(const Size& available)
@@ -103,6 +62,35 @@ Size Ellipse::MeasureOverride(const Size& available)
     const float w = available.width > 0.0f ? std::min(available.width, 200.0f) : 0.0f;
     const float h = available.height > 0.0f ? std::min(available.height, 120.0f) : 0.0f;
     return Size{ std::max(0.0f, w), std::max(0.0f, h) };
+}
+
+VAML_CORE_EXPORT
+void Ellipse::OnRender(DrawingContext& drawingContext)
+{
+    // WPF Ellipse.OnRender (Ellipse.cs:180):
+    //     Pen pen = GetPen();
+    //     drawingContext.DrawGeometry(Fill, pen, new EllipseGeometry(_rect));
+    // `_rect` is the arranged drawable box; the EllipseGeometry spans the whole
+    // box (center = box center, radii = half-extent). GetPen() yields a pen from
+    // Stroke + StrokeThickness (a zero thickness draws no outline).
+    const Rect rect = ink_rect();
+
+    std::shared_ptr<Brush> fillBrush = fill();
+    std::shared_ptr<Brush> strokeBrush = stroke();
+
+    Pen pen; // a null-brush pen draws nothing (GetPen returns null when no stroke)
+    if (strokeBrush && stroke_thickness() > 0.0)
+    {
+        pen = Pen(strokeBrush, stroke_thickness());
+    }
+
+    EllipseGeometry geometry;
+    (void)geometry.set_center(Point{ rect.x + rect.width * 0.5f,
+                                     rect.y + rect.height * 0.5f });
+    (void)geometry.set_radius_x(static_cast<double>(rect.width) * 0.5);
+    (void)geometry.set_radius_y(static_cast<double>(rect.height) * 0.5);
+
+    drawingContext.DrawGeometry(fillBrush.get(), pen, geometry);
 }
 
 } // namespace vaml

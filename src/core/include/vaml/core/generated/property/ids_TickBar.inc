@@ -7,12 +7,18 @@ enum class Slot : std::uint16_t
     IsDirectionReversed = 1,
     Maximum = 2,
     Minimum = 3,
-    SlotCount = 4,
+    Fill = 4,
+    Placement = 5,
+    ReservedSpace = 6,
+    SlotCount = 7,
 };
 static constexpr ::vaml::PropertyId Frequency = ::vaml::ids::TickBar::Frequency;
 static constexpr ::vaml::PropertyId IsDirectionReversed = ::vaml::ids::TickBar::IsDirectionReversed;
 static constexpr ::vaml::PropertyId Maximum = ::vaml::ids::TickBar::Maximum;
 static constexpr ::vaml::PropertyId Minimum = ::vaml::ids::TickBar::Minimum;
+static constexpr ::vaml::PropertyId Fill = ::vaml::ids::TickBar::Fill;
+static constexpr ::vaml::PropertyId Placement = ::vaml::ids::TickBar::Placement;
+static constexpr ::vaml::PropertyId ReservedSpace = ::vaml::ids::TickBar::ReservedSpace;
 static constexpr ::vaml::PropertyId IsSelectionRangeEnabled = ::vaml::ids::TickBar::IsSelectionRangeEnabled;
 static constexpr ::vaml::PropertyId SelectionEnd = ::vaml::ids::TickBar::SelectionEnd;
 static constexpr ::vaml::PropertyId SelectionStart = ::vaml::ids::TickBar::SelectionStart;

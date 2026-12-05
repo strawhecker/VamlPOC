@@ -100,4 +100,18 @@ Size Path::MeasureOverride(const Size& available)
     return MeasureShape(available);
 }
 
+VAML_CORE_EXPORT
+std::shared_ptr<Geometry> Path::defining_geometry() const
+{
+    // WPF Path.DefiningGeometry (Path.cs:69): the parsed `Data` as a geometry.
+    // Empty until authored (no Data => no figure stream => nothing to draw).
+    if (!parsed())
+    {
+        return nullptr;
+    }
+    auto geometry = std::make_shared<PathGeometry>();
+    (void)geometry->set_figures(data_source());
+    return geometry;
+}
+
 } // namespace vaml

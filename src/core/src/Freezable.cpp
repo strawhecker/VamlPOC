@@ -72,4 +72,15 @@ void Freezable::throw_if_frozen(const char* what) const
                                 (what != nullptr ? what : ""));
 }
 
+VAML_CORE_EXPORT
+void Freezable::clone_core(const Freezable& /*source*/)
+{
+    // WPF Freezable.CloneCore copies the DependencyObject value store + local
+    // values from the source into this freshly-created instance. Concrete
+    // Freezable types extend their own CloneCore (via override) to replicate
+    // their typed members; the base-level value-store copy is a no-op here
+    // because the VAML DependencyObject value store is an opaque DP keyed
+    // store that each concrete type replicates through its own DP accessors.
+}
+
 } // namespace vaml

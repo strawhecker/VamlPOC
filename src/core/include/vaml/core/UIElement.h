@@ -65,6 +65,7 @@
 // ancestor-chain opacity product.)
 
 #include "vaml/core/DependencyObject.h"
+#include "vaml/core/Visual.h" // S1591: UIElement : Visual : DependencyObject (the WPF hierarchy)
 
 #include "vaml/core/PropertyId.h" // PropertyId (Set/Get key)
 #include "vaml/core/ElementType.h" // S1589: ElementTypeId gettype() dispatch id
@@ -106,6 +107,12 @@ class ObservableObject;
 // declaration avoids an include cycle — mirroring ResourceDictionary).
 class Effect;
 
+// Forward declaration (the full DrawingContext is defined in DrawingContext.h;
+// the S1591 / D7 render seam — UIElement::OnRender(DrawingContext&) — records
+// the element's draw commands into it, so a forward declaration keeps this
+// header independent of the retained-draw surface).
+class DrawingContext;
+
 // WPF-faithful visibility states, stored on the Visibility DP via the Int32
 // value path (Value has no enum tag in S030 — the enum rides Int32).
 enum class Visibility : std::uint8_t
@@ -115,7 +122,7 @@ enum class Visibility : std::uint8_t
     Collapsed = 2, // neither rendered nor laid out
 };
 
-class VAML_CORE_EXPORT UIElement : public DependencyObject
+class VAML_CORE_EXPORT UIElement : public Visual
 {
     friend class vaml::detail::LayoutContext; // S844 (G3): may fire on_render_size_changed
 public:
@@ -420,6 +427,18 @@ public:
     // or an AffectsRender change; consumed by the render-dirty seam).
     [[nodiscard]] bool is_render_dirty() const noexcept;
 
+    // --- S1591 / D7 — the render-cycle driver seam (WPF RenderContent) ---------
+    // WPF's render pass (UIElement.RenderContent, UIElement.cs:3258) is the
+    // INTERNAL method that invokes the protected `OnRender(drawingContext)`.
+    // Vaml's `OnRender` is `protected` (exact WPF signature, §1); the vaml-vulkan
+    // encoder is a different library and must drive `OnRender` on an arbitrary
+    // element, so this seam is the "protected internal" (family-or-assembly)
+    // visibility analogue — public here, matching this codebase's existing
+    // convention for WPF-internal layout seams (MeasureCore/ArrangeCore etc.).
+    // It runs ONLY the content-record half; the Renderable gate, RenderOpen, and
+    // Close commit are the driver's per §2 (the caller owns the gate + close).
+    void RenderContent(DrawingContext& drawingContext);
+
     // True if this element NEEDS a Measure pass (never measured, or re-
     // invalidated since the last measure). This is the "needs a pass" query the
     // S128 panel/context gates consume: `measure_dirty_ || never_measured_`.
@@ -454,6 +473,24 @@ public:
     // Marks this element's RENDER state invalidated (WPF RenderingInvalidated).
     // Distinct from InvalidateVisual (which also re-arms arrange + render_dirty).
     void invalidate_render();
+
+    // WPF `RenderingInvalidated = false` — the render-cycle tail (UIElement.cs
+    // Arrange, the `finally { dc.Close(); RenderingInvalidated = false; }`
+    // block). After the driver loop runs `RenderOpen()/OnRender()/Close()` the
+    // invalidated bit is CLEARED so the content is considered up to date until
+    // the next invalidation. Public here (the vulkan driver sink drives the
+    // cycle across the library boundary; the core retained-model is single
+    // authority).
+    void clear_rendering_invalidated() noexcept;
+
+    // WPF `IsCollapsed` (CoreFlags.IsCollapsed read, UIElement.cs:189-205
+    // IsRenderable's second guard). True iff this element's Visibility is
+    // Collapsed. The WPF flag is set by ensureInvisible(true) and cleared by
+    // ensureVisible / ensureInvisible(false) — in steady state it is EXACTLY
+    // (Visibility == Collapsed): Visible clears it, Hidden keeps it false
+    // (Hidden is renderable), Collapsed sets it. Exposed as the readable helper
+    // the render gate and consumers share (single source for the prune test).
+    [[nodiscard]] bool is_collapsed() const noexcept;
     // WPF `OnChildDesiredSizeChanged(UIElement child)` — the by-reference variant
     // declared for the S842b measure-side waterfall. Base is a no-op (overridable).
     virtual void on_child_desired_size_changed(UIElement& child);
@@ -576,6 +613,21 @@ public:
     // ZERO new locks (ADR-018).
     [[nodiscard]] SetResult set_clip_to_bounds(bool value);
     [[nodiscard]] bool clip_to_bounds() const;
+
+    // --- Clip (REAL DP; S1591 / D7) ---------------------------------------
+    // WPF-faithful UIElement.Clip (UIElement.cs:3379-3406): a Geometry DP,
+    // owner typeof(UIElement), default null, plain PropertyMetadata (NO
+    // AffectsArrange flag, NO Inherits, NO ValidateFunc) whose changed callback
+    // Clip_Changed (UIElement.cs:3390-3400) calls InvalidateArrange() — but ONLY
+    // when the element has already been measured or arranged:
+    //     if (!uie.NeverMeasured || !uie.NeverArranged) uie.InvalidateArrange();
+    // The clipping RECTANGLE it holds participates in LAYOUT (the arrangement
+    // re-runs) AND the render stage applies it through the composition node's
+    // clip (VisualClip via ChangeVisualClip, UIElement.cs:3075). This is a DP on
+    // UIElement, NOT on Visual. Exposed both via the typed accessor and the
+    // standard Set/Get path on PropertyId("Clip").
+    [[nodiscard]] SetResult set_clip(std::shared_ptr<vaml::Geometry> value);
+    [[nodiscard]] std::shared_ptr<vaml::Geometry> clip() const;
 
     // --- Opacity (REAL DP; NOT inherited, NO [0,1] validation) ---------
     // Default 1.0. NOT inherited (PropertyFlags::None) — opacity() reads ONLY
@@ -823,6 +875,15 @@ public:
     [[nodiscard]] const UIElement* HitTestAt(float x, float y) const;
 
 protected:
+    // --- S1591 / D7 — OnRender (the WPF-faithful retained-draw seam) ---------
+    // `protected virtual void OnRender(DrawingContext& drawingContext)` — the
+    // EXACT WPF signature (UIElement.cs:969): NON-const (faithful bodies mutate
+    // per-instance render caches) and the base body is `{ }` exactly. This is
+    // the SINGLE render authority: a subclass records its draw commands through
+    // the DrawingContext; the driver loop (RenderOpen/OnRender/Close, gated by
+    // IsRenderable) commits them. NO classifier seam.
+    virtual void OnRender(DrawingContext& drawingContext);
+
     // --- S1501 child-list change hook (WPF OnVisualChildrenChanged) ---------
     // Called after ANY mutation of this element's owned child list (append,
     // remove, take). The base is empty; `Panel` overrides it to dirty its

@@ -35,6 +35,9 @@ public:
 
 protected:
     vaml::Size MeasureOverride(const vaml::Size& available) override;
+    // WPF Polyline.DefiningGeometry (Polyline.cs:92) — the authored `Points` as an
+    // OPEN PathGeometry (no closing figure). Drawn by the inherited Shape.OnRender.
+    [[nodiscard]] std::shared_ptr<Geometry> defining_geometry() const override;
 
 private:
     std::shared_ptr<void> state_;

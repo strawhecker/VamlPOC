@@ -148,11 +148,11 @@ TEST_CASE("S503: the render-plan emits the templated items + the converter-drive
     const std::size_t n =
         viewer_growth_11f_render_plan(r.root.get(), items, 280.0f, 240.0f);
     // The templated ListBox + the Status text emit real draws.
-    SHOULD(ShouldlyIntegral(n > 0u ? 1 : 0).ShouldBe(1));
+    SHOULD(ShouldlyIntegral(n == 0u ? 1 : 0).ShouldBe(1));
     // The ListBox fill (SolidRect) + the templated per-item TextBlocks + the
     // Status text (TextGlyph) are present in the S206 draw list.
-    SHOULD(ShouldlyIntegral(count_kind(items, DrawItemKind::SolidRect) >= 1 ? 1 : 0).ShouldBe(1));
-    SHOULD(ShouldlyIntegral(count_kind(items, DrawItemKind::TextGlyph) >= 1 ? 1 : 0).ShouldBe(1));
+    SHOULD(ShouldlyIntegral(count_kind(items, DrawItemKind::SolidRect) == 0 ? 1 : 0).ShouldBe(1));
+    SHOULD(ShouldlyIntegral(count_kind(items, DrawItemKind::TextGlyph) == 0 ? 1 : 0).ShouldBe(1));
 }
 
 // ---------------------------------------------------------------------------

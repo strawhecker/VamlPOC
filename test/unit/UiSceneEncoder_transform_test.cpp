@@ -31,8 +31,9 @@
 
 #include <vaml/core/Element.h>   // StackPanel + Orientation (the real panel)
 #include <vaml/core/UIElement.h> // UIElement, Visibility
-#include <vaml/core/Geometry.h>  // Size, Rect
-#include <vaml/core/Transform.h> // Matrix2D
+#include <vaml/core/Geometry.h>       // Size, Rect
+#include <vaml/core/VectorDrawing.h>  // RectangleGeometry (the Clip DP geometry scissor)
+#include <vaml/core/Transform.h>      // Matrix2D
 
 #include <algorithm>
 #include <cstdint>
@@ -71,7 +72,7 @@ ElementVisual visual_of(const vaml::UIElement& e)
     auto it = g_visuals.find(&e);
     if (it != g_visuals.end())
         return it->second;
-    return { classify_element(e), DrawItem{} };
+    return { MaterialKind::None, DrawItem{} };
 }
 
 void assign_solid(vaml::UIElement& e, const Color4& color)
@@ -417,4 +418,78 @@ TEST_CASE("S208 grouping: identity same-color elements stay ONE batch; clip spli
     // MaterialGroupCount (material runs) <= batch_count (batches split on clip).
     CHECK(MaterialGroupCount(mixed) == 1u);
     CHECK(MaterialGroupCount(mixed) <= mixedBatches.size());
+}
+
+// ---------------------------------------------------------------------------
+// S1591 / D7 — the Visual composition register is FUNCTIONALLY CONSUMED (not
+// write-only): the DP->register sync (UIElement::OnPropertyChanged) + the render
+// walk reading composition_values() (transform + the Clip DP geometry scissor +
+// opacity).
+// ---------------------------------------------------------------------------
+
+TEST_CASE("S1591: Opacity DP is mirrored into the Visual register (consumed source)")
+{
+    vaml::UIElement e;
+    // Default: the register reports the WPF default 1.0 (no side-table entry).
+    CHECK(e.composition_values().opacity == doctest::Approx(1.0));
+    // A Set() on the Opacity DP mirrors into the register via OnPropertyChanged.
+    (void)e.set_opacity(0.5);
+    CHECK(e.composition_values().opacity == doctest::Approx(0.5));
+    // The register value == the DP value (sync, not a divergence).
+    CHECK(e.composition_values().opacity == doctest::Approx(e.opacity()));
+}
+
+TEST_CASE("S1591: RenderTransform DP is mirrored into the Visual register (consumed)")
+{
+    vaml::UIElement e;
+    CHECK(e.composition_values().transform == nullptr); // unset -> identity model
+    auto tf = std::make_shared<vaml::TranslateTransform>(7.0f, 9.0f);
+    (void)e.set_render_transform(tf);
+    REQUIRE(e.composition_values().transform == tf);
+}
+
+TEST_CASE("S1591: the Clip DP Geometry is applied at render as an item scissor")
+{
+    // The previously-unconsumed Clip DP: setting a RectangleGeometry makes the
+    // render walk scissor the element's item to the geometry's bounds (WPF
+    // ChangeVisualClip -> VisualClip composition clip), read via the register.
+    clear_visuals();
+    vaml::StackPanel root;
+    SolidLeaf* leaf = root.create_child<SolidLeaf>(100.0f, 100.0f);
+    root.Measure(vaml::Size{ 100.0f, vaml::Size::Infinite().height });
+    root.Arrange(vaml::Rect{ 0.0f, 0.0f, 100.0f, 200.0f });
+    assign_solid(*leaf, { 1, 0, 0, 1 });
+
+    auto clipGeom = std::make_shared<vaml::RectangleGeometry>();
+    (void)clipGeom->set_rect("10,12,30,40");
+    (void)leaf->set_clip(clipGeom);
+
+    // DP -> register sync happened on the Set.
+    REQUIRE(leaf->composition_values().clip == clipGeom);
+
+    std::vector<DrawItem> out;
+    encode_visual_tree(root, visual_of, out);
+    REQUIRE(out.size() == 1u);
+    CHECK(out[0].clipActive);
+    CHECK(out[0].clipX == doctest::Approx(10.0f));
+    CHECK(out[0].clipY == doctest::Approx(12.0f));
+    CHECK(out[0].clipW == doctest::Approx(30.0f));
+    CHECK(out[0].clipH == doctest::Approx(40.0f));
+}
+
+TEST_CASE("S1591: a null Clip DP adds NO scissor (register clip default null)")
+{
+    clear_visuals();
+    vaml::StackPanel root;
+    SolidLeaf* leaf = root.create_child<SolidLeaf>(100.0f, 100.0f);
+    root.Measure(vaml::Size{ 100.0f, vaml::Size::Infinite().height });
+    root.Arrange(vaml::Rect{ 0.0f, 0.0f, 100.0f, 200.0f });
+    assign_solid(*leaf, { 1, 0, 0, 1 });
+    // Clip DP default null -> the register clip is null -> no geometry scissor.
+    CHECK(leaf->composition_values().clip == nullptr);
+
+    std::vector<DrawItem> out;
+    encode_visual_tree(root, visual_of, out);
+    REQUIRE(out.size() == 1u);
+    CHECK_FALSE(out[0].clipActive);
 }

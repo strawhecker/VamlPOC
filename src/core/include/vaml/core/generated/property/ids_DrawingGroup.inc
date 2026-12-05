@@ -8,4 +8,6 @@ enum class Slot : std::uint16_t
     SlotCount = 2,
 };
 static constexpr ::vaml::PropertyId ClipGeometry = ::vaml::ids::DrawingGroup::ClipGeometry;
-static constexpr ::vaml::PropertyId GuidelineSet = ::vaml::ids::DrawingGroup::GuidelineSet;
+// GuidelineSet: the identifier shadows a TYPE or a member FUNCTION of this
+// class, so it is NOT injected here -- reference
+// ::vaml::ids::DrawingGroup::GuidelineSet instead.

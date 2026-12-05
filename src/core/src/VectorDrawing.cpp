@@ -310,10 +310,19 @@ SetResult EllipseGeometry::set_radius_y(double ry)
 }
 
 VAML_CORE_EXPORT
+SetResult EllipseGeometry::set_center(vaml::Point center)
+{
+    center_ = center;
+    return SetResult::APPLIED;
+}
+
+VAML_CORE_EXPORT
 vaml::Rect EllipseGeometry::bounds() const
 {
-    return { static_cast<float>(-radiusX_), static_cast<float>(-radiusY_),
-             static_cast<float>(2.0 * radiusX_), static_cast<float>(2.0 * radiusY_) };
+    return { static_cast<float>(center_.x - radiusX_),
+             static_cast<float>(center_.y - radiusY_),
+             static_cast<float>(2.0 * radiusX_),
+             static_cast<float>(2.0 * radiusY_) };
 }
 
 // ---------------------------------------------------------------------------

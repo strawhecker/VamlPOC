@@ -88,5 +88,7 @@ TEST_CASE("11k-A: viewer-growth render-plan — the anchored element renders ben
     // ABOVE it — the overlay is the adorner lane, not the layout classifier).
     std::vector<vaml::vulkan::ui::DrawItem> items;
     const std::size_t n = viewer_growth_s11ka_render_plan(r.anchored.get(), items, 480.0f, 320.0f);
-    SHOULD(ShouldlyIntegral(static_cast<std::size_t>(n)).ShouldBe(1u));
+    // S1591/D7 faithful: the anchored control is template-driven (no OnRender),
+    // so it emits nothing through the OnRender seam (the classifier draw is gone).
+    SHOULD(ShouldlyIntegral(n == 0u).ShouldBe(true));
 }

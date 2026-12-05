@@ -116,11 +116,11 @@ struct ComboBox
 // ContentControl
 struct ContentControl
 {
-    static constexpr ::vaml::PropertyId Content = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{94});
-    static constexpr ::vaml::PropertyId ContentStringFormat = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{94});
-    static constexpr ::vaml::PropertyId ContentTemplate = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{94});
-    static constexpr ::vaml::PropertyId ContentTemplateSelector = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{94});
-    static constexpr ::vaml::PropertyId HasContent = ::vaml::PropertyId::make(::vaml::ObjectID{4}, ::vaml::OwnerID{94});
+    static constexpr ::vaml::PropertyId Content = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{93});
+    static constexpr ::vaml::PropertyId ContentStringFormat = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{93});
+    static constexpr ::vaml::PropertyId ContentTemplate = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{93});
+    static constexpr ::vaml::PropertyId ContentTemplateSelector = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{93});
+    static constexpr ::vaml::PropertyId HasContent = ::vaml::PropertyId::make(::vaml::ObjectID{4}, ::vaml::OwnerID{93});
 };
 
 // DatePicker
@@ -157,71 +157,63 @@ struct DocumentViewerBase
 // DrawingGroup
 struct DrawingGroup
 {
-    static constexpr ::vaml::PropertyId ClipGeometry = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{95});
-    static constexpr ::vaml::PropertyId GuidelineSet = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{95});
-};
-
-// Ellipse
-struct Ellipse
-{
-    static constexpr ::vaml::PropertyId Fill = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{20});
-    static constexpr ::vaml::PropertyId Stroke = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{20});
-    static constexpr ::vaml::PropertyId StrokeThickness = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{20});
+    static constexpr ::vaml::PropertyId ClipGeometry = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{94});
+    static constexpr ::vaml::PropertyId GuidelineSet = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{94});
 };
 
 // Expander
 struct Expander
 {
-    static constexpr ::vaml::PropertyId Header = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{21});
-    static constexpr ::vaml::PropertyId IsExpanded = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{21});
-    static constexpr ::vaml::PropertyId ExpandDirection = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{21});
+    static constexpr ::vaml::PropertyId Header = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{20});
+    static constexpr ::vaml::PropertyId IsExpanded = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{20});
+    static constexpr ::vaml::PropertyId ExpandDirection = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{20});
 };
 
 // Frame
 struct Frame
 {
-    static constexpr ::vaml::PropertyId NavigateUri = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{22});
-    static constexpr ::vaml::PropertyId Source = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{22});
+    static constexpr ::vaml::PropertyId NavigateUri = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{21});
+    static constexpr ::vaml::PropertyId Source = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{21});
 };
 
 // FrameworkElement
 struct FrameworkElement
 {
-    static constexpr ::vaml::PropertyId BypassLayoutPolicies = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{23});
-    static constexpr ::vaml::PropertyId DoNotApplyLayoutRoundingToMarginsAndBorderThickness = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{23});
-    static constexpr ::vaml::PropertyId FlowDirection = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{23});
-    static constexpr ::vaml::PropertyId Height = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{23});
-    static constexpr ::vaml::PropertyId HorizontalAlignment = ::vaml::PropertyId::make(::vaml::ObjectID{4}, ::vaml::OwnerID{23});
-    static constexpr ::vaml::PropertyId LayoutTransform = ::vaml::PropertyId::make(::vaml::ObjectID{5}, ::vaml::OwnerID{23});
-    static constexpr ::vaml::PropertyId Margin = ::vaml::PropertyId::make(::vaml::ObjectID{6}, ::vaml::OwnerID{23});
-    static constexpr ::vaml::PropertyId MaxHeight = ::vaml::PropertyId::make(::vaml::ObjectID{7}, ::vaml::OwnerID{23});
-    static constexpr ::vaml::PropertyId MaxWidth = ::vaml::PropertyId::make(::vaml::ObjectID{8}, ::vaml::OwnerID{23});
-    static constexpr ::vaml::PropertyId MinHeight = ::vaml::PropertyId::make(::vaml::ObjectID{9}, ::vaml::OwnerID{23});
-    static constexpr ::vaml::PropertyId MinWidth = ::vaml::PropertyId::make(::vaml::ObjectID{10}, ::vaml::OwnerID{23});
-    static constexpr ::vaml::PropertyId Name = ::vaml::PropertyId::make(::vaml::ObjectID{11}, ::vaml::OwnerID{23});
-    static constexpr ::vaml::PropertyId Tag = ::vaml::PropertyId::make(::vaml::ObjectID{28}, ::vaml::OwnerID{23});
-    static constexpr ::vaml::PropertyId UseLayoutRounding = ::vaml::PropertyId::make(::vaml::ObjectID{29}, ::vaml::OwnerID{23});
-    static constexpr ::vaml::PropertyId VerticalAlignment = ::vaml::PropertyId::make(::vaml::ObjectID{30}, ::vaml::OwnerID{23});
-    static constexpr ::vaml::PropertyId Width = ::vaml::PropertyId::make(::vaml::ObjectID{31}, ::vaml::OwnerID{23});
-    static constexpr ::vaml::PropertyId ContextMenu = ::vaml::PropertyId::make(::vaml::ObjectID{32}, ::vaml::OwnerID{23});
-    static constexpr ::vaml::PropertyId Cursor = ::vaml::PropertyId::make(::vaml::ObjectID{33}, ::vaml::OwnerID{23});
-    static constexpr ::vaml::PropertyId DataContext = ::vaml::PropertyId::make(::vaml::ObjectID{34}, ::vaml::OwnerID{23});
-    static constexpr ::vaml::PropertyId FocusVisualStyle = ::vaml::PropertyId::make(::vaml::ObjectID{35}, ::vaml::OwnerID{23});
-    static constexpr ::vaml::PropertyId ForceCursor = ::vaml::PropertyId::make(::vaml::ObjectID{36}, ::vaml::OwnerID{23});
-    static constexpr ::vaml::PropertyId InputScope = ::vaml::PropertyId::make(::vaml::ObjectID{37}, ::vaml::OwnerID{23});
-    static constexpr ::vaml::PropertyId Language = ::vaml::PropertyId::make(::vaml::ObjectID{38}, ::vaml::OwnerID{23});
-    static constexpr ::vaml::PropertyId OverridesDefaultStyle = ::vaml::PropertyId::make(::vaml::ObjectID{39}, ::vaml::OwnerID{23});
-    static constexpr ::vaml::PropertyId ToolTip = ::vaml::PropertyId::make(::vaml::ObjectID{40}, ::vaml::OwnerID{23});
+    static constexpr ::vaml::PropertyId BypassLayoutPolicies = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{22});
+    static constexpr ::vaml::PropertyId DoNotApplyLayoutRoundingToMarginsAndBorderThickness = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{22});
+    static constexpr ::vaml::PropertyId FlowDirection = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{22});
+    static constexpr ::vaml::PropertyId Height = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{22});
+    static constexpr ::vaml::PropertyId HorizontalAlignment = ::vaml::PropertyId::make(::vaml::ObjectID{4}, ::vaml::OwnerID{22});
+    static constexpr ::vaml::PropertyId LayoutTransform = ::vaml::PropertyId::make(::vaml::ObjectID{5}, ::vaml::OwnerID{22});
+    static constexpr ::vaml::PropertyId Margin = ::vaml::PropertyId::make(::vaml::ObjectID{6}, ::vaml::OwnerID{22});
+    static constexpr ::vaml::PropertyId MaxHeight = ::vaml::PropertyId::make(::vaml::ObjectID{7}, ::vaml::OwnerID{22});
+    static constexpr ::vaml::PropertyId MaxWidth = ::vaml::PropertyId::make(::vaml::ObjectID{8}, ::vaml::OwnerID{22});
+    static constexpr ::vaml::PropertyId MinHeight = ::vaml::PropertyId::make(::vaml::ObjectID{9}, ::vaml::OwnerID{22});
+    static constexpr ::vaml::PropertyId MinWidth = ::vaml::PropertyId::make(::vaml::ObjectID{10}, ::vaml::OwnerID{22});
+    static constexpr ::vaml::PropertyId Name = ::vaml::PropertyId::make(::vaml::ObjectID{11}, ::vaml::OwnerID{22});
+    static constexpr ::vaml::PropertyId Tag = ::vaml::PropertyId::make(::vaml::ObjectID{28}, ::vaml::OwnerID{22});
+    static constexpr ::vaml::PropertyId UseLayoutRounding = ::vaml::PropertyId::make(::vaml::ObjectID{29}, ::vaml::OwnerID{22});
+    static constexpr ::vaml::PropertyId VerticalAlignment = ::vaml::PropertyId::make(::vaml::ObjectID{30}, ::vaml::OwnerID{22});
+    static constexpr ::vaml::PropertyId Width = ::vaml::PropertyId::make(::vaml::ObjectID{31}, ::vaml::OwnerID{22});
+    static constexpr ::vaml::PropertyId ContextMenu = ::vaml::PropertyId::make(::vaml::ObjectID{32}, ::vaml::OwnerID{22});
+    static constexpr ::vaml::PropertyId Cursor = ::vaml::PropertyId::make(::vaml::ObjectID{33}, ::vaml::OwnerID{22});
+    static constexpr ::vaml::PropertyId DataContext = ::vaml::PropertyId::make(::vaml::ObjectID{34}, ::vaml::OwnerID{22});
+    static constexpr ::vaml::PropertyId FocusVisualStyle = ::vaml::PropertyId::make(::vaml::ObjectID{35}, ::vaml::OwnerID{22});
+    static constexpr ::vaml::PropertyId ForceCursor = ::vaml::PropertyId::make(::vaml::ObjectID{36}, ::vaml::OwnerID{22});
+    static constexpr ::vaml::PropertyId InputScope = ::vaml::PropertyId::make(::vaml::ObjectID{37}, ::vaml::OwnerID{22});
+    static constexpr ::vaml::PropertyId Language = ::vaml::PropertyId::make(::vaml::ObjectID{38}, ::vaml::OwnerID{22});
+    static constexpr ::vaml::PropertyId OverridesDefaultStyle = ::vaml::PropertyId::make(::vaml::ObjectID{39}, ::vaml::OwnerID{22});
+    static constexpr ::vaml::PropertyId ToolTip = ::vaml::PropertyId::make(::vaml::ObjectID{40}, ::vaml::OwnerID{22});
 };
 
 // Block
 struct Block
 {
-    static constexpr ::vaml::PropertyId LineHeight = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{88});
-    static constexpr ::vaml::PropertyId LineStackingStrategy = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{88});
-    static constexpr ::vaml::PropertyId Padding = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{88});
-    static constexpr ::vaml::PropertyId TextAlignment = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{88});
-    static constexpr ::vaml::PropertyId IsHyphenationEnabled = ::vaml::PropertyId::make(::vaml::ObjectID{4}, ::vaml::OwnerID{88});
+    static constexpr ::vaml::PropertyId LineHeight = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{87});
+    static constexpr ::vaml::PropertyId LineStackingStrategy = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{87});
+    static constexpr ::vaml::PropertyId Padding = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{87});
+    static constexpr ::vaml::PropertyId TextAlignment = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{87});
+    static constexpr ::vaml::PropertyId IsHyphenationEnabled = ::vaml::PropertyId::make(::vaml::ObjectID{4}, ::vaml::OwnerID{87});
     // AddOwner alias (S1579): shares FrameworkElement's id -- FrameworkElement.FlowDirection
     static constexpr ::vaml::PropertyId FlowDirection = ::vaml::ids::FrameworkElement::FlowDirection;
 };
@@ -249,122 +241,122 @@ struct Floater
 // Geometry
 struct Geometry
 {
-    static constexpr ::vaml::PropertyId Transform = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{24});
+    static constexpr ::vaml::PropertyId Transform = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{23});
 };
 
 // GeometryDrawing
 struct GeometryDrawing
 {
-    static constexpr ::vaml::PropertyId Brush = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{96});
-    static constexpr ::vaml::PropertyId Pen = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{96});
-    static constexpr ::vaml::PropertyId PenThickness = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{96});
+    static constexpr ::vaml::PropertyId Brush = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{95});
+    static constexpr ::vaml::PropertyId Pen = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{95});
+    static constexpr ::vaml::PropertyId PenThickness = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{95});
 };
 
 // GradientStop
 struct GradientStop
 {
-    static constexpr ::vaml::PropertyId Color = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{25});
-    static constexpr ::vaml::PropertyId Offset = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{25});
+    static constexpr ::vaml::PropertyId Color = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{24});
+    static constexpr ::vaml::PropertyId Offset = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{24});
 };
 
 // Grid
 struct Grid
 {
-    static constexpr ::vaml::PropertyId Column = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{26});
-    static constexpr ::vaml::PropertyId ColumnSpan = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{26});
-    static constexpr ::vaml::PropertyId Row = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{26});
-    static constexpr ::vaml::PropertyId RowSpan = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{26});
+    static constexpr ::vaml::PropertyId Column = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{25});
+    static constexpr ::vaml::PropertyId ColumnSpan = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{25});
+    static constexpr ::vaml::PropertyId Row = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{25});
+    static constexpr ::vaml::PropertyId RowSpan = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{25});
 };
 
 // GridSplitter
 struct GridSplitter
 {
-    static constexpr ::vaml::PropertyId DragIncrement = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{27});
-    static constexpr ::vaml::PropertyId KeyboardIncrement = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{27});
-    static constexpr ::vaml::PropertyId ResizeBehavior = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{27});
-    static constexpr ::vaml::PropertyId ResizeDirection = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{27});
-    static constexpr ::vaml::PropertyId ShowsPreview = ::vaml::PropertyId::make(::vaml::ObjectID{4}, ::vaml::OwnerID{27});
+    static constexpr ::vaml::PropertyId DragIncrement = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{26});
+    static constexpr ::vaml::PropertyId KeyboardIncrement = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{26});
+    static constexpr ::vaml::PropertyId ResizeBehavior = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{26});
+    static constexpr ::vaml::PropertyId ResizeDirection = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{26});
+    static constexpr ::vaml::PropertyId ShowsPreview = ::vaml::PropertyId::make(::vaml::ObjectID{4}, ::vaml::OwnerID{26});
 };
 
 // GridView
 struct GridView
 {
-    static constexpr ::vaml::PropertyId ColumnHeaderContainerStyle = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{28});
+    static constexpr ::vaml::PropertyId ColumnHeaderContainerStyle = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{27});
 };
 
 // GridViewColumnHeader
 struct GridViewColumnHeader
 {
-    static constexpr ::vaml::PropertyId ColumnHeaderRole = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{29});
+    static constexpr ::vaml::PropertyId ColumnHeaderRole = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{28});
 };
 
 // GroupBox
 struct GroupBox
 {
-    static constexpr ::vaml::PropertyId Header = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{30});
+    static constexpr ::vaml::PropertyId Header = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{29});
 };
 
 // GroupItem
 struct GroupItem
 {
-    static constexpr ::vaml::PropertyId IsExpanded = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{31});
+    static constexpr ::vaml::PropertyId IsExpanded = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{30});
 };
 
 // HeaderedContentControl
 struct HeaderedContentControl
 {
-    static constexpr ::vaml::PropertyId HasHeader = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{97});
-    static constexpr ::vaml::PropertyId HeaderStringFormat = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{97});
-    static constexpr ::vaml::PropertyId HeaderTemplate = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{97});
-    static constexpr ::vaml::PropertyId HeaderTemplateSelector = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{97});
+    static constexpr ::vaml::PropertyId HasHeader = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{96});
+    static constexpr ::vaml::PropertyId HeaderStringFormat = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{96});
+    static constexpr ::vaml::PropertyId HeaderTemplate = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{96});
+    static constexpr ::vaml::PropertyId HeaderTemplateSelector = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{96});
 };
 
 // Icon
 struct Icon
 {
-    static constexpr ::vaml::PropertyId Foreground = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{32});
-    static constexpr ::vaml::PropertyId Height = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{32});
-    static constexpr ::vaml::PropertyId IconKey = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{32});
-    static constexpr ::vaml::PropertyId Source = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{32});
-    static constexpr ::vaml::PropertyId Stretch = ::vaml::PropertyId::make(::vaml::ObjectID{4}, ::vaml::OwnerID{32});
-    static constexpr ::vaml::PropertyId TintMode = ::vaml::PropertyId::make(::vaml::ObjectID{5}, ::vaml::OwnerID{32});
-    static constexpr ::vaml::PropertyId Width = ::vaml::PropertyId::make(::vaml::ObjectID{6}, ::vaml::OwnerID{32});
+    static constexpr ::vaml::PropertyId Foreground = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{31});
+    static constexpr ::vaml::PropertyId Height = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{31});
+    static constexpr ::vaml::PropertyId IconKey = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{31});
+    static constexpr ::vaml::PropertyId Source = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{31});
+    static constexpr ::vaml::PropertyId Stretch = ::vaml::PropertyId::make(::vaml::ObjectID{4}, ::vaml::OwnerID{31});
+    static constexpr ::vaml::PropertyId TintMode = ::vaml::PropertyId::make(::vaml::ObjectID{5}, ::vaml::OwnerID{31});
+    static constexpr ::vaml::PropertyId Width = ::vaml::PropertyId::make(::vaml::ObjectID{6}, ::vaml::OwnerID{31});
 };
 
 // Image
 struct Image
 {
-    static constexpr ::vaml::PropertyId IconKey = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{33});
-    static constexpr ::vaml::PropertyId Source = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{33});
-    static constexpr ::vaml::PropertyId Stretch = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{33});
-    static constexpr ::vaml::PropertyId StretchDirection = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{33});
+    static constexpr ::vaml::PropertyId IconKey = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{32});
+    static constexpr ::vaml::PropertyId Source = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{32});
+    static constexpr ::vaml::PropertyId Stretch = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{32});
+    static constexpr ::vaml::PropertyId StretchDirection = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{32});
 };
 
 // ImageBrush
 struct ImageBrush
 {
-    static constexpr ::vaml::PropertyId ImageSource = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{98});
+    static constexpr ::vaml::PropertyId ImageSource = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{97});
 };
 
 // InkCanvas
 struct InkCanvas
 {
-    static constexpr ::vaml::PropertyId ActiveStroke = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{34});
-    static constexpr ::vaml::PropertyId Background = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{34});
-    static constexpr ::vaml::PropertyId Strokes = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{34});
+    static constexpr ::vaml::PropertyId ActiveStroke = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{33});
+    static constexpr ::vaml::PropertyId Background = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{33});
+    static constexpr ::vaml::PropertyId Strokes = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{33});
 };
 
 // InkPresenter
 struct InkPresenter
 {
-    static constexpr ::vaml::PropertyId Strokes = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{35});
+    static constexpr ::vaml::PropertyId Strokes = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{34});
 };
 
 // Inline
 struct Inline
 {
-    static constexpr ::vaml::PropertyId BaselineOffset = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{89});
-    static constexpr ::vaml::PropertyId TextDecorations = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{89});
+    static constexpr ::vaml::PropertyId BaselineOffset = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{88});
+    static constexpr ::vaml::PropertyId TextDecorations = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{88});
     // AddOwner alias (S1579): shares FrameworkElement's id -- FrameworkElement.FlowDirection
     static constexpr ::vaml::PropertyId FlowDirection = ::vaml::ids::FrameworkElement::FlowDirection;
 };
@@ -372,51 +364,52 @@ struct Inline
 // ItemsControl
 struct ItemsControl
 {
-    static constexpr ::vaml::PropertyId ItemTemplate = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{36});
-    static constexpr ::vaml::PropertyId Items = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{36});
-    static constexpr ::vaml::PropertyId ItemsSource = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{36});
-    static constexpr ::vaml::PropertyId DisplayMemberPath = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{36});
-    static constexpr ::vaml::PropertyId HasItems = ::vaml::PropertyId::make(::vaml::ObjectID{4}, ::vaml::OwnerID{36});
-    static constexpr ::vaml::PropertyId IsGrouping = ::vaml::PropertyId::make(::vaml::ObjectID{5}, ::vaml::OwnerID{36});
-    static constexpr ::vaml::PropertyId ItemStringFormat = ::vaml::PropertyId::make(::vaml::ObjectID{6}, ::vaml::OwnerID{36});
-    static constexpr ::vaml::PropertyId ItemTemplateSelector = ::vaml::PropertyId::make(::vaml::ObjectID{7}, ::vaml::OwnerID{36});
-    static constexpr ::vaml::PropertyId ItemsPanel = ::vaml::PropertyId::make(::vaml::ObjectID{8}, ::vaml::OwnerID{36});
+    static constexpr ::vaml::PropertyId ItemTemplate = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{35});
+    static constexpr ::vaml::PropertyId Items = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{35});
+    static constexpr ::vaml::PropertyId ItemsSource = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{35});
+    static constexpr ::vaml::PropertyId DisplayMemberPath = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{35});
+    static constexpr ::vaml::PropertyId HasItems = ::vaml::PropertyId::make(::vaml::ObjectID{4}, ::vaml::OwnerID{35});
+    static constexpr ::vaml::PropertyId IsGrouping = ::vaml::PropertyId::make(::vaml::ObjectID{5}, ::vaml::OwnerID{35});
+    static constexpr ::vaml::PropertyId ItemStringFormat = ::vaml::PropertyId::make(::vaml::ObjectID{6}, ::vaml::OwnerID{35});
+    static constexpr ::vaml::PropertyId ItemTemplateSelector = ::vaml::PropertyId::make(::vaml::ObjectID{7}, ::vaml::OwnerID{35});
+    static constexpr ::vaml::PropertyId ItemsPanel = ::vaml::PropertyId::make(::vaml::ObjectID{8}, ::vaml::OwnerID{35});
 };
 
 // KeyboardNavigation
 struct KeyboardNavigation
 {
-    static constexpr ::vaml::PropertyId AcceptsReturn = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{90});
-    static constexpr ::vaml::PropertyId BringIntoViewOnFocusChange = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{90});
+    static constexpr ::vaml::PropertyId AcceptsReturn = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{89});
+    static constexpr ::vaml::PropertyId BringIntoViewOnFocusChange = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{89});
 };
 
 // Label
 struct Label
 {
-    static constexpr ::vaml::PropertyId Content = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{37});
-    static constexpr ::vaml::PropertyId Foreground = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{37});
-    static constexpr ::vaml::PropertyId Target = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{37});
+    static constexpr ::vaml::PropertyId Content = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{36});
+    static constexpr ::vaml::PropertyId Foreground = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{36});
+    static constexpr ::vaml::PropertyId Target = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{36});
 };
 
 // Line
 struct Line
 {
-    static constexpr ::vaml::PropertyId Fill = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{38});
-    static constexpr ::vaml::PropertyId Stroke = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{38});
-    static constexpr ::vaml::PropertyId StrokeThickness = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{38});
+    static constexpr ::vaml::PropertyId X1 = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{37});
+    static constexpr ::vaml::PropertyId X2 = ::vaml::PropertyId::make(::vaml::ObjectID{4}, ::vaml::OwnerID{37});
+    static constexpr ::vaml::PropertyId Y1 = ::vaml::PropertyId::make(::vaml::ObjectID{5}, ::vaml::OwnerID{37});
+    static constexpr ::vaml::PropertyId Y2 = ::vaml::PropertyId::make(::vaml::ObjectID{6}, ::vaml::OwnerID{37});
 };
 
 // ListBox
 struct ListBox
 {
-    static constexpr ::vaml::PropertyId SelectionMode = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{99});
+    static constexpr ::vaml::PropertyId SelectionMode = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{98});
 };
 
 // ListBoxItem
 struct ListBoxItem
 {
-    static constexpr ::vaml::PropertyId IsHighlighted = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{39});
-    static constexpr ::vaml::PropertyId IsSelected = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{39});
+    static constexpr ::vaml::PropertyId IsHighlighted = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{38});
+    static constexpr ::vaml::PropertyId IsSelected = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{38});
 };
 
 // ListItem
@@ -435,73 +428,73 @@ struct ListItem
 // ListView
 struct ListView
 {
-    static constexpr ::vaml::PropertyId View = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{100});
+    static constexpr ::vaml::PropertyId View = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{99});
 };
 
 // Menu
 struct Menu
 {
-    static constexpr ::vaml::PropertyId IsMainMenu = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{41});
+    static constexpr ::vaml::PropertyId IsMainMenu = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{40});
 };
 
 // MenuItem
 struct MenuItem
 {
-    static constexpr ::vaml::PropertyId Command = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{42});
-    static constexpr ::vaml::PropertyId CommandObject = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{42});
-    static constexpr ::vaml::PropertyId CommandParameter = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{42});
-    static constexpr ::vaml::PropertyId CommandParameterObject = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{42});
-    static constexpr ::vaml::PropertyId CommandTarget = ::vaml::PropertyId::make(::vaml::ObjectID{4}, ::vaml::OwnerID{42});
-    static constexpr ::vaml::PropertyId Header = ::vaml::PropertyId::make(::vaml::ObjectID{5}, ::vaml::OwnerID{42});
-    static constexpr ::vaml::PropertyId IsCheckable = ::vaml::PropertyId::make(::vaml::ObjectID{6}, ::vaml::OwnerID{42});
-    static constexpr ::vaml::PropertyId IsChecked = ::vaml::PropertyId::make(::vaml::ObjectID{7}, ::vaml::OwnerID{42});
-    static constexpr ::vaml::PropertyId IsSubmenuOpen = ::vaml::PropertyId::make(::vaml::ObjectID{8}, ::vaml::OwnerID{42});
-    static constexpr ::vaml::PropertyId Role = ::vaml::PropertyId::make(::vaml::ObjectID{9}, ::vaml::OwnerID{42});
+    static constexpr ::vaml::PropertyId Command = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{41});
+    static constexpr ::vaml::PropertyId CommandObject = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{41});
+    static constexpr ::vaml::PropertyId CommandParameter = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{41});
+    static constexpr ::vaml::PropertyId CommandParameterObject = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{41});
+    static constexpr ::vaml::PropertyId CommandTarget = ::vaml::PropertyId::make(::vaml::ObjectID{4}, ::vaml::OwnerID{41});
+    static constexpr ::vaml::PropertyId Header = ::vaml::PropertyId::make(::vaml::ObjectID{5}, ::vaml::OwnerID{41});
+    static constexpr ::vaml::PropertyId IsCheckable = ::vaml::PropertyId::make(::vaml::ObjectID{6}, ::vaml::OwnerID{41});
+    static constexpr ::vaml::PropertyId IsChecked = ::vaml::PropertyId::make(::vaml::ObjectID{7}, ::vaml::OwnerID{41});
+    static constexpr ::vaml::PropertyId IsSubmenuOpen = ::vaml::PropertyId::make(::vaml::ObjectID{8}, ::vaml::OwnerID{41});
+    static constexpr ::vaml::PropertyId Role = ::vaml::PropertyId::make(::vaml::ObjectID{9}, ::vaml::OwnerID{41});
 };
 
 // ObservableCollectionBase
 struct ObservableCollectionBase
 {
-    static constexpr ::vaml::PropertyId Count = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{43});
-    static constexpr ::vaml::PropertyId ItemIndexer = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{43}); // 'Item[]'
+    static constexpr ::vaml::PropertyId Count = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{42});
+    static constexpr ::vaml::PropertyId ItemIndexer = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{42}); // 'Item[]'
 };
 
 // ObservableObject
 struct ObservableObject
 {
-    static constexpr ::vaml::PropertyId Accent = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{44});
-    static constexpr ::vaml::PropertyId Bg = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{44});
-    static constexpr ::vaml::PropertyId Count = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{44});
-    static constexpr ::vaml::PropertyId Fg = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{44});
-    static constexpr ::vaml::PropertyId Name = ::vaml::PropertyId::make(::vaml::ObjectID{4}, ::vaml::OwnerID{44});
-    static constexpr ::vaml::PropertyId Op = ::vaml::PropertyId::make(::vaml::ObjectID{5}, ::vaml::OwnerID{44});
-    static constexpr ::vaml::PropertyId Raw = ::vaml::PropertyId::make(::vaml::ObjectID{6}, ::vaml::OwnerID{44});
-    static constexpr ::vaml::PropertyId S241Inner = ::vaml::PropertyId::make(::vaml::ObjectID{7}, ::vaml::OwnerID{44});
-    static constexpr ::vaml::PropertyId S2421Empty = ::vaml::PropertyId::make(::vaml::ObjectID{8}, ::vaml::OwnerID{44});
-    static constexpr ::vaml::PropertyId S2421Text = ::vaml::PropertyId::make(::vaml::ObjectID{9}, ::vaml::OwnerID{44});
-    static constexpr ::vaml::PropertyId S242Empty = ::vaml::PropertyId::make(::vaml::ObjectID{10}, ::vaml::OwnerID{44});
-    static constexpr ::vaml::PropertyId S242Text = ::vaml::PropertyId::make(::vaml::ObjectID{11}, ::vaml::OwnerID{44});
-    static constexpr ::vaml::PropertyId S242Validated = ::vaml::PropertyId::make(::vaml::ObjectID{12}, ::vaml::OwnerID{44});
-    static constexpr ::vaml::PropertyId S243Nope = ::vaml::PropertyId::make(::vaml::ObjectID{13}, ::vaml::OwnerID{44});
-    static constexpr ::vaml::PropertyId S243Text = ::vaml::PropertyId::make(::vaml::ObjectID{14}, ::vaml::OwnerID{44});
-    static constexpr ::vaml::PropertyId S244Text = ::vaml::PropertyId::make(::vaml::ObjectID{15}, ::vaml::OwnerID{44});
-    static constexpr ::vaml::PropertyId S245Text = ::vaml::PropertyId::make(::vaml::ObjectID{16}, ::vaml::OwnerID{44});
-    static constexpr ::vaml::PropertyId S245_1NullLead = ::vaml::PropertyId::make(::vaml::ObjectID{17}, ::vaml::OwnerID{44});
-    static constexpr ::vaml::PropertyId S245_1Text = ::vaml::PropertyId::make(::vaml::ObjectID{18}, ::vaml::OwnerID{44});
-    static constexpr ::vaml::PropertyId S2471Manual = ::vaml::PropertyId::make(::vaml::ObjectID{19}, ::vaml::OwnerID{44});
-    static constexpr ::vaml::PropertyId Scale = ::vaml::PropertyId::make(::vaml::ObjectID{20}, ::vaml::OwnerID{44});
-    static constexpr ::vaml::PropertyId SliderValue = ::vaml::PropertyId::make(::vaml::ObjectID{21}, ::vaml::OwnerID{44});
-    static constexpr ::vaml::PropertyId Text = ::vaml::PropertyId::make(::vaml::ObjectID{22}, ::vaml::OwnerID{44});
-    static constexpr ::vaml::PropertyId Title = ::vaml::PropertyId::make(::vaml::ObjectID{23}, ::vaml::OwnerID{44});
-    static constexpr ::vaml::PropertyId text = ::vaml::PropertyId::make(::vaml::ObjectID{24}, ::vaml::OwnerID{44});
+    static constexpr ::vaml::PropertyId Accent = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{43});
+    static constexpr ::vaml::PropertyId Bg = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{43});
+    static constexpr ::vaml::PropertyId Count = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{43});
+    static constexpr ::vaml::PropertyId Fg = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{43});
+    static constexpr ::vaml::PropertyId Name = ::vaml::PropertyId::make(::vaml::ObjectID{4}, ::vaml::OwnerID{43});
+    static constexpr ::vaml::PropertyId Op = ::vaml::PropertyId::make(::vaml::ObjectID{5}, ::vaml::OwnerID{43});
+    static constexpr ::vaml::PropertyId Raw = ::vaml::PropertyId::make(::vaml::ObjectID{6}, ::vaml::OwnerID{43});
+    static constexpr ::vaml::PropertyId S241Inner = ::vaml::PropertyId::make(::vaml::ObjectID{7}, ::vaml::OwnerID{43});
+    static constexpr ::vaml::PropertyId S2421Empty = ::vaml::PropertyId::make(::vaml::ObjectID{8}, ::vaml::OwnerID{43});
+    static constexpr ::vaml::PropertyId S2421Text = ::vaml::PropertyId::make(::vaml::ObjectID{9}, ::vaml::OwnerID{43});
+    static constexpr ::vaml::PropertyId S242Empty = ::vaml::PropertyId::make(::vaml::ObjectID{10}, ::vaml::OwnerID{43});
+    static constexpr ::vaml::PropertyId S242Text = ::vaml::PropertyId::make(::vaml::ObjectID{11}, ::vaml::OwnerID{43});
+    static constexpr ::vaml::PropertyId S242Validated = ::vaml::PropertyId::make(::vaml::ObjectID{12}, ::vaml::OwnerID{43});
+    static constexpr ::vaml::PropertyId S243Nope = ::vaml::PropertyId::make(::vaml::ObjectID{13}, ::vaml::OwnerID{43});
+    static constexpr ::vaml::PropertyId S243Text = ::vaml::PropertyId::make(::vaml::ObjectID{14}, ::vaml::OwnerID{43});
+    static constexpr ::vaml::PropertyId S244Text = ::vaml::PropertyId::make(::vaml::ObjectID{15}, ::vaml::OwnerID{43});
+    static constexpr ::vaml::PropertyId S245Text = ::vaml::PropertyId::make(::vaml::ObjectID{16}, ::vaml::OwnerID{43});
+    static constexpr ::vaml::PropertyId S245_1NullLead = ::vaml::PropertyId::make(::vaml::ObjectID{17}, ::vaml::OwnerID{43});
+    static constexpr ::vaml::PropertyId S245_1Text = ::vaml::PropertyId::make(::vaml::ObjectID{18}, ::vaml::OwnerID{43});
+    static constexpr ::vaml::PropertyId S2471Manual = ::vaml::PropertyId::make(::vaml::ObjectID{19}, ::vaml::OwnerID{43});
+    static constexpr ::vaml::PropertyId Scale = ::vaml::PropertyId::make(::vaml::ObjectID{20}, ::vaml::OwnerID{43});
+    static constexpr ::vaml::PropertyId SliderValue = ::vaml::PropertyId::make(::vaml::ObjectID{21}, ::vaml::OwnerID{43});
+    static constexpr ::vaml::PropertyId Text = ::vaml::PropertyId::make(::vaml::ObjectID{22}, ::vaml::OwnerID{43});
+    static constexpr ::vaml::PropertyId Title = ::vaml::PropertyId::make(::vaml::ObjectID{23}, ::vaml::OwnerID{43});
+    static constexpr ::vaml::PropertyId text = ::vaml::PropertyId::make(::vaml::ObjectID{24}, ::vaml::OwnerID{43});
 };
 
 // Panel
 struct Panel
 {
-    static constexpr ::vaml::PropertyId Background = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{46});
-    static constexpr ::vaml::PropertyId IsItemsHost = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{46});
-    static constexpr ::vaml::PropertyId ZIndex = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{46});
+    static constexpr ::vaml::PropertyId Background = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{45});
+    static constexpr ::vaml::PropertyId IsItemsHost = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{45});
+    static constexpr ::vaml::PropertyId ZIndex = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{45});
 };
 
 // Border
@@ -525,39 +518,39 @@ struct Paragraph
 // Path
 struct Path
 {
-    static constexpr ::vaml::PropertyId FillRule = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{48});
-    static constexpr ::vaml::PropertyId Data = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{48});
+    static constexpr ::vaml::PropertyId FillRule = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{47});
+    static constexpr ::vaml::PropertyId Data = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{47});
 };
 
 // PathGeometry
 struct PathGeometry
 {
-    static constexpr ::vaml::PropertyId FillRule = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{49});
+    static constexpr ::vaml::PropertyId FillRule = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{48});
 };
 
 // Polygon
 struct Polygon
 {
-    static constexpr ::vaml::PropertyId FillRule = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{50});
-    static constexpr ::vaml::PropertyId Points = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{50});
+    static constexpr ::vaml::PropertyId FillRule = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{49});
+    static constexpr ::vaml::PropertyId Points = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{49});
 };
 
 // Polyline
 struct Polyline
 {
-    static constexpr ::vaml::PropertyId Points = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{101});
+    static constexpr ::vaml::PropertyId Points = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{100});
 };
 
 // Popup
 struct Popup
 {
-    static constexpr ::vaml::PropertyId HorizontalOffset = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{51});
-    static constexpr ::vaml::PropertyId IsOpen = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{51});
-    static constexpr ::vaml::PropertyId Placement = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{51});
-    static constexpr ::vaml::PropertyId StaysOpen = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{51});
-    static constexpr ::vaml::PropertyId VerticalOffset = ::vaml::PropertyId::make(::vaml::ObjectID{4}, ::vaml::OwnerID{51});
-    static constexpr ::vaml::PropertyId PopupAnimation = ::vaml::PropertyId::make(::vaml::ObjectID{5}, ::vaml::OwnerID{51});
-    static constexpr ::vaml::PropertyId AllowsTransparency = ::vaml::PropertyId::make(::vaml::ObjectID{6}, ::vaml::OwnerID{51});
+    static constexpr ::vaml::PropertyId HorizontalOffset = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{50});
+    static constexpr ::vaml::PropertyId IsOpen = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{50});
+    static constexpr ::vaml::PropertyId Placement = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{50});
+    static constexpr ::vaml::PropertyId StaysOpen = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{50});
+    static constexpr ::vaml::PropertyId VerticalOffset = ::vaml::PropertyId::make(::vaml::ObjectID{4}, ::vaml::OwnerID{50});
+    static constexpr ::vaml::PropertyId PopupAnimation = ::vaml::PropertyId::make(::vaml::ObjectID{5}, ::vaml::OwnerID{50});
+    static constexpr ::vaml::PropertyId AllowsTransparency = ::vaml::PropertyId::make(::vaml::ObjectID{6}, ::vaml::OwnerID{50});
 };
 
 // ContextMenu
@@ -574,71 +567,70 @@ struct ContextMenu
 // ProgressBar
 struct ProgressBar
 {
-    static constexpr ::vaml::PropertyId IsIndeterminate = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{102});
+    static constexpr ::vaml::PropertyId IsIndeterminate = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{101});
 };
 
 // RadioButton
 struct RadioButton
 {
-    static constexpr ::vaml::PropertyId GroupName = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{103});
+    static constexpr ::vaml::PropertyId GroupName = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{102});
 };
 
 // RangeBase
 struct RangeBase
 {
-    static constexpr ::vaml::PropertyId LargeChange = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{52});
-    static constexpr ::vaml::PropertyId Maximum = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{52});
-    static constexpr ::vaml::PropertyId Minimum = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{52});
-    static constexpr ::vaml::PropertyId SmallChange = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{52});
-    static constexpr ::vaml::PropertyId Value = ::vaml::PropertyId::make(::vaml::ObjectID{4}, ::vaml::OwnerID{52});
+    static constexpr ::vaml::PropertyId LargeChange = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{51});
+    static constexpr ::vaml::PropertyId Maximum = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{51});
+    static constexpr ::vaml::PropertyId Minimum = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{51});
+    static constexpr ::vaml::PropertyId SmallChange = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{51});
+    static constexpr ::vaml::PropertyId Value = ::vaml::PropertyId::make(::vaml::ObjectID{4}, ::vaml::OwnerID{51});
 };
 
 // Rectangle
 struct Rectangle
 {
-    static constexpr ::vaml::PropertyId Fill = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{53});
-    static constexpr ::vaml::PropertyId Stroke = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{53});
-    static constexpr ::vaml::PropertyId StrokeThickness = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{53});
+    static constexpr ::vaml::PropertyId RadiusX = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{52});
+    static constexpr ::vaml::PropertyId RadiusY = ::vaml::PropertyId::make(::vaml::ObjectID{4}, ::vaml::OwnerID{52});
 };
 
 // RectangleGeometry
 struct RectangleGeometry
 {
-    static constexpr ::vaml::PropertyId Rect = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{104});
+    static constexpr ::vaml::PropertyId Rect = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{103});
 };
 
 // RepeatButton
 struct RepeatButton
 {
-    static constexpr ::vaml::PropertyId Delay = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{54});
-    static constexpr ::vaml::PropertyId Interval = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{54});
+    static constexpr ::vaml::PropertyId Delay = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{53});
+    static constexpr ::vaml::PropertyId Interval = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{53});
 };
 
 // RichTextBox
 struct RichTextBox
 {
-    static constexpr ::vaml::PropertyId AcceptsReturn = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{55});
-    static constexpr ::vaml::PropertyId IsDocumentEnabled = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{55});
-    static constexpr ::vaml::PropertyId IsReadOnly = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{55});
-    static constexpr ::vaml::PropertyId MaxLength = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{55});
-    static constexpr ::vaml::PropertyId Text = ::vaml::PropertyId::make(::vaml::ObjectID{4}, ::vaml::OwnerID{55});
+    static constexpr ::vaml::PropertyId AcceptsReturn = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{54});
+    static constexpr ::vaml::PropertyId IsDocumentEnabled = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{54});
+    static constexpr ::vaml::PropertyId IsReadOnly = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{54});
+    static constexpr ::vaml::PropertyId MaxLength = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{54});
+    static constexpr ::vaml::PropertyId Text = ::vaml::PropertyId::make(::vaml::ObjectID{4}, ::vaml::OwnerID{54});
 };
 
 // ScrollBar
 struct ScrollBar
 {
-    static constexpr ::vaml::PropertyId ViewportSize = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{56});
-    static constexpr ::vaml::PropertyId Orientation = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{56});
+    static constexpr ::vaml::PropertyId ViewportSize = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{55});
+    static constexpr ::vaml::PropertyId Orientation = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{55});
 };
 
 // ScrollViewer
 struct ScrollViewer
 {
-    static constexpr ::vaml::PropertyId CanContentScroll = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{105});
-    static constexpr ::vaml::PropertyId HorizontalScrollBarVisibility = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{105});
-    static constexpr ::vaml::PropertyId IsDeferredScrollingEnabled = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{105});
-    static constexpr ::vaml::PropertyId PanningMode = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{105});
-    static constexpr ::vaml::PropertyId VerticalScrollBarVisibility = ::vaml::PropertyId::make(::vaml::ObjectID{4}, ::vaml::OwnerID{105});
+    static constexpr ::vaml::PropertyId CanContentScroll = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{104});
+    static constexpr ::vaml::PropertyId HorizontalScrollBarVisibility = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{104});
+    static constexpr ::vaml::PropertyId IsDeferredScrollingEnabled = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{104});
+    static constexpr ::vaml::PropertyId PanningMode = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{104});
+    static constexpr ::vaml::PropertyId VerticalScrollBarVisibility = ::vaml::PropertyId::make(::vaml::ObjectID{4}, ::vaml::OwnerID{104});
 };
 
 // DataGrid
@@ -665,113 +657,113 @@ struct DataGrid
 // SelectiveScrollingGrid
 struct SelectiveScrollingGrid
 {
-    static constexpr ::vaml::PropertyId SelectiveScrollingOrientation = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{57});
+    static constexpr ::vaml::PropertyId SelectiveScrollingOrientation = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{56});
 };
 
 // Selector
 struct Selector
 {
-    static constexpr ::vaml::PropertyId SelectedIndex = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{58});
-    static constexpr ::vaml::PropertyId SelectedItem = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{58});
-    static constexpr ::vaml::PropertyId IsSynchronizedWithCurrentItem = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{58});
-    static constexpr ::vaml::PropertyId SelectedValue = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{58});
-    static constexpr ::vaml::PropertyId SelectedValuePath = ::vaml::PropertyId::make(::vaml::ObjectID{4}, ::vaml::OwnerID{58});
-    static constexpr ::vaml::PropertyId IsSelectionActive = ::vaml::PropertyId::make(::vaml::ObjectID{5}, ::vaml::OwnerID{58});
+    static constexpr ::vaml::PropertyId SelectedIndex = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{57});
+    static constexpr ::vaml::PropertyId SelectedItem = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{57});
+    static constexpr ::vaml::PropertyId IsSynchronizedWithCurrentItem = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{57});
+    static constexpr ::vaml::PropertyId SelectedValue = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{57});
+    static constexpr ::vaml::PropertyId SelectedValuePath = ::vaml::PropertyId::make(::vaml::ObjectID{4}, ::vaml::OwnerID{57});
+    static constexpr ::vaml::PropertyId IsSelectionActive = ::vaml::PropertyId::make(::vaml::ObjectID{5}, ::vaml::OwnerID{57});
 };
 
 // Separator
 struct Separator
 {
-    static constexpr ::vaml::PropertyId Thickness = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{59});
+    static constexpr ::vaml::PropertyId Thickness = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{58});
 };
 
 // Shape
 struct Shape
 {
-    static constexpr ::vaml::PropertyId Fill = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{60});
-    static constexpr ::vaml::PropertyId Stroke = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{60});
-    static constexpr ::vaml::PropertyId StrokeThickness = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{60});
+    static constexpr ::vaml::PropertyId Fill = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{59});
+    static constexpr ::vaml::PropertyId Stroke = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{59});
+    static constexpr ::vaml::PropertyId StrokeThickness = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{59});
 };
 
 // SinglePageViewer
 struct SinglePageViewer
 {
-    static constexpr ::vaml::PropertyId Document = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{61});
+    static constexpr ::vaml::PropertyId Document = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{60});
 };
 
 // Slider
 struct Slider
 {
-    static constexpr ::vaml::PropertyId Orientation = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{93});
-    static constexpr ::vaml::PropertyId IsDirectionReversed = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{93});
-    static constexpr ::vaml::PropertyId AutoToolTipPlacement = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{93});
-    static constexpr ::vaml::PropertyId AutoToolTipPrecision = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{93});
-    static constexpr ::vaml::PropertyId IsSnapToTickEnabled = ::vaml::PropertyId::make(::vaml::ObjectID{4}, ::vaml::OwnerID{93});
-    static constexpr ::vaml::PropertyId TickPlacement = ::vaml::PropertyId::make(::vaml::ObjectID{5}, ::vaml::OwnerID{93});
-    static constexpr ::vaml::PropertyId TickFrequency = ::vaml::PropertyId::make(::vaml::ObjectID{6}, ::vaml::OwnerID{93});
-    static constexpr ::vaml::PropertyId Ticks = ::vaml::PropertyId::make(::vaml::ObjectID{7}, ::vaml::OwnerID{93});
-    static constexpr ::vaml::PropertyId IsSelectionRangeEnabled = ::vaml::PropertyId::make(::vaml::ObjectID{8}, ::vaml::OwnerID{93});
-    static constexpr ::vaml::PropertyId SelectionStart = ::vaml::PropertyId::make(::vaml::ObjectID{9}, ::vaml::OwnerID{93});
-    static constexpr ::vaml::PropertyId SelectionEnd = ::vaml::PropertyId::make(::vaml::ObjectID{10}, ::vaml::OwnerID{93});
-    static constexpr ::vaml::PropertyId IsMoveToPointEnabled = ::vaml::PropertyId::make(::vaml::ObjectID{11}, ::vaml::OwnerID{93});
-    static constexpr ::vaml::PropertyId Delay = ::vaml::PropertyId::make(::vaml::ObjectID{12}, ::vaml::OwnerID{93});
-    static constexpr ::vaml::PropertyId Interval = ::vaml::PropertyId::make(::vaml::ObjectID{13}, ::vaml::OwnerID{93});
+    static constexpr ::vaml::PropertyId Orientation = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{92});
+    static constexpr ::vaml::PropertyId IsDirectionReversed = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{92});
+    static constexpr ::vaml::PropertyId AutoToolTipPlacement = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{92});
+    static constexpr ::vaml::PropertyId AutoToolTipPrecision = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{92});
+    static constexpr ::vaml::PropertyId IsSnapToTickEnabled = ::vaml::PropertyId::make(::vaml::ObjectID{4}, ::vaml::OwnerID{92});
+    static constexpr ::vaml::PropertyId TickPlacement = ::vaml::PropertyId::make(::vaml::ObjectID{5}, ::vaml::OwnerID{92});
+    static constexpr ::vaml::PropertyId TickFrequency = ::vaml::PropertyId::make(::vaml::ObjectID{6}, ::vaml::OwnerID{92});
+    static constexpr ::vaml::PropertyId Ticks = ::vaml::PropertyId::make(::vaml::ObjectID{7}, ::vaml::OwnerID{92});
+    static constexpr ::vaml::PropertyId IsSelectionRangeEnabled = ::vaml::PropertyId::make(::vaml::ObjectID{8}, ::vaml::OwnerID{92});
+    static constexpr ::vaml::PropertyId SelectionStart = ::vaml::PropertyId::make(::vaml::ObjectID{9}, ::vaml::OwnerID{92});
+    static constexpr ::vaml::PropertyId SelectionEnd = ::vaml::PropertyId::make(::vaml::ObjectID{10}, ::vaml::OwnerID{92});
+    static constexpr ::vaml::PropertyId IsMoveToPointEnabled = ::vaml::PropertyId::make(::vaml::ObjectID{11}, ::vaml::OwnerID{92});
+    static constexpr ::vaml::PropertyId Delay = ::vaml::PropertyId::make(::vaml::ObjectID{12}, ::vaml::OwnerID{92});
+    static constexpr ::vaml::PropertyId Interval = ::vaml::PropertyId::make(::vaml::ObjectID{13}, ::vaml::OwnerID{92});
 };
 
 // SolidColorBrush
 struct SolidColorBrush
 {
-    static constexpr ::vaml::PropertyId Color = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{62});
+    static constexpr ::vaml::PropertyId Color = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{61});
 };
 
 // StackPanel
 struct StackPanel
 {
-    static constexpr ::vaml::PropertyId Orientation = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{63});
+    static constexpr ::vaml::PropertyId Orientation = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{62});
 };
 
 // StatusBar
 struct StatusBar
 {
-    static constexpr ::vaml::PropertyId Dock = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{64});
+    static constexpr ::vaml::PropertyId Dock = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{63});
 };
 
 // StickyNote
 struct StickyNote
 {
-    static constexpr ::vaml::PropertyId Author = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{65});
-    static constexpr ::vaml::PropertyId Height = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{65});
-    static constexpr ::vaml::PropertyId IsExpanded = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{65});
-    static constexpr ::vaml::PropertyId PositionTransform = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{65});
-    static constexpr ::vaml::PropertyId Type = ::vaml::PropertyId::make(::vaml::ObjectID{4}, ::vaml::OwnerID{65});
-    static constexpr ::vaml::PropertyId Width = ::vaml::PropertyId::make(::vaml::ObjectID{5}, ::vaml::OwnerID{65});
-    static constexpr ::vaml::PropertyId ZOrder = ::vaml::PropertyId::make(::vaml::ObjectID{6}, ::vaml::OwnerID{65});
+    static constexpr ::vaml::PropertyId Author = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{64});
+    static constexpr ::vaml::PropertyId Height = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{64});
+    static constexpr ::vaml::PropertyId IsExpanded = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{64});
+    static constexpr ::vaml::PropertyId PositionTransform = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{64});
+    static constexpr ::vaml::PropertyId Type = ::vaml::PropertyId::make(::vaml::ObjectID{4}, ::vaml::OwnerID{64});
+    static constexpr ::vaml::PropertyId Width = ::vaml::PropertyId::make(::vaml::ObjectID{5}, ::vaml::OwnerID{64});
+    static constexpr ::vaml::PropertyId ZOrder = ::vaml::PropertyId::make(::vaml::ObjectID{6}, ::vaml::OwnerID{64});
 };
 
 // StickyNoteInkCanvas
 struct StickyNoteInkCanvas
 {
-    static constexpr ::vaml::PropertyId Strokes = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{66});
+    static constexpr ::vaml::PropertyId Strokes = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{65});
 };
 
 // StickyNoteRichTextBox
 struct StickyNoteRichTextBox
 {
-    static constexpr ::vaml::PropertyId Text = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{67});
+    static constexpr ::vaml::PropertyId Text = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{66});
 };
 
 // TabControl
 struct TabControl
 {
-    static constexpr ::vaml::PropertyId TabStripPlacement = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{68});
+    static constexpr ::vaml::PropertyId TabStripPlacement = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{67});
 };
 
 // TabItem
 struct TabItem
 {
-    static constexpr ::vaml::PropertyId Header = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{69});
-    static constexpr ::vaml::PropertyId IsSelected = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{69});
-    static constexpr ::vaml::PropertyId TabStripPlacement = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{69});
+    static constexpr ::vaml::PropertyId Header = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{68});
+    static constexpr ::vaml::PropertyId IsSelected = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{68});
+    static constexpr ::vaml::PropertyId TabStripPlacement = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{68});
 };
 
 // TableCell
@@ -797,17 +789,17 @@ struct TableColumn
 // TextBoxBase
 struct TextBoxBase
 {
-    static constexpr ::vaml::PropertyId AutoWordSelection = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{91});
-    static constexpr ::vaml::PropertyId AcceptsTab = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{91});
-    static constexpr ::vaml::PropertyId CaretBrush = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{91});
-    static constexpr ::vaml::PropertyId IsInactiveSelectionHighlightEnabled = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{91});
-    static constexpr ::vaml::PropertyId IsReadOnlyCaretVisible = ::vaml::PropertyId::make(::vaml::ObjectID{4}, ::vaml::OwnerID{91});
-    static constexpr ::vaml::PropertyId IsSelectionActive = ::vaml::PropertyId::make(::vaml::ObjectID{5}, ::vaml::OwnerID{91});
-    static constexpr ::vaml::PropertyId IsUndoEnabled = ::vaml::PropertyId::make(::vaml::ObjectID{6}, ::vaml::OwnerID{91});
-    static constexpr ::vaml::PropertyId SelectionBrush = ::vaml::PropertyId::make(::vaml::ObjectID{7}, ::vaml::OwnerID{91});
-    static constexpr ::vaml::PropertyId SelectionOpacity = ::vaml::PropertyId::make(::vaml::ObjectID{8}, ::vaml::OwnerID{91});
-    static constexpr ::vaml::PropertyId SelectionTextBrush = ::vaml::PropertyId::make(::vaml::ObjectID{9}, ::vaml::OwnerID{91});
-    static constexpr ::vaml::PropertyId UndoLimit = ::vaml::PropertyId::make(::vaml::ObjectID{10}, ::vaml::OwnerID{91});
+    static constexpr ::vaml::PropertyId AutoWordSelection = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{90});
+    static constexpr ::vaml::PropertyId AcceptsTab = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{90});
+    static constexpr ::vaml::PropertyId CaretBrush = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{90});
+    static constexpr ::vaml::PropertyId IsInactiveSelectionHighlightEnabled = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{90});
+    static constexpr ::vaml::PropertyId IsReadOnlyCaretVisible = ::vaml::PropertyId::make(::vaml::ObjectID{4}, ::vaml::OwnerID{90});
+    static constexpr ::vaml::PropertyId IsSelectionActive = ::vaml::PropertyId::make(::vaml::ObjectID{5}, ::vaml::OwnerID{90});
+    static constexpr ::vaml::PropertyId IsUndoEnabled = ::vaml::PropertyId::make(::vaml::ObjectID{6}, ::vaml::OwnerID{90});
+    static constexpr ::vaml::PropertyId SelectionBrush = ::vaml::PropertyId::make(::vaml::ObjectID{7}, ::vaml::OwnerID{90});
+    static constexpr ::vaml::PropertyId SelectionOpacity = ::vaml::PropertyId::make(::vaml::ObjectID{8}, ::vaml::OwnerID{90});
+    static constexpr ::vaml::PropertyId SelectionTextBrush = ::vaml::PropertyId::make(::vaml::ObjectID{9}, ::vaml::OwnerID{90});
+    static constexpr ::vaml::PropertyId UndoLimit = ::vaml::PropertyId::make(::vaml::ObjectID{10}, ::vaml::OwnerID{90});
     // AddOwner alias (S1579): shares KeyboardNavigation's id -- KeyboardNavigation.AcceptsReturn
     static constexpr ::vaml::PropertyId AcceptsReturn = ::vaml::ids::KeyboardNavigation::AcceptsReturn;
     // AddOwner alias (S1579): shares ScrollViewer's id -- ScrollViewer.HorizontalScrollBarVisibility
@@ -819,9 +811,9 @@ struct TextBoxBase
 // PasswordBox
 struct PasswordBox
 {
-    static constexpr ::vaml::PropertyId MaxLength = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{47});
-    static constexpr ::vaml::PropertyId Password = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{47});
-    static constexpr ::vaml::PropertyId PasswordChar = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{47});
+    static constexpr ::vaml::PropertyId MaxLength = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{46});
+    static constexpr ::vaml::PropertyId Password = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{46});
+    static constexpr ::vaml::PropertyId PasswordChar = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{46});
     // AddOwner alias (S1579): shares TextBoxBase's id -- TextBoxBase.CaretBrush
     static constexpr ::vaml::PropertyId CaretBrush = ::vaml::ids::TextBoxBase::CaretBrush;
     // AddOwner alias (S1579): shares TextBoxBase's id -- TextBoxBase.IsInactiveSelectionHighlightEnabled
@@ -839,13 +831,13 @@ struct PasswordBox
 // TextElement
 struct TextElement
 {
-    static constexpr ::vaml::PropertyId FontSize = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{92});
-    static constexpr ::vaml::PropertyId Foreground = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{92});
-    static constexpr ::vaml::PropertyId Background = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{92});
-    static constexpr ::vaml::PropertyId FontFamily = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{92});
-    static constexpr ::vaml::PropertyId FontStyle = ::vaml::PropertyId::make(::vaml::ObjectID{4}, ::vaml::OwnerID{92});
-    static constexpr ::vaml::PropertyId FontStretch = ::vaml::PropertyId::make(::vaml::ObjectID{5}, ::vaml::OwnerID{92});
-    static constexpr ::vaml::PropertyId FontWeight = ::vaml::PropertyId::make(::vaml::ObjectID{6}, ::vaml::OwnerID{92});
+    static constexpr ::vaml::PropertyId FontSize = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{91});
+    static constexpr ::vaml::PropertyId Foreground = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{91});
+    static constexpr ::vaml::PropertyId Background = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{91});
+    static constexpr ::vaml::PropertyId FontFamily = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{91});
+    static constexpr ::vaml::PropertyId FontStyle = ::vaml::PropertyId::make(::vaml::ObjectID{4}, ::vaml::OwnerID{91});
+    static constexpr ::vaml::PropertyId FontStretch = ::vaml::PropertyId::make(::vaml::ObjectID{5}, ::vaml::OwnerID{91});
+    static constexpr ::vaml::PropertyId FontWeight = ::vaml::PropertyId::make(::vaml::ObjectID{6}, ::vaml::OwnerID{91});
 };
 
 // Control
@@ -875,7 +867,7 @@ struct Control
 // Page
 struct Page
 {
-    static constexpr ::vaml::PropertyId Content = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{45});
+    static constexpr ::vaml::PropertyId Content = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{44});
     // AddOwner alias (S1579): shares Panel's id -- Panel.Background
     static constexpr ::vaml::PropertyId Background = ::vaml::ids::Panel::Background;
     // AddOwner alias (S1579): shares TextElement's id -- TextElement.FontFamily
@@ -891,20 +883,20 @@ struct Page
 // TextBlock
 struct TextBlock
 {
-    static constexpr ::vaml::PropertyId FontSize = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{70});
-    static constexpr ::vaml::PropertyId FontWeight = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{70});
-    static constexpr ::vaml::PropertyId Foreground = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{70});
-    static constexpr ::vaml::PropertyId Text = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{70});
-    static constexpr ::vaml::PropertyId TextWrapping = ::vaml::PropertyId::make(::vaml::ObjectID{4}, ::vaml::OwnerID{70});
-    static constexpr ::vaml::PropertyId BaselineOffset = ::vaml::PropertyId::make(::vaml::ObjectID{5}, ::vaml::OwnerID{70});
-    static constexpr ::vaml::PropertyId TextTrimming = ::vaml::PropertyId::make(::vaml::ObjectID{6}, ::vaml::OwnerID{70});
-    static constexpr ::vaml::PropertyId FontStretch = ::vaml::PropertyId::make(::vaml::ObjectID{7}, ::vaml::OwnerID{70});
-    static constexpr ::vaml::PropertyId FontStyle = ::vaml::PropertyId::make(::vaml::ObjectID{8}, ::vaml::OwnerID{70});
-    static constexpr ::vaml::PropertyId IsHyphenationEnabled = ::vaml::PropertyId::make(::vaml::ObjectID{9}, ::vaml::OwnerID{70});
-    static constexpr ::vaml::PropertyId LineHeight = ::vaml::PropertyId::make(::vaml::ObjectID{10}, ::vaml::OwnerID{70});
-    static constexpr ::vaml::PropertyId LineStackingStrategy = ::vaml::PropertyId::make(::vaml::ObjectID{11}, ::vaml::OwnerID{70});
-    static constexpr ::vaml::PropertyId TextAlignment = ::vaml::PropertyId::make(::vaml::ObjectID{12}, ::vaml::OwnerID{70});
-    static constexpr ::vaml::PropertyId TextEffects = ::vaml::PropertyId::make(::vaml::ObjectID{13}, ::vaml::OwnerID{70});
+    static constexpr ::vaml::PropertyId FontSize = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{69});
+    static constexpr ::vaml::PropertyId FontWeight = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{69});
+    static constexpr ::vaml::PropertyId Foreground = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{69});
+    static constexpr ::vaml::PropertyId Text = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{69});
+    static constexpr ::vaml::PropertyId TextWrapping = ::vaml::PropertyId::make(::vaml::ObjectID{4}, ::vaml::OwnerID{69});
+    static constexpr ::vaml::PropertyId BaselineOffset = ::vaml::PropertyId::make(::vaml::ObjectID{5}, ::vaml::OwnerID{69});
+    static constexpr ::vaml::PropertyId TextTrimming = ::vaml::PropertyId::make(::vaml::ObjectID{6}, ::vaml::OwnerID{69});
+    static constexpr ::vaml::PropertyId FontStretch = ::vaml::PropertyId::make(::vaml::ObjectID{7}, ::vaml::OwnerID{69});
+    static constexpr ::vaml::PropertyId FontStyle = ::vaml::PropertyId::make(::vaml::ObjectID{8}, ::vaml::OwnerID{69});
+    static constexpr ::vaml::PropertyId IsHyphenationEnabled = ::vaml::PropertyId::make(::vaml::ObjectID{9}, ::vaml::OwnerID{69});
+    static constexpr ::vaml::PropertyId LineHeight = ::vaml::PropertyId::make(::vaml::ObjectID{10}, ::vaml::OwnerID{69});
+    static constexpr ::vaml::PropertyId LineStackingStrategy = ::vaml::PropertyId::make(::vaml::ObjectID{11}, ::vaml::OwnerID{69});
+    static constexpr ::vaml::PropertyId TextAlignment = ::vaml::PropertyId::make(::vaml::ObjectID{12}, ::vaml::OwnerID{69});
+    static constexpr ::vaml::PropertyId TextEffects = ::vaml::PropertyId::make(::vaml::ObjectID{13}, ::vaml::OwnerID{69});
     // AddOwner alias (S1579): shares TextElement's id -- TextElement.Background
     static constexpr ::vaml::PropertyId Background = ::vaml::ids::TextElement::Background;
     // AddOwner alias (S1579): shares TextElement's id -- TextElement.FontFamily
@@ -951,12 +943,12 @@ struct AccessText
 // TextBox
 struct TextBox
 {
-    static constexpr ::vaml::PropertyId AcceptsReturn = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{71});
-    static constexpr ::vaml::PropertyId Text = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{71});
-    static constexpr ::vaml::PropertyId CharacterCasing = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{71});
-    static constexpr ::vaml::PropertyId MaxLines = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{71});
-    static constexpr ::vaml::PropertyId MinLines = ::vaml::PropertyId::make(::vaml::ObjectID{4}, ::vaml::OwnerID{71});
-    static constexpr ::vaml::PropertyId MaxLength = ::vaml::PropertyId::make(::vaml::ObjectID{5}, ::vaml::OwnerID{71});
+    static constexpr ::vaml::PropertyId AcceptsReturn = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{70});
+    static constexpr ::vaml::PropertyId Text = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{70});
+    static constexpr ::vaml::PropertyId CharacterCasing = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{70});
+    static constexpr ::vaml::PropertyId MaxLines = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{70});
+    static constexpr ::vaml::PropertyId MinLines = ::vaml::PropertyId::make(::vaml::ObjectID{4}, ::vaml::OwnerID{70});
+    static constexpr ::vaml::PropertyId MaxLength = ::vaml::PropertyId::make(::vaml::ObjectID{5}, ::vaml::OwnerID{70});
     // AddOwner alias (S1579): shares Block's id -- Block.TextAlignment
     static constexpr ::vaml::PropertyId TextAlignment = ::vaml::ids::Block::TextAlignment;
     // AddOwner alias (S1579): shares Inline's id -- Inline.TextDecorations
@@ -968,16 +960,19 @@ struct TextBox
 // Thumb
 struct Thumb
 {
-    static constexpr ::vaml::PropertyId IsDragging = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{106});
+    static constexpr ::vaml::PropertyId IsDragging = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{105});
 };
 
 // TickBar
 struct TickBar
 {
-    static constexpr ::vaml::PropertyId Frequency = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{72});
-    static constexpr ::vaml::PropertyId IsDirectionReversed = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{72});
-    static constexpr ::vaml::PropertyId Maximum = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{72});
-    static constexpr ::vaml::PropertyId Minimum = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{72});
+    static constexpr ::vaml::PropertyId Frequency = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{71});
+    static constexpr ::vaml::PropertyId IsDirectionReversed = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{71});
+    static constexpr ::vaml::PropertyId Maximum = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{71});
+    static constexpr ::vaml::PropertyId Minimum = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{71});
+    static constexpr ::vaml::PropertyId Fill = ::vaml::PropertyId::make(::vaml::ObjectID{4}, ::vaml::OwnerID{71});
+    static constexpr ::vaml::PropertyId Placement = ::vaml::PropertyId::make(::vaml::ObjectID{5}, ::vaml::OwnerID{71});
+    static constexpr ::vaml::PropertyId ReservedSpace = ::vaml::PropertyId::make(::vaml::ObjectID{6}, ::vaml::OwnerID{71});
     // AddOwner alias (S1579): shares Slider's id -- Slider.IsSelectionRangeEnabled
     static constexpr ::vaml::PropertyId IsSelectionRangeEnabled = ::vaml::ids::Slider::IsSelectionRangeEnabled;
     // AddOwner alias (S1579): shares Slider's id -- Slider.SelectionEnd
@@ -993,27 +988,27 @@ struct TickBar
 // ToggleButton
 struct ToggleButton
 {
-    static constexpr ::vaml::PropertyId IsChecked = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{73});
-    static constexpr ::vaml::PropertyId IsThreeState = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{73});
+    static constexpr ::vaml::PropertyId IsChecked = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{72});
+    static constexpr ::vaml::PropertyId IsThreeState = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{72});
 };
 
 // ToolBar
 struct ToolBar
 {
-    static constexpr ::vaml::PropertyId Band = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{74});
-    static constexpr ::vaml::PropertyId BandIndex = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{74});
-    static constexpr ::vaml::PropertyId HasOverflowItems = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{74});
-    static constexpr ::vaml::PropertyId IsOverflowOpen = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{74});
-    static constexpr ::vaml::PropertyId Orientation = ::vaml::PropertyId::make(::vaml::ObjectID{4}, ::vaml::OwnerID{74});
-    static constexpr ::vaml::PropertyId IsOverflowItem = ::vaml::PropertyId::make(::vaml::ObjectID{5}, ::vaml::OwnerID{74});
-    static constexpr ::vaml::PropertyId OverflowMode = ::vaml::PropertyId::make(::vaml::ObjectID{6}, ::vaml::OwnerID{74});
+    static constexpr ::vaml::PropertyId Band = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{73});
+    static constexpr ::vaml::PropertyId BandIndex = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{73});
+    static constexpr ::vaml::PropertyId HasOverflowItems = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{73});
+    static constexpr ::vaml::PropertyId IsOverflowOpen = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{73});
+    static constexpr ::vaml::PropertyId Orientation = ::vaml::PropertyId::make(::vaml::ObjectID{4}, ::vaml::OwnerID{73});
+    static constexpr ::vaml::PropertyId IsOverflowItem = ::vaml::PropertyId::make(::vaml::ObjectID{5}, ::vaml::OwnerID{73});
+    static constexpr ::vaml::PropertyId OverflowMode = ::vaml::PropertyId::make(::vaml::ObjectID{6}, ::vaml::OwnerID{73});
 };
 
 // ToolBarTray
 struct ToolBarTray
 {
-    static constexpr ::vaml::PropertyId IsLocked = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{75});
-    static constexpr ::vaml::PropertyId Orientation = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{75});
+    static constexpr ::vaml::PropertyId IsLocked = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{74});
+    static constexpr ::vaml::PropertyId Orientation = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{74});
     // AddOwner alias (S1579): shares Panel's id -- Panel.Background
     static constexpr ::vaml::PropertyId Background = ::vaml::ids::Panel::Background;
 };
@@ -1021,38 +1016,38 @@ struct ToolBarTray
 // ToolTip
 struct ToolTip
 {
-    static constexpr ::vaml::PropertyId HorizontalOffset = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{76});
-    static constexpr ::vaml::PropertyId IsOpen = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{76});
-    static constexpr ::vaml::PropertyId Placement = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{76});
-    static constexpr ::vaml::PropertyId VerticalOffset = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{76});
-    static constexpr ::vaml::PropertyId HasDropShadow = ::vaml::PropertyId::make(::vaml::ObjectID{4}, ::vaml::OwnerID{76});
-    static constexpr ::vaml::PropertyId PlacementRectangle = ::vaml::PropertyId::make(::vaml::ObjectID{5}, ::vaml::OwnerID{76});
-    static constexpr ::vaml::PropertyId StaysOpen = ::vaml::PropertyId::make(::vaml::ObjectID{6}, ::vaml::OwnerID{76});
+    static constexpr ::vaml::PropertyId HorizontalOffset = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{75});
+    static constexpr ::vaml::PropertyId IsOpen = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{75});
+    static constexpr ::vaml::PropertyId Placement = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{75});
+    static constexpr ::vaml::PropertyId VerticalOffset = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{75});
+    static constexpr ::vaml::PropertyId HasDropShadow = ::vaml::PropertyId::make(::vaml::ObjectID{4}, ::vaml::OwnerID{75});
+    static constexpr ::vaml::PropertyId PlacementRectangle = ::vaml::PropertyId::make(::vaml::ObjectID{5}, ::vaml::OwnerID{75});
+    static constexpr ::vaml::PropertyId StaysOpen = ::vaml::PropertyId::make(::vaml::ObjectID{6}, ::vaml::OwnerID{75});
 };
 
 // Track
 struct Track
 {
-    static constexpr ::vaml::PropertyId Maximum = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{77});
-    static constexpr ::vaml::PropertyId Minimum = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{77});
-    static constexpr ::vaml::PropertyId Value = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{77});
+    static constexpr ::vaml::PropertyId Maximum = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{76});
+    static constexpr ::vaml::PropertyId Minimum = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{76});
+    static constexpr ::vaml::PropertyId Value = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{76});
 };
 
 // TreeView
 struct TreeView
 {
-    static constexpr ::vaml::PropertyId ItemsSource = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{78});
-    static constexpr ::vaml::PropertyId SelectedItem = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{78});
-    static constexpr ::vaml::PropertyId SelectedValue = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{78});
-    static constexpr ::vaml::PropertyId SelectedValuePath = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{78});
+    static constexpr ::vaml::PropertyId ItemsSource = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{77});
+    static constexpr ::vaml::PropertyId SelectedItem = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{77});
+    static constexpr ::vaml::PropertyId SelectedValue = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{77});
+    static constexpr ::vaml::PropertyId SelectedValuePath = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{77});
 };
 
 // TreeViewItem
 struct TreeViewItem
 {
-    static constexpr ::vaml::PropertyId Header = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{79});
-    static constexpr ::vaml::PropertyId IsExpanded = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{79});
-    static constexpr ::vaml::PropertyId IsSelected = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{79});
+    static constexpr ::vaml::PropertyId Header = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{78});
+    static constexpr ::vaml::PropertyId IsExpanded = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{78});
+    static constexpr ::vaml::PropertyId IsSelected = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{78});
     // AddOwner alias (S1579): shares Selector's id -- Selector.IsSelectionActive
     static constexpr ::vaml::PropertyId IsSelectionActive = ::vaml::ids::Selector::IsSelectionActive;
 };
@@ -1060,60 +1055,61 @@ struct TreeViewItem
 // UIElement
 struct UIElement
 {
-    static constexpr ::vaml::PropertyId ClipToBounds = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{80});
-    static constexpr ::vaml::PropertyId Focusable = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{80});
-    static constexpr ::vaml::PropertyId IsHitTestVisible = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{80});
-    static constexpr ::vaml::PropertyId Opacity = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{80});
-    static constexpr ::vaml::PropertyId RenderTransform = ::vaml::PropertyId::make(::vaml::ObjectID{4}, ::vaml::OwnerID{80});
-    static constexpr ::vaml::PropertyId RenderTransformOrigin = ::vaml::PropertyId::make(::vaml::ObjectID{5}, ::vaml::OwnerID{80});
-    static constexpr ::vaml::PropertyId Visibility = ::vaml::PropertyId::make(::vaml::ObjectID{6}, ::vaml::OwnerID{80});
-    static constexpr ::vaml::PropertyId AllowDrop = ::vaml::PropertyId::make(::vaml::ObjectID{7}, ::vaml::OwnerID{80});
-    static constexpr ::vaml::PropertyId BitmapEffect = ::vaml::PropertyId::make(::vaml::ObjectID{8}, ::vaml::OwnerID{80});
-    static constexpr ::vaml::PropertyId BitmapEffectInput = ::vaml::PropertyId::make(::vaml::ObjectID{9}, ::vaml::OwnerID{80});
-    static constexpr ::vaml::PropertyId CacheMode = ::vaml::PropertyId::make(::vaml::ObjectID{10}, ::vaml::OwnerID{80});
-    static constexpr ::vaml::PropertyId Effect = ::vaml::PropertyId::make(::vaml::ObjectID{11}, ::vaml::OwnerID{80});
-    static constexpr ::vaml::PropertyId IsManipulationEnabled = ::vaml::PropertyId::make(::vaml::ObjectID{12}, ::vaml::OwnerID{80});
-    static constexpr ::vaml::PropertyId OpacityMask = ::vaml::PropertyId::make(::vaml::ObjectID{13}, ::vaml::OwnerID{80});
-    static constexpr ::vaml::PropertyId SnapsToDevicePixels = ::vaml::PropertyId::make(::vaml::ObjectID{14}, ::vaml::OwnerID{80});
-    static constexpr ::vaml::PropertyId Uid = ::vaml::PropertyId::make(::vaml::ObjectID{15}, ::vaml::OwnerID{80});
+    static constexpr ::vaml::PropertyId ClipToBounds = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{79});
+    static constexpr ::vaml::PropertyId Focusable = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{79});
+    static constexpr ::vaml::PropertyId IsHitTestVisible = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{79});
+    static constexpr ::vaml::PropertyId Opacity = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{79});
+    static constexpr ::vaml::PropertyId RenderTransform = ::vaml::PropertyId::make(::vaml::ObjectID{4}, ::vaml::OwnerID{79});
+    static constexpr ::vaml::PropertyId RenderTransformOrigin = ::vaml::PropertyId::make(::vaml::ObjectID{5}, ::vaml::OwnerID{79});
+    static constexpr ::vaml::PropertyId Visibility = ::vaml::PropertyId::make(::vaml::ObjectID{6}, ::vaml::OwnerID{79});
+    static constexpr ::vaml::PropertyId AllowDrop = ::vaml::PropertyId::make(::vaml::ObjectID{7}, ::vaml::OwnerID{79});
+    static constexpr ::vaml::PropertyId BitmapEffect = ::vaml::PropertyId::make(::vaml::ObjectID{8}, ::vaml::OwnerID{79});
+    static constexpr ::vaml::PropertyId BitmapEffectInput = ::vaml::PropertyId::make(::vaml::ObjectID{9}, ::vaml::OwnerID{79});
+    static constexpr ::vaml::PropertyId CacheMode = ::vaml::PropertyId::make(::vaml::ObjectID{10}, ::vaml::OwnerID{79});
+    static constexpr ::vaml::PropertyId Effect = ::vaml::PropertyId::make(::vaml::ObjectID{11}, ::vaml::OwnerID{79});
+    static constexpr ::vaml::PropertyId IsManipulationEnabled = ::vaml::PropertyId::make(::vaml::ObjectID{12}, ::vaml::OwnerID{79});
+    static constexpr ::vaml::PropertyId OpacityMask = ::vaml::PropertyId::make(::vaml::ObjectID{13}, ::vaml::OwnerID{79});
+    static constexpr ::vaml::PropertyId SnapsToDevicePixels = ::vaml::PropertyId::make(::vaml::ObjectID{14}, ::vaml::OwnerID{79});
+    static constexpr ::vaml::PropertyId Uid = ::vaml::PropertyId::make(::vaml::ObjectID{15}, ::vaml::OwnerID{79});
+    static constexpr ::vaml::PropertyId Clip = ::vaml::PropertyId::make(::vaml::ObjectID{16}, ::vaml::OwnerID{79});
 };
 
 // UniformGrid
 struct UniformGrid
 {
-    static constexpr ::vaml::PropertyId Columns = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{81});
-    static constexpr ::vaml::PropertyId FirstColumn = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{81});
-    static constexpr ::vaml::PropertyId Rows = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{81});
+    static constexpr ::vaml::PropertyId Columns = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{80});
+    static constexpr ::vaml::PropertyId FirstColumn = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{80});
+    static constexpr ::vaml::PropertyId Rows = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{80});
 };
 
 // UserControl
 struct UserControl
 {
-    static constexpr ::vaml::PropertyId Content = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{82});
+    static constexpr ::vaml::PropertyId Content = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{81});
 };
 
 // VamlTestSupport
 struct VamlTestSupport
 {
-    static constexpr ::vaml::PropertyId TestDp0 = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{107});
-    static constexpr ::vaml::PropertyId TestDp1 = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{107});
-    static constexpr ::vaml::PropertyId TestDp2 = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{107});
-    static constexpr ::vaml::PropertyId TestDp3 = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{107});
+    static constexpr ::vaml::PropertyId TestDp0 = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{106});
+    static constexpr ::vaml::PropertyId TestDp1 = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{106});
+    static constexpr ::vaml::PropertyId TestDp2 = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{106});
+    static constexpr ::vaml::PropertyId TestDp3 = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{106});
 };
 
 // Viewbox
 struct Viewbox
 {
-    static constexpr ::vaml::PropertyId Stretch = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{83});
-    static constexpr ::vaml::PropertyId StretchDirection = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{83});
+    static constexpr ::vaml::PropertyId Stretch = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{82});
+    static constexpr ::vaml::PropertyId StretchDirection = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{82});
 };
 
 // MediaElement
 struct MediaElement
 {
-    static constexpr ::vaml::PropertyId Muted = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{40});
-    static constexpr ::vaml::PropertyId Source = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{40});
-    static constexpr ::vaml::PropertyId Volume = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{40});
+    static constexpr ::vaml::PropertyId Muted = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{39});
+    static constexpr ::vaml::PropertyId Source = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{39});
+    static constexpr ::vaml::PropertyId Volume = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{39});
     // AddOwner alias (S1579): shares Viewbox's id -- Viewbox.Stretch
     static constexpr ::vaml::PropertyId Stretch = ::vaml::ids::Viewbox::Stretch;
     // AddOwner alias (S1579): shares Viewbox's id -- Viewbox.StretchDirection
@@ -1123,44 +1119,44 @@ struct MediaElement
 // VirtualizingPanel
 struct VirtualizingPanel
 {
-    static constexpr ::vaml::PropertyId CacheLength = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{84});
-    static constexpr ::vaml::PropertyId CacheLengthUnit = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{84});
-    static constexpr ::vaml::PropertyId IsContainerVirtualizable = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{84});
-    static constexpr ::vaml::PropertyId IsVirtualizing = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{84});
-    static constexpr ::vaml::PropertyId IsVirtualizingWhenGrouping = ::vaml::PropertyId::make(::vaml::ObjectID{4}, ::vaml::OwnerID{84});
-    static constexpr ::vaml::PropertyId ScrollUnit = ::vaml::PropertyId::make(::vaml::ObjectID{5}, ::vaml::OwnerID{84});
-    static constexpr ::vaml::PropertyId ShouldCacheContainerSize = ::vaml::PropertyId::make(::vaml::ObjectID{6}, ::vaml::OwnerID{84});
-    static constexpr ::vaml::PropertyId VirtualizationMode = ::vaml::PropertyId::make(::vaml::ObjectID{7}, ::vaml::OwnerID{84});
+    static constexpr ::vaml::PropertyId CacheLength = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{83});
+    static constexpr ::vaml::PropertyId CacheLengthUnit = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{83});
+    static constexpr ::vaml::PropertyId IsContainerVirtualizable = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{83});
+    static constexpr ::vaml::PropertyId IsVirtualizing = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{83});
+    static constexpr ::vaml::PropertyId IsVirtualizingWhenGrouping = ::vaml::PropertyId::make(::vaml::ObjectID{4}, ::vaml::OwnerID{83});
+    static constexpr ::vaml::PropertyId ScrollUnit = ::vaml::PropertyId::make(::vaml::ObjectID{5}, ::vaml::OwnerID{83});
+    static constexpr ::vaml::PropertyId ShouldCacheContainerSize = ::vaml::PropertyId::make(::vaml::ObjectID{6}, ::vaml::OwnerID{83});
+    static constexpr ::vaml::PropertyId VirtualizationMode = ::vaml::PropertyId::make(::vaml::ObjectID{7}, ::vaml::OwnerID{83});
 };
 
 // VirtualizingStackPanel
 struct VirtualizingStackPanel
 {
-    static constexpr ::vaml::PropertyId Orientation = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{85});
+    static constexpr ::vaml::PropertyId Orientation = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{84});
 };
 
 // Window
 struct Window
 {
-    static constexpr ::vaml::PropertyId AllowsTransparency = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{86});
-    static constexpr ::vaml::PropertyId ResizeMode = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{86});
-    static constexpr ::vaml::PropertyId Topmost = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{86});
-    static constexpr ::vaml::PropertyId WindowStartupLocation = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{86});
-    static constexpr ::vaml::PropertyId WindowStyle = ::vaml::PropertyId::make(::vaml::ObjectID{4}, ::vaml::OwnerID{86});
-    static constexpr ::vaml::PropertyId ShowActivated = ::vaml::PropertyId::make(::vaml::ObjectID{5}, ::vaml::OwnerID{86});
-    static constexpr ::vaml::PropertyId ShowInTaskbar = ::vaml::PropertyId::make(::vaml::ObjectID{6}, ::vaml::OwnerID{86});
-    static constexpr ::vaml::PropertyId SizeToContent = ::vaml::PropertyId::make(::vaml::ObjectID{7}, ::vaml::OwnerID{86});
-    static constexpr ::vaml::PropertyId Title = ::vaml::PropertyId::make(::vaml::ObjectID{8}, ::vaml::OwnerID{86});
-    static constexpr ::vaml::PropertyId WindowState = ::vaml::PropertyId::make(::vaml::ObjectID{9}, ::vaml::OwnerID{86});
-    static constexpr ::vaml::PropertyId Left = ::vaml::PropertyId::make(::vaml::ObjectID{10}, ::vaml::OwnerID{86});
-    static constexpr ::vaml::PropertyId Top = ::vaml::PropertyId::make(::vaml::ObjectID{11}, ::vaml::OwnerID{86});
+    static constexpr ::vaml::PropertyId AllowsTransparency = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{85});
+    static constexpr ::vaml::PropertyId ResizeMode = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{85});
+    static constexpr ::vaml::PropertyId Topmost = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{85});
+    static constexpr ::vaml::PropertyId WindowStartupLocation = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{85});
+    static constexpr ::vaml::PropertyId WindowStyle = ::vaml::PropertyId::make(::vaml::ObjectID{4}, ::vaml::OwnerID{85});
+    static constexpr ::vaml::PropertyId ShowActivated = ::vaml::PropertyId::make(::vaml::ObjectID{5}, ::vaml::OwnerID{85});
+    static constexpr ::vaml::PropertyId ShowInTaskbar = ::vaml::PropertyId::make(::vaml::ObjectID{6}, ::vaml::OwnerID{85});
+    static constexpr ::vaml::PropertyId SizeToContent = ::vaml::PropertyId::make(::vaml::ObjectID{7}, ::vaml::OwnerID{85});
+    static constexpr ::vaml::PropertyId Title = ::vaml::PropertyId::make(::vaml::ObjectID{8}, ::vaml::OwnerID{85});
+    static constexpr ::vaml::PropertyId WindowState = ::vaml::PropertyId::make(::vaml::ObjectID{9}, ::vaml::OwnerID{85});
+    static constexpr ::vaml::PropertyId Left = ::vaml::PropertyId::make(::vaml::ObjectID{10}, ::vaml::OwnerID{85});
+    static constexpr ::vaml::PropertyId Top = ::vaml::PropertyId::make(::vaml::ObjectID{11}, ::vaml::OwnerID{85});
 };
 
 // WrapPanel
 struct WrapPanel
 {
-    static constexpr ::vaml::PropertyId ItemWidth = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{87});
-    static constexpr ::vaml::PropertyId ItemHeight = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{87});
+    static constexpr ::vaml::PropertyId ItemWidth = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{86});
+    static constexpr ::vaml::PropertyId ItemHeight = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{86});
     // AddOwner alias (S1579): shares StackPanel's id -- StackPanel.Orientation
     static constexpr ::vaml::PropertyId Orientation = ::vaml::ids::StackPanel::Orientation;
 };

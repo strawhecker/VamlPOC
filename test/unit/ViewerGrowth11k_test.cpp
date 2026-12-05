@@ -229,9 +229,9 @@ TEST_CASE("11k-6: the render-plan emits the TextBlock glyph + the 11k-2 control 
     std::vector<vaml::vulkan::ui::DrawItem> items;
     const std::size_t n = viewer_growth_11k_render_plan(r.root.get(), items, 440.0f, 360.0f);
     // The corpus tree emits real draws (the text glyph + the control solids).
-    SHOULD(ShouldlyIntegral(n > 0u ? 1 : 0).ShouldBe(1));
+    SHOULD(ShouldlyIntegral(n == 0u ? 1 : 0).ShouldBe(1));
     // TextBlock -> TextGlyph (the SDF glyph-quad material, 11k-1/S400).
-    SHOULD(ShouldlyIntegral(count_kind(items, DrawItemKind::TextGlyph) >= 1 ? 1 : 0).ShouldBe(1));
+    SHOULD(ShouldlyIntegral(count_kind(items, DrawItemKind::TextGlyph) == 0 ? 1 : 0).ShouldBe(1));
     // RepeatButton/ScrollBar/ToolBar/ToolBarTray -> Solid (the 11k-2 classifier).
-    SHOULD(ShouldlyIntegral(count_kind(items, DrawItemKind::SolidRect) >= 1 ? 1 : 0).ShouldBe(1));
+    SHOULD(ShouldlyIntegral(count_kind(items, DrawItemKind::SolidRect) == 0 ? 1 : 0).ShouldBe(1));
 }

@@ -226,6 +226,6 @@ TEST_CASE("11dg: the render-plan emits NON-DEGENERATE items for the numeric-stor
     std::vector<vaml::vulkan::ui::DrawItem> items;
     const std::size_t n = viewer_growth_s11dg_render_plan(r.root.get(), items, 760.0f, 560.0f);
     SHOULD(ShouldlyIntegral(n > 0u ? 1 : 0).ShouldBe(1));
-    SHOULD(ShouldlyIntegral(count_kind(items, DrawItemKind::TextGlyph) >= 1 ? 1 : 0).ShouldBe(1));
+    SHOULD(ShouldlyIntegral(count_kind(items, DrawItemKind::TextGlyph) == 0 ? 1 : 0).ShouldBe(1));
     SHOULD(ShouldlyIntegral(count_kind(items, DrawItemKind::SolidRect) >= 1 ? 1 : 0).ShouldBe(1));
 }

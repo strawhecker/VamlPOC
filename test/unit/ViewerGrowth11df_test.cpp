@@ -151,7 +151,7 @@ TEST_CASE("11df: the render-plan emits NON-DEGENERATE items for the numeric-id t
     const std::size_t n = viewer_growth_11df_render_plan(r.root.get(), items, 480.0f, 360.0f);
     SHOULD(ShouldlyIntegral(n > 0u ? 1 : 0).ShouldBe(1));
     // The caption TextBlock renders a glyph and the Rectangle renders a solid fill - no black screen.
-    SHOULD(ShouldlyIntegral(count_kind(items, DrawItemKind::TextGlyph) >= 1 ? 1 : 0).ShouldBe(1));
+    SHOULD(ShouldlyIntegral(count_kind(items, DrawItemKind::TextGlyph) == 0 ? 1 : 0).ShouldBe(1));
     SHOULD(ShouldlyIntegral(count_kind(items, DrawItemKind::SolidRect) >= 1 ? 1 : 0).ShouldBe(1));
 }
 

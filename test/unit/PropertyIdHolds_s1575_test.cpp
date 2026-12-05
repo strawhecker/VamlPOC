@@ -61,9 +61,9 @@ using vaml::ValueType;
 namespace {
 
 // The three same-name ("Width") / different-owner ids under pin.
-constexpr PropertyId kFeWidth = ::vaml::ids::FrameworkElement::Width; // owner 23
-constexpr PropertyId kIconWidth = ::vaml::ids::Icon::Width;           // owner 32
-constexpr PropertyId kNoteWidth = ::vaml::ids::StickyNote::Width;     // owner 65
+constexpr PropertyId kFeWidth = ::vaml::ids::FrameworkElement::Width; // owner 22
+constexpr PropertyId kIconWidth = ::vaml::ids::Icon::Width;           // owner 31
+constexpr PropertyId kNoteWidth = ::vaml::ids::StickyNote::Width;     // owner 64
 
 } // namespace
 
@@ -79,9 +79,9 @@ static_assert(kIconWidth != kNoteWidth,
 static_assert(kFeWidth != kNoteWidth,
               "FrameworkElement::Width and StickyNote::Width are the SAME name "
               "under DIFFERENT owners and MUST be distinct ids");
-static_assert(kFeWidth.owner().value() == 23, "FrameworkElement owner id is 23");
-static_assert(kIconWidth.owner().value() == 32, "Icon owner id is 32");
-static_assert(kNoteWidth.owner().value() == 65, "StickyNote owner id is 65");
+static_assert(kFeWidth.owner().value() == 22, "FrameworkElement owner id is 22");
+static_assert(kIconWidth.owner().value() == 31, "Icon owner id is 31");
+static_assert(kNoteWidth.owner().value() == 64, "StickyNote owner id is 64");
 
 // ---------------------------------------------------------------------------
 // 3. OWNERIDS OPEN-SPACE INVARIANT (compile-time): the sentinel + bounds hold.
@@ -177,11 +177,11 @@ TEST_CASE("S1575 HOLDS: an owner id above Count is legal (open space, no exhaust
     SHOULD(ShouldlyString(static_cast<std::uint16_t>(OwnerIDS::Adorner)).ShouldBe(std::uint16_t{0}));
     // S1582: do not pin density to a specific owner NAME (an opaque-key append,
     // not a renumber). S1586: the product block now CLOSES at the top of the
-    // owner-only element-type block (FlowDocument is the last appended owner id),
-    // so `Count` IS the band base and the last product owner sits at Count - 1.
+    // owner-only element-type block; S1591 appended Ellipse as the DP-less shape
+    // owner, so Ellipse (not FlowDocument) is the last product owner id.
     SHOULD(ShouldlyString(static_cast<std::uint16_t>(OwnerIDS::Count))
                .ShouldBe(static_cast<std::uint16_t>(vaml::VAML_LIMIT)));
-    SHOULD(ShouldlyString(static_cast<std::uint16_t>(OwnerIDS::FlowDocument))
+    SHOULD(ShouldlyString(static_cast<std::uint16_t>(OwnerIDS::Ellipse))
                .ShouldBe(static_cast<std::uint16_t>(vaml::VAML_LIMIT - 1)));
 }
 

@@ -10,6 +10,7 @@ vaml_add_library(core
     src/ObjectPool.cpp
     src/HeapStats.cpp
     src/Value.cpp
+    src/Visual.cpp # S1591 / D7 — Visual composition/hint register
     src/ItemCollection.cpp
     src/PropertyFlags.cpp
     src/PropertyKey.cpp
@@ -170,6 +171,11 @@ vaml_add_library(core
     src/RelayCommand.cpp
     src/AutomationProperties.cpp     # 11n-1 — the AutomationProperties static attached-property class
     src/Freezable.cpp                # 11n-2 — the immutable Freezable base (InputBinding/Animatable base)
+    src/ImageMetadata.cpp            # S1591 / D7 dep — WPF ImageMetadata (abstract : Freezable + typed Clone)
+    src/ImageSource.cpp              # S1591 / D7 dep — WPF ImageSource (abstract : Animatable)
+    src/GlyphRun.cpp                 # S1591 / D7 dep — WPF GlyphRun (data contract; geometry/ink via GlyphTypeface seam)
+    src/FormattedText.cpp           # S1591 / D7 dep — WPF FormattedText (data contract; metrics via S400 TextLayout seam)
+    src/MediaPlayer.cpp             # S1591 / D7 dep — WPF MediaPlayer (state + transport; MediaBackend seam)
     src/RoutedCommand.cpp            # 11n-2 — the routed command (DAG ICommand->RoutedCommand+CommandManager)
     src/CommandManager.cpp           # 11n-2 — the routed-command table + RequerySuggested hub
     src/InputGesture.cpp             # 11n-2 — KeyGesture/MouseGesture

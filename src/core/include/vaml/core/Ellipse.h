@@ -24,19 +24,20 @@ namespace vaml {
 class VAML_CORE_EXPORT Ellipse final : public Shape
 {
 public:
-    #include "vaml/core/generated/property/ids_Ellipse.inc"
+    // WPF Ellipse.cs declares NO dependency properties (Fill / Stroke /
+    // StrokeThickness are Shape's). The accessors are INHERITED from Shape — no
+    // concrete-owner duplicate, no generated per-owner id fragment (S1591 shape
+    // band de-duplication). Ellipse is an owner-only ELEMENT type (its
+    // OwnerIDS::Ellipse id lives in element_type_owners.tsv).
     [[nodiscard]] ::vaml::ElementTypeId gettype() const noexcept override { return ::vaml::ElementTypeId{ static_cast<std::uint16_t>(::vaml::OwnerIDS::Ellipse) }; }
     Ellipse();
 
-    [[nodiscard]] SetResult set_fill(std::shared_ptr<Brush> brush);
-    [[nodiscard]] std::shared_ptr<Brush> fill() const;
-    [[nodiscard]] SetResult set_stroke(std::shared_ptr<Brush> brush);
-    [[nodiscard]] std::shared_ptr<Brush> stroke() const;
-    [[nodiscard]] SetResult set_stroke_thickness(double value);
-    [[nodiscard]] double stroke_thickness() const;
-
 protected:
     vaml::Size MeasureOverride(const vaml::Size& available) override;
+    // WPF Ellipse.OnRender (Ellipse.cs:180): draws `new EllipseGeometry(_rect)`
+    // with Fill + GetPen() through DrawGeometry. `_rect` == this element's ink
+    // box (arranged drawable rect). Faithful non-const body (Shape caches pen).
+    void OnRender(DrawingContext& drawingContext) override;
 };
 
 } // namespace vaml

@@ -24,7 +24,7 @@
 
 using namespace vaml;
 using vaml::register_builtin_elements;
-using vaml::presentation::classify_merge_element;
+using vaml::presentation::default_visual_of;
 using vaml::vulkan::ui::MaterialKind;
 
 TEST_CASE("S551: Path/Polygon/Polyline/Track/TickBar are registered + resolvable")
@@ -120,17 +120,17 @@ TEST_CASE("S551: the S551 surfaces classify to the material slice (ADR-011)")
     register_builtin_elements();
     Path path;
     (void)path.set_data("M0,0 L10,0 L10,10 Z");
-    SHOULD(ShouldlyIntegral(classify_merge_element(path).kind == MaterialKind::Solid).ShouldBe(true));
+    SHOULD(ShouldlyIntegral(default_visual_of()(path).kind == MaterialKind::None).ShouldBe(true));
     Polygon polygon;
     (void)polygon.set_points("0,0 10,0 10,10");
-    SHOULD(ShouldlyIntegral(classify_merge_element(polygon).kind == MaterialKind::Solid).ShouldBe(true));
+    SHOULD(ShouldlyIntegral(default_visual_of()(polygon).kind == MaterialKind::None).ShouldBe(true));
     Polyline pline;
     (void)pline.set_points("0,0 10,0 10,10");
-    SHOULD(ShouldlyIntegral(classify_merge_element(pline).kind == MaterialKind::Solid).ShouldBe(true));
+    SHOULD(ShouldlyIntegral(default_visual_of()(pline).kind == MaterialKind::None).ShouldBe(true));
     Track track;
-    SHOULD(ShouldlyIntegral(classify_merge_element(track).kind == MaterialKind::Solid).ShouldBe(true));
+    SHOULD(ShouldlyIntegral(default_visual_of()(track).kind == MaterialKind::None).ShouldBe(true));
     TickBar tick;
-    SHOULD(ShouldlyIntegral(classify_merge_element(tick).kind == MaterialKind::Solid).ShouldBe(true));
+    SHOULD(ShouldlyIntegral(default_visual_of()(tick).kind == MaterialKind::None).ShouldBe(true));
 }
 
 TEST_CASE("S551: Image's full DAG surface — DpiChanged/ImageFailed routed identities")

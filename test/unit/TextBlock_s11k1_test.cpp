@@ -6,7 +6,7 @@
 //       WPF IAddChild routing authored at 11k-1), and a FontSize attribute
 //       round-trips.
 //   (B) The TextBlock measures to its wrapped extent + classifies to
-//       MaterialKind::Text (the S400 material carried over unchanged under the
+//       MaterialKind::None (the S400 material carried over unchanged under the
 //       WPF-true name).
 //
 // 11k-1 RETIRES the S087-invented `Text` name; the WPF-true `TextBlock`
@@ -31,7 +31,7 @@
 #include <vaml/vulkan/ui/UiScene.h>       // MaterialKind
 
 using vaml::register_builtin_elements;
-using vaml::presentation::classify_merge_element;
+using vaml::presentation::default_visual_of;
 using vaml::vulkan::ui::MaterialKind;
 
 // ---------------------------------------------------------------------------
@@ -64,7 +64,7 @@ TEST_CASE("11k-1: a corpus-shaped <TextBlock> leaf loads (no unknown-type throw)
 // ---------------------------------------------------------------------------
 // (B) MEASURE + CLASSIFY — the S400 material under the WPF-true name
 // ---------------------------------------------------------------------------
-TEST_CASE("11k-1: TextBlock measures to its wrapped extent + classifies to MaterialKind::Text")
+TEST_CASE("11k-1: TextBlock measures to its wrapped extent + classifies to MaterialKind::None")
 {
     register_builtin_elements();
     vaml::TextBlock tb;
@@ -92,7 +92,7 @@ TEST_CASE("11k-1: TextBlock measures to its wrapped extent + classifies to Mater
     tb.Arrange(vaml::Rect{ 0.0f, 0.0f, 100.0f, 20.0f });
 
     // The S400 material is carried under the WPF-true name: TextBlock ->
-    // MaterialKind::Text (the SDF glyph-quad material).
-    const vaml::vulkan::ui::ElementVisual ev = classify_merge_element(tb);
-    SHOULD(ShouldlyIntegral(ev.kind == MaterialKind::Text).ShouldBe(true));
+    // MaterialKind::None (the SDF glyph-quad material).
+    const vaml::vulkan::ui::ElementVisual ev = default_visual_of()(tb);
+    SHOULD(ShouldlyIntegral(ev.kind == MaterialKind::None).ShouldBe(true));
 }

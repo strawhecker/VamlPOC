@@ -24,6 +24,7 @@
 
 #include <cstddef>
 #include <functional>
+#include <stdexcept>
 #include <utility>
 #include <vector>
 
@@ -54,7 +55,34 @@ public:
     [[nodiscard]] ChangedToken add_changed(ChangedHandler handler);
     void remove_changed(ChangedToken token);
 
+    // --- Clone (WPF Freezable.Clone / CloneCore / CreateInstanceCore) -----
+    // A deep, unfrozen structural copy: CreateInstanceCore() makes a fresh
+    // instance of the concrete type, then CloneCore() copies content. The
+    // returned object is owned by the caller. WPF keeps Clone() non-virtual
+    // and dispatches through the virtual CreateInstanceCore/CloneCore pair —
+    // mirrored here exactly.
+    [[nodiscard]] Freezable* clone() const
+    {
+        Freezable* copy = create_instance_core();
+        copy->clone_core(*this);
+        return copy;
+    }
+
 protected:
+    // WPF Freezable.CreateInstanceCore() — abstract in WPF. Here it has a
+    // LOUDLY-FAILING default (throws) so a concrete Freezable that has not yet
+    // translated Clone support fails visibly rather than returning a silently
+    // wrong/empty copy. Types that participate in cloning override this.
+    [[nodiscard]] virtual Freezable* create_instance_core() const
+    {
+        throw std::logic_error(
+            "Freezable::CreateInstanceCore not implemented for this type");
+    }
+
+    // WPF Freezable.CloneCore(Freezable source) — copies content from source
+    // into this freshly-created instance. Base copies the DependencyObject
+    // value store; subclasses extend with their own members.
+    virtual void clone_core(const Freezable& source);
     // Fires the Changed notification (subclasses call this after mutating
     // content while not frozen). No-op when frozen.
     void fire_changed();

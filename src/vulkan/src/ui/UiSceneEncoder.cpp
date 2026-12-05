@@ -11,93 +11,24 @@
 
 #include <vaml/vulkan/ui/UiSceneEncoder.h>
 
+#include <vaml/core/Visual.h>        // D7 — Visual::composition_values (the consumed register)
+#include <vaml/core/VectorDrawing.h> // vaml::Geometry::bounds (the Clip DP geometry scissor)
+#include <vaml/core/Effect.h>        // vaml::DropShadowEffect (effect_name dispatch, no RTTI)
+
+#include <algorithm>                 // std::min/max (clip-rect intersection)
+#include <cstring>                   // std::strcmp (the RTTI-free effect discriminator)
+
 namespace vaml::vulkan::ui {
 
-MaterialKind classify_element(const vaml::UIElement& element) noexcept
-{
-    // S1589 (dep:S1586) D5 — O(1) render dispatch. The material authority for
-    // the S207 "draw list by material" grouping, now a SINGLE
-    // switch(element.gettype().value()) jump-table (the S1585 open-numeric type
-    // id) instead of the ~15-deep dynamic_cast chain. NO RTTI. Each case is the
-    // exact type-id of one concrete element class; a plain container / base
-    // UIElement contributes NO material (default -> None). The S400 real
-    // per-control material and the S400_1/S401-S494 control arms are preserved
-    // 1:1 below (each comment records its sprint). Real controls replace this
-    // seam in place (kept-and-extended, never silently backfilled). A host
-    // element that WANTS a draw supplies its own ElementVisual via the encoder's
-    // `visualOf` callback; classify_element is the default for unhandled
-    // elements.
-    switch (element.gettype().value())
-    {
-    // S400 / 11k-1: TextBlock -> SDF glyph-quad material.
-    case static_cast<std::uint16_t>(vaml::OwnerIDS::TextBlock):
-        return MaterialKind::Text;
-    // S400_1: Icon -> MONOCHROME (TintMode default Monochrome).
-    case static_cast<std::uint16_t>(vaml::OwnerIDS::Icon):
-        return MaterialKind::Monochrome;
-    // S401: Button -> SOLID (default fill quad; S364 visual states swap it).
-    case static_cast<std::uint16_t>(vaml::OwnerIDS::Button):
-        return MaterialKind::Solid;
-    // S402: TextBox -> SOLID (edit-field fill; glyphs are the S409_1 viewer).
-    case static_cast<std::uint16_t>(vaml::OwnerIDS::TextBox):
-        return MaterialKind::Solid;
-    // S403/S404/S405: Slider / CheckBox / ScrollViewer -> SOLID. CheckBox owns
-    // no DP so it carries an open-band builtin type id (see ElementType.h).
-    case static_cast<std::uint16_t>(vaml::OwnerIDS::Slider):
-    case static_cast<std::uint16_t>(vaml::builtin_type_ids::CheckBox):
-    case static_cast<std::uint16_t>(vaml::OwnerIDS::ScrollViewer):
-        return MaterialKind::Solid;
-    // Sprint 11c (S470-S473): DockPanel + the selection controls -> SOLID.
-    case static_cast<std::uint16_t>(vaml::OwnerIDS::DockPanel):
-    case static_cast<std::uint16_t>(vaml::OwnerIDS::RadioButton):
-    case static_cast<std::uint16_t>(vaml::OwnerIDS::ComboBox):
-    case static_cast<std::uint16_t>(vaml::OwnerIDS::ListBox):
-    case static_cast<std::uint16_t>(vaml::OwnerIDS::ListView):
-        return MaterialKind::Solid;
-    // S481: Border -> BORDER material (the S205 border_rect pipeline).
-    case static_cast<std::uint16_t>(vaml::OwnerIDS::Border):
-        return MaterialKind::Border;
-    // S483: Image -> MONOCHROME (the S400_1 icon asset pipeline).
-    case static_cast<std::uint16_t>(vaml::OwnerIDS::Image):
-        return MaterialKind::Monochrome;
-    // S480 Label / S482 Rectangle-Ellipse-Line / S484 ProgressBar / S485
-    // PasswordBox / GroupBox / Expander / Separator / StatusBar -> SOLID.
-    case static_cast<std::uint16_t>(vaml::OwnerIDS::Label):
-    case static_cast<std::uint16_t>(vaml::OwnerIDS::Rectangle):
-    case static_cast<std::uint16_t>(vaml::OwnerIDS::Ellipse):
-    case static_cast<std::uint16_t>(vaml::OwnerIDS::Line):
-    case static_cast<std::uint16_t>(vaml::OwnerIDS::ProgressBar):
-    case static_cast<std::uint16_t>(vaml::OwnerIDS::PasswordBox):
-    case static_cast<std::uint16_t>(vaml::OwnerIDS::GroupBox):
-    case static_cast<std::uint16_t>(vaml::OwnerIDS::Expander):
-    case static_cast<std::uint16_t>(vaml::OwnerIDS::Separator):
-    case static_cast<std::uint16_t>(vaml::OwnerIDS::StatusBar):
-        return MaterialKind::Solid;
-    // 11k-2: RepeatButton / ScrollBar / ToolBar / ToolBarTray -> SOLID.
-    case static_cast<std::uint16_t>(vaml::OwnerIDS::RepeatButton):
-    case static_cast<std::uint16_t>(vaml::OwnerIDS::ScrollBar):
-    case static_cast<std::uint16_t>(vaml::OwnerIDS::ToolBar):
-    case static_cast<std::uint16_t>(vaml::OwnerIDS::ToolBarTray):
-        return MaterialKind::Solid;
-    // Viewbox -> its CONTENT child's material; the decorator itself is None.
-    case static_cast<std::uint16_t>(vaml::OwnerIDS::Viewbox):
-        return MaterialKind::None;
-    // Sprint 11e (S490-S495): TabControl / TabItem / Menu / MenuItem /
-    // ContextMenu / ToolTip / Popup / GridSplitter / DataGrid -> SOLID.
-    case static_cast<std::uint16_t>(vaml::OwnerIDS::TabControl):
-    case static_cast<std::uint16_t>(vaml::OwnerIDS::TabItem):
-    case static_cast<std::uint16_t>(vaml::OwnerIDS::Menu):
-    case static_cast<std::uint16_t>(vaml::OwnerIDS::MenuItem):
-    case static_cast<std::uint16_t>(vaml::OwnerIDS::ContextMenu):
-    case static_cast<std::uint16_t>(vaml::OwnerIDS::ToolTip):
-    case static_cast<std::uint16_t>(vaml::OwnerIDS::Popup):
-    case static_cast<std::uint16_t>(vaml::OwnerIDS::GridSplitter):
-    case static_cast<std::uint16_t>(vaml::OwnerIDS::DataGrid):
-        return MaterialKind::Solid;
-    default:
-        return MaterialKind::None;
-    }
-}
+// S1591 / D7 (§7 retirement; gate 4) — the type-switch `classify_element`
+// (a `switch(element.gettype().value())` closed-enum render dispatch — a real
+// WPF divergence AND a gate-4 violation) is DELETED. The live render authority
+// is now `UIElement::OnRender`: the production seam `default_visual_of()`
+// (VamlRenderer.cpp) drives `render_element_to_items`, so every emitted
+// `DrawItem` ORIGINATES from a real element's `OnRender` body. Controls with no
+// `OnRender` (Button/TextBox/…, template-driven in WPF — §6b) now draw NOTHING;
+// their appearance is owned by the template closure (S1533 / S1552_1). Shapes /
+// Panel / Border / TickBar / ToolBarTray draw through their real `OnRender`.
 
 // S208 effective opacity — the S208 Opacity seam, honored at the renderer. The
 // WPF compositor-subtree model (S822 dep:S821): WPF reaches a subtree's alpha by
@@ -112,14 +43,14 @@ MaterialKind classify_element(const vaml::UIElement& element) noexcept
 // multiplies into the item alpha. Pure + headless-testable.
 double effective_opacity(const vaml::UIElement& element) noexcept
 {
+    // Gate 4 (no RTTI on the render path): the visual-ancestor chain of a
+    // UIElement is itself made of UIElement nodes (attach_child always
+    // set_parent()s a UIElement child onto a UIElement parent), so the down-cast
+    // is a static one — NO dynamic_cast. The cold oracle stops at a null parent.
     double product = 1.0;
     for (const vaml::DependencyObject* cur = &element; cur != nullptr; cur = cur->parent())
     {
-        const auto* ue = dynamic_cast<const vaml::UIElement*>(cur);
-        if (ue == nullptr)
-        {
-            break;  // a non-UIElement ancestor cannot participate in the tree
-        }
+        const auto* ue = static_cast<const vaml::UIElement*>(cur);
         product *= ue->opacity();
     }
     return product;
@@ -156,23 +87,29 @@ namespace {
 // folded defensively (is_transform_valid false -> treated as identity so NaN/Inf
 // geometry can never crash the vertex/build path) — the finite-validity gate
 // VAML keeps stays HERE, never at the DP Set (WPF accepts any Transform).
-void apply_element_render_state(const vaml::UIElement& element, DrawItem& item) noexcept
+//
+// The SINGLE source of the resolved RenderTransform affine — consumed BOTH by
+// the flat per-item encoder (`apply_element_render_state` -> item.model) and by
+// the composition-node TREE (`build_composition_tree` -> CompositeNode.transform,
+// the `CompositionNode.SetTransform` node property, Visual.cs:1396). Kept as one
+// function so the two paths can never drift on the origin-fold / finite gate.
+vaml::Matrix2D resolve_element_transform(const vaml::UIElement& element) noexcept
 {
-    // Resolve the Transform object's matrix (default identity for null/shared).
-    vaml::Matrix2D model = vaml::Matrix2D::identity();
-    const std::shared_ptr<vaml::Transform> tf = element.render_transform();
-    if (tf)
-    {
-        model = tf->matrix();
-    }
+    // D7 §3b / §5 — read the composition register (the CONSUMED Visual register):
+    // VisualTransform is the composition value the render walk applies. The DPs
+    // are mirrored into the register by UIElement::OnPropertyChanged, so the
+    // value equals the DP value but flows through the register.
+    const vaml::Visual::CompositionValues comp = element.composition_values();
 
-    // S823 ENCODE-BOUNDARY finite-validity gate (RE-SCOPED here, NOT the DP Set):
-    // a non-finite resolved matrix is WPF-legal at Set but must never reach the
-    // rasterizer — fall back to identity (defensive fold, never a crash).
+    vaml::Matrix2D model = vaml::Matrix2D::identity();
+    const std::shared_ptr<vaml::Transform> tf = comp.transform;
+    if (tf)
+        model = tf->matrix();
+
+    // S823 ENCODE-BOUNDARY finite-validity gate: a non-finite resolved matrix is
+    // WPF-legal at Set but must never reach the rasterizer — fall back to identity.
     if (!is_transform_valid(model))
-    {
         model = vaml::Matrix2D::identity();
-    }
 
     // S823 RenderTransformOrigin — WPF ArrangeCore fold (UIElement.cs:1253-1296):
     // identity -> NO fold; zero origin -> NO origin terms. Otherwise
@@ -180,41 +117,83 @@ void apply_element_render_state(const vaml::UIElement& element, DrawItem& item) 
     const vaml::Point origin = element.render_transform_origin();
     if (!is_transform_identity(model))
     {
-        // S841: the fold origin is a fraction of the INK (WPF RenderSize), not
-        // the arrange slot — equivalently identical while ink == slot.
         const vaml::Size fr = element.render_size();
         if (origin.x != 0.0f || origin.y != 0.0f)
         {
             const float ox = fr.width * origin.x;
             const float oy = fr.height * origin.y;
-            // T(−o)·M·T(+o): row-vector/post-multiply — translate to origin, apply
-            // M, translate back (WPF ArrangeCore's exact composition order).
             model = vaml::multiply(vaml::Matrix2D::translation(-ox, -oy),
                                    vaml::multiply(model, vaml::Matrix2D::translation(ox, oy)));
         }
     }
+    return model;
+}
 
-    item.model = model;
+// The element's COMBINED render clip rect (layout clip ∩ Clip geometry), in ROOT
+// coordinates — the resolved `CompositionNode.SetClip` region (Visual.cs:1520).
+// Returns true and fills `out` when a clip applies. SINGLE source for both the
+// flat per-item scissor and the composition-node TREE's node.clip.
+bool resolve_element_clip(const vaml::UIElement& element, vaml::Rect& out) noexcept
+{
+    const vaml::Visual::CompositionValues comp = element.composition_values();
+    bool active = false;
+    vaml::Rect r{};
 
-    // S833/S834 — the CONDITIONAL render-slot clip. Emit a scissor ONLY when the
-    // arrange reported NeedsClipBounds (S832) OR the element opted into the
-    // forced-mode ClipToBounds (S834) — WPF's `NeedsClipBounds || ClipToBounds`
-    // (FE.cs:4874). A fitting element with ClipToBounds false leaves clipActive
-    // false (WPF GetLayoutClip returns null -> unchanged batching). The scissor
-    // target is the WPF GetLayoutClip rectangular result — the slot-client
-    // window (clip_rect()), NOT final_rect() (final_rect may exceed the slot, so
-    // clipping it to itself would clip nothing).
+    // S833/S834 — CONDITIONAL render-slot clip: only when `NeedsClipBounds ||
+    // ClipToBounds` (WPF FE.cs:4874). Target is the GetLayoutClip slot-client
+    // window (clip_rect()), never final_rect().
     if (element.needs_clip() || element.clip_to_bounds())
     {
         const vaml::Rect cr = element.clip_rect();
         if (cr.width > 0.0f && cr.height > 0.0f)
         {
-            item.clipActive = true;
-            item.clipX = cr.x;
-            item.clipY = cr.y;
-            item.clipW = cr.width;
-            item.clipH = cr.height;
+            active = true;
+            r = cr;
         }
+    }
+
+    // D7 §4 — the UIElement::Clip GEOMETRY (VisualClip). A non-null Clip geometry
+    // intersects the layout clip with its bounding rect (both apply).
+    if (comp.clip)
+    {
+        const vaml::Rect gb = comp.clip->bounds();
+        if (gb.width > 0.0f && gb.height > 0.0f)
+        {
+            if (active)
+            {
+                const float x0 = std::max(r.x, gb.x);
+                const float y0 = std::max(r.y, gb.y);
+                const float x1 = std::min(r.x + r.width, gb.x + gb.width);
+                const float y1 = std::min(r.y + r.height, gb.y + gb.height);
+                r.x = x0;
+                r.y = y0;
+                r.width = std::max(0.0f, x1 - x0);
+                r.height = std::max(0.0f, y1 - y0);
+            }
+            else
+            {
+                active = true;
+                r = gb;
+            }
+        }
+    }
+
+    out = r;
+    return active;
+}
+
+void apply_element_render_state(const vaml::UIElement& element, DrawItem& item) noexcept
+{
+    item.model = resolve_element_transform(element);
+
+    vaml::Rect cr;
+    if (resolve_element_clip(element, cr))
+    {
+        item.clipActive = true;
+        item.clipX = cr.x;
+        item.clipY = cr.y;
+        item.clipW = cr.width;
+        item.clipH = cr.height;
     }
 }
 } // namespace
@@ -235,15 +214,21 @@ DrawItemKind material_to_draw_kind(MaterialKind kind) noexcept
 void append_effect_draws(const vaml::Effect* effect,
                          const vaml::UIElement& element,
                          const ElementVisual& visual,
-                         std::vector<DrawItem>& out) noexcept
+                         std::vector<DrawItem>& out,
+                         bool bake_render_state) noexcept
 {
     if (effect == nullptr)
         return;
     // Only DropShadowEffect contributes a shadow draw here; BlurEffect passes
-    // through (its offscreen blur is the NO-GAP forward token).
-    const auto* ds = dynamic_cast<const vaml::DropShadowEffect*>(effect);
-    if (ds == nullptr || visual.kind == MaterialKind::None)
+    // through (its offscreen blur is the NO-GAP forward token). Gate 4 (no RTTI
+    // on the render path): dispatch by the Effect's stable kind name
+    // (effect_name(), the virtual discriminator) instead of dynamic_cast — the
+    // static down-cast is guarded by the exact-name check.
+    if (visual.kind == MaterialKind::None)
         return;
+    if (std::strcmp(effect->effect_name(), "DropShadowEffect") != 0)
+        return;
+    const auto* ds = static_cast<const vaml::DropShadowEffect*>(effect);
 
     // S841: the drop-shadow box is the element's INK (drawable) box.
     const vaml::Rect r = element.ink_rect();
@@ -263,7 +248,14 @@ void append_effect_draws(const vaml::Effect* effect,
                 static_cast<float>(tint.g) / 255.0f,
                 static_cast<float>(tint.b) / 255.0f,
                 a });
-    apply_element_render_state(element, shadow);
+    // The flat encoder bakes the element's transform/clip into the shadow quad
+    // (leaf-baked, as it does for the element's own content). The composition-
+    // node TREE passes `bake_render_state = false`: the shadow stays in the
+    // element's LOCAL space and the node's SetTransform (CompositeNode.transform)
+    // composes over it, exactly like the node's own content — so a translated
+    // parent moves the shadow too.
+    if (bake_render_state)
+        apply_element_render_state(element, shadow);
     out.push_back(shadow);
 }
 
@@ -389,6 +381,177 @@ void encode_visual_tree(const vaml::UIElement& root,
         //   4. Append: the element contributes its draw (in tree/z-order).
         out.push_back(visual.item);
     });
+}
+
+// ---------------------------------------------------------------------------
+// S1591 / D7 §5 — the faithful WPF composition-node TREE builder (see the
+// header). Produces a `CompositeNode` per real Visual with its OWN local
+// VisualOpacity, its OWN content (local alpha), and its child nodes nested on
+// top — the exact tree `composite_tree` composites (and the boundaries the
+// S482/S483 GPU offscreen pass walks). The flat `encode_visual_tree` above is
+// the per-primitive model this faithfully replaces.
+// ---------------------------------------------------------------------------
+namespace {
+
+// The element's OWN content as DrawItems at LOCAL alpha (no group alpha, no
+// ancestor product): the `visualOf` seam (OnRender driver) items, per-element
+// transform + clip applied, effect draws included. This is `RenderContent` for
+// the element — the content attached to ITS composition node.
+void gather_local_items(const vaml::UIElement& element,
+                        const std::function<ElementVisual(const vaml::UIElement&)>& visualOf,
+                        std::vector<DrawItem>& out)
+{
+    ElementVisual visual = visualOf(element);
+    if (visual.kind == MaterialKind::None)
+        return;
+
+    // The composition-node TREE does NOT bake transform/clip into the items —
+    // those are NODE properties (`CompositeNode.transform` = CompositionNode.
+    // SetTransform, `CompositeNode.clip` = SetClip) applied to the WHOLE sub-tree
+    // by `composite_tree`. gather therefore emits the element's OWN content at
+    // LOCAL alpha in the element's LOCAL space; the node's SetTransform composes
+    // over it (and over its children) at composite time — so a transformed parent
+    // moves its children, which leaf-baking never could.
+    //
+    // LOCALIZATION: the `visualOf` seam (OnRender driver) records in the element's
+    // ARRANGE (world) space (e.g. `Panel` draws its Background at `ink_rect`). To
+    // make BOTH the node SetTransform (rotates about the element origin) AND the
+    // node SetOffset (parent-relative - reconstructs the world position) faithful,
+    // each gathered item is re-expressed in THIS element's local space by
+    // subtracting the element's layout anchor (WPF: content is in inner/visual
+    // space, and `VisualOffset` re-adds the anchor). The shadow from the effect
+    // seam is included (it shares the element's world space).
+    const std::size_t start = out.size();
+
+    // S409_1 multi-glyph: every glyph is separate content at local alpha.
+    if (!visual.glyphs.empty())
+    {
+        append_effect_draws(element.effect(), element, visual, out, /*bake_render_state=*/false);
+        for (DrawItem& glyph : visual.glyphs)
+        {
+            if (ui_item_degenerate(glyph))
+                continue;
+            out.push_back(glyph);
+        }
+    }
+    else
+    {
+        if (ui_item_degenerate(visual.item))
+            return;
+        // Order matches the flat encoder: effect (shadow) BEHIND the element's own
+        // content (z-order via insertion order).
+        append_effect_draws(element.effect(), element, visual, out, /*bake_render_state=*/false);
+        out.push_back(visual.item);
+    }
+
+    // World (arrange) → element-LOCAL: subtract the layout anchor from every item
+    // gathered above (content + shadow). The node's SetOffset (= the parent-relative
+    // anchor) re-adds it during composition; a transformed node now rotates about
+    // its own origin instead of the world origin.
+    const vaml::Point anchor = element.layout_offset();
+    for (std::size_t i = start; i < out.size(); ++i)
+    {
+        out[i].x -= anchor.x;
+        out[i].y -= anchor.y;
+    }
+}
+
+// Recursive composition-node builder. `parentOffset` is the PARENT's world layout
+// anchor (the world origin {0,0} for the root). It yields the faithful
+// parent-relative `CompositeNode.offset` (WPF `VisualOffset = ar.rect.topLeft`)
+// while `gather_local_items` stores content LOCAL — so `composite_tree`
+// reconstructs the exact world position from local content + SetOffset.
+CompositeNode build_composition_node(const vaml::UIElement& element,
+                                     const std::function<ElementVisual(const vaml::UIElement&)>& visualOf,
+                                     vaml::Point parentOffset)
+{
+    CompositeNode node;
+
+    // WPF visibility prune: Hidden/Collapsed sets VisualOpacity=0 for THIS node
+    // and composes down the subtree (ensureInvisible, UIElement.cs:3023) — so a
+    // non-Visible element contributes nothing AND its whole subtree is invisible.
+    // Represent that faithfully as an alpha-0, content-less leaf (composite_tree
+    // contributes nothing for it; descendants pruned here, not silently walked).
+    if (element.visibility() != vaml::Visibility::Visible)
+    {
+        node.alpha = 0.0;
+        return node;
+    }
+
+    // The element's world arrange anchor (Vaml keeps it ABSOLUTE).
+    const vaml::Point anchor = element.layout_offset();
+
+    // Per-node LOCAL alpha (VisualOpacity -> CompositionNode.SetAlpha). The
+    // ancestor product is NOT folded here — the tree nesting composes it at
+    // composite time, applying each visual's alpha ONCE to its flattened sub-tree.
+    node.alpha = element.opacity();
+
+    // Per-node SetOffset (VisualOffset -> CompositionNode.SetOffset, Visual.cs:1587).
+    // The node offset is the element's world anchor RELATIVE to its parent (WPF
+    // VisualOffset = ar.rect.topLeft); composite_tree translates the whole sub-tree
+    // by it AFTER SetTransform, reconstructing the world position from the LOCAL
+    // content gathered below.
+    node.offsetX = anchor.x - parentOffset.x;
+    node.offsetY = anchor.y - parentOffset.y;
+
+    // Per-node SetTransform (VisualTransform -> CompositionNode.SetTransform,
+    // Visual.cs:1396). The node transform maps THIS node's local space into its
+    // parent's; composite_tree composes it down, so it fades/moves the whole
+    // sub-tree (own content + children) — a transformed parent moves its children.
+    node.transform = resolve_element_transform(element);
+
+    // Per-node SetClip (VisualClip/layout -> CompositionNode.SetClip,
+    // Visual.cs:1520). Root-space hard scissor applied to the whole sub-tree.
+    vaml::Rect clipRect{};
+    if (resolve_element_clip(element, clipRect))
+    {
+        node.clipActive = true;
+        node.clipX = clipRect.x;
+        node.clipY = clipRect.y;
+        node.clipW = clipRect.width;
+        node.clipH = clipRect.height;
+    }
+
+    // Per-node SetScrollableAreaClip (VisualScrollableAreaClip -> CompositionNode.
+    // SetScrollableAreaClip, Visual.cs:1555). A `Rect?` hard scissor over the whole
+    // flattened sub-tree in the node's OUTER (root) space.
+    const vaml::Visual::CompositionValues comp = element.composition_values();
+    if (comp.hasScrollableAreaClip)
+    {
+        node.scrollClipActive = true;
+        node.scX = comp.scrollableAreaClip.x;
+        node.scY = comp.scrollableAreaClip.y;
+        node.scW = comp.scrollableAreaClip.width;
+        node.scH = comp.scrollableAreaClip.height;
+    }
+
+    // The element's OWN content (RenderContent), at local alpha, LOCAL space
+    // (transform/clip/offset live on the node above, not baked into the items).
+    gather_local_items(element, visualOf, node.items);
+
+    // Child Visual nodes (InsertChildAt), in visual/ZIndex order, painted ON TOP
+    // of `items` (content-behind-children, Visual.cs class doc). Each child's
+    // offset is relative to THIS element's anchor.
+    const std::size_t childCount = element.visual_child_count();
+    node.children.reserve(childCount);
+    for (std::size_t i = 0; i < childCount; ++i)
+    {
+        const vaml::UIElement* child = element.visual_child_at(i);
+        if (child != nullptr)
+            node.children.push_back(build_composition_node(*child, visualOf, anchor));
+    }
+    return node;
+}
+
+} // namespace
+
+CompositeNode build_composition_tree(const vaml::UIElement& element,
+                                     const std::function<ElementVisual(const vaml::UIElement&)>& visualOf)
+{
+    // The root's parent anchor is the world origin — its SetOffset is its absolute
+    // arrange anchor, matching WPF (the root VisualOffset is the root arrange rect
+    // origin in the root's parent = the composition target).
+    return build_composition_node(element, visualOf, vaml::Point{ 0.0f, 0.0f });
 }
 
 } // namespace vaml::vulkan::ui

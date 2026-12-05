@@ -640,22 +640,24 @@ TEST_CASE("S1586/8.7: the 20 declared owners fill the band densely with no phant
     CHECK(TEST_BLOCK == 128);
     CHECK(r.type_count() == static_cast<std::size_t>(VAML_LIMIT) + 2u);
 
-    // The 20 ids are exactly [108, 127] -- contiguous, nothing else in between.
+    // The 20 declared (text) owners occupy [107, 126] contiguously -- Ellipse is
+    // the 21st element-only owner at id 127 (the S1591 shape band de-dup moved it
+    // out of the DP block into the element block).
     std::vector<std::uint16_t> ids;
     for (const DeclaredOwner& d : kDeclared)
     {
         ids.push_back(raw(d.owner));
     }
     std::sort(ids.begin(), ids.end());
-    CHECK(ids.front() == 108);
-    CHECK(ids.back() == 127);
+    CHECK(ids.front() == 107);
+    CHECK(ids.back() == 126);
     for (std::size_t i = 1; i < ids.size(); ++i)
     {
         CHECK_MESSAGE(ids[i] == ids[i - 1] + 1, "gap below id " << ids[i]);
     }
-    // Every id in [108,127] is one of the 20 declared owners: no other owner and
+    // Every id in [107,126] is one of the 20 declared owners: no other owner and
     // no phantom id sneaks into the block.
-    for (std::uint16_t id = 108; id <= 127; ++id)
+    for (std::uint16_t id = 107; id <= 126; ++id)
     {
         CHECK_MESSAGE(std::find(ids.begin(), ids.end(), id) != ids.end(),
                       "unexpected owner in the S1586 block at id " << id);

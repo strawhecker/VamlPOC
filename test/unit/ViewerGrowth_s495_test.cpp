@@ -158,11 +158,13 @@ TEST_CASE("S495: the 11e interaction surfaces interoperate end-to-end")
     (void)ctx->open(true);
     SHOULD(ShouldlyIntegral(ctx->is_open()).ShouldBe(true));
 
-    // The classifier emits Solid for each authored 11e control (the live fill).
+    // S1591/D7 faithful: TabControl / DataGrid are template-driven (no OnRender)
+    // -> they contribute nothing through the OnRender seam (the classifier fill
+    // is deleted; appearance is the template closure's S1533 / S1552_1).
     SHOULD(ShouldlyIntegral(
-        static_cast<int>(vaml::presentation::classify_merge_element(*tabs).kind) ==
-        static_cast<int>(vaml::vulkan::ui::MaterialKind::Solid)).ShouldBe(true));
+        static_cast<int>(vaml::presentation::default_visual_of()(*tabs).kind) ==
+        static_cast<int>(vaml::vulkan::ui::MaterialKind::None)).ShouldBe(true));
     SHOULD(ShouldlyIntegral(
-        static_cast<int>(vaml::presentation::classify_merge_element(*grid).kind) ==
-        static_cast<int>(vaml::vulkan::ui::MaterialKind::Solid)).ShouldBe(true));
+        static_cast<int>(vaml::presentation::default_visual_of()(*grid).kind) ==
+        static_cast<int>(vaml::vulkan::ui::MaterialKind::None)).ShouldBe(true));
 }

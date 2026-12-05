@@ -46,6 +46,12 @@ public:
     [[nodiscard]] ::vaml::ElementTypeId gettype() const noexcept override { return ::vaml::ElementTypeId{ static_cast<std::uint16_t>(::vaml::OwnerIDS::Border) }; }
     Border();
 
+    // --- Background (REAL DP; Brush OBJECT, default null) -------------------
+    // WPF Border.Background = Panel.BackgroundProperty.AddOwner(typeof(Border))
+    // (Border.cs). Null by default (no fill).
+    [[nodiscard]] SetResult set_background(std::shared_ptr<Brush> brush);
+    [[nodiscard]] std::shared_ptr<Brush> background() const;
+
     // --- BorderBrush (REAL DP; Brush OBJECT, default shared opaque black) --
     // S643b-1 (closes D1): the WPF-faithful stroke brush object read.
     [[nodiscard]] SetResult set_border_brush(std::shared_ptr<Brush> brush);
@@ -70,6 +76,10 @@ public:
 protected:
     vaml::Size MeasureOverride(const vaml::Size& available) override;
     vaml::Size ArrangeOverride(vaml::Size finalSize) override;
+    // WPF Border.OnRender (Border.cs) — draws Background + border, selecting the
+    // SIMPLE rectangle/line path or the COMPLEX geometry path exactly as WPF's
+    // _useComplexRenderCodePath decision (Border.cs ArrangeOverride).
+    void OnRender(DrawingContext& drawingContext) override;
 
 private:
     UIElement* content_ = nullptr;

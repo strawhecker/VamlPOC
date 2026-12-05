@@ -99,7 +99,7 @@ TEST_CASE("S595 half-alpha panel keeps partial alpha through the single-fold (S5
     (void)w.Set(::vaml::ids::Window::AllowsTransparency, vaml::Value::Bool(true));
     auto panel = std::make_unique<vaml::StackPanel>();
     vaml::StackPanel* panelRaw = panel.get();
-    (void)panelRaw->Set(::vaml::ids::Control::Background,
+    (void)panelRaw->Set(::vaml::ids::Panel::Background,
                         vaml::test::brush_value(vaml::parse_color("#80FF0000")));  // half-alpha red
     (void)panelRaw->set_opacity(0.5);
     w.set_content(std::move(panel));   // the Window's single-content slot (arranges the child to fill)
@@ -108,10 +108,11 @@ TEST_CASE("S595 half-alpha panel keeps partial alpha through the single-fold (S5
 
     std::vector<vaml::vulkan::ui::DrawItem> out;
     vaml::presentation::encode_visual_slice(w, vaml::presentation::default_visual_of(), out);
-    // window + panel (panel is a child, pre-order z-order).
-    REQUIRE(out.size() >= 2u);
+    // S1591/D7: the Window has no OnRender (its clear is the S592 path); the
+    // panel draws its Panel.Background rect through Panel::OnRender.
+    REQUIRE(out.size() >= 1u);
     // The panel's item.a = bg.a (0x80/255) × Opacity 0.5 — the S593 single-fold.
-    CHECK(out[1].a == doctest::Approx((0x80 / 255.0f) * 0.5f));
+    CHECK(out[0].a == doctest::Approx((0x80 / 255.0f) * 0.5f));
 
     // The transparent window's own clear (S592) is alpha 0 — see-through.
     const ClearValue c = viewer_transparency_clear(true, std::optional<vaml::Color>{});

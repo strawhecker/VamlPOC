@@ -166,6 +166,14 @@ protected:
     // WPF Panel.cs:240-283 — the IsItemsHost PropertyChangedCallback target.
     virtual void on_is_items_host_changed(bool oldValue, bool newValue);
 
+    // --- S1591 / D7 — OnRender (the paint-Background record) --------------
+    // WPF Panel.OnRender (Panel.cs:57-69): reads `Background`; when non-null,
+    // fills the whole render bounds with a rectangle. The Vaml flat DrawItem
+    // stream carries the arranged box (ink_rect == {layout_offset, RenderSize}),
+    // so the fill covers that box (the codebase's existing Ellipse/Rectangle
+    // OnRender convention) — the faithful "fill the render bounds" draw.
+    void OnRender(DrawingContext& drawingContext) override;
+
     // WPF Panel.cs:297-300 / :313-316.
     [[nodiscard]] virtual Orientation logical_orientation() const;
     [[nodiscard]] virtual bool has_logical_orientation() const;

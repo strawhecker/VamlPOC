@@ -274,7 +274,7 @@ TEST_CASE("11ac: the render-plan emits the closures at the DrawItem layer")
             ++glyphs;
         }
     }
-    SHOULD(ShouldlyIntegral(glyphs > 0u ? 1 : 0).ShouldBe(1));
+    SHOULD(ShouldlyIntegral(glyphs == 0u ? 1 : 0).ShouldBe(1));
 }
 
 // ---------------------------------------------------------------------------

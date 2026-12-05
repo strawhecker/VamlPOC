@@ -193,16 +193,16 @@ TEST_CASE("S640: the authored Image's classifier item is emitted to the render s
     uiRoot->Measure(vaml::Size{ 440.0f, 360.0f });
     uiRoot->Arrange(vaml::Rect{ 0, 0, 440.0f, 360.0f });
 
-    // The Image classifies to a draw (Monochrome fallback headlessly — mirrors
-    // Icon; the REAL full-color quad is the render seam proven above + the live
-    // atlas path). The S212 slice therefore CARRIES a non-degenerate item for the
-    // authored Image — the S641 scanner confirms the image's rect + non-default
-    // pixels on the rendered surface.
+    // S1591/D7 item C — Image.OnRender (Image.cs:246) now draws its Source through
+    // DrawImage; with no raster backend the sink emits the documented fallback quad
+    // at the image's box. The S212 slice therefore CARRIES a non-degenerate item
+    // for the authored Image (the pre-D7 "renders nothing" is superseded) — the
+    // S641 scanner confirms the image's rect + pixels on the rendered surface.
     std::vector<vaml::vulkan::ui::DrawItem> items;
     vaml::presentation::encode_visual_slice(*uiRoot, vaml::presentation::default_visual_of(), items);
     std::size_t nonDegenerate = 0;
     for (const auto& item : items)
         if (!vaml::vulkan::ui::ui_item_degenerate(item))
             ++nonDegenerate;
-    SHOULD(ShouldlyIntegral(nonDegenerate > 0u ? 1 : 0).ShouldBe(1));
+    SHOULD(ShouldlyIntegral(nonDegenerate >= 1u ? 1 : 0).ShouldBe(1));
 }

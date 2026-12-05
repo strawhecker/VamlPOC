@@ -6,4 +6,6 @@ enum class Slot : std::uint16_t
     ImageSource = 0,
     SlotCount = 1,
 };
-static constexpr ::vaml::PropertyId ImageSource = ::vaml::ids::ImageBrush::ImageSource;
+// ImageSource: the identifier shadows a TYPE or a member FUNCTION of this
+// class, so it is NOT injected here -- reference
+// ::vaml::ids::ImageBrush::ImageSource instead.

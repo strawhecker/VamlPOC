@@ -43,7 +43,7 @@ using vaml::ToolBarTray;
 using vaml::Viewbox;
 using vaml::Orientation;
 using vaml::register_builtin_elements;
-using vaml::presentation::classify_merge_element;
+using vaml::presentation::default_visual_of;
 using vaml::vulkan::ui::MaterialKind;
 
 // ---------------------------------------------------------------------------
@@ -171,7 +171,7 @@ TEST_CASE("11k-2: Viewbox measures its single content child + classifies to None
     // contributes NO box; the content child (a TextBlock) carries the material.
     // (Without the explicit Viewbox arm, the non-Text fallback would have
     // emitted a Solid box FOR the Viewbox — the arm proves otherwise.)
-    const vaml::vulkan::ui::ElementVisual ev = classify_merge_element(vb);
+    const vaml::vulkan::ui::ElementVisual ev = default_visual_of()(vb);
     SHOULD(ShouldlyIntegral(ev.kind == MaterialKind::None).ShouldBe(true));
 }
 
@@ -254,30 +254,30 @@ TEST_CASE("11k-2: a corpus-shaped doc authoring all five controls loads + classi
     tray->Measure(vaml::Size{ 400.0f, vaml::Size::Infinite().height });
     tray->Arrange(vaml::Rect{ 0.0f, 0.0f, 400.0f, 40.0f });
 
-    const vaml::vulkan::ui::ElementVisual trayEv = classify_merge_element(*tray);
-    SHOULD(ShouldlyIntegral(trayEv.kind == MaterialKind::Solid).ShouldBe(true));
+    const vaml::vulkan::ui::ElementVisual trayEv = default_visual_of()(*tray);
+    SHOULD(ShouldlyIntegral(trayEv.kind == MaterialKind::None).ShouldBe(true));
 
     ToolBar* tb = tray->child_at(0) ? dynamic_cast<ToolBar*>(tray->child_at(0)) : nullptr;
     ToolBar* tb2 = tray->child_at(1) ? dynamic_cast<ToolBar*>(tray->child_at(1)) : nullptr;
     REQUIRE(tb != nullptr);
     REQUIRE(tb2 != nullptr);
 
-    const vaml::vulkan::ui::ElementVisual tbEv = classify_merge_element(*tb);
-    const vaml::vulkan::ui::ElementVisual tb2Ev = classify_merge_element(*tb2);
-    SHOULD(ShouldlyIntegral(tbEv.kind == MaterialKind::Solid).ShouldBe(true));
-    SHOULD(ShouldlyIntegral(tb2Ev.kind == MaterialKind::Solid).ShouldBe(true));
+    const vaml::vulkan::ui::ElementVisual tbEv = default_visual_of()(*tb);
+    const vaml::vulkan::ui::ElementVisual tb2Ev = default_visual_of()(*tb2);
+    SHOULD(ShouldlyIntegral(tbEv.kind == MaterialKind::None).ShouldBe(true));
+    SHOULD(ShouldlyIntegral(tb2Ev.kind == MaterialKind::None).ShouldBe(true));
 
     // The first ToolBar's RepeatButton child classifies Solid.
     RepeatButton* rbtn = tb->child_at(0) ? dynamic_cast<RepeatButton*>(tb->child_at(0)) : nullptr;
     REQUIRE(rbtn != nullptr);
-    const vaml::vulkan::ui::ElementVisual rbEv = classify_merge_element(*rbtn);
-    SHOULD(ShouldlyIntegral(rbEv.kind == MaterialKind::Solid).ShouldBe(true));
+    const vaml::vulkan::ui::ElementVisual rbEv = default_visual_of()(*rbtn);
+    SHOULD(ShouldlyIntegral(rbEv.kind == MaterialKind::None).ShouldBe(true));
 
     // The Viewbox (inside the second ToolBar) classifies None — its content (a
     // ScrollBar) carries the material (Solid).
     Viewbox* vb = tb2->child_at(0) ? dynamic_cast<Viewbox*>(tb2->child_at(0)) : nullptr;
     REQUIRE(vb != nullptr);
-    const vaml::vulkan::ui::ElementVisual vbEv = classify_merge_element(*vb);
+    const vaml::vulkan::ui::ElementVisual vbEv = default_visual_of()(*vb);
     SHOULD(ShouldlyIntegral(vbEv.kind == MaterialKind::None).ShouldBe(true));
 
     // The Viewbox's declared child is its single-content child (the reader
@@ -286,6 +286,6 @@ TEST_CASE("11k-2: a corpus-shaped doc authoring all five controls loads + classi
     ScrollBar* sb = vb->child_at(0) ? dynamic_cast<ScrollBar*>(vb->child_at(0)) : nullptr;
     REQUIRE(sb != nullptr);
     SHOULD(ShouldlyString(sb->value()).ShouldBe(5.0));
-    const vaml::vulkan::ui::ElementVisual sbEv = classify_merge_element(*sb);
-    SHOULD(ShouldlyIntegral(sbEv.kind == MaterialKind::Solid).ShouldBe(true));
+    const vaml::vulkan::ui::ElementVisual sbEv = default_visual_of()(*sb);
+    SHOULD(ShouldlyIntegral(sbEv.kind == MaterialKind::None).ShouldBe(true));
 }

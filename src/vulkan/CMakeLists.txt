@@ -85,6 +85,17 @@ vaml_add_library(vulkan
     # visual tree (vaml::core::UIElement) and produces the S206 DrawItem list —
     # draw list by material, z-order via tree order (the CORE→vulkan feed edge).
     src/ui/UiSceneEncoder.cpp
+    # S1591 (dep:S1590b) — D7: the concrete vaml::DrawingContext sink. Records the
+    # WPF-faithful Draw*/Push*/Pop calls an element makes from OnRender into the
+    # S206 DrawItem stream, folding the composition-node opacity/clip/transform
+    # into each item. The SINGLE render authority (no classifier switch).
+    src/ui/DrawingContextVk.cpp
+    # S1591 (rev 10) — GROUP COMPOSITING reference model: the headless, straight-
+    # alpha software compositor that implements the WPF group-alpha contract
+    # (Visual.UpdateOpacity -> DUCE.CompositionNode.SetAlpha, Visual.cs:1315) and
+    # proves group != per-primitive on overlap. The authoritative semantic the live
+    # GPU offscreen layer (S482/S483) must reproduce. Pure CPU (no Vulkan runtime).
+    src/ui/GroupComposite.cpp
     # S400 (dep:S207) — the RENDER-side Text seam: maps the CORE text_layout_plan
     # (already word-wrapped) into S206 DrawItem glyph quads with the REAL S202
     # exact-grid atlas UVs. Pure + headless-testable (no Vulkan runtime). Consumed

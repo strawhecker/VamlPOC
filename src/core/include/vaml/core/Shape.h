@@ -19,6 +19,13 @@
 
 namespace vaml {
 
+// WPF Shape references these (Shape.cs): DefiningGeometry yields a Geometry, and
+// GetPen/OnRender build/consume a Pen + Geometry. Forward-declared here; the
+// complete types live in VectorDrawing.h (Geometry) + DrawingContext.h (Pen) and
+// are included only by the definition sites (Shape.cpp + the leaf .cpp files).
+class Geometry;
+class Pen;
+
 
 // ===========================================================================
 // SHAPE — the WPF-faithful abstract geometry-leaf base (Shape.cs). A Shape is
@@ -54,6 +61,28 @@ protected:
     // S123 reconciler's Width/Height-driven box; concrete leaves (Path from its
     // Data bounds, Polygon/Polyline from their Points) override.
     [[nodiscard]] virtual vaml::Size MeasureShape(const vaml::Size& available) const;
+
+    // WPF `Shape.DefiningGeometry` (Shape.cs) — the geometry the leaf draws, in
+    // the element's LOCAL space. WPF's base is abstract; the contract is the same
+    // here: Path/Polygon/Polyline return their authored figure stream, and any
+    // leaf that instead overrides `OnRender` directly (Rectangle/Ellipse, per
+    // Rectangle.cs:230 / Ellipse.cs:180) leaves this nullptr.
+    [[nodiscard]] virtual std::shared_ptr<Geometry> defining_geometry() const;
+
+    // WPF `Shape.IsPenNoOp` (Shape.cs) — the pen draws nothing when the stroke is
+    // absent or the thickness is not positive. (Vaml's Stroke default is the
+    // shared black brush, so the discriminator here is the thickness.)
+    [[nodiscard]] bool is_pen_noop() const;
+
+    // WPF `Shape.GetPen` (Shape.cs) — the stroke pen built from Stroke +
+    // StrokeThickness (|thickness|), or a null-brush Pen when IsPenNoOp.
+    [[nodiscard]] Pen get_pen() const;
+
+    // WPF `Shape.OnRender` (Shape.cs): `EnsureRenderedGeometry(); if (rendered !=
+    // Geometry.Empty) drawingContext.DrawGeometry(Fill, GetPen(), rendered);`.
+    // The DefiningGeometry-based leaves (Path/Polygon/Polyline) inherit this body;
+    // Rectangle/Ellipse override OnRender directly (their WPF source does).
+    void OnRender(DrawingContext& drawingContext) override;
 };
 
 } // namespace vaml

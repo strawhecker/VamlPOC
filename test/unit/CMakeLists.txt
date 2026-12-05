@@ -1261,6 +1261,18 @@ add_executable(vaml-vulkan-tests
     RetainedBufferPool_test.cpp
     UiSceneEncoder_test.cpp
     UiSceneEncoder_transform_test.cpp
+    # S1591 (rev 10) — GROUP COMPOSITING reference proof (gate 3): the headless
+    # straight-alpha compositor implementing WPF `Visual.UpdateOpacity ->
+    # DUCE.CompositionNode.SetAlpha` (Visual.cs:1315) group semantics — proves
+    # group != per-primitive on overlapping primitives under a translucent group,
+    # group == per-primitive when disjoint / at alpha 1.0, and clip honoring.
+    GroupComposite_test.cpp
+    # S1591 (dep:S1590b) — D7: the concrete DrawingContext sink + the render-cycle
+    # driver seam. Proves the abstract vaml::DrawingContext surface is satisfied by
+    # DrawingContextVk (Draw*/Push*/Pop -> DrawItem stream with the composition
+    # opacity/clip/transform folded), and that a THIRD-PARTY UIElement subclass
+    # overriding OnRender draws through it with NO type id / classifier / RTTI.
+    DrawingContextVk_test.cpp
     # S1590a (dep:S1589) — the WPF VISIBILITY-SEMANTICS oracle for the encoder:
     # Hidden emits nothing; Hidden/Collapsed subtrees pruned (WPF VisualOpacity-0
     # composition, UIElement.cs:3023); Visible opacity product unchanged; detached

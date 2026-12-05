@@ -19,6 +19,16 @@
 
 namespace vaml {
 
+// TickBarPlacement (WPF Primitives\TickBar.cs:18-44) — how the tick bar is
+// positioned relative to its target (exact ordinals: Left=0, Top=1, Right=2,
+// Bottom=3).
+enum class TickBarPlacement
+{
+    Left   = 0,
+    Top    = 1,
+    Right  = 2,
+    Bottom = 3,
+};
 
 class VAML_CORE_EXPORT TickBar : public FrameworkElement
 {
@@ -38,8 +48,42 @@ public:
     [[nodiscard]] SetResult set_is_direction_reversed(bool value);
     [[nodiscard]] bool is_direction_reversed() const;
 
+    // --- Fill (Brush, default null) — WPF TickBar.cs:73-95 ---------------
+    [[nodiscard]] SetResult set_fill(std::shared_ptr<Brush> value);
+    [[nodiscard]] std::shared_ptr<Brush> fill() const;
+
+    // --- Placement (TickBarPlacement, default Top=1) — TickBar.cs:265-289 --
+    [[nodiscard]] SetResult set_placement(TickBarPlacement value);
+    [[nodiscard]] TickBarPlacement placement() const;
+
+    // --- ReservedSpace (double, default 0) — TickBar.cs:298-321 ----------
+    [[nodiscard]] SetResult set_reserved_space(double value);
+    [[nodiscard]] double reserved_space() const;
+
+    // --- TickFrequency (double, default 1.0) — Slider.TickFrequency AddOwner
+    //     (TickBar.cs:190-209). --------------------------------------------
+    [[nodiscard]] SetResult set_tick_frequency(double value);
+    [[nodiscard]] double tick_frequency() const;
+
+    // --- Ticks (DoubleCollection) — Slider.Ticks AddOwner (TickBar.cs:216-239).
+    //     The authored value rides the shared Object carrier; parsed to doubles. -
+    [[nodiscard]] SetResult set_ticks(const DoubleCollection& value);
+    [[nodiscard]] DoubleCollection ticks() const;
+
+    // --- SelectionStart / SelectionEnd (double) — Slider AddOwner ---------
+    [[nodiscard]] SetResult set_selection_start(double value);
+    [[nodiscard]] double selection_start() const;
+    [[nodiscard]] SetResult set_selection_end(double value);
+    [[nodiscard]] double selection_end() const;
+
+    // --- IsSelectionRangeEnabled (bool) — Slider AddOwner -----------------
+    [[nodiscard]] SetResult set_is_selection_range_enabled(bool value);
+    [[nodiscard]] bool is_selection_range_enabled() const;
+
 protected:
     vaml::Size MeasureOverride(const vaml::Size& available) override;
+    // WPF TickBar.cs:346-660 — draw the ticks + selection ticks.
+    void OnRender(DrawingContext& drawingContext) override;
 };
 
 } // namespace vaml

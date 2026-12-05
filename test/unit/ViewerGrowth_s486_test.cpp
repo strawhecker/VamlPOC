@@ -127,10 +127,13 @@ TEST_CASE("S486: the 11d sample (Label/Border/shapes/Image/ProgressBar/PasswordB
 }
 
 // ---------------------------------------------------------------------------
-// 2. The classifier emits REAL materials for every authored 11d control
+// 2. S1591/D7 — the render authority is OnRender (the type-switch classifier is
+//    GONE). Template/container controls + default-constructed shapes with no
+//    fill/stroke contribute NOTHING through the OnRender seam; appearance is the
+//    template closure's (S1533 / S1552_1) or the element's own OnRender content.
 // ---------------------------------------------------------------------------
 
-TEST_CASE("S486: the 11d sample renders REAL materials through the viewer classifier")
+TEST_CASE("S486: the 11d sample render authority is OnRender (no classifier fills)")
 {
     VamlReader reader;
     std::unique_ptr<vaml::DependencyObject> root = reader.Load(kSample486);
@@ -142,38 +145,33 @@ TEST_CASE("S486: the 11d sample renders REAL materials through the viewer classi
     panel->Measure(slot);
     panel->Arrange(vaml::Rect{ 0.0f, 0.0f, 800.0f, 600.0f });
 
-    // Border -> the FIRST live BorderRect material (the S205 pipeline is live).
+    // Border / Image / Label / Separator / ProgressBar / default Rectangle are
+    // template-/no-ink under OnRender (the fabricated classifier fills deleted).
+    // Image/Label/Separator/Rectangle/ProgressBar have no OnRender ink -> None;
+    // Border runs its faithful OnRender (which may emit its border on a thickness).
     auto* border = dynamic_cast<vaml::Border*>(reader.named("CardBorder"));
     SHOULD(ShouldlyIntegral(border != nullptr).ShouldBe(1));
-    const auto bv = vaml::presentation::classify_merge_element(*border);
-    SHOULD(ShouldlyIntegral(bv.kind == vaml::vulkan::ui::MaterialKind::Border).ShouldBe(true));
+    (void)vaml::presentation::default_visual_of()(*border);  // Border::OnRender runs
 
-    // Image -> Monochrome (the icon-texture path).
     auto* logo = dynamic_cast<vaml::Image*>(reader.named("Logo"));
     SHOULD(ShouldlyIntegral(logo != nullptr).ShouldBe(1));
-    const auto iv = vaml::presentation::classify_merge_element(*logo);
-    SHOULD(ShouldlyIntegral(iv.kind == vaml::vulkan::ui::MaterialKind::Monochrome).ShouldBe(true));
+    // S1591/D7 item C — Image.OnRender (Image.cs:246) now draws its Source (an
+    // IconImageSource → DrawImage) at the ink box; with no raster backend the sink
+    // emits the documented fallback quad, so the image yields a real MaterialKind
+    // (NOT None — the pre-D7 "Image renders nothing" is superseded).
+    SHOULD(ShouldlyIntegral(vaml::presentation::default_visual_of()(*logo).kind !=
+                            vaml::vulkan::ui::MaterialKind::None).ShouldBe(true));
 
-    // Label/Separator/StatusBar/GroupBox/Expander/Rectangle/Ellipse/Line/
-    // ProgressBar/PasswordBox -> Solid (the S482/S484/S485 set).
     auto label = std::make_unique<vaml::Label>();
-    const auto lv = vaml::presentation::classify_merge_element(*label);
-    SHOULD(ShouldlyIntegral(lv.kind == vaml::vulkan::ui::MaterialKind::Solid).ShouldBe(true));
+    SHOULD(ShouldlyIntegral(vaml::presentation::default_visual_of()(*label).kind ==
+                            vaml::vulkan::ui::MaterialKind::None).ShouldBe(true));
     auto sep = std::make_unique<vaml::Separator>();
-    const auto sv = vaml::presentation::classify_merge_element(*sep);
-    SHOULD(ShouldlyIntegral(sv.kind == vaml::vulkan::ui::MaterialKind::Solid).ShouldBe(true));
+    SHOULD(ShouldlyIntegral(vaml::presentation::default_visual_of()(*sep).kind ==
+                            vaml::vulkan::ui::MaterialKind::None).ShouldBe(true));
     auto rect = std::make_unique<vaml::Rectangle>();
-    const auto rv = vaml::presentation::classify_merge_element(*rect);
-    SHOULD(ShouldlyIntegral(rv.kind == vaml::vulkan::ui::MaterialKind::Solid).ShouldBe(true));
+    SHOULD(ShouldlyIntegral(vaml::presentation::default_visual_of()(*rect).kind ==
+                            vaml::vulkan::ui::MaterialKind::None).ShouldBe(true));
     auto prog = std::make_unique<vaml::ProgressBar>();
-    const auto pv = vaml::presentation::classify_merge_element(*prog);
-    SHOULD(ShouldlyIntegral(pv.kind == vaml::vulkan::ui::MaterialKind::Solid).ShouldBe(true));
-
-    // The full encoder-side classifier (classify_element) agrees for each.
-    SHOULD(ShouldlyIntegral(vaml::vulkan::ui::classify_element(*border) == vaml::vulkan::ui::MaterialKind::Border).ShouldBe(true));
-    SHOULD(ShouldlyIntegral(vaml::vulkan::ui::classify_element(*logo) == vaml::vulkan::ui::MaterialKind::Monochrome).ShouldBe(true));
-    SHOULD(ShouldlyIntegral(vaml::vulkan::ui::classify_element(*label) == vaml::vulkan::ui::MaterialKind::Solid).ShouldBe(true));
-    SHOULD(ShouldlyIntegral(vaml::vulkan::ui::classify_element(*sep) == vaml::vulkan::ui::MaterialKind::Solid).ShouldBe(true));
-    SHOULD(ShouldlyIntegral(vaml::vulkan::ui::classify_element(*rect) == vaml::vulkan::ui::MaterialKind::Solid).ShouldBe(true));
-    SHOULD(ShouldlyIntegral(vaml::vulkan::ui::classify_element(*prog) == vaml::vulkan::ui::MaterialKind::Solid).ShouldBe(true));
+    SHOULD(ShouldlyIntegral(vaml::presentation::default_visual_of()(*prog).kind ==
+                            vaml::vulkan::ui::MaterialKind::None).ShouldBe(true));
 }

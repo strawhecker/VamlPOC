@@ -25,6 +25,8 @@
 #include "vaml/core/ResourceDictionary.h" // 11j-2 — ResourceDictionaryHolder owns a ResourceDictionary
 #include "vaml/core/RoutedEvent.h"       // S320/S321 — ClickEvent (the Button's routed event)
 #include "vaml/core/Style.h"             // S453/S454 — Style (authored resource type)
+#include "vaml/core/MediaPlayer.h"       // S1591 — the player OnRender hands to DrawVideo
+#include "vaml/core/DrawingContext.h"    // S1591 — MediaElement::OnRender record surface
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
@@ -45,6 +47,40 @@ using namespace vaml::detail;
 
 VAML_CORE_EXPORT
 MediaElement::MediaElement() { ensure_mediaelement_properties_registered(); }
+
+VAML_CORE_EXPORT
+MediaElement::~MediaElement() = default;
+
+VAML_CORE_EXPORT
+MediaPlayer* MediaElement::player()
+{
+    // WPF `_helper.Player` is created when a Source is set (AVElementHelper). A
+    // source-less element has no player -> nothing to draw (MediaElement.cs:729).
+    if (source().empty())
+    {
+        return nullptr;
+    }
+    if (!player_)
+    {
+        player_ = std::make_unique<MediaPlayer>();
+        player_->SetSource(source());
+    }
+    return player_.get();
+}
+
+VAML_CORE_EXPORT
+void MediaElement::OnRender(DrawingContext& drawingContext)
+{
+    // WPF MediaElement.OnRender (MediaElement.cs:726):
+    //     if (_helper.Player == null) return;
+    //     drawingContext.DrawVideo(_helper.Player, new Rect(new Point(), RenderSize));
+    MediaPlayer* p = player();
+    if (p == nullptr)
+    {
+        return;
+    }
+    drawingContext.DrawVideo(p, ink_rect());
+}
 
 VAML_CORE_EXPORT
 SetResult MediaElement::set_source(std::string v) { return Set(::vaml::ids::MediaElement::Source, Value::String(std::move(v))); }

@@ -57,6 +57,7 @@
 #include <vaml/presentation/Presenter.h>        // Presenter, PresenterOptions
 #include <vaml/presentation/dpi.h>              // S213: dpi::RenderPlan (the composed view surface)
 #include <vaml/vulkan/ui/UiScene.h>             // DrawItem, UiScene::Spec
+#include <vaml/vulkan/ui/DrawingContextVk.h>    // S1591 (item E): RenderResources, render_element_to_items
 #include <vaml/vulkan/ui/UiSceneEncoder.h>      // ElementVisual, encode_visual_tree
 #include <vaml/vulkan/ui/SceneRenderer.h>       // SceneRenderer (the retained owner)
 #include <vaml/vulkan/ui/MarshalledScene.h>     // MarshalledScene (the postbox)
@@ -108,31 +109,43 @@ ClearValue decide_clear(bool allowsTransparency, const vaml::Color* resolvedBack
 
 } // namespace clear
 
-// The vertical-slice classifier seam: maps a core UIElement to its ElementVisual
-// (material + draw). Default = `classify_merge_element` (below). Replaced in place
-// by real control materials (Text->S400, templates->S364) — never a core virtual
-// (ADR-011). The encoder's walk + skip + grouping stays authoritative.
+// The render seam type: maps a core UIElement to the ElementVisual (draw +
+// material) the S207 walker emits for it. S1591 / D7 — the ONLY implementation
+// is `default_visual_of()`, which drives `UIElement::OnRender` (see below). A
+// host/test may still inject a custom seam via `set_visual_of` (a test/host
+// seam, NOT a second render authority — the production default renders through
+// `OnRender`). The encoder's walk + skip + grouping stays authoritative.
 using VisualOf = std::function<vaml::vulkan::ui::ElementVisual(const vaml::UIElement&)>;
 
-// The DEFAULT vertical-slice classifier (the S207 seam): every REAL UIElement
-// (today: the layout panels StackPanel/Grid/WrapPanel/Canvas, all re-based onto
-// UIElement at S129/S131/S134/S136) contributes a SOLID fill at its ARRANGED
-// final_rect, tinted by its S208 effective_opacity. A non-UIElement core node
-// (a DependencyObject-only MINIMAL-REAL control seed — Button/Text etc., not yet
-// re-based) contributes None (no draw; its subtree still walks). Kept-and-extended,
-// replaced in place by real control materials at S400/S364. Pure + headless.
-VAML_PRESENTATION_EXPORT
-vaml::vulkan::ui::ElementVisual
-classify_merge_element(const vaml::UIElement& element) noexcept;
-
-// The default VisualOf: every visited UIElement -> classify_merge_element. Pure.
+// S1591 / D7 — the production render seam. It drives `render_element_to_items`
+// (§2 render cycle) so every DrawItem ORIGINATES from the element's own
+// `UIElement::OnRender(DrawingContext&)` — WPF-faithful, no type-switch
+// classifier. The recorded items are packed into an ElementVisual (one item ->
+// `item`, several -> `glyphs`) so the S207 walker's z-order / material-run /
+// opacity / transform / clip / effect folding is preserved unchanged. An
+// element with no `OnRender` output contributes MaterialKind::None (nothing) —
+// a template-driven control renders NOTHING here (WPF-exact; its appearance is
+// owned by the template closure S1533 / S1552_1). The deleted
+// `classify_merge_element` type-switch is gone (no second authority).
 VAML_PRESENTATION_EXPORT VisualOf default_visual_of();
 
+// S1591 / D7 (item E) — the resource-aware OnRender seam. Same as
+// default_visual_of() EXCEPT it threads an injected render backend (the live
+// SDF atlas metrics + S202 layout + optional image/media resolvers) into the
+// render cycle, so TextBlock/Image/MediaElement OnRender bodies draw their REAL
+// content (per-glyph atlas quads / image / video) through the ONE authority
+// (UIElement::OnRender + DrawingContext). The shared_ptr keeps the borrowed
+// backend alive for the VisualOf's lifetime. This is what the live viewer
+// installs; the headless default_visual_of() (no backend) renders structure
+// only. Single render authority — no classifier, no second path.
+VAML_PRESENTATION_EXPORT VisualOf
+onrender_visual_of(std::shared_ptr<const vaml::vulkan::ui::RenderResources> resources);
+
 // The merge's ENCODER: runs the S207 encode_visual_tree over the arranged core
-// tree rooted at `root` into the S206 draw list `out`. `visualOf` is the material
-// authority seam (default_visual_of() unless overridden). The emitted list is
-// z-ordered (pre-order) + material-grouped = the exact input S206's batch_plan /
-// the S210 retained set_scene consume. Pure walker over the borrowed tree.
+// tree rooted at `root` into the S206 draw list `out`. `visualOf` is the render
+// seam (default_visual_of(), which drives `OnRender`, unless overridden). The
+// emitted list is z-ordered (pre-order) + material-grouped = the exact input
+// S206's batch_plan / the S210 retained set_scene consume. Pure walker.
 VAML_PRESENTATION_EXPORT void
 encode_visual_slice(const vaml::UIElement& root, const VisualOf& visualOf,
                     std::vector<vaml::vulkan::ui::DrawItem>& out);

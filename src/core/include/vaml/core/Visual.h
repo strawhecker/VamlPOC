@@ -1,14 +1,32 @@
 // Copyright (c) 2026 H.P. Hup. Licensed under the MIT License.
-// Visual.h — vaml::Visual. Real per the NO MINIMAL REAL rule.
+// Visual.h — vaml::Visual. Real per the NO MINIMAL REAL rule (S1591 / D7 rev 8).
 //
 // Faithful 1:1 with WPF's System.Windows.Media.Visual
-// (PresentationCore/System/Windows/Media/Visual.cs). This is the base of the
-// render tree. WPF's DispatcherObject/Dispatcher affinity storage,
-// DependencyObject internal plumbing, and the retained-mode DrawingContext
-// command recording are the threading/GC/interop machinery the translation
-// contract strips: the OBSERVABLE contract preserved here is a single-thread
-// affinity ASSERTION, an explicit parent-owns child list, and a host-injectable
-// render seam (on_render) replacing the Dispatcher-driven render pass.
+// (PresentationCore/System/Windows/Media/Visual.cs). This is the render-tree
+// base. D7 delivers the COMPOSITION/HINT REGISTER (the 17 members the node-
+// composition stage consumes); the REMAINDER of Visual's API surface (structural/
+// tree, transform, hit-test, drawing-access, events) is delivered by Visual's
+// own translation step (forward-binding, see the plan §10) — not part of D7.
+//
+// WPF's DispatcherObject/Dispatcher affinity storage, DependencyObject internal
+// plumbing, and the retained-mode DrawingContext recording are the threading/GC
+// machinery the translation contract strips: the OBSERVABLE contract preserved
+// here is a single-thread affinity ASSERTION + the composition/hint register.
+//
+// STORAGE (S145 object-pool budget — THE REBASE STEP, S1591): Visual is now the
+// base of UIElement (UIElement : Visual : DependencyObject — the WPF hierarchy).
+// So that the pooled UIElement slot size stays within ObjectPool::kSlotSize
+// (ObjectPool_test.cpp:32, the S145 gate), Visual carries ZERO DATA MEMBERS: the
+// 17-member composition/hint register AND the structural parent/child links are
+// held OUT-OF-LINE in a per-object side-table keyed by the Visual's address (the
+// Effect/DataContext/ResourceDictionary side-table precedent in UIElement.cpp).
+// Because Visual declares no data member of its own — and the vtable pointer
+// already lives on DependencyObject (single inheritance) — rebasing UIElement
+// onto Visual does NOT grow sizeof(UIElement). The getters/setters below are
+// defined out-of-line in Visual.cpp against that side-table.
+//
+// The old IVisualRenderer / Visual::on_render seam is REMOVED (S1591 rev 8 §4):
+// the single render authority is DrawingContext + UIElement::OnRender.
 
 #pragma once
 
@@ -16,21 +34,21 @@
 #include <vector>
 
 #include "vaml/core/DependencyObject.h"
+#include "vaml/core/DrawingContext.h" // Vector, DoubleCollection, EdgeMode, etc.
+#include "vaml/core/Geometry.h"       // Rect, Point, Size
+#include "vaml/core/Transform.h"      // Transform (VisualTransform)
 #include "vaml/core/export.h"
 
 namespace vaml {
 
-class Visual;
+class Brush;         // Media/Brush.cs            (VisualOpacityMask)
+class Effect;        // Media/Effects/Effect.cs   (VisualEffect)
+class CacheMode;     // Media/CacheMode.cs        (VisualCacheMode)
+class BitmapEffect;  // Media/Effects/BitmapEffect.cs       [Obsolete]
+class BitmapEffectInput; // Media/Effects/BitmapEffectInput.cs [Obsolete]
 
-// Render seam: the host injects a renderer; Visual calls on_render().
-// Replaces WPF's Dispatcher-driven OnRender/DrawingContext mechanism.
-class VAML_CORE_EXPORT IVisualRenderer {
-public:
-    virtual ~IVisualRenderer() = default;
-    virtual void render(Visual* visual) = 0;
-};
-
-class VAML_CORE_EXPORT Visual : public DependencyObject {
+class VAML_CORE_EXPORT Visual : public DependencyObject
+{
 public:
     Visual();
     ~Visual() override;
@@ -38,25 +56,151 @@ public:
     // Affinity assertion seam (DispatcherObject affinity stripped, contract kept).
     void verify_access();
 
-    // Render pass entry — invokes the host renderer if one is attached.
-    void render(IVisualRenderer* renderer);
+    // --- D7 render-consumer seam (family-or-assembly analogue) --------------
+    // The COMPOSITION snapshot the render walk consumes. WPF reaches a Visual's
+    // composition values through the MIL composition node (the protected
+    // Get*Visual* accessors feed Set*Node, the renderer reads the node). VAML has
+    // no MIL node; this public seam is the single read point the vaml-vulkan
+    // render walk (UiSceneEncoder::apply_element_render_state) uses — the same
+    // "internal read reached across the library boundary" precedent as
+    // UIElement::RenderContent (public driver seam). It reads the SAME
+    // composition/hint register the protected accessors expose, so the register
+    // is FUNCTIONALLY CONSUMED (not write-only): Opacity → group alpha,
+    // Transform → the item Model, Clip → the item scissor. A member left unset
+    // returns its WPF default (opacity 1.0, null transform/clip/effect).
+    struct CompositionValues
+    {
+        double                     opacity   = 1.0;   // VisualOpacity (default 1.0)
+        std::shared_ptr<Transform> transform;         // VisualTransform (null → identity)
+        std::shared_ptr<Geometry>  clip;              // VisualClip (null → no geometry clip)
+        std::shared_ptr<Effect>    effect;            // VisualEffect (null → none)
+        // VisualOffset (Vector, default (0,0)) → CompositionNode.SetOffset
+        // (Visual.cs:1587). Consumed by the composition-node tree.
+        Vector                     offset{};          // VisualOffset (default (0,0))
+        // VisualScrollableAreaClip (Rect?, default null) → CompositionNode.
+        // SetScrollableAreaClip (Visual.cs:1555). `scrollableAreaClip` is valid
+        // iff `hasScrollableAreaClip` (the WPF `Rect?` HasValue).
+        bool                       hasScrollableAreaClip = false;
+        Rect                       scrollableAreaClip{};  // valid iff hasScrollableAreaClip
+    };
+    [[nodiscard]] CompositionValues composition_values() const;
 
-    // Parent-owns child list (explicit ownership; no GC rooting).
-    [[nodiscard]] Visual* get_visual_parent() const { return visual_parent_; }
-    [[nodiscard]] const std::vector<Visual*>& get_visual_children() const { return visual_children_; }
+    // --- Structural (forward-binding: Visual's own translation step, §10) ----
+    // The full WPF structural API (GetVisualChild/VisualChildrenCount/Add/Remove
+    // VisualChild/SetVisualParent) is delivered by Visual's own step, not D7;
+    // the existing surface is retained here, backed by the side-table.
+    [[nodiscard]] Visual* get_visual_parent() const;
+    [[nodiscard]] const std::vector<Visual*>& get_visual_children() const;
     void add_visual_child(Visual* child);
     void remove_visual_child(Visual* child);
+    [[nodiscard]] int get_visual_children_count() const;
 
-    [[nodiscard]] int get_visual_children_count() const { return static_cast<int>(visual_children_.size()); }
-
+    // ===================================================================
+    // D7 — the COMPOSITION/HINT REGISTER (17 members). Access column mirrors
+    // WPF exactly (Visual.cs line cited per member). NOTE: C++ has a single
+    // access tier, so WPF "protected internal" (family-or-assembly) and
+    // "protected" both map to `protected` here; the three members whose WPF
+    // SET keeps the broader property-level accessibility are documented and
+    // would be `protected internal` in C++/CLI (no /clr here).
+    // ===================================================================
 protected:
-    virtual void on_render(IVisualRenderer* renderer);
+    // VisualOpacity (double, default 1.0) — Visual.cs:3517.
+    [[nodiscard]] double GetVisualOpacity() const;
+    void SetVisualOpacity(double value);
+
+    // VisualOpacityMask (Brush) — Visual.cs:3707.
+    [[nodiscard]] std::shared_ptr<Brush> GetVisualOpacityMask() const;
+    void SetVisualOpacityMask(std::shared_ptr<Brush> value);
+
+    // VisualTransform (Transform) — Visual.cs:2795.
+    [[nodiscard]] std::shared_ptr<Transform> GetVisualTransform() const;
+    void SetVisualTransform(std::shared_ptr<Transform> value);
+
+    // VisualEffect (Effect) — Visual.cs:2856.
+    [[nodiscard]] std::shared_ptr<Effect> GetVisualEffect() const;
+    void SetVisualEffect(std::shared_ptr<Effect> value);
+
+    // VisualCacheMode (CacheMode) — Visual.cs:3327.
+    [[nodiscard]] std::shared_ptr<CacheMode> GetVisualCacheMode() const;
+    void SetVisualCacheMode(std::shared_ptr<CacheMode> value);
+
+    // VisualOffset (Vector) — Visual.cs:3485.
+    [[nodiscard]] Vector GetVisualOffset() const;
+    void SetVisualOffset(Vector value);
+
+    // VisualXSnappingGuidelines (DoubleCollection) — Visual.cs:3768.
+    [[nodiscard]] DoubleCollection GetVisualXSnappingGuidelines() const;
+    void SetVisualXSnappingGuidelines(DoubleCollection value);
+
+    // VisualYSnappingGuidelines (DoubleCollection) — Visual.cs:3810.
+    [[nodiscard]] DoubleCollection GetVisualYSnappingGuidelines() const;
+    void SetVisualYSnappingGuidelines(DoubleCollection value);
+
+    // VisualClip (Geometry) — Visual.cs:3415.
+    [[nodiscard]] std::shared_ptr<Geometry> GetVisualClip() const;
+    void SetVisualClip(std::shared_ptr<Geometry> value);
+
+    // VisualBitmapEffect (BitmapEffect) [Obsolete] — Visual.cs:2972.
+    [[nodiscard]] std::shared_ptr<BitmapEffect> GetVisualBitmapEffect() const;
+    void SetVisualBitmapEffect(std::shared_ptr<BitmapEffect> value);
+
+    // VisualBitmapEffectInput (BitmapEffectInput) [Obsolete] — Visual.cs:3071.
+    [[nodiscard]] std::shared_ptr<BitmapEffectInput> GetVisualBitmapEffectInput() const;
+    void SetVisualBitmapEffectInput(std::shared_ptr<BitmapEffectInput> value);
+
+    // VisualScrollableAreaClip (Rect?) — Visual.cs:3387.
+    [[nodiscard]] bool HasVisualScrollableAreaClip() const;
+    [[nodiscard]] Rect GetVisualScrollableAreaClip() const;
+    void SetVisualScrollableAreaClip(Rect value);
+
+    // VisualEdgeMode (EdgeMode) — Visual.cs:3550.
+    [[nodiscard]] EdgeMode GetVisualEdgeMode() const;
+    void SetVisualEdgeMode(EdgeMode value);
+
+    // VisualBitmapScalingMode (BitmapScalingMode) — Visual.cs:3581.
+    [[nodiscard]] BitmapScalingMode GetVisualBitmapScalingMode() const;
+    void SetVisualBitmapScalingMode(BitmapScalingMode value);
+
+    // VisualClearTypeHint (ClearTypeHint) — Visual.cs:3612.
+    // WPF set is the broader (protected internal) accessibility (unmodified set).
+    [[nodiscard]] ClearTypeHint GetVisualClearTypeHint() const;
+    void SetVisualClearTypeHint(ClearTypeHint value);
+
+    // VisualTextRenderingMode (TextRenderingMode) — Visual.cs:3643.
+    // WPF set is the broader (protected internal) accessibility (unmodified set).
+    [[nodiscard]] TextRenderingMode GetVisualTextRenderingMode() const;
+    void SetVisualTextRenderingMode(TextRenderingMode value);
+
+    // VisualTextHintingMode (TextHintingMode) — Visual.cs:3674.
+    // WPF set is the broader (protected internal) accessibility (unmodified set).
+    [[nodiscard]] TextHintingMode GetVisualTextHintingMode() const;
+    void SetVisualTextHintingMode(TextHintingMode value);
+
+    // --- Update* drivers (WPF Visual.cs Update* — drive the composition node) --
+    // Each is invoked after the corresponding Set to push the value to the
+    // composition node (UpdateOpacity Visual.cs:1300, UpdateOpacityMask :1330,
+    // UpdateTransform :1375, UpdateClip :1502, UpdateEffect :1420,
+    // UpdateScrollableAreaClip :1544). The node binding is the composition stage
+    // (DrawingContextVk group layer); here each marks the element's composition
+    // dirty so the node refresh picks up the new value.
+    virtual void UpdateOpacity();
+    virtual void UpdateOpacityMask();
+    virtual void UpdateTransform();
+    virtual void UpdateClip();
+    virtual void UpdateEffect();
+    virtual void UpdateScrollableAreaClip();
+
+    // True iff any composition property changed since the last node refresh
+    // (consumed by the composition stage). WPF tracks this via the composition
+    // node; VAML exposes the coalesced flag.
+    [[nodiscard]] bool is_composition_dirty() const;
+    void clear_composition_dirty();
+
     virtual void on_visual_parent_changed(Visual* old_parent, Visual* new_parent);
 
-private:
-    Visual* visual_parent_ = nullptr;
-    std::vector<Visual*> visual_children_;
-    Visual* visual_self_ = nullptr;
+    // NOTE: NO data members — the register + structural links live in the
+    // per-object side-table (Visual.cpp). This is what keeps sizeof(UIElement)
+    // unchanged across the S1591 rebase.
 };
 
 } // namespace vaml

@@ -94,6 +94,14 @@ protected:
     // (build_text_glyph_items, vulkan) re-runs the same wrap rule with the REAL
     // atlas advances.
     vaml::Size MeasureOverride(const vaml::Size& available) override;
+
+    // --- S1591 / D7 (item C) — TextBlock.OnRender (WPF TextBlock.cs:1475) ------
+    // `sealed override void OnRender(DrawingContext ctx)`: draws the content's
+    // text lines. VAML builds a FormattedText from the Text/FontSize/Foreground
+    // DPs and routes it through the WPF public-non-virtual DrawingContext::DrawText,
+    // which the S1591 sink backend turns into the real per-glyph SDF atlas quads
+    // (S400 wrap engine + S409_1 atlas emitter). `final` mirrors WPF `sealed`.
+    void OnRender(DrawingContext& drawingContext) override;
 };
 
 } // namespace vaml

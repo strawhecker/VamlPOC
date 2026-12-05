@@ -66,7 +66,7 @@ ElementVisual visual_of(const vaml::UIElement& e)
     auto it = g_visuals.find(&e);
     if (it != g_visuals.end())
         return it->second;
-    return { classify_element(e), DrawItem{} };  // unlisted -> default (None)
+    return { MaterialKind::None, DrawItem{} };  // unlisted -> default (None)
 }
 
 void assign_solid(vaml::UIElement& e, const Color4& color)

@@ -62,6 +62,7 @@
 
 #include <vaml/vulkan/ui/UiScene.h>   // DrawItem, solid_rect/border_rect/text_glyph, ui_item_degenerate
 #include <vaml/vulkan/ui/UiPipeline.h> // Color4
+#include <vaml/vulkan/ui/GroupComposite.h> // S1591 D7 — CompositeNode (composition-node TREE builder)
 
 #include <vaml/core/Element.h>        // Text (S400 — real per-control material THROUGH the default classifier)
 #include <vaml/core/UIElement.h>      // vaml::UIElement, Visibility (the REAL core visual tree)
@@ -119,15 +120,12 @@ struct ElementVisual
     std::vector<DrawItem> glyphs{};
 };
 
-// The DEFAULT, forward-looking classifier: maps a core UIElement to its render
-// material. The base UIElement / a container contributes NO visual yet (no real
-// control material exists until S400+ / S364), so the base classification is
-// None. This is the S207 seam real controls (Text→S400, Button→S401, templates
-// →S364) REPLACE in place — kept-and-extended, never silently backfilled, and
-// never turned into a core virtual (ADR-011: "how to render" stays out of core;
-// the render state Visibility/Opacity is already neutral core data). Pure +
-// headless-testable.
-VAML_VULKAN_EXPORT MaterialKind classify_element(const vaml::UIElement& element) noexcept;
+// S1591 / D7 — the type-switch classifier `classify_element(UIElement&)` is
+// DELETED. The live render authority is now `UIElement::OnRender` (§7): the
+// production seam `default_visual_of()` (VamlRenderer.cpp) drives
+// `render_element_to_items` so every draw ORIGINATES from an element's own
+// `OnRender` (WPF-faithful). No closed-enum type-id dispatch remains on the
+// render path (gate 4). See UiSceneEncoder.cpp for the removal record.
 
 // The S208 effective-Opacity seam: the WPF compositor-subtree model (S822 dep:
 // S821) — the render alpha the encoder multiplies into the emitted item. WPF
@@ -196,7 +194,8 @@ VAML_VULKAN_EXPORT DrawItemKind material_to_draw_kind(MaterialKind kind) noexcep
 // element's quad in z-order.
 VAML_VULKAN_EXPORT void
 append_effect_draws(const vaml::Effect* effect, const vaml::UIElement& element,
-                    const ElementVisual& visual, std::vector<DrawItem>& out) noexcept;
+                    const ElementVisual& visual, std::vector<DrawItem>& out,
+                    bool bake_render_state = true) noexcept;
 
 // ---------------------------------------------------------------------------
 // The headline encoder (the REAL S207 surface; walks the REAL core visual tree)
@@ -243,5 +242,70 @@ VAML_VULKAN_EXPORT void
 encode_visual_tree(const vaml::UIElement& root,
                    const std::function<ElementVisual(const vaml::UIElement&)>& visualOf,
                    std::vector<DrawItem>& out);
+
+// ---------------------------------------------------------------------------
+// S1591 / D7 §5 — build the faithful WPF composition-node TREE from the REAL
+// core visual tree (the boundary-carrying the GPU offscreen pass S482/S483
+// consumes; the flat `encode_visual_tree` above is the PER-PRIMITIVE model).
+// ---------------------------------------------------------------------------
+// WPF's compositor is a TREE of `DUCE.CompositionNode`s, one per `Visual`
+// (Visual.cs RenderRecursive): a Visual's OWN content is attached to its node
+// (`UpdateContent -> RenderContent`), each child Visual is a nested node
+// (`UpdateChildren -> CompositionNode.InsertChildAt`), and the node's alpha is
+// set from that Visual's OWN `VisualOpacity` (`UpdateOpacity -> SetAlpha`,
+// Visual.cs:1301-1319). The node's alpha therefore fades its ENTIRE flattened
+// sub-tree — its content AND every descendant node — applied ONCE, recursively
+// (a GROUP composite), NOT folded into each primitive.
+//
+// This function produces exactly that tree for the BORROWED core visual tree
+// rooted at `root`: for each element it emits ONE `CompositeNode` with
+//   * `alpha`    = the element's OWN local `opacity()` (VisualOpacity ->
+//                  CompositionNode.SetAlpha). Ancestors are NOT folded into it —
+//                  the TREE NESTING composes the product at composite time
+//                  (`composite_tree`, GroupComposite.h), so the per-node alpha
+//                  is applied ONCE per visual. This is the divergence closed:
+//                  the flat encoder folds the ancestor product into every item
+//                  (per-primitive), this carries the boundaries faithfully.
+//   * `transform` = the element's resolved `VisualTransform` — the
+//                  `CompositionNode.SetTransform` node property (Visual.cs:1396),
+//                  mapping this node's local space into its parent's; composed
+//                  down by `composite_tree` so it moves the WHOLE sub-tree.
+//   * `offset`    = the element's layout anchor RELATIVE to its parent (WPF
+//                  `VisualOffset = ar.rect.topLeft`) — the `CompositionNode.
+//                  SetOffset` node property (Visual.cs:1587), a parent-space
+//                  translation applied AFTER SetTransform, reconstructing the
+//                  world position from the LOCAL content.
+//   * `clip`      = the element's resolved `VisualClip`/layout clip — the
+//                  `CompositionNode.SetClip` node property (Visual.cs:1520), a
+//                  root-space hard scissor over the whole sub-tree.
+//   * `scrollClip`= the element's `VisualScrollableAreaClip` (`Rect?`) — the
+//                  `CompositionNode.SetScrollableAreaClip` node property
+//                  (Visual.cs:1555), an outer/root-space hard scissor over the
+//                  whole sub-tree.
+//   * `items`    = the element's OWN content — the DrawItems its `visualOf`
+//                  produces (the OnRender seam) LOCALIZED to the element's local
+//                  space (world anchor subtracted) at LOCAL alpha, plus its
+//                  effect draws (also local). Transform/offset/clip/scrollClip
+//                  are NODE properties, NOT baked into the items.
+//   * `children` = its child Visual nodes, in visual/ZIndex order
+//                  (`visual_child_at`), nested ON TOP of `items`
+//                  (content-behind-children, Visual.cs class doc).
+// A Hidden/Collapsed element (or a Hidden ancestor's subtree — Visibility
+// composes down through `ensureInvisible`, UIElement.cs:3023) is pruned: its
+// node alpha is 0 and it carries no content/children (an invisible gallery).
+//
+// FEED CONTRACT (S482/S483): the GPU per-visual offscreen pass composites this
+// exact tree, reproducing `composite_tree`'s math on the device. Until that
+// raster lands, the reference `composite_tree` composites this tree headlessly
+// (proving the encoder can represent the faithful model) while the LIVE flat
+// DrawItem path still folds per-primitive (`encode_visual_tree`). This is the
+// authoritative semantic target — NOT a second authority, NOT a silent backfill.
+//
+// `visualOf` is the same material authority seam `encode_visual_tree` uses (the
+// OnRender driver); the element tree is BORROWED (outlives this call). Pure
+// walker: owns nothing, allocates the returned tree only.
+VAML_VULKAN_EXPORT CompositeNode
+build_composition_tree(const vaml::UIElement& root,
+                       const std::function<ElementVisual(const vaml::UIElement&)>& visualOf);
 
 } // namespace vaml::vulkan::ui
