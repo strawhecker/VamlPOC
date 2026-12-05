@@ -24,6 +24,20 @@ DrawItem solid_rect(float x, float y, float w, float h, const Color4& color) noe
     return it;
 }
 
+DrawItem ellipse_item(float cx, float cy, float rx, float ry, const Color4& color) noexcept
+{
+    DrawItem it{};
+    it.kind = DrawItemKind::SolidRect;   // the Solid pipeline (GPUs as its AABB — S482)
+    // AABB == the ellipse's bounds (negative radii normalised to their magnitude).
+    if (rx < 0.0f) rx = -rx;
+    if (ry < 0.0f) ry = -ry;
+    it.x = cx - rx; it.y = cy - ry; it.w = 2.0f * rx; it.h = 2.0f * ry;
+    it.r = color[0]; it.g = color[1]; it.b = color[2]; it.a = color[3];
+    it.shape = 1;                        // 1 = Ellipse (center (g0,g1), radii (g2,g3))
+    it.g0 = cx; it.g1 = cy; it.g2 = rx; it.g3 = ry;
+    return it;
+}
+
 DrawItem border_rect(float x, float y, float w, float h, const Color4& color,
                      float thickness01, float radius01, float feather) noexcept
 {

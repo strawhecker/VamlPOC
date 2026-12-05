@@ -138,6 +138,16 @@ struct DrawItem
     float u1 = 1.0f, v1 = 1.0f;
     float aa = 0.15f;   // the S204 sdf_soft_alpha half-width (default soft edge)
 
+    // S1591 (item D) — GEOMETRY SHAPE descriptor. The authored shape is carried
+    // here so the headless reference compositor (GroupComposite::blend_item*)
+    // rasterizes the TRUE shape; the LIVE GPU quad path renders the AABB
+    // (x,y,w,h) as the documented S482 vertical-slice fallback (a per-triangle
+    // curve raster on the device is S482/S483). POD — no per-item vertex vector.
+    //   0 = SolidRect  (the rect/AABB default — x,y,w,h)
+    //   1 = Ellipse    (center (g0,g1), radii (g2,g3))
+    int   shape = 0;
+    float g0 = 0.0f, g1 = 0.0f, g2 = 0.0f, g3 = 0.0f;
+
     // S209 — the TEXTURE IDENTITY this item samples. `VK_NULL_HANDLE` = the
     // scene's DEFAULT shared atlas set (set-0-binding-0, the S206 premise);
     // a non-null VkDescriptorSet = a per-texture descriptor set registered via
@@ -155,6 +165,14 @@ struct DrawItem
 // A flat solid rectangle of `color` at (x,y) sized (w,h).
 VAML_VULKAN_EXPORT DrawItem solid_rect(float x, float y, float w, float h,
                                        const Color4& color) noexcept;
+
+// S1591 (item D) — a filled ELLIPSE of `color` centred at (cx,cy) with radii
+// (rx,ry). The AABB (x,y,w,h) is kept equal to the ellipse bounds so the LIVE
+// GPU quad path (which ignores `shape`) still draws the enclosing box (S482
+// fallback); the reference compositor rasterizes the true ellipse from the
+// `shape`/g* payload. SolidRect kind (renders through the Solid pipeline).
+VAML_VULKAN_EXPORT DrawItem ellipse_item(float cx, float cy, float rx, float ry,
+                                         const Color4& color) noexcept;
 
 // A border (rectangular stroke) of `color` at (x,y) sized (w,h), with the
 // S205 border seam params (thickness01 = width/edge, radius01 = corner

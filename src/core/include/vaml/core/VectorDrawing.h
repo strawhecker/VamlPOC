@@ -98,6 +98,16 @@ public:
     // concrete leaf). Pure.
     [[nodiscard]] virtual vaml::Rect bounds() const = 0;
 
+    // S1591 (item D) — RTTI-FREE geometry discriminator. The stable leaf-kind
+    // name the drawing sink dispatches on to rasterize the TRUE shape instead of
+    // the bounding box (e.g. an EllipseGeometry fills an ellipse, not its AABB).
+    // Gate 4 (no dynamic_cast/typeid on the render path): a virtual shape
+    // descriptor compared by name — the exact `Effect::effect_name()` pattern.
+    // The default "Geometry" is the documented AABB fallback: a general
+    // path/curve/arc raster is the S482 vertical-slice token, NOT a silent drop
+    // (the authored bounds still draw). Pure.
+    [[nodiscard]] virtual const char* geometry_kind() const noexcept { return "Geometry"; }
+
 protected:
     // Non-instantiable contract (mirrors WPF's internal ctor). Only the concrete
     // DO leaves may be constructed.
@@ -178,6 +188,9 @@ public:
 
     [[nodiscard]] vaml::Rect bounds() const override;
 
+    // A rectangle fills exactly its bounds — the AABB IS the shape.
+    [[nodiscard]] const char* geometry_kind() const noexcept override { return "RectangleGeometry"; }
+
 private:
     vaml::Rect rect_{};
     bool       parsed_ = false;
@@ -204,6 +217,9 @@ public:
     [[nodiscard]] vaml::Point center() const noexcept { return center_; }
 
     [[nodiscard]] vaml::Rect bounds() const override;
+
+    // The drawing sink rasterizes a TRUE ellipse for this leaf (not its AABB).
+    [[nodiscard]] const char* geometry_kind() const noexcept override { return "EllipseGeometry"; }
 
 private:
     double       radiusX_ = 0.0;

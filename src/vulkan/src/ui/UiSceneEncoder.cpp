@@ -12,6 +12,7 @@
 #include <vaml/vulkan/ui/UiSceneEncoder.h>
 
 #include <vaml/core/Visual.h>        // D7 — Visual::composition_values (the consumed register)
+#include <vaml/core/Brush.h>         // Brush (VisualOpacityMask → SetAlphaMask coverage)
 #include <vaml/core/VectorDrawing.h> // vaml::Geometry::bounds (the Clip DP geometry scissor)
 #include <vaml/core/Effect.h>        // vaml::DropShadowEffect (effect_name dispatch, no RTTI)
 
@@ -413,20 +414,24 @@ void gather_local_items(const vaml::UIElement& element,
     // over it (and over its children) at composite time — so a transformed parent
     // moves its children, which leaf-baking never could.
     //
+    // The element's Effect is ALSO a node property (`SetEffect`, Visual.cs:1438)
+    // — it is NOT baked into the content as a per-element shadow quad here. WPF
+    // applies Visual.Effect to the visual's flattened sub-tree raster (reaching
+    // descendants); `build_composition_node` sets `node.effect*` from the register
+    // so `composite_tree` casts the shadow of the WHOLE sub-tree, once.
+    //
     // LOCALIZATION: the `visualOf` seam (OnRender driver) records in the element's
     // ARRANGE (world) space (e.g. `Panel` draws its Background at `ink_rect`). To
     // make BOTH the node SetTransform (rotates about the element origin) AND the
     // node SetOffset (parent-relative - reconstructs the world position) faithful,
     // each gathered item is re-expressed in THIS element's local space by
     // subtracting the element's layout anchor (WPF: content is in inner/visual
-    // space, and `VisualOffset` re-adds the anchor). The shadow from the effect
-    // seam is included (it shares the element's world space).
+    // space, and `VisualOffset` re-adds the anchor).
     const std::size_t start = out.size();
 
     // S409_1 multi-glyph: every glyph is separate content at local alpha.
     if (!visual.glyphs.empty())
     {
-        append_effect_draws(element.effect(), element, visual, out, /*bake_render_state=*/false);
         for (DrawItem& glyph : visual.glyphs)
         {
             if (ui_item_degenerate(glyph))
@@ -438,9 +443,6 @@ void gather_local_items(const vaml::UIElement& element,
     {
         if (ui_item_degenerate(visual.item))
             return;
-        // Order matches the flat encoder: effect (shadow) BEHIND the element's own
-        // content (z-order via insertion order).
-        append_effect_draws(element.effect(), element, visual, out, /*bake_render_state=*/false);
         out.push_back(visual.item);
     }
 
@@ -523,6 +525,85 @@ CompositeNode build_composition_node(const vaml::UIElement& element,
         node.scY = comp.scrollableAreaClip.y;
         node.scW = comp.scrollableAreaClip.width;
         node.scH = comp.scrollableAreaClip.height;
+    }
+
+    // Per-node SetAlphaMask (VisualOpacityMask -> CompositionNode.SetAlphaMask,
+    // Visual.cs:1353). The mask's coverage modulates the WHOLE flattened sub-tree
+    // alpha ONCE. Uniform coverage from the brush's representative color alpha (a
+    // SolidColorBrush mask is exact); a per-pixel gradient/image brush mask is the
+    // S482/S483 raster.
+    if (comp.opacityMask)
+    {
+        node.alphaMaskActive = true;
+        node.alphaMaskCoverage = static_cast<float>(comp.opacityMask->color().a) / 255.0f;
+    }
+
+    // Per-node SetCacheMode (VisualCacheMode -> CompositionNode.SetCacheMode,
+    // Visual.cs:1477). A raster-cache hint; no observable pixel change (proven).
+    if (comp.cacheMode)
+        node.cacheModeActive = true;
+
+    // Per-node SetGuidelineCollection (X/YSnappingGuidelines -> CompositionNode.
+    // SetGuidelineCollection, Visual.cs:1622). Pixel-snapping hints for the raster.
+    if (comp.guidelinesX.count() > 0)
+        node.guidelinesX = comp.guidelinesX.values();
+    if (comp.guidelinesY.count() > 0)
+        node.guidelinesY = comp.guidelinesY.values();
+
+    // Per-node SetRenderOptions (EdgeMode/BitmapScalingMode/ClearTypeHint/
+    // TextRenderingMode/TextHintingMode -> CompositionNode.SetRenderOptions,
+    // Visual.cs:1697). EdgeMode::Aliased disables AA (headless-evaluable); the
+    // bitmap-scaling / ClearType / text-hint modes are the S482/S483/S409_1 raster.
+    if (comp.edgeMode == vaml::EdgeMode::Aliased)
+        node.edgeModeAliased = true;
+    if (comp.bitmapScalingMode != vaml::BitmapScalingMode::Unspecified)
+    {
+        node.bitmapScalingSet = true;
+        node.bitmapScalingMode = static_cast<int>(comp.bitmapScalingMode);
+    }
+    if (comp.clearTypeHint != vaml::ClearTypeHint::Auto)
+    {
+        node.clearTypeHintSet = true;
+        node.clearTypeHint = static_cast<int>(comp.clearTypeHint);
+    }
+    if (comp.textRenderingMode != vaml::TextRenderingMode::Auto)
+    {
+        node.textRenderingModeSet = true;
+        node.textRenderingMode = static_cast<int>(comp.textRenderingMode);
+    }
+    if (comp.textHintingMode != vaml::TextHintingMode::Auto)
+    {
+        node.textHintingModeSet = true;
+        node.textHintingMode = static_cast<int>(comp.textHintingMode);
+    }
+
+    // Per-node SetEffect (VisualEffect -> CompositionNode.SetEffect, Visual.cs:1438).
+    // A node-level effect applied to the FLATTENED sub-tree raster ONCE. DropShadow
+    // → the offset tint (via the core drop_shadow_* seams), cast behind the whole
+    // sub-tree; Blur → passthrough here (offscreen blur is S1593/S482/S483).
+    if (comp.effect)
+    {
+        const char* kind = comp.effect->effect_name();
+        if (std::strcmp(kind, "DropShadowEffect") == 0)
+        {
+            node.effectActive = true;
+            node.effectKind = 1;
+            const auto* ds = static_cast<const vaml::DropShadowEffect*>(comp.effect.get());
+            double dx = 0.0, dy = 0.0;
+            vaml::drop_shadow_offset(ds->direction(), ds->shadow_depth(), dx, dy);
+            const vaml::Color tint = vaml::drop_shadow_color(ds->color(), ds->opacity());
+            node.eDx = static_cast<float>(dx);
+            node.eDy = static_cast<float>(dy);
+            node.eR = static_cast<float>(tint.r) / 255.0f;
+            node.eG = static_cast<float>(tint.g) / 255.0f;
+            node.eB = static_cast<float>(tint.b) / 255.0f;
+            node.eA = static_cast<float>(tint.a) / 255.0f;
+        }
+        else if (std::strcmp(kind, "BlurEffect") == 0)
+        {
+            node.effectActive = true;
+            node.effectKind = 2; // passthrough (blur = S1593/S482/S483 token)
+        }
     }
 
     // The element's OWN content (RenderContent), at local alpha, LOCAL space

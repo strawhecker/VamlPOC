@@ -82,6 +82,31 @@ public:
         // iff `hasScrollableAreaClip` (the WPF `Rect?` HasValue).
         bool                       hasScrollableAreaClip = false;
         Rect                       scrollableAreaClip{};  // valid iff hasScrollableAreaClip
+
+        // --- Remaining DUCE.CompositionNode node properties (Visual.cs) ------
+        // The SAME family of register members the composition node carries. Each
+        // is exposed here so the composition-node tree CONSUMES it (not a write-
+        // only register). WPF ground truth per field below; the reference
+        // compositor applies each to the WHOLE flattened sub-tree (GroupComposite).
+        // VisualOpacityMask (Brush) → SetAlphaMask (Visual.cs:1353). The mask's
+        // coverage modulates the flattened sub-tree alpha. `opacityMask` null →
+        // no mask (WPF default).
+        std::shared_ptr<Brush>     opacityMask;       // VisualOpacityMask (null → none)
+        // VisualCacheMode (CacheMode) → SetCacheMode (Visual.cs:1477). A raster
+        // cache hint; no observable pixel change.
+        std::shared_ptr<CacheMode> cacheMode;         // VisualCacheMode (null → none)
+        // VisualXSnappingGuidelines / VisualYSnappingGuidelines (DoubleCollection)
+        // → SetGuidelineCollection (Visual.cs:1622). Device-pixel snapping hints.
+        DoubleCollection           guidelinesX;       // VisualXSnappingGuidelines
+        DoubleCollection           guidelinesY;       // VisualYSnappingGuidelines
+        // VisualEdgeMode / VisualBitmapScalingMode / VisualClearTypeHint /
+        // VisualTextRenderingMode / VisualTextHintingMode → SetRenderOptions
+        // (Visual.cs:1697). Rendering hint flags (EdgeMode::Aliased disables AA).
+        EdgeMode                   edgeMode           = EdgeMode::Unspecified;
+        BitmapScalingMode          bitmapScalingMode  = BitmapScalingMode::Unspecified;
+        ClearTypeHint              clearTypeHint      = ClearTypeHint::Auto;
+        TextRenderingMode          textRenderingMode  = TextRenderingMode::Auto;
+        TextHintingMode            textHintingMode    = TextHintingMode::Auto;
     };
     [[nodiscard]] CompositionValues composition_values() const;
 

@@ -282,6 +282,17 @@ encode_visual_tree(const vaml::UIElement& root,
 //                  `CompositionNode.SetScrollableAreaClip` node property
 //                  (Visual.cs:1555), an outer/root-space hard scissor over the
 //                  whole sub-tree.
+//   * `alphaMask`/`cacheMode`/`guidelines`/`renderOptions`/`effect` — the
+//                  remaining `DUCE.CompositionNode` node properties from the same
+//                  Visual register: `SetAlphaMask` (VisualOpacityMask, :1353),
+//                  `SetCacheMode` (VisualCacheMode, :1477), `SetGuidelineCollection`
+//                  (X/YSnappingGuidelines, :1622), `SetRenderOptions`
+//                  (EdgeMode/BitmapScalingMode/ClearTypeHint/TextRenderingMode/
+//                  TextHintingMode, :1697), `SetEffect` (VisualEffect, :1438).
+//                  Each is a NODE property applied ONCE to the whole flattened
+//                  sub-tree by `composite_tree` (the effect reaches descendants).
+//                  The element's Effect is NOT baked into `items` as a per-element
+//                  shadow quad here — it lives on the node.
 //   * `items`    = the element's OWN content — the DrawItems its `visualOf`
 //                  produces (the OnRender seam) LOCALIZED to the element's local
 //                  space (world anchor subtracted) at LOCAL alpha, plus its

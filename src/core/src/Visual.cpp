@@ -110,6 +110,20 @@ Visual::CompositionValues Visual::composition_values() const
     {
         v.scrollableAreaClip = GetVisualScrollableAreaClip();
     }
+    // Remaining DUCE.CompositionNode node properties (Visual.cs): SetAlphaMask
+    // (VisualOpacityMask :1353), SetCacheMode (VisualCacheMode :1477),
+    // SetGuidelineCollection (X/YSnappingGuidelines :1622), SetRenderOptions
+    // (EdgeMode/BitmapScalingMode/ClearTypeHint/TextRenderingMode/TextHintingMode
+    // :1697). Exposed so the composition-node tree CONSUMES them.
+    v.opacityMask       = GetVisualOpacityMask();
+    v.cacheMode         = GetVisualCacheMode();
+    v.guidelinesX       = GetVisualXSnappingGuidelines();
+    v.guidelinesY       = GetVisualYSnappingGuidelines();
+    v.edgeMode          = GetVisualEdgeMode();
+    v.bitmapScalingMode = GetVisualBitmapScalingMode();
+    v.clearTypeHint     = GetVisualClearTypeHint();
+    v.textRenderingMode = GetVisualTextRenderingMode();
+    v.textHintingMode   = GetVisualTextHintingMode();
     return v;
 }
 

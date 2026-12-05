@@ -25,6 +25,11 @@
 #include <vaml/vulkan/ui/UiSceneEncoder.h> // build_composition_tree (the real-tree bridge)
 #include <vaml/core/UIElement.h>      // vaml::UIElement (the REAL core visual tree)
 #include <vaml/core/Transform.h>      // vaml::TranslateTransform / Matrix2D (SetTransform)
+#include <vaml/core/Brush.h>          // vaml::SolidColorBrush (VisualOpacityMask → SetAlphaMask)
+#include <vaml/core/Effect.h>         // vaml::DropShadowEffect (VisualEffect → SetEffect)
+#include <vaml/core/Color.h>          // vaml::Color
+
+#include <memory>                     // std::make_shared (register-exposing bridge test)
 
 #include "doctest/doctest.h"
 
@@ -664,5 +669,241 @@ TEST_CASE("S1591 build_composition_tree: SetOffset is parent-relative and recons
     CHECK(pixel_near(out.pixel(6, 3), 0, 0, 255, 255, 2)); // world x∈[5,8)
     CHECK(out.pixel(9, 3).a == 0);                          // past the box
 }
+
+// ---------------------------------------------------------------------------
+// Remaining DUCE.CompositionNode NODE PROPERTIES (Visual.cs): SetAlphaMask
+// (:1353), SetCacheMode (:1477), SetRenderOptions (:1697 — EdgeMode aliasing),
+// SetGuidelineCollection (:1622), SetEffect (:1438). Each applies to the WHOLE
+// flattened sub-tree ONCE (or, for the raster hints, shapes the sub-tree raster).
+// ---------------------------------------------------------------------------
+
+namespace {
+// A third-party UIElement subclass that exposes the protected Visual register
+// setters — the faithful extensibility seam (the plan's "third-party UIElement
+// subclass" test). Lets the bridge prove build_composition_tree CONSUMES the
+// register (composition_values) for the remaining node properties.
+struct RegisterElem : vaml::UIElement
+{
+    using vaml::Visual::SetVisualOpacityMask;
+    using vaml::Visual::SetVisualXSnappingGuidelines;
+    using vaml::Visual::SetVisualEdgeMode;
+    using vaml::Visual::SetVisualEffect;
+};
+} // namespace
+
+TEST_CASE("S1591 composition node: SetAlphaMask modulates the WHOLE flattened sub-tree")
+{
+    // A node whose content is an opaque red rect + a child opaque blue rect, with
+    // a uniform 0.5 opacity mask: BOTH (content AND child) fade to alpha 0.5 — the
+    // mask applies to the flattened sub-tree once (content first, then child).
+    CompositeNode child;
+    child.alpha = 1.0;
+    child.items = { solid_rect(0.0f, 0.0f, 10.0f, 10.0f, Color4{ 0.0f, 0.0f, 1.0f, 1.0f }) }; // blue
+
+    CompositeNode parent;
+    parent.alpha = 1.0;
+    parent.alphaMaskActive = true;
+    parent.alphaMaskCoverage = 0.5f;
+    parent.items = { solid_rect(0.0f, 0.0f, 5.0f, 10.0f, Color4{ 1.0f, 0.0f, 0.0f, 1.0f }) }; // red left
+    parent.children = { child };
+
+    CompositeBuffer out(10, 10);
+    composite_tree(parent, out);
+    // Child covers the right; both halves fade by the mask.
+    CHECK(near8(out.pixel(2, 5).a, 128, 3));   // own content masked
+    CHECK(near8(out.pixel(8, 5).a, 128, 3));   // child content masked too
+    CHECK(pixel_near(out.pixel(8, 5), 0, 0, 255, 128, 3));
+}
+
+TEST_CASE("S1591 composition node: SetCacheMode is pixel-identical (raster-cache hint)")
+{
+    // CacheMode is a rasterization CACHE hint — it changes memory/bandwidth, never
+    // the rendered pixels. With/without must be bit-identical (the faithful
+    // behaviour of carrying the node property).
+    const std::vector<DrawItem> items = overlap_items();
+
+    CompositeNode plain;
+    plain.alpha = 0.5;
+    plain.items = items;
+    CompositeBuffer a(10, 10);
+    composite_tree(plain, a);
+
+    CompositeNode cached = plain;
+    cached.cacheModeActive = true;
+    CompositeBuffer b(10, 10);
+    composite_tree(cached, b);
+
+    for (int y = 0; y < 10; ++y)
+        for (int x = 0; x < 10; ++x)
+            CHECK(pixel_eq(a.pixel(x, y), b.pixel(x, y), 0));
+}
+
+TEST_CASE("S1591 composition node: SetRenderOptions EdgeMode::Aliased disables anti-aliasing")
+{
+    // A rect whose left edge is at x=2.4: smooth coverage makes pixel 2 partial
+    // (~0.6 alpha); EdgeMode::Aliased thresholds it to full (255). The node-level
+    // render option shapes the raster of the sub-tree.
+    DrawItem item = solid_rect(2.4f, 0.0f, 5.4f, 10.0f, Color4{ 1.0f, 0.0f, 0.0f, 1.0f });
+
+    CompositeNode smooth;
+    smooth.alpha = 1.0;
+    smooth.items = { item };
+    CompositeBuffer s(10, 10);
+    composite_tree(smooth, s);
+
+    CompositeNode aliased = smooth;
+    aliased.edgeModeAliased = true;
+    CompositeBuffer al(10, 10);
+    composite_tree(aliased, al);
+
+    CHECK(near8(s.pixel(2, 5).a, 153, 6));   // ~0.6 coverage (anti-aliased edge)
+    CHECK(near8(al.pixel(2, 5).a, 255, 2));  // Aliased -> full pixel
+    CHECK_FALSE(pixel_eq(s.pixel(2, 5), al.pixel(2, 5), 10));
+}
+
+TEST_CASE("S1591 composition node: SetGuidelineCollection snaps content edges to guidelines")
+{
+    // A rect whose left edge is at x=4.7 with an X guideline at 5.0: the edge snaps
+    // to 5.0 (within half a pixel) -> pixel 4 is no longer partially covered.
+    DrawItem item = solid_rect(4.7f, 0.0f, 5.0f, 10.0f, Color4{ 0.0f, 0.0f, 1.0f, 1.0f });
+
+    CompositeNode unsnapped;
+    unsnapped.alpha = 1.0;
+    unsnapped.items = { item };
+    CompositeBuffer u(10, 10);
+    composite_tree(unsnapped, u);
+
+    CompositeNode snapped = unsnapped;
+    snapped.guidelinesX = { 5.0 };
+    CompositeBuffer sn(10, 10);
+    composite_tree(snapped, sn);
+
+    CHECK(u.pixel(4, 5).a > 0);              // unsnapped: partial coverage in pixel 4
+    CHECK(near8(u.pixel(4, 5).a, 77, 8));    // ~0.3 coverage (4.7 → 5.0)
+    CHECK(sn.pixel(4, 5).a == 0);            // snapped to 5.0: pixel 4 empty
+    CHECK(near8(sn.pixel(5, 5).a, 255, 2));  // crisp from x=5
+}
+
+TEST_CASE("S1591 composition node: SetEffect casts a shadow of the WHOLE sub-tree (children too)")
+{
+    // A node with NO own content, a DropShadow node effect, and a CHILD whose content
+    // is a red rect at x∈[0,4). The node effect must shadow the FLATTENED sub-tree —
+    // so the CHILD's rect casts a shadow (a per-element content shadow never could,
+    // the parent has no content). The node effect reaches descendants.
+    CompositeNode child;
+    child.alpha = 1.0;
+    child.items = { solid_rect(0.0f, 0.0f, 4.0f, 10.0f, Color4{ 1.0f, 0.0f, 0.0f, 1.0f }) }; // red [0,4)
+
+    CompositeNode parent;
+    parent.alpha = 1.0;
+    parent.effectActive = true;
+    parent.effectKind = 1;          // DropShadow
+    parent.eDx = 3.0f; parent.eDy = 0.0f;
+    parent.eR = 0.0f; parent.eG = 0.0f; parent.eB = 0.0f; parent.eA = 1.0f; // opaque black
+    parent.children = { child };
+
+    CompositeBuffer out(12, 10);
+    composite_tree(parent, out);
+    // Child content (red) at x∈[0,4).
+    CHECK(pixel_near(out.pixel(1, 5), 255, 0, 0, 255, 2));
+    // The CHILD's shadow (black), shifted +3: x∈[3,7) outside the child -> dark at x=5.
+    CHECK(pixel_near(out.pixel(5, 5), 0, 0, 0, 255, 2));
+
+    // Control: WITHOUT the effect the shadow region is empty (alpha 0).
+    CompositeNode noFx;
+    noFx.alpha = 1.0;
+    noFx.children = { child };
+    CompositeBuffer none(12, 10);
+    composite_tree(noFx, none);
+    CHECK(none.pixel(5, 5).a == 0);
+}
+
+TEST_CASE("S1591 build_composition_tree: register SetAlphaMask + SetEffect consumed (real tree)")
+{
+    // REAL tree: a root carrying a VisualOpacityMask (0.5) and a DropShadow effect,
+    // owning a child whose content is an opaque red rect. build_composition_tree must
+    // CONSUME composition_values(): node.alphaMaskActive/coverage + node.effect* —
+    // proving the register is not write-only for these node properties.
+    RegisterElem root;
+
+    auto mask = std::make_shared<vaml::SolidColorBrush>();
+    (void)mask->set_color(vaml::Color{ 0, 0, 0, 128 });
+    root.SetVisualOpacityMask(mask);
+
+    auto shadow = std::make_shared<vaml::DropShadowEffect>();
+    (void)shadow->set_direction(0.0);
+    (void)shadow->set_shadow_depth(4.0);
+    root.SetVisualEffect(shadow);
+
+    (void)root.create_child<vaml::UIElement>();
+
+    auto visualOf = [](const vaml::UIElement& e) -> ElementVisual {
+        ElementVisual v;
+        if (tree_depth(e) == 0)
+            return v; // root contributes no content
+        v.kind = MaterialKind::Solid;
+        v.item = solid_rect(0.0f, 0.0f, 4.0f, 10.0f, Color4{ 1.0f, 0.0f, 0.0f, 1.0f }); // red
+        return v;
+    };
+
+    const CompositeNode tree = build_composition_tree(root, visualOf);
+    // The register flows into the node properties (composition_values consumed).
+    CHECK(tree.alphaMaskActive);
+    CHECK(tree.alphaMaskCoverage == doctest::Approx(128.0f / 255.0f).epsilon(0.01));
+    CHECK(tree.effectActive);
+    CHECK(tree.effectKind == 1);            // DropShadow
+    CHECK(tree.eA == doctest::Approx(1.0f)); // opaque black tint (default color/opacity)
+
+    // And it composites without crashing, with the mask fading the child content.
+    CompositeBuffer out(12, 10);
+    composite_tree(tree, out);
+    CHECK(out.pixel(1, 5).a > 0);
+    CHECK(out.pixel(1, 5).a < 200); // mask dims even the opaque child content
+}
+
+// ---------------------------------------------------------------------------
+// S1591 (item D) — REAL ELLIPSE rasterization. An `ellipse_item` fills a TRUE
+// ellipse inscribed in its AABB, NOT the bounding box. The reference compositor
+// (blend_item / blend_item_ex) rasterizes the analytic ellipse; the LIVE GPU quad
+// path renders the AABB (S482 fallback). This proves the reference fits the authored
+// ellipse geometry (an Ellipse control must NOT render as a filled rectangle).
+// ---------------------------------------------------------------------------
+TEST_CASE("S1591 item D: an ellipse_item rasters a TRUE ellipse, not its bounding box")
+{
+    // A 10x10 ellipse centred at (5,5). Its AABB is the whole 10x10 buffer.
+    const DrawItem ell = ellipse_item(5.0f, 5.0f, 5.0f, 5.0f, Color4{ 1.0f, 0.0f, 0.0f, 1.0f });
+    CompositeBuffer eb(10, 10);
+    rasterize_items({ ell }, eb);
+
+    // The centre is covered; a CORNER (outside the inscribed ellipse) is empty.
+    CHECK(near8(eb.pixel(5, 5).a, 255, 3));
+    CHECK(eb.pixel(0, 0).a == 0);
+    CHECK(eb.pixel(9, 0).a == 0);
+    CHECK(eb.pixel(0, 9).a == 0);
+    // A point on the major axis interior (near the horizontal extreme) is covered.
+    CHECK(eb.pixel(8, 5).a > 0);
+
+    // A solid_rect over the SAME AABB DOES fill the corner — the ellipse is genuinely
+    // different (the gross "ellipse renders as a box" divergence is NOT reproduced).
+    CompositeBuffer rb(10, 10);
+    rasterize_items({ solid_rect(0.0f, 0.0f, 10.0f, 10.0f, Color4{ 1.0f, 0.0f, 0.0f, 1.0f }) }, rb);
+    CHECK(near8(rb.pixel(0, 0).a, 255, 2));
+    CHECK_FALSE(pixel_eq(eb.pixel(0, 0), rb.pixel(0, 0), 8));
+}
+
+TEST_CASE("S1591 item D: an ellipse_item composites faithfully through a group (tree path)")
+{
+    // The ellipse item rasterizes the SAME shape through composite_tree (blend_item_ex)
+    // as through the flat rasterizer: corners empty, centre covered, group alpha once.
+    CompositeNode node;
+    node.alpha = 0.5;
+    node.items = { ellipse_item(5.0f, 5.0f, 5.0f, 5.0f, Color4{ 0.0f, 0.0f, 1.0f, 1.0f }) };
+
+    CompositeBuffer out(10, 10);
+    composite_tree(node, out);
+    CHECK(near8(out.pixel(5, 5).a, 128, 3));   // centre, group alpha applied once
+    CHECK(out.pixel(0, 0).a == 0);             // corner outside the ellipse -> empty
+}
+
 
  

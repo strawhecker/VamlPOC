@@ -204,6 +204,12 @@ TEST_CASE("DrawingContextVk: DrawEllipse records the bounding box")
     CHECK(out[0].y == doctest::Approx(40.0f));
     CHECK(out[0].w == doctest::Approx(40.0f));
     CHECK(out[0].h == doctest::Approx(20.0f));
+    // S1591 (item D): the fill is a TRUE ellipse carried in the shape payload.
+    CHECK(out[0].shape == 1);
+    CHECK(out[0].g0 == doctest::Approx(50.0f));   // centre x
+    CHECK(out[0].g1 == doctest::Approx(50.0f));   // centre y
+    CHECK(out[0].g2 == doctest::Approx(20.0f));   // radius x
+    CHECK(out[0].g3 == doctest::Approx(10.0f));   // radius y
 }
 
 TEST_CASE("DrawingContextVk: Close marks the content committed")
@@ -417,6 +423,13 @@ TEST_CASE("Ellipse::OnRender records a SolidRect over the ellipse bounding box")
     CHECK(items[0].w == doctest::Approx(40.0f));
     CHECK(items[0].h == doctest::Approx(20.0f));
     CHECK(items[0].g == doctest::Approx(200.0f / 255.0f));
+    // S1591 (item D): the Ellipse control draws a TRUE ellipse (not its box) — the
+    // sink carries the ellipse geometry (geometry_kind() == "EllipseGeometry").
+    CHECK(items[0].shape == 1);
+    CHECK(items[0].g0 == doctest::Approx(30.0f));   // centre x
+    CHECK(items[0].g1 == doctest::Approx(30.0f));   // centre y
+    CHECK(items[0].g2 == doctest::Approx(20.0f));   // radius x
+    CHECK(items[0].g3 == doctest::Approx(10.0f));   // radius y
 }
 
 TEST_CASE("Panel::OnRender fills the render bounds with Background (Panel.cs:57-69)")

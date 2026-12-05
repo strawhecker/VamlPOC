@@ -59,6 +59,34 @@ struct Region
     float x0 = 0.0f, y0 = 0.0f, x1 = 0.0f, y1 = 0.0f;
 };
 
+// The node properties that affect HOW content is RASTERIZED (`SetRenderOptions`
+// EdgeMode, `SetGuidelineCollection`) — accumulated down the tree (a node's
+// hint applies to its whole sub-tree, inherited by children that don't override).
+struct RasterConfig
+{
+    bool aliased = false;                 // EdgeMode::Aliased -> no anti-aliasing
+    const std::vector<double>* gx = nullptr; // X snapping guidelines (null -> none)
+    const std::vector<double>* gy = nullptr; // Y snapping guidelines (null -> none)
+};
+
+// Snap a fill edge to the nearest guideline when within half a device pixel —
+// the WPF pixel-snapping contract (VisualXSnappingGuidelines/YSnappingGuidelines,
+// SetGuidelineCollection). Produces a crisp edge (no AA fringe at the edge).
+float snap_edge(float e, const std::vector<double>* guides) noexcept
+{
+    if (guides == nullptr || guides->empty())
+        return e;
+    float best = e;
+    float bestd = 0.5f; // only snap within half a pixel
+    for (double g : *guides)
+    {
+        const float gv = static_cast<float>(g);
+        const float d = std::fabs(e - gv);
+        if (d < bestd) { bestd = d; best = gv; }
+    }
+    return best;
+}
+
 Region intersect_region(const Region& a, const Region& b) noexcept
 {
     if (!a.active) return b;
@@ -102,6 +130,15 @@ void blend_item(float* px, int w, int h, const DrawItem& item, double alphaScale
     const int ix1 = std::min(w, static_cast<int>(std::ceil(fr.x1)));
     const int iy1 = std::min(h, static_cast<int>(std::ceil(fr.y1)));
 
+    // S1591 (item D): a shape==1 item is a TRUE ellipse inscribed in its (model-
+    // transformed) AABB, not a filled box. Analytic elliptical coverage (exact for
+    // translate/scale; the AABB of a rotated ellipse — documented).
+    const bool isEllipse = (item.shape == 1);
+    const double ecx = 0.5 * (static_cast<double>(fr.x0) + static_cast<double>(fr.x1));
+    const double ecy = 0.5 * (static_cast<double>(fr.y0) + static_cast<double>(fr.y1));
+    const double erx = std::max(1e-6, 0.5 * (static_cast<double>(fr.x1) - static_cast<double>(fr.x0)));
+    const double ery = std::max(1e-6, 0.5 * (static_cast<double>(fr.y1) - static_cast<double>(fr.y0)));
+
     const float r = item.r, g = item.g, b = item.b;
     for (int y = iy0; y < iy1; ++y)
     {
@@ -117,7 +154,19 @@ void blend_item(float* px, int w, int h, const DrawItem& item, double alphaScale
             const float cx = std::min(fr.x1, px1) - std::max(fr.x0, px0);
             if (cx <= 0.0f)
                 continue;
-            const double cov = static_cast<double>(cx) * static_cast<double>(cy); // <= 1
+            double cov;
+            if (isEllipse)
+            {
+                // Normalised radius at the pixel centre; soft 1px edge.
+                const double dx = (static_cast<double>(px0) + 0.5 - ecx) / erx;
+                const double dy = (static_cast<double>(py0) + 0.5 - ecy) / ery;
+                const double nr = std::sqrt(dx * dx + dy * dy);
+                cov = std::clamp((1.0 - nr) * std::min(erx, ery) + 0.5, 0.0, 1.0);
+            }
+            else
+            {
+                cov = static_cast<double>(cx) * static_cast<double>(cy); // <= 1
+            }
             const double sa = a * cov;                 // effective source alpha
             if (sa <= 0.0)
                 continue;
@@ -141,7 +190,8 @@ void blend_item(float* px, int w, int h, const DrawItem& item, double alphaScale
 // therefore reaches DESCENDANT items (a transformed parent moves its children),
 // which per-leaf baking never did.
 void blend_item_ex(float* px, int w, int h, const DrawItem& item, double alphaScale,
-                   const vaml::Matrix2D& extraModel, const Region& region) noexcept
+                   const vaml::Matrix2D& extraModel, const Region& region,
+                   const RasterConfig& cfg) noexcept
 {
     if (w <= 0 || h <= 0)
         return;
@@ -151,6 +201,11 @@ void blend_item_ex(float* px, int w, int h, const DrawItem& item, double alphaSc
 
     const vaml::Matrix2D eff = vaml::multiply(extraModel, item.model);
     FillRect fr = item_fill_rect(item, eff);
+    // SetGuidelineCollection: snap the fill edges to the node's guidelines.
+    fr.x0 = snap_edge(fr.x0, cfg.gx);
+    fr.x1 = snap_edge(fr.x1, cfg.gx);
+    fr.y0 = snap_edge(fr.y0, cfg.gy);
+    fr.y1 = snap_edge(fr.y1, cfg.gy);
     if (item.clipActive)
     {
         fr.x0 = std::max(fr.x0, item.clipX);
@@ -188,7 +243,28 @@ void blend_item_ex(float* px, int w, int h, const DrawItem& item, double alphaSc
             const float cx = std::min(fr.x1, px1) - std::max(fr.x0, px0);
             if (cx <= 0.0f)
                 continue;
-            const double cov = static_cast<double>(cx) * static_cast<double>(cy);
+            double cov;
+            if (item.shape == 1)
+            {
+                // S1591 (item D): a TRUE ellipse inscribed in the (composed) AABB,
+                // not a filled box (exact for translate/scale; rotated-ellipse AABB).
+                const double ecx = 0.5 * (static_cast<double>(fr.x0) + static_cast<double>(fr.x1));
+                const double ecy = 0.5 * (static_cast<double>(fr.y0) + static_cast<double>(fr.y1));
+                const double erx = std::max(1e-6, 0.5 * (static_cast<double>(fr.x1) - static_cast<double>(fr.x0)));
+                const double ery = std::max(1e-6, 0.5 * (static_cast<double>(fr.y1) - static_cast<double>(fr.y0)));
+                const double dx = (static_cast<double>(px0) + 0.5 - ecx) / erx;
+                const double dy = (static_cast<double>(py0) + 0.5 - ecy) / ery;
+                const double nr = std::sqrt(dx * dx + dy * dy);
+                cov = std::clamp((1.0 - nr) * std::min(erx, ery) + 0.5, 0.0, 1.0);
+            }
+            else
+            {
+                cov = static_cast<double>(cx) * static_cast<double>(cy);
+            }
+            // SetRenderOptions EdgeMode::Aliased: no anti-aliasing — every pixel
+            // is fully inside or fully outside (coverage thresholded to 0/1).
+            if (cfg.aliased)
+                cov = (cov >= 0.5) ? 1.0 : 0.0;
             const double sa = a * cov;
             if (sa <= 0.0)
                 continue;
@@ -302,21 +378,72 @@ void composite_tree(const CompositeNode& root, CompositeBuffer& out)
     // via SetClip). Recursive: each node composes its SetTransform into its
     // sub-tree and turns its SetClip into a root-space region scissor, flattens
     // its own content + its already-composited children into a private layer,
-    // applies its alpha ONCE, then blends that layer onto its parent. Porter-Duff
-    // source-over is associative, so a node layer blended at alpha 1.0 is
-    // bit-identical to direct emission — the leaf fast path (alpha == 1, identity
-    // transform, no clip, no children) rasterizes straight onto the destination
-    // (plan §5 "opacity == 1 -> direct emit").
+    // applies its SetEffect/SetAlphaMask/SetAlpha, then blends that layer onto its
+    // parent. Porter-Duff source-over is associative, so a node layer blended at
+    // alpha 1.0 is bit-identical to direct emission — the leaf fast path.
     //
     // `accumModel` maps node-local -> root (product of every ancestor's
     // SetTransform); `parentRegion` is the root-space clip from every ancestor's
-    // SetClip. A node's own content is rasterized with model `accumModel ·
-    // node.transform`; its children recurse with that composed model, so a
-    // parent's SetTransform reaches its whole sub-tree.
+    // SetClip; `parentCfg` is the accumulated raster hints (SetRenderOptions
+    // EdgeMode + SetGuidelineCollection) inherited from ancestors.
+
+    // Cast a DropShadow of the WHOLE flattened sub-tree (SetEffect on the node's
+    // raster): derive a sharp silhouette from the layer's alpha, offset + tint,
+    // draw it BEHIND the content (the existing vertical slice; the Gaussian blur
+    // is S1593/S482/S483). Because it is derived from the FLATTENED layer, a node
+    // effect reaches descendant content too (a per-element content shadow never
+    // could). Operates on premultiplied float buffers.
+    auto drop_shadow_under = [](CompositeBuffer& layer, float dx, float dy,
+                                float r, float g, float b, float aTint) {
+        const int w = layer.w_, h = layer.h_;
+        if (w <= 0 || h <= 0)
+            return;
+        CompositeBuffer content = layer;                 // the flattened content
+        std::fill(layer.px_.begin(), layer.px_.end(), 0.0f); // shadow destination
+        const int odx = static_cast<int>(std::lround(dx));
+        const int ody = static_cast<int>(std::lround(dy));
+        // 1) cast the shadow silhouette from the content alpha.
+        for (int y = 0; y < h; ++y)
+            for (int x = 0; x < w; ++x)
+            {
+                const float ca = content.px_[(static_cast<std::size_t>(y) * w + x) * 4 + 3];
+                if (ca <= 0.0f)
+                    continue;
+                const int sx = x + odx, sy = y + ody;
+                if (sx < 0 || sy < 0 || sx >= w || sy >= h)
+                    continue;
+                const double sa = static_cast<double>(ca) * static_cast<double>(aTint);
+                if (sa <= 0.0)
+                    continue;
+                float* d = layer.px_.data() + (static_cast<std::size_t>(sy) * w + sx) * 4;
+                const double inv = 1.0 - sa;
+                d[0] = static_cast<float>(r * sa + d[0] * inv);
+                d[1] = static_cast<float>(g * sa + d[1] * inv);
+                d[2] = static_cast<float>(b * sa + d[2] * inv);
+                d[3] = static_cast<float>(sa + d[3] * inv);
+            }
+        // 2) content OVER shadow (shadow paints behind the element).
+        const std::size_t n = static_cast<std::size_t>(w) * static_cast<std::size_t>(h);
+        for (std::size_t i = 0; i < n; ++i)
+        {
+            const float* s = content.px_.data() + i * 4;
+            const double sa = s[3];
+            if (sa <= 0.0)
+                continue;
+            float* d = layer.px_.data() + i * 4;
+            const double inv = 1.0 - sa;
+            d[0] = static_cast<float>(s[0] + d[0] * inv);
+            d[1] = static_cast<float>(s[1] + d[1] * inv);
+            d[2] = static_cast<float>(s[2] + d[2] * inv);
+            d[3] = static_cast<float>(s[3] + d[3] * inv);
+        }
+    };
+
     std::function<void(const CompositeNode&, CompositeBuffer&,
-                       const vaml::Matrix2D&, const Region&)> compose =
+                       const vaml::Matrix2D&, const Region&, const RasterConfig&)> compose =
         [&](const CompositeNode& node, CompositeBuffer& dst,
-            const vaml::Matrix2D& accumModel, const Region& parentRegion)
+            const vaml::Matrix2D& accumModel, const Region& parentRegion,
+            const RasterConfig& parentCfg)
     {
         // node-local -> root: apply node.transform (local->parent), THEN node.offset
         // (SetOffset — a parent-space translation applied AFTER the transform, WPF
@@ -353,16 +480,28 @@ void composite_tree(const CompositeNode& root, CompositeBuffer& out)
             region = intersect_region(region, r);
         }
 
-        const bool needsLayer = (node.alpha != 1.0) || !node.children.empty();
+        // SetRenderOptions / SetGuidelineCollection: raster hints accumulate down
+        // the tree (a node's hint applies to its whole sub-tree; a child overrides
+        // where it sets its own).
+        RasterConfig cfg = parentCfg;
+        if (node.edgeModeAliased)
+            cfg.aliased = true;
+        if (!node.guidelinesX.empty())
+            cfg.gx = &node.guidelinesX;
+        if (!node.guidelinesY.empty())
+            cfg.gy = &node.guidelinesY;
+
+        const bool needsLayer = (node.alpha != 1.0) || !node.children.empty()
+                                || node.alphaMaskActive || node.effectActive;
         if (!needsLayer)
         {
-            // Leaf at full alpha, identity-or-any transform, no clip/children:
-            // content emits directly (no group layer) with its composed transform.
+            // Leaf at full alpha, no mask/effect/children: content emits directly
+            // (no group layer) with its composed transform + raster hints.
             for (const DrawItem& item : node.items)
             {
                 if (ui_item_degenerate(item))
                     continue;
-                blend_item_ex(dst.px_.data(), dst.w_, dst.h_, item, 1.0, nodeToRoot, region);
+                blend_item_ex(dst.px_.data(), dst.w_, dst.h_, item, 1.0, nodeToRoot, region, cfg);
             }
             return;
         }
@@ -374,10 +513,26 @@ void composite_tree(const CompositeNode& root, CompositeBuffer& out)
         {
             if (ui_item_degenerate(item))
                 continue;
-            blend_item_ex(layer.px_.data(), layer.w_, layer.h_, item, 1.0, nodeToRoot, region);
+            blend_item_ex(layer.px_.data(), layer.w_, layer.h_, item, 1.0, nodeToRoot, region, cfg);
         }
         for (const CompositeNode& child : node.children)
-            compose(child, layer, nodeToRoot, region);
+            compose(child, layer, nodeToRoot, region, cfg);
+
+        // SetEffect: applied to the FLATTENED sub-tree raster ONCE (content +
+        // children), behind it. effectKind 1 = DropShadow (sharp silhouette);
+        // effectKind 2 = Blur = passthrough here (offscreen blur is S1593/S482/S483).
+        if (node.effectActive && node.effectKind == 1)
+            drop_shadow_under(layer, node.eDx, node.eDy, node.eR, node.eG, node.eB, node.eA);
+
+        // SetAlphaMask: modulate the flattened sub-tree alpha ONCE (uniform
+        // coverage; a per-pixel brush mask is the S482/S483 raster).
+        if (node.alphaMaskActive)
+        {
+            const float cov = std::clamp(node.alphaMaskCoverage, 0.0f, 1.0f);
+            const std::size_t n = static_cast<std::size_t>(layer.w_) * static_cast<std::size_t>(layer.h_);
+            for (std::size_t i = 0; i < n * 4; ++i)
+                layer.px_[i] *= cov; // premultiplied: scale rgb AND a
+        }
 
         if (node.alpha <= 0.0)
             return; // an invisible node contributes nothing to its parent
@@ -399,7 +554,7 @@ void composite_tree(const CompositeNode& root, CompositeBuffer& out)
             d[3] = static_cast<float>(s[3] * node.alpha + d[3] * inv);
         }
     };
-    compose(root, out, vaml::Matrix2D::identity(), Region{});
+    compose(root, out, vaml::Matrix2D::identity(), Region{}, RasterConfig{});
 }
 
 } // namespace vaml::vulkan::ui 

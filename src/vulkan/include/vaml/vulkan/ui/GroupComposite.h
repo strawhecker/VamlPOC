@@ -203,6 +203,48 @@ struct VAML_VULKAN_EXPORT CompositeNode
     // it AFTER transform+offset). Inactive when the WPF `Rect?` is null.
     bool  scrollClipActive = false;
     float scX = 0.0f, scY = 0.0f, scW = 0.0f, scH = 0.0f;
+    // --- Remaining DUCE.CompositionNode node properties (Visual.cs) -----------
+    // Each applies to the WHOLE flattened sub-tree (content + descendants) ONCE,
+    // exactly like alpha/transform/clip/offset/scrollClip above — never baked
+    // per-primitive. Populated by the encoder from `Visual::composition_values()`.
+    //
+    // VisualOpacityMask -> CompositionNode.SetAlphaMask (Visual.cs:1353). The
+    // mask's per-pixel coverage modulates the flattened sub-tree alpha ONCE
+    // (content-behind-children flattened first, then masked). `alphaMaskCoverage`
+    // is the uniform coverage (a SolidColorBrush mask is exact: coverage =
+    // color.a); a per-pixel gradient/image brush mask is the S482/S483 raster.
+    bool  alphaMaskActive   = false;
+    float alphaMaskCoverage = 1.0f;
+    // VisualCacheMode -> CompositionNode.SetCacheMode (Visual.cs:1477). A
+    // rasterization-cache HINT: the rendered pixels are unchanged (WPF BitmapCache
+    // trades memory/bandwidth, never output). Carried for 1:1 and CONSUMED (the
+    // identity is proven) — no pixel change is the faithful behaviour.
+    bool  cacheModeActive = false;
+    // VisualXSnappingGuidelines / VisualYSnappingGuidelines -> SetGuidelineCollection
+    // (Visual.cs:1622). Device-pixel snapping hints: this node's content fill
+    // edges snap to the nearest guideline (crisp AA removal). Empty → inherited.
+    std::vector<double> guidelinesX;
+    std::vector<double> guidelinesY;
+    // VisualEdgeMode/BitmapScalingMode/ClearTypeHint/TextRenderingMode/
+    // TextHintingMode -> SetRenderOptions (Visual.cs:1697). EdgeMode::Aliased
+    // disables anti-aliasing (coverage thresholded) — the headless-evaluable hint;
+    // the bitmap-scaling / ClearType / text-hint modes are the S482/S483/S409_1
+    // raster substrate (carried for 1:1, consumed at that step).
+    bool  edgeModeAliased    = false;   // EdgeMode::Aliased -> no AA
+    bool  bitmapScalingSet   = false; int bitmapScalingMode = 0;
+    bool  clearTypeHintSet   = false; int clearTypeHint     = 0;
+    bool  textRenderingModeSet = false; int textRenderingMode = 0;
+    bool  textHintingModeSet = false; int textHintingMode   = 0;
+    // VisualEffect -> CompositionNode.SetEffect (Visual.cs:1438). A node-level
+    // effect applied to the FLATTENED sub-tree raster ONCE (not per primitive,
+    // and it reaches descendant nodes). DropShadow is modelled as a sharp
+    // silhouette shadow of the flattened sub-tree cast BEHIND it (the existing
+    // vertical slice); the offscreen Gaussian blur is the S1593/S482/S483 token
+    // (effectKind 2 = BlurEffect = passthrough here).
+    bool  effectActive = false;
+    int   effectKind   = 0;              // 0 none, 1 DropShadow, 2 Blur(passthrough)
+    float eDx = 0.0f, eDy = 0.0f;       // drop-shadow offset (logical px)
+    float eR = 0.0f, eG = 0.0f, eB = 0.0f, eA = 0.0f; // shadow tint + alpha [0,1]
     std::vector<DrawItem> items;           // this Visual's own content (local alpha, local space)
     std::vector<CompositeNode> children;   // child Visual nodes (nested, on top)
 };
@@ -215,13 +257,18 @@ struct VAML_VULKAN_EXPORT CompositeNode
 // (`SetClip` / `SetScrollableAreaClip`); then its OWN
 // `items` (local alpha) are rasterized into a private node layer FIRST (so
 // overlapping content blends against itself), each `child` subtree is composited
-// ON TOP of that layer (content-behind-children), and finally the node's `alpha`
-// is applied ONCE to the whole layer and that layer is blended onto the parent
-// (`SetAlpha` on the node's flattened sub-tree). A node whose alpha is exactly
-// 1.0 AND has no children is emitted DIRECTLY (no layer) with its composed
-// model (transform+offset) and region scissor (clip+scrollClip) — identical to
-// `rasterize_items` when those are inert (`Opacity == 1, no mask/effect/cache ->
-// direct emit`, plan §5). Because Porter-Duff source-over is
+// ON TOP of that layer (content-behind-children), and finally the node's
+// remaining node properties are applied to the whole flattened layer ONCE — the
+// `SetEffect` (a DropShadow silhouette cast behind the flattened sub-tree), the
+// `SetAlphaMask` (uniform opacity-mask coverage) and the `SetAlpha` (node alpha,
+// blended onto the parent). `SetCacheMode` is a raster-cache hint (pixel-identical;
+// carried + proven). `SetRenderOptions` (EdgeMode::Aliased) and `SetGuidelineCollection`
+// are raster hints that accumulate down the tree and shape the content raster
+// (aliased coverage / guideline edge-snapping). A node whose alpha is exactly
+// 1.0 AND has no children/mask/effect is emitted DIRECTLY (no layer) with its
+// composed model (transform+offset), region scissor (clip+scrollClip) and raster
+// hints — identical to `rasterize_items` when those are inert (`Opacity == 1, no
+// mask/effect/cache -> direct emit`, plan §5). Because Porter-Duff source-over is
 // associative, a node's layer blend at alpha 1.0 is bit-identical to direct
 // emission, so the fast path is exact.
 //

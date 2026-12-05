@@ -24,6 +24,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 #include <limits>
 #include <string>
 
@@ -151,7 +152,10 @@ void DrawingContextVk::DrawEllipse(vaml::Brush* brush, const vaml::Pen& pen,
     const float h = static_cast<float>(radiusY) * 2.0f;
     if (brush != nullptr)
     {
-        push_item(solid_rect(x, y, w, h, to_color4(brush->color())));
+        // S1591 (item D): a TRUE ellipse fill (the reference compositor rasters the
+        // ellipse; the GPU quad path keeps the AABB — S482 fallback).
+        push_item(ellipse_item(center.x, center.y, static_cast<float>(radiusX),
+                               static_cast<float>(radiusY), to_color4(brush->color())));
     }
     if (pen.brush() != nullptr && pen.thickness() > 0.0)
     {
@@ -173,13 +177,33 @@ void DrawingContextVk::DrawEllipse(vaml::Brush* brush, const vaml::Pen& pen,
 void DrawingContextVk::DrawGeometry(vaml::Brush* brush, const vaml::Pen& pen,
                                     const vaml::Geometry& geometry)
 {
-    // The geometry's axis-aligned local bounds. The REAL path/curve raster is
-    // S482; here the fill/stroke map onto the box (the honest vertical-slice
-    // default, matching the classifier's Solid/Border mapping for a Shape).
+    // The geometry's axis-aligned local bounds (the AABB fallback for a general
+    // path/curve — the REAL path/arc raster is S482).
     const vaml::Rect b = geometry.bounds();
+
+    // S1591 (item D) — an ELLIPSE geometry rasterizes a TRUE ellipse, not its
+    // bounding box. Gate 4 (no RTTI on the render path): dispatch on the stable
+    // virtual `geometry_kind()` name (the effect_name() pattern), guarded by the
+    // exact-name check before the static down-cast. A general PathGeometry /
+    // Polygon / Polyline / arc keeps the AABB (the documented S482 token — the
+    // authored bounds still draw, never silently dropped).
+    const bool isEllipse = std::strcmp(geometry.geometry_kind(), "EllipseGeometry") == 0;
+
     if (brush != nullptr)
     {
-        push_item(solid_rect(b.x, b.y, b.width, b.height, to_color4(brush->color())));
+        if (isEllipse)
+        {
+            const auto& eg = static_cast<const vaml::EllipseGeometry&>(geometry);
+            const vaml::Point c = eg.center();
+            push_item(ellipse_item(c.x, c.y,
+                                   static_cast<float>(eg.radius_x()),
+                                   static_cast<float>(eg.radius_y()),
+                                   to_color4(brush->color())));
+        }
+        else
+        {
+            push_item(solid_rect(b.x, b.y, b.width, b.height, to_color4(brush->color())));
+        }
     }
     if (pen.brush() != nullptr && pen.thickness() > 0.0)
     {
