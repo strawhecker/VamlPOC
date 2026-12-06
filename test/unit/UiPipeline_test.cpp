@@ -248,10 +248,12 @@ TEST_CASE("S205: the four embedded UI shaders are structurally sound")
     CHECK(sdf.size() > 5u);
     CHECK(solid.size() > 5u);
     CHECK(border.size() > 5u);
-    // The solid fragment is the shortest (no sampling); the border fragment is the
-    // largest (the rounded-box SDF) — a passing structural-intent note.
-    CHECK(solid.size() < sdf.size());
-    CHECK(border.size() > sdf.size());
+    // Structural-intent note: the solid fragment is now SHAPE-AWARE (S1591 Stage 1
+    // adds ellipse / rounded coverage), so it is NO LONGER the shortest — a size
+    // ordering would be a brittle proxy. The magic + non-trivial-length checks
+    // above are the real structural contract; every shader is a valid module.
+    CHECK(solid.size() > 5u);
+    CHECK(border.size() > 5u);
 }
 
 TEST_CASE("S205: ui projection round-trips into the shared mvp slot")

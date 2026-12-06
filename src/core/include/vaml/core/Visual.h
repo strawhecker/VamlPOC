@@ -206,8 +206,9 @@ protected:
     // composition node (UpdateOpacity Visual.cs:1300, UpdateOpacityMask :1330,
     // UpdateTransform :1375, UpdateClip :1502, UpdateEffect :1420,
     // UpdateScrollableAreaClip :1544). The node binding is the composition stage
-    // (DrawingContextVk group layer); here each marks the element's composition
-    // dirty so the node refresh picks up the new value.
+    // (DrawingContextVk group layer); these are the named seams S482/S483 fills
+    // (the real `CompositionNode.Set*` calls). The pull-based encoder reads
+    // `composition_values()` each frame — no parallel dirty flag (Stage 5.1).
     virtual void UpdateOpacity();
     virtual void UpdateOpacityMask();
     virtual void UpdateTransform();
@@ -218,8 +219,12 @@ protected:
     // True iff any composition property changed since the last node refresh
     // (consumed by the composition stage). WPF tracks this via the composition
     // node; VAML exposes the coalesced flag.
-    [[nodiscard]] bool is_composition_dirty() const;
-    void clear_composition_dirty();
+    // [RETIRED — Stage 5.1] The Vaml-invented coalesced `composition_dirty` flag
+    // + accessors were a WRITE-ONLY PHANTOM (set by every Update*, never read or
+    // cleared). Composition is PULL-based: the encoder reads `composition_values()`
+    // each frame, and render invalidation rides `UIElement::rendering_invalidated()`.
+    // WPF's per-node dirty rides the REAL `DUCE.CompositionNode` at S482/S483 —
+    // never a parallel Vaml flag. Removed rather than perpetuated.
 
     virtual void on_visual_parent_changed(Visual* old_parent, Visual* new_parent);
 

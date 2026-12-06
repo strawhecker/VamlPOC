@@ -16,12 +16,16 @@
 //       retained) does not reallocate across many frames once it has peaked.
 
 #include <vaml/vulkan/ui/UiScene.h>          // DrawItem, Color4, solid_rect, ui_item_degenerate
-#include <vaml/vulkan/ui/UiSceneEncoder.h>   // encode_visual_tree, effective_opacity
+#include <vaml/vulkan/ui/UiSceneEncoder.h>   // encode_visual_tree, build_composition_tree
+#include <vaml/vulkan/ui/GroupComposite.h>   // CompositeNode, CompositeBuffer, composite_tree
 
 #include <vaml/core/Element.h>   // StackPanel
 #include <vaml/core/UIElement.h> // UIElement, Visibility
 #include <vaml/core/Geometry.h>  // Size, Rect
 
+#include <algorithm>
+#include <algorithm>
+#include <algorithm>
 #include <cstddef>
 #include <functional>
 #include <unordered_map>
@@ -105,12 +109,13 @@ std::vector<Emitted> oracle_emit(const vaml::UIElement& root,
         ElementVisual v = vof(e);
         if (v.kind == MaterialKind::None)
             return;
-        const float eff = static_cast<float>(effective_opacity(e));
+        // S1591 (Stage 3.4): items carry BASE alpha (the per-primitive opacity fold
+        // is DEMOLISHED); the ancestor product is applied ONCE by the per-visual
+        // composite — never folded here.
         if (!v.glyphs.empty())
         {
             for (DrawItem g : v.glyphs)
             {
-                g.a *= eff;
                 if (ui_item_degenerate(g))
                     continue;
                 res.push_back({ g.kind, g.x, g.y, g.a });
@@ -118,12 +123,23 @@ std::vector<Emitted> oracle_emit(const vaml::UIElement& root,
             return;
         }
         DrawItem it = v.item;
-        it.a *= eff;
         if (ui_item_degenerate(it))
             return;
         res.push_back({ it.kind, it.x, it.y, it.a });
     });
     return res;
+}
+
+float composite_max_alpha(const vaml::UIElement& root)
+{
+    const CompositeNode tree = build_composition_tree(root, visual_of);
+    CompositeBuffer buf(256, 512);
+    composite_tree(tree, buf);
+    int mx = 0;
+    for (int y = 0; y < buf.height(); ++y)
+        for (int x = 0; x < buf.width(); ++x)
+            mx = std::max(mx, static_cast<int>(buf.pixel(x, y).a));
+    return static_cast<float>(mx) / 255.0f;
 }
 
 } // namespace
@@ -188,6 +204,13 @@ TEST_CASE("S1590b: threaded-DFS output == S1590a cold oracle for every node")
     }
     // Sanity: only the THREE visible leaves (l0, deep, l1) survive the prune.
     CHECK(out.size() == 3u);
+    // S1591 (Stage 3.4): items carry BASE alpha; the ancestor-chain product is
+    // kept as effective_opacity() (the composite multiplies it ONCE). Prove it
+    // explicitly (deep = 0.8*0.7*0.6*0.5*0.4*0.8; l0 = 0.9).
+    // S1591 (Stage 3.4): opacity authority is the composite pixel (WPF-observable),
+    // NOT a helper. Isolate each by compositing its own subtree (root opacity = 1.0).
+    CHECK(composite_max_alpha(*l0) == doctest::Approx(0.9f).epsilon(0.02f));
+    CHECK(composite_max_alpha(*p1) == doctest::Approx(0.05376f).epsilon(0.02f)); // p1..deep product
 }
 
 TEST_CASE("S1590b: parity for a detached root (no ancestors)")
@@ -205,8 +228,9 @@ TEST_CASE("S1590b: parity for a detached root (no ancestors)")
 
     REQUIRE(out.size() == expected.size());
     REQUIRE(out.size() == 1u);
-    CHECK(out[0].a == doctest::Approx(expected[0].a).epsilon(1e-6));
-    CHECK(out[0].a == doctest::Approx(0.35).epsilon(1e-6));
+    CHECK(out[0].a == doctest::Approx(expected[0].a).epsilon(1e-6));       // base-alpha parity
+    CHECK(out[0].a == doctest::Approx(1.0).epsilon(1e-6));                 // base alpha (fold demolished)
+    CHECK(composite_max_alpha(leaf) == doctest::Approx(0.35f).epsilon(0.02f)); // composite product
 }
 
 TEST_CASE("S1590b: DrawItem encode buffer is realloc-flat across frames")

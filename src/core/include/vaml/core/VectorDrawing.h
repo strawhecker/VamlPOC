@@ -148,6 +148,11 @@ public:
 
     [[nodiscard]] vaml::Rect bounds() const override;
 
+    // The drawing sink TESSELLATES a PathGeometry's flattened figures into true
+    // triangles (fill) / stroked segments (Path/Polygon/Polyline/Line all build
+    // a PathGeometry as their DefiningGeometry), instead of drawing its AABB.
+    [[nodiscard]] const char* geometry_kind() const noexcept override { return "PathGeometry"; }
+
 private:
     std::string figuresSource_;
     PathData    figures_;
@@ -167,6 +172,9 @@ public:
     [[nodiscard]] std::size_t child_count() const noexcept { return children_.size(); }
 
     [[nodiscard]] vaml::Rect bounds() const override;
+
+    // A GeometryGroup draws its children — the sink recurses per child geometry.
+    [[nodiscard]] const char* geometry_kind() const noexcept override { return "GeometryGroup"; }
 
 private:
     std::vector<std::shared_ptr<Geometry>> children_;

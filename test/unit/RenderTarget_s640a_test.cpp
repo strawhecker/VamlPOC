@@ -176,14 +176,18 @@ TEST_CASE("S640a image_buffer_ensure_capacity grows ONLY when it must exceed the
 // ---------------------------------------------------------------------------
 // offscreen_copy_region — the rowPitch-faithful VkBufferImageCopy
 // ---------------------------------------------------------------------------
-TEST_CASE("S640a offscreen_copy_region honors the image row stride (rowPitch)")
+TEST_CASE("S640a offscreen_copy_region packs tightly (bufferRowLength/Height = 0)")
 {
-    // A rowPitch that EXCEEDS the tight 4*w packing (aligned stride) is paid forward
-    // as bufferRowLength so the copy maps each row without a tight-repack assumption.
+    // The offscreen image is TILING_OPTIMAL: its vkGetImageSubresourceLayout rowPitch
+    // is NOT a usable linear buffer stride, and VkBufferImageCopy.bufferRowLength is
+    // in TEXELS (not bytes). The faithful readback is TIGHTLY PACKED — both
+    // bufferRowLength and bufferImageHeight are 0 (meaning "use imageExtent width/
+    // height"), and the CPU memcpy reads a tight w*h*4 block. (The old contract set
+    // bufferRowLength = the byte pitch, which scrambled rows on real-GPU readback.)
     const VkBufferImageCopy region = Impl::offscreen_copy_region(100u, 50u, 512u, 0u);
     CHECK(region.bufferOffset == 0u);
-    CHECK(region.bufferRowLength == 512u);
-    CHECK(region.bufferImageHeight == 50u);
+    CHECK(region.bufferRowLength == 0u);    // tightly packed (never a byte pitch)
+    CHECK(region.bufferImageHeight == 0u);  // tightly packed
     CHECK(region.imageSubresource.aspectMask == VK_IMAGE_ASPECT_COLOR_BIT);
     CHECK(region.imageSubresource.mipLevel == 0u);
     CHECK(region.imageSubresource.layerCount == 1u);
@@ -211,4 +215,107 @@ TEST_CASE("S640a render_target_loop_steps is the fixed EncodeIfDirty/Rendering/C
     CHECK(steps[0] == RenderTargetLoopStep::EncodeIfDirty);
     CHECK(steps[1] == RenderTargetLoopStep::RecordRetained);
     CHECK(steps[2] == RenderTargetLoopStep::CopyToBuffer);
+}
+
+// ---------------------------------------------------------------------------
+// S1591 (Stage 3.3 remainder) — the node-property composition seams
+// ---------------------------------------------------------------------------
+TEST_CASE("S1591 node composite: clip_rect_intersect (inactive = identity, overlap = min/max)")
+{
+    Impl::ClipRect a; a.active = true; a.x = 0; a.y = 0; a.w = 20; a.h = 20;
+    Impl::ClipRect b; b.active = true; b.x = 10; b.y = 5; b.w = 20; b.h = 20;
+    const Impl::ClipRect r = Impl::clip_rect_intersect(a, b);
+    CHECK(r.active);
+    CHECK(r.x == 10.0f);
+    CHECK(r.y == 5.0f);
+    CHECK(r.w == 10.0f);
+    CHECK(r.h == 15.0f);
+
+    // An inactive rect is the identity for the intersection.
+    Impl::ClipRect off;  // inactive
+    const Impl::ClipRect ra = Impl::clip_rect_intersect(a, off);
+    CHECK(ra.active);
+    CHECK(ra.w == 20.0f);
+    const Impl::ClipRect rb = Impl::clip_rect_intersect(off, b);
+    CHECK(rb.active);
+    CHECK(rb.x == 10.0f);
+    // Two inactive -> inactive.
+    CHECK_FALSE(Impl::clip_rect_intersect(off, off).active);
+
+    // A disjoint intersection stays ACTIVE with a non-positive extent (fully culled).
+    Impl::ClipRect c; c.active = true; c.x = 100; c.y = 100; c.w = 10; c.h = 10;
+    const Impl::ClipRect rc = Impl::clip_rect_intersect(a, c);
+    CHECK(rc.active);
+    CHECK(rc.w <= 0.0f);
+    CHECK(rc.h <= 0.0f);
+}
+
+TEST_CASE("S1591 node composite: clip_rect_to_scissor flips logical y onto the framebuffer")
+{
+    // Inactive -> the full-extent scissor.
+    Impl::ClipRect off;
+    VkRect2D s = Impl::clip_rect_to_scissor(off, 32u, 32u);
+    CHECK(s.offset.x == 0);
+    CHECK(s.offset.y == 0);
+    CHECK(s.extent.width == 32u);
+    CHECK(s.extent.height == 32u);
+
+    // Logical top-left quarter (0,0,16,16) over a 32x32 target. Logical y [0,16]
+    // maps to framebuffer rows [H-16, H] = [16, 32] (the projection's NDC-y-down
+    // convention: framebuffer row = H-1-logicalY).
+    Impl::ClipRect q; q.active = true; q.x = 0; q.y = 0; q.w = 16; q.h = 16;
+    s = Impl::clip_rect_to_scissor(q, 32u, 32u);
+    CHECK(s.offset.x == 0);
+    CHECK(s.offset.y == 16);           // the y-flip
+    CHECK(s.extent.width == 16u);
+    CHECK(s.extent.height == 16u);
+
+    // Logical bottom half (0,16,32,16) -> framebuffer rows [32-32, 32-16] = [0,16].
+    Impl::ClipRect bh; bh.active = true; bh.x = 0; bh.y = 16; bh.w = 32; bh.h = 16;
+    s = Impl::clip_rect_to_scissor(bh, 32u, 32u);
+    CHECK(s.offset.y == 0);
+    CHECK(s.extent.height == 16u);
+
+    // Fully-culled (disjoint) clip -> a zero-area scissor.
+    Impl::ClipRect far; far.active = true; far.x = 100; far.y = 100; far.w = 10; far.h = 10;
+    s = Impl::clip_rect_to_scissor(far, 32u, 32u);
+    CHECK(s.extent.width == 0u);
+    CHECK(s.extent.height == 0u);
+}
+
+TEST_CASE("S1591 node composite: compose_world_mat4 embeds the affine + offset (column-major)")
+{
+    // Identity transform + zero offset -> the identity matrix.
+    const auto id = Impl::compose_world_mat4(vaml::Matrix2D::identity(), 0.0f, 0.0f);
+    CHECK(id[0] == 1.0f);  CHECK(id[5] == 1.0f);  CHECK(id[10] == 1.0f);  CHECK(id[15] == 1.0f);
+    CHECK(id[12] == 0.0f); CHECK(id[13] == 0.0f);
+
+    // A translation-only transform + a SetOffset fold into the translation column.
+    const auto world = Impl::compose_world_mat4(vaml::Matrix2D::translation(3.0f, 4.0f), 10.0f, 20.0f);
+    CHECK(world[12] == 13.0f);   // dx + offsetX
+    CHECK(world[13] == 24.0f);   // dy + offsetY
+    CHECK(world[0] == 1.0f);     // no scale
+
+    // An axis scale maps the linear block.
+    const auto sc = Impl::compose_world_mat4(vaml::Matrix2D::scaling(2.0f, 3.0f), 0.0f, 0.0f);
+    CHECK(sc[0] == 2.0f);   // m11 (column 0, row 0)
+    CHECK(sc[5] == 3.0f);   // m22 (column 1, row 1)
+}
+
+TEST_CASE("S1591 node composite: mat4_multiply folds world into the projection (identity-neutral)")
+{
+    const auto proj = vaml::vulkan::quad::ui_projection(32u, 32u, 1.0f);
+    const auto id = Impl::compose_world_mat4(vaml::Matrix2D::identity(), 0.0f, 0.0f);
+    // proj * identity == proj (the fast path: composite_from's mvp is unchanged).
+    const auto mvp = Impl::mat4_multiply(proj, id);
+    for (int i = 0; i < 16; ++i)
+        CHECK(mvp[i] == doctest::Approx(proj[i]));
+
+    // proj * translate(tx,0): the translation moves a point at pixel x=0 by tx in NDC.
+    // NDC_x = sx*x - 1 with sx = 2/W. A pixel-space point (px) maps to proj*(px+tx).
+    const auto trans = Impl::compose_world_mat4(vaml::Matrix2D::identity(), 16.0f, 0.0f);
+    const auto mvpt = Impl::mat4_multiply(proj, trans);
+    // Column 3 (translation) of the product = proj applied to (16,0): NDC_x = sx*16 - 1.
+    const float sx = 2.0f / 32.0f;
+    CHECK(mvpt[12] == doctest::Approx(sx * 16.0f - 1.0f));
 }

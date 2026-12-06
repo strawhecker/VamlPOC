@@ -136,13 +136,14 @@ TEST_CASE("S205_1: the monochrome-tint fragment shader is structurally sound")
     // SPIR-V magic + non-trivial length (like the S205/S200 shaders).
     CHECK(mono[0] == 0x07230203u);
     CHECK(mono.size() > 5u);
-    // It samples the atlas (like sdf_text) so it is larger than the no-sampling
-    // solid fragment — a passing structural-intent note (the tint shader is
-    // mask-sampling, not flat color).
-    const auto solid = solid_color_fragment_spirv();
     // The tint shader reads the same shared push block (pc.color = Foreground) as
     // the sdf_text shader — both are atlas-sampling fragments on the shared layout.
+    const auto solid = solid_color_fragment_spirv();
     CHECK(sdf_text_fragment_spirv().size() > 0u);
-    CHECK(mono.size() > solid.size());
+    // NOTE: the solid fragment is now SHAPE-AWARE (S1591 Stage 1 adds ellipse /
+    // rounded coverage), so it is no longer a tiny flat-fill — a relative-size
+    // ordering (mono > solid) is a brittle proxy and is NOT asserted. Both are
+    // structurally valid modules (magic + >5 words).
     CHECK(!solid.empty());
+    CHECK(solid[0] == 0x07230203u);
 }

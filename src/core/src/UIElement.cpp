@@ -1814,8 +1814,8 @@ void UIElement::walk(const std::function<void(UIElement&)>& visitor) const
 }
 
 VAML_CORE_EXPORT
-void UIElement::walk(const std::function<void(UIElement&, double, bool)>& visitor,
-                     double inheritedOpacity, bool inheritedHidden) const
+void UIElement::walk(const std::function<void(UIElement&, bool hiddenAncestor)>& visitor,
+                     bool inheritedHidden) const
 {
     // S1590b — depth-first PRE-ORDER walk THREADING the S822 compositor opacity
     // product AND the WPF visibility-prune flag down the traversal (O(1) per
@@ -1830,13 +1830,12 @@ void UIElement::walk(const std::function<void(UIElement&, double, bool)>& visito
     // identical but flows through the register — the register is the consumed
     // composition source (not write-only). GetVisualOpacity returns the WPF
     // default 1.0 for an element whose register entry was never created.
-    const double effectiveOpacity = inheritedOpacity * GetVisualOpacity();
     const bool hiddenAncestor =
         inheritedHidden || visibility() != Visibility::Visible;
 
     if (visitor)
     {
-        visitor(const_cast<UIElement&>(*this), effectiveOpacity, hiddenAncestor);
+        visitor(const_cast<UIElement&>(*this), hiddenAncestor);
     }
     // S1501: walk in VISUAL order through the seam (identity for every element
     // except a Panel, whose ZIndex LUT reorders visuals — Panel.cs:371-381).
@@ -1845,7 +1844,7 @@ void UIElement::walk(const std::function<void(UIElement&, double, bool)>& visito
     {
         if (UIElement* c = visual_child_at(i))
         {
-            c->walk(visitor, effectiveOpacity, hiddenAncestor);
+            c->walk(visitor, hiddenAncestor);
         }
     }
 }

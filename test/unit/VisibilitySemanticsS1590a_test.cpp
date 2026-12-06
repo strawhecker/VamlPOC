@@ -25,11 +25,13 @@
 
 #include <vaml/vulkan/ui/UiScene.h>          // DrawItem, Color4, solid_rect
 #include <vaml/vulkan/ui/UiSceneEncoder.h>   // encode_visual_tree
+#include <vaml/vulkan/ui/GroupComposite.h>   // S1591 Stage 3.4 — composite authority (fold demolished)
 
 #include <vaml/core/Element.h>   // StackPanel (the real panel)
 #include <vaml/core/UIElement.h> // UIElement, Visibility
 #include <vaml/core/Geometry.h>  // Size, Rect
 
+#include <algorithm>
 #include <unordered_map>
 #include <vector>
 
@@ -79,6 +81,21 @@ void assign_solid(vaml::UIElement& e, const Color4& color)
 }
 
 void clear_visuals() { g_visuals.clear(); }
+
+// S1591 (Stage 3.4) — the SOLE opacity authority: composite the faithful
+// composition-node tree (build_composition_tree over the real tree) and return the
+// maximum pixel alpha. The flat encode carries BASE alpha only (fold DEMOLISHED).
+float composite_max_alpha(const vaml::UIElement& root)
+{
+    const CompositeNode tree = build_composition_tree(root, visual_of);
+    CompositeBuffer buf(128, 256);
+    composite_tree(tree, buf);
+    int mx = 0;
+    for (int y = 0; y < buf.height(); ++y)
+        for (int x = 0; x < buf.width(); ++x)
+            mx = std::max(mx, static_cast<int>(buf.pixel(x, y).a));
+    return static_cast<float>(mx) / 255.0f;
+}
 
 } // namespace
 
@@ -159,8 +176,10 @@ TEST_CASE("S1590a: Visible opacity composition UNCHANGED (0.5 x 0.8 = 0.4)")
     std::vector<DrawItem> out;
     encode_visual_tree(root, visual_of, out);
     REQUIRE(out.size() == 1u);
-    // The WPF-observable subtree alpha product: 1.0 * 0.5 * 0.8 = 0.4.
-    CHECK(out[0].a == doctest::Approx(0.4).epsilon(1e-6));
+    // S1591 (Stage 3.4): the flat item carries BASE alpha; the WPF-observable
+    // subtree alpha product 1.0 * 0.5 * 0.8 = 0.4 is the per-visual composite's.
+    CHECK(out[0].a == doctest::Approx(1.0).epsilon(1e-6));
+    CHECK(composite_max_alpha(root) == doctest::Approx(0.4).epsilon(0.02));
 }
 
 TEST_CASE("S1590a: a DETACHED root draws at its own opacity (no visibility ancestor)")
@@ -176,5 +195,8 @@ TEST_CASE("S1590a: a DETACHED root draws at its own opacity (no visibility ances
     std::vector<DrawItem> out;
     encode_visual_tree(leaf, visual_of, out);
     REQUIRE(out.size() == 1u);
-    CHECK(out[0].a == doctest::Approx(0.6).epsilon(1e-6));
+    // S1591 (Stage 3.4): base alpha in the flat stream; the 0.6 Opacity is the
+    // per-visual composite's.
+    CHECK(out[0].a == doctest::Approx(1.0).epsilon(1e-6));
+    CHECK(composite_max_alpha(leaf) == doctest::Approx(0.6).epsilon(0.02));
 }

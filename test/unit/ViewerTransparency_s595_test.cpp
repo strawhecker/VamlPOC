@@ -111,8 +111,26 @@ TEST_CASE("S595 half-alpha panel keeps partial alpha through the single-fold (S5
     // S1591/D7: the Window has no OnRender (its clear is the S592 path); the
     // panel draws its Panel.Background rect through Panel::OnRender.
     REQUIRE(out.size() >= 1u);
-    // The panel's item.a = bg.a (0x80/255) × Opacity 0.5 — the S593 single-fold.
-    CHECK(out[0].a == doctest::Approx((0x80 / 255.0f) * 0.5f));
+    // S1591 (Stage 3.4): the flat item carries BASE alpha (bg semi-alpha); the
+    // panel's Opacity 0.5 is the per-visual composite's (verified via the product).
+    CHECK(out[0].a == doctest::Approx(0x80 / 255.0f));
+    // S1591 (Stage 3.4): opacity authority is the composite pixel (WPF-observable),
+    // not a helper. The panel renders at bg-alpha x Opacity = (0x80/255)*0.5 once.
+    {
+        const vaml::vulkan::ui::CompositeNode tree =
+            vaml::vulkan::ui::build_composition_tree(w, vaml::presentation::default_visual_of());
+        vaml::vulkan::ui::CompositeBuffer buf(256, 256);
+        vaml::vulkan::ui::composite_tree(tree, buf);
+        int mx = 0;
+        for (int y = 0; y < buf.height(); ++y)
+            for (int x = 0; x < buf.width(); ++x)
+            {
+                const int a = buf.pixel(x, y).a;
+                if (a > mx) mx = a;
+            }
+        CHECK(static_cast<float>(mx) / 255.0f ==
+              doctest::Approx((0x80 / 255.0f) * 0.5f).epsilon(0.02f));
+    }
 
     // The transparent window's own clear (S592) is alpha 0 — see-through.
     const ClearValue c = viewer_transparency_clear(true, std::optional<vaml::Color>{});

@@ -27,6 +27,7 @@
 
 #include <vaml/vulkan/ui/UiScene.h>          // DrawItem, Color4, solid_rect, batch_plan
 #include <vaml/vulkan/ui/UiSceneEncoder.h>   // the S208 encoder + effective_opacity
+#include <vaml/vulkan/ui/GroupComposite.h>   // S1591 Stage 3.4 — composite authority (fold demolished)
 #include <vaml/vulkan/quad/QuadVertex.h>     // quad::QuadVertex (CPU-fold proof)
 
 #include <vaml/core/Element.h>   // StackPanel + Orientation (the real panel)
@@ -89,49 +90,90 @@ void clear_visuals()
     g_visuals.clear();
 }
 
+// S1591 (Stage 3.4) — the SOLE opacity authority: composite the faithful
+// composition-node tree (build_composition_tree over the real tree) and return the
+// maximum pixel alpha. The flat encode no longer folds opacity, so opacity is
+// verified through the composite (the per-primitive fold is DEMOLISHED).
+float composite_max_alpha(const vaml::UIElement& root)
+{
+    const CompositeNode tree = build_composition_tree(root, visual_of);
+    CompositeBuffer buf(128, 256);
+    composite_tree(tree, buf);
+    int mx = 0;
+    for (int y = 0; y < buf.height(); ++y)
+        for (int x = 0; x < buf.width(); ++x)
+            mx = std::max(mx, static_cast<int>(buf.pixel(x, y).a));
+    return static_cast<float>(mx) / 255.0f;
+}
+
 } // namespace
 
-TEST_CASE("S208 effective_opacity: the compositor subtree model (ancestor-chain PRODUCT)")
+TEST_CASE("S1591 (Stage 3.4): opacity is the per-visual composite's ancestor PRODUCT (no helper)")
 {
-    vaml::UIElement root;
-    vaml::UIElement* mid = root.create_child<vaml::UIElement>();
-    vaml::UIElement* leaf = mid->create_child<vaml::UIElement>();
-
-    // Default: every opacity is its own 1.0 -> effective 1.
-    CHECK(effective_opacity(*leaf) == doctest::Approx(1.0));
-    CHECK(effective_opacity(root) == doctest::Approx(1.0));
-
-    // Opacity is NOT inherited (PropertyFlags::None, S822): each opacity() reads
-    // ONLY its own local. The subtREE alpha is the encoder's ancestor-chain
-    // PRODUCT — effective_opacity(e) = Π opacity(x) over the chain incl. e.
-    // A root at 0.5 renders the whole subtree at 0.5 (each descendant's factor
-    // is 1.0, so 0.5 × 1.0 × 1.0 = 0.5), reached by COMPOSITION, not DP
-    // inheritance.
-    (void)root.set_opacity(0.5);
-    CHECK(effective_opacity(root) == doctest::Approx(0.5).epsilon(1e-6));
-    CHECK(effective_opacity(*mid) == doctest::Approx(0.5).epsilon(1e-6));
-    CHECK(effective_opacity(*leaf) == doctest::Approx(0.5).epsilon(1e-6));
-
-    // A CHILD's own local opacity MULTIPLIES IN under its ancestors (WPF
-    // `base.VisualOpacity` composition): 0.8 under a 0.5 parent -> 0.4. This is
-    // the genuine WPF-observable result, now reached at encode (no double-count,
-    // because no DP inheritance exists to conflate).
-    (void)leaf->set_opacity(0.8);
-    CHECK(effective_opacity(*mid) == doctest::Approx(0.5).epsilon(1e-6));
-    CHECK(effective_opacity(*leaf) == doctest::Approx(0.4).epsilon(1e-6));
-
-    // A zero opacity ANCESTOR folds the whole chain to 0 (product); `leaf`
-    // (which set NO local — its own opacity is still 1.0) reads 0.5 × 0.0 = 0.
-    (void)mid->set_opacity(0.0);
-    CHECK(effective_opacity(*mid) == doctest::Approx(0.0).epsilon(1e-6));
-    CHECK(effective_opacity(*leaf) == doctest::Approx(0.0).epsilon(1e-6));
-
-    // NON-inheritance anti-claim: a DETACHED element (no ancestor) is UNAFFECTED
-    // by a root's 0.5 — its opacity() reads ONLY its own default 1.0, so the
-    // product is 1.0. A parent's Opacity does NOT cascade through the visual
-    // edge.
-    vaml::UIElement detached;
-    CHECK(effective_opacity(detached) == doctest::Approx(1.0));
+    // S1591 (Stage 3.4) — WPF has NO accumulated-opacity helper (`findstr
+    // EffectiveOpacity` over the WPF *.cs tree = 0 hits; opacity is
+    // `pushOpacity() -> base.VisualOpacity`, applied per-visual by the compositor,
+    // UIElement.cs:2680-2691). So the ancestor-chain PRODUCT is proven through the
+    // REAL composite pixel, not a helper. A solid leaf supplies the pixel to sample.
+    // It is NOT DP inheritance (PropertyFlags::None) — it is composition.
+    // (a) default: every opacity own 1.0 -> leaf pixel alpha 1.0.
+    {
+        clear_visuals();
+        vaml::StackPanel root;
+        SolidLeaf* leaf = root.create_child<SolidLeaf>(10.0f, 10.0f);
+        root.Measure(vaml::Size{ 100.0f, 1000.0f });
+        root.Arrange(vaml::Rect{ 0.0f, 0.0f, 100.0f, 400.0f });
+        assign_solid(*leaf, { 1, 1, 1, 1.0f });
+        CHECK(composite_max_alpha(root) == doctest::Approx(1.0f).epsilon(0.02f));
+    }
+    // (b) root 0.5 renders the whole subtree at 0.5 (composition, NOT DP inheritance).
+    {
+        clear_visuals();
+        vaml::StackPanel root;
+        SolidLeaf* leaf = root.create_child<SolidLeaf>(10.0f, 10.0f);
+        root.Measure(vaml::Size{ 100.0f, 1000.0f });
+        root.Arrange(vaml::Rect{ 0.0f, 0.0f, 100.0f, 400.0f });
+        assign_solid(*leaf, { 1, 1, 1, 1.0f });
+        (void)root.set_opacity(0.5);
+        CHECK(composite_max_alpha(root) == doctest::Approx(0.5f).epsilon(0.02f));
+    }
+    // (c) a CHILD's own local opacity MULTIPLIES under a 0.5 parent: 0.8*0.5 = 0.4
+    // (WPF base.VisualOpacity composition, reached ONCE by the composite).
+    {
+        clear_visuals();
+        vaml::StackPanel root;
+        SolidLeaf* leaf = root.create_child<SolidLeaf>(10.0f, 10.0f);
+        root.Measure(vaml::Size{ 100.0f, 1000.0f });
+        root.Arrange(vaml::Rect{ 0.0f, 0.0f, 100.0f, 400.0f });
+        assign_solid(*leaf, { 1, 1, 1, 1.0f });
+        (void)root.set_opacity(0.5);
+        (void)leaf->set_opacity(0.8);
+        CHECK(composite_max_alpha(root) == doctest::Approx(0.4f).epsilon(0.02f));
+    }
+    // (d) a zero-opacity ANCESTOR folds the whole subtree to 0.
+    {
+        clear_visuals();
+        vaml::StackPanel root;
+        vaml::StackPanel* mid = root.create_child<vaml::StackPanel>();
+        SolidLeaf* leaf = mid->create_child<SolidLeaf>(10.0f, 10.0f);
+        root.Measure(vaml::Size{ 100.0f, 1000.0f });
+        root.Arrange(vaml::Rect{ 0.0f, 0.0f, 100.0f, 400.0f });
+        assign_solid(*leaf, { 1, 1, 1, 1.0f });
+        (void)root.set_opacity(0.5);
+        (void)mid->set_opacity(0.0);
+        CHECK(composite_max_alpha(root) == doctest::Approx(0.0f).epsilon(1e-6f));
+    }
+    // (e) a DETACHED leaf (no ancestor) applies ONLY its own opacity once.
+    {
+        clear_visuals();
+        SolidLeaf leaf(10.0f, 10.0f);
+        leaf.Measure(vaml::Size{ 100.0f, 1000.0f });
+        leaf.Arrange(vaml::Rect{ 0.0f, 0.0f, 100.0f, 200.0f });
+        assign_solid(leaf, { 1, 1, 1, 1.0f });
+        (void)leaf.set_opacity(0.6);
+        CHECK(composite_max_alpha(leaf) == doctest::Approx(0.6f).epsilon(0.02f));
+    }
+    clear_visuals();
 }
 
 TEST_CASE("S208 encoder: effective opacity folds into the emitted item alpha")
@@ -154,8 +196,11 @@ TEST_CASE("S208 encoder: effective opacity folds into the emitted item alpha")
     std::vector<DrawItem> out;
     encode_visual_tree(root, visual_of, out);
     REQUIRE(out.size() == 2u);
-    CHECK(out[0].a == doctest::Approx(0.5f).epsilon(1e-6f));
-    CHECK(out[1].a == doctest::Approx(0.5f).epsilon(1e-6f));
+    // S1591 (Stage 3.4): flat items carry BASE alpha (fold DEMOLISHED); the
+    // ancestor-product opacity is applied ONCE by the per-visual composite.
+    CHECK(out[0].a == doctest::Approx(1.0f).epsilon(1e-6f));
+    CHECK(out[1].a == doctest::Approx(1.0f).epsilon(1e-6f));
+    CHECK(composite_max_alpha(root) == doctest::Approx(0.5f).epsilon(0.02f));
 }
 
 TEST_CASE("S208/S823 encoder: RenderTransform — a translated Transform-object element carries the Model")

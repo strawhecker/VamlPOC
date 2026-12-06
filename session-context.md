@@ -1,28 +1,26 @@
-# session-context.md
+# S1591 (rev 11) — session context
 
-- **CURRENT RUN (implementit · uninterrupted, no commits, no new md) — S1591 item D: REAL geometry raster, starting with the ELLIPSE. The `Ellipse` control (and any `EllipseGeometry`/`DrawEllipse`) now rasterizes a TRUE ellipse — not its bounding box — via an RTTI-free `Geometry::geometry_kind()` dispatch (gate-4 clean) and a shape payload on `DrawItem`; the reference compositor (`GroupComposite`) rasters the analytic ellipse; the LIVE GPU quad path keeps the AABB (documented S482 fallback). Both lanes green, first principles this run.**
-- **last_command:** implementit — Added `Geometry::geometry_kind()` (virtual, default "Geometry"; `EllipseGeometry`→"EllipseGeometry", `RectangleGeometry`→"RectangleGeometry"). `DrawItem` gained `int shape` (0=Rect,1=Ellipse) + `g0..g3` (ellipse center+radii) and an `ellipse_item(cx,cy,rx,ry,color)` constructor. `DrawingContextVk::DrawGeometry` dispatches on `geometry_kind()` (strcmp, no RTTI) and emits `ellipse_item` for an `EllipseGeometry` (fill); `DrawEllipse` fill now emits `ellipse_item`. `GroupComposite::blend_item` + `blend_item_ex` raster a TRUE analytic ellipse inscribed in the (composed) AABB when `shape==1` (exact for translate/scale; rotated-ellipse AABB documented). The GPU `append_ui_item` path is unchanged (renders the AABB — the S482 vertical-slice fallback). `audit_s1591.py` gained section 13 (geometry_kind + ellipse_item + no-RTTI dispatch + reference raster). 3 new proofs in `GroupComposite_test.cpp` + shape assertions in `DrawingContextVk_test.cpp`.
-- **plan_digest:** S1591 (rev 10). `OnRender(DrawingContext&)` single non-const authority; `DrawingContext` abstract surface; `DrawingContextVk` sink; per-class `OnRender`; group composite = `Visual.UpdateOpacity -> DUCE.CompositionNode.SetAlpha`. Reference `CompositeNode` tree models the FULL node-property set (alpha/transform/clip/offset/scrollClip/alphaMask/effect/cacheMode/guidelines/renderOptions) and the encoder builds it from the REAL core tree (per-node LOCAL alpha, parent-relative offset, localized content). LIVE GPU sink still folds per-primitive opacity + renders the AABB for geometry (S482/S483).
-
-**files_touched (THIS run):**
-- `src/core/include/vaml/core/VectorDrawing.h` — `Geometry::geometry_kind()` virtual (`const char*`, default "Geometry"); `EllipseGeometry`→"EllipseGeometry", `RectangleGeometry`→"RectangleGeometry" overrides. RTTI-free shape discriminator (the `Effect::effect_name()` pattern), gate 4.
-- `src/vulkan/include/vaml/vulkan/ui/UiScene.h` — `DrawItem` gained `int shape` (0=Rect,1=Ellipse) + `float g0,g1,g2,g3` (ellipse center (g0,g1), radii (g2,g3)); declared `ellipse_item(cx,cy,rx,ry,color)`.
-- `src/vulkan/src/ui/UiScene.cpp` — implemented `ellipse_item` (AABB = the ellipse bounds so the GPU quad path still draws the box; shape=1 + center/radii payload for the reference raster).
-- `src/vulkan/src/ui/DrawingContextVk.cpp` — `#include <cstring>`; `DrawGeometry` now dispatches on `geometry.geometry_kind()` (strcmp == "EllipseGeometry", then static_cast) → `ellipse_item` (fill); `DrawEllipse` fill → `ellipse_item`. Stroke paths unchanged (border_rect AABB).
-- `src/vulkan/src/ui/GroupComposite.cpp` — `blend_item` + `blend_item_ex` raster a TRUE analytic ellipse when `item.shape==1` (normalized-radius coverage with a soft 1px edge), respecting clip/region/aliased as before; rect path (shape 0) unchanged.
-- `test/unit/DrawingContextVk_test.cpp` — DrawEllipse + Ellipse::OnRender now assert `shape==1` and center/radii.
-- `test/unit/GroupComposite_test.cpp` — true-ellipse raster proof (corner empty, centre covered, ≠ solid box) + ellipse-through-group-tree proof.
-- `build/audit_s1591.py` — new section 13 (geometry_kind present + EllipseGeometry override; DrawItem shape payload + ellipse_item; DrawGeometry dispatches on geometry_kind with NO dynamic_cast/typeid + emits ellipse_item; GroupComposite rasters item.shape; test proves it).
-
-**build_status (green, BOTH lanes, first-principles THIS run):**
-- `windows-msvc` = `build/verify_s1591.cmd` → audit OK → `cmake --preset/--build/ctest msvc-debug` BUILD clean (`/WX`, 629/629) → **ctest 4/4 pass**.
-- `ubuntu-clang` (VM `/mnt/hgfs/VamlPOC`) = cfg EXIT=0, `--build` **BUILD_EXIT=0** (629/629), `ctest` **4/4 pass (100%)**.
-- `windows-clang-debug` NOT built (not a CI lane). `python build/audit_s1591.py` EXIT 0.
-
-**next_step:** The `Ellipse` control now renders a true ellipse in the reference model AND the sink carries the exact ellipse geometry. Remaining geometry (Item D) gaps, all the S482/S483 GPU raster: general `PathGeometry` / `Polygon` / `Polyline` / arc fill (still AABB), and the ELLIPSE in the LIVE GPU quad path (still AABB — a real per-triangle curve raster on device). Line stroke via `DrawGeometry` (LineGeometry) also AABB. Reproducing the true-shape raster ON the GPU = per-triangle/path raster = **S482/S483** (recorded binding step). Also still open (unchanged): the LIVE per-visual offscreen group-opacity composite (S482/S483) and per-pixel gradient/image opacity-mask + effect blur (S1593/S482/S483).
-
-**notes:**
-- The shape payload (`DrawItem::shape` + g0..g3) is a POD discriminator: the GPU `append_ui_item`/`ui_batch_key` ignore it (both render the AABB solid), so the LIVE quad path and batching are byte-identical to before; only the reference compositor reads `shape` to raster the true ellipse. No second authority — one DrawItem stream, the reference more faithful than the interim GPU box.
-- Gate 4 held: the geometry kind is a VIRTUAL NAME compared with `strcmp`, never `dynamic_cast`/`typeid` (audit-enforced, section 13).
-- `RectangleGeometry` keeps the AABB (the box IS the shape). A general `PathGeometry`/`Polygon`/`Polyline`/arc still rasters its AABB — the documented S482 token (the authored bounds draw; never a silent drop).
-- No NEW md files (session-context.md only, existing plan untouched this run). No commits, no git. `windows-clang-debug` untouched.
+last_command: pedantic-WPF audit -> delete effective_opacity() + composite-authority tests + DP parity (implementit).
+plan_digest: Stage 3.4 demolition FINALIZED and WPF-verified. effective_opacity() DELETED — WPF has NO accumulated-opacity helper (findstr EffectiveOpacity over WPF *.cs = 0 hits); opacity is pushOpacity() -> base.VisualOpacity (UIElement.cs:2660/2686), applied per-visual and composed by nesting. Walk stopped threading the product; all fold-asserting tests rerouted to the per-visual composite authority. DP parity confirmed vs UIElement.cs:2660. audit_s1591.py gate updated to assert the demolition.
+files_touched:
+  - src/core/include/vaml/core/UIElement.h (walk -> (visitor(element,bool), bool); dropped effectiveOpacity)
+  - src/core/src/UIElement.cpp (walk: removed inheritedOpacity/effectiveOpacity product; visibility-only prune)
+  - src/vulkan/src/ui/UiSceneEncoder.cpp (DELETED effective_opacity(); encode_visual_tree uses (void)effectiveOpacity; no opacity fold)
+  - src/vulkan/include/vaml/vulkan/ui/UiSceneEncoder.h (removed effective_opacity decl + stale COLD note)
+  - build/audit_s1591.py (gate: effective_opacity MUST be absent — demolition)
+  - test/unit/UiSceneEncoder_transform_test.cpp (composite-pixel opacity test replaces helper unit test)
+  - test/unit/VisibilitySemanticsS1590a_test.cpp (composite product 0.4 / detached 0.6)
+  - test/unit/HotLoopS1590b_test.cpp (base-alpha oracle; product via composite subtree pixels)
+  - test/unit/ViewerTransparency_s595_test.cpp (composite pixel (0x80/255)*0.5)
+  - test/unit/ViewerGrowth11ab_test.cpp (deepest-node cumulative alpha: child-under-panel 0.6, own 0.8)
+  - test/unit/VamlRenderer_alpha_test.cpp (composite_max_alpha up to 0.5)
+build_status:
+  - windows-msvc: audit OK + /WX clean + ctest 4/4 PASS
+  - ubuntu-clang (VM clang 21): CFG=0 BUILD=0 CTEST=0 4/4 PASS
+  - gpu-device (RTX A5000): 15 cases / 163 assertions PASS
+next_step: named backlog unchanged — Stage 2 (real Push{OpacityMask,Effect,Guideline}); Stage 4 (consume remaining stored Visual register members, incl. routing node.alpha through composition_values().opacity if desired); S482 residuals (16-seg curve flatten, even-odd hole fills, general non-ellipse clip stencil).
+notes:
+  - Opacity authority is SINGLE: build_composition_node sets node.alpha = element.opacity() (LOCAL); composite_tree/milcore nesting materializes the ancestor product. No item-alpha fold. No effective_opacity helper.
+  - DP parity confirmed: VAML Opacity = WithDefault(1.0, PropertyFlags::None), NO ValidateFunc, NO coerce, NOT inherited == WPF UIElement.cs:2660 (UIPropertyMetadata(1.0d, Opacity_Changed), no Validate/Coerce).
+  - Softer stale prose comments may still mention effective_opacity in a few test headers — cosmetic only; no code path uses it.
+  - No commits. Working tree only. No new md files.

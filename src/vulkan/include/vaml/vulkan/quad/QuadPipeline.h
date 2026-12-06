@@ -81,6 +81,12 @@ enum class QuadBlendMode
 {
     None = 0,
     Alpha = 1,
+    // Premultiplied-alpha over: color `src + dst*(1-src.a)`, alpha `src.a + dst.a*(1-src.a)`.
+    // The CORRECT model for compositing layered straight-alpha images whose color is
+    // already premultiplied by their coverage (a layer rendered over transparent stores
+    // premultiplied color). S1591 Stage 3.2 uses it for the per-visual layer composite so
+    // group alpha composes correctly ACROSS nesting levels (no double-multiply).
+    Premultiplied = 2,
 };
 
 // The S200 color-blend attachment for `mode` (pure). Alpha = straight-alpha
@@ -189,6 +195,10 @@ struct QuadPipelineSpec
     VkExtent2D               extent         = { 0, 0 };
     VkShaderModule           vertexModule   = VK_NULL_HANDLE;
     VkShaderModule           fragmentModule = VK_NULL_HANDLE;
+    // The color-blend mode the pipeline is built with (default Alpha). S1591 Stage 3.2
+    // builds the per-visual composite quad with Premultiplied so layered group alpha
+    // composes correctly across nesting levels.
+    QuadBlendMode            blendMode      = QuadBlendMode::Alpha;
 };
 
 // The real S200 quad-pipeline owner: RAII + move-only, owning the pipeline

@@ -178,7 +178,8 @@ if(NOT COMMAND vaml_apply_pch)
             foreach(_pch_impl_tu
                     "${CMAKE_CURRENT_SOURCE_DIR}/smoke_test.cpp"
                     "${CMAKE_CURRENT_SOURCE_DIR}/PlatformWindow_test.cpp"
-                    "${CMAKE_CURRENT_SOURCE_DIR}/PresentationTestMain.cpp")
+                    "${CMAKE_CURRENT_SOURCE_DIR}/PresentationTestMain.cpp"
+                    "${CMAKE_CURRENT_SOURCE_DIR}/GpuTestMain.cpp")
                 if(EXISTS "${_pch_impl_tu}")
                     set_source_files_properties("${_pch_impl_tu}"
                         PROPERTIES SKIP_PRECOMPILE_HEADERS ON)

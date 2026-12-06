@@ -123,10 +123,15 @@ VisualOf default_visual_of()
     // is unchanged. No classifier, no type-switch.
     return VisualOf([](const vaml::UIElement& e) -> vaml::vulkan::ui::ElementVisual {
         std::vector<vaml::vulkan::ui::DrawItem> rendered;
+        // S1591 (Stage 3.7) — also capture the faithful per-push group content tree
+        // (PushOpacity as a real group applied ONCE). When OnRender used no push
+        // group the content degenerates to the flat items (children empty).
+        vaml::vulkan::ui::CompositeNode content;
         // render_element_to_items needs a mutable element (it clears the
         // RenderingInvalidated flag + touches per-instance render caches); the
         // walked tree is logically mutable here (a re-derivation).
-        vaml::vulkan::ui::render_element_to_items(const_cast<vaml::UIElement&>(e), rendered);
+        vaml::vulkan::ui::render_element_to_items(const_cast<vaml::UIElement&>(e), rendered,
+                                                  nullptr, &content);
         vaml::vulkan::ui::ElementVisual v;
         if (rendered.empty())
         {
@@ -138,6 +143,10 @@ VisualOf default_visual_of()
             v.item = rendered.front();
         else
             v.glyphs = std::move(rendered);
+        // Only attach the group content when it actually carries groups (else the
+        // flat item/glyphs fast path is byte-identical).
+        if (!content.children.empty())
+            v.content = std::make_shared<const vaml::vulkan::ui::CompositeNode>(std::move(content));
         return v;
     });
 }
@@ -149,8 +158,9 @@ VisualOf onrender_visual_of(std::shared_ptr<const vaml::vulkan::ui::RenderResour
     // by value so the borrowed backend outlives every invocation.
     return VisualOf([resources](const vaml::UIElement& e) -> vaml::vulkan::ui::ElementVisual {
         std::vector<vaml::vulkan::ui::DrawItem> rendered;
+        vaml::vulkan::ui::CompositeNode content;   // S1591 Stage 3.7 per-push group content
         vaml::vulkan::ui::render_element_to_items(
-            const_cast<vaml::UIElement&>(e), rendered, resources.get());
+            const_cast<vaml::UIElement&>(e), rendered, resources.get(), &content);
         vaml::vulkan::ui::ElementVisual v;
         if (rendered.empty())
         {
@@ -162,6 +172,8 @@ VisualOf onrender_visual_of(std::shared_ptr<const vaml::vulkan::ui::RenderResour
             v.item = rendered.front();
         else
             v.glyphs = std::move(rendered);
+        if (!content.children.empty())
+            v.content = std::make_shared<const vaml::vulkan::ui::CompositeNode>(std::move(content));
         return v;
     });
 }
@@ -234,6 +246,30 @@ VamlRenderer::create_device(const VamlRendererDeviceOptions& opts)
     if (!host->presenter_)
         return nullptr;
 
+    // 3) S1591 (Stage 3.5) — the WINDOW-present group composite: an offscreen sink
+    //    over the SAME scene spec (zero drift) that composites the faithful
+    //    per-visual tree and whose sample-ready layer is BLITTED into the swapchain
+    //    pass. This REPLACES the flat per-primitive `SceneRenderer::record` fold
+    //    (double-darkening) with ONE group-composited image — a single opacity
+    //    authority on the window path, matching the offscreen sink. Its initial
+    //    logical size tracks the presenter extent; record_draw re-sizes it to the
+    //    logical frame each present (within the oversized buffer capacity).
+    {
+        vaml::presentation::RenderTargetOptions rtOpts{};
+        rtOpts.loader     = opts.loader;
+        rtOpts.device     = opts.device;
+        rtOpts.sceneSpec  = opts.sceneSpec;
+        rtOpts.logicalW   = opts.presenter.width;
+        rtOpts.logicalH   = opts.presenter.height;
+        rtOpts.bufferCapW = opts.presenter.width;
+        rtOpts.bufferCapH = opts.presenter.height;
+        host->compositeTarget_ = vaml::presentation::RenderTarget::create(rtOpts);
+        if (!host->compositeTarget_)
+            return nullptr;
+        host->swapchainFormat_  = opts.sceneSpec.colorFormat;
+        host->swapchainSamples_ = opts.presenter.sampleCount;
+    }
+
     // In the live path, the UI-thread producer publishes into the SceneRenderer's
     // own postbox (which the DrawBody's consume_changes drains); this host's own
     // postbox_ stays the headless CPU-only transport.
@@ -290,6 +326,22 @@ std::uint64_t VamlRenderer::invalidate()
     root_->UpdateLayout(
         vaml::Size{ frameW_, vaml::Size::Infinite().height },
         vaml::Rect{ 0.0f, 0.0f, frameW_, frameH_ });
+
+    // S1591 (Stage 3.5) — the WINDOW-present producer step. In the live path the
+    // faithful composition tree is built HERE on the UI thread (the marshalling
+    // boundary: build_composition_tree reads the arranged rects + each element's
+    // OnRender output ONCE) and stored as an immutable snapshot (`compositeTree_`)
+    // that record_draw composites on the render thread with NO live-tree walk — so
+    // there is a single opacity authority (the per-visual group composite) and no
+    // UI/render data race. The flat per-primitive encode is NOT produced in the
+    // device path (no second authority, no double OnRender side effects).
+    const VisualOf seam = visualOf_ ? visualOf_ : default_visual_of();
+    if (compositeTarget_)
+    {
+        compositeTree_ = vaml::vulkan::ui::build_composition_tree(*root_, seam);
+        dirty_ = true;   // a re-composite is pending on the render side
+        return 1;        // a non-zero "published" version (the composite snapshot)
+    }
 
     // CPU-encode the arranged tree into the S206 draw list (the S207 encoder via
     // the host's visualOf seam). S1590b — encode into the PERSISTENT
@@ -401,31 +453,53 @@ bool VamlRenderer::record_draw(vaml::presentation::Presenter& self,
     const bool consumed = sceneRenderer_->consume_changes();
     (void)consumed;  // an idle frame simply records the retained buffers unchanged
 
-    // S213 — the DPI/framebuffer-scale render plan: the LOGICAL frame (frameW/H_,
-    // the host's set_frame_size = the uiScale consumer's logical extent) mapped onto
-    // the PHYSICAL framebuffer (the presenter's swapchain extent). uiScale = derived
-    // physical/logical (NEVER set independently — dpi.h), so the S208 clip scissor
-    // aligns with the scaled geometry at the physical viewport: 1 logical px renders
-    // at exactly `framebufferScale` physical px (high-DPI crisp). This replaces the
-    // no-arg `record(cmd)` (which used extent/uiScale 1, ignoring the DPI gap).
-    const dpi::RenderPlan plan = dpi::dpi_render_plan(
-        extent.width, extent.height, frameW_, frameH_);
-    // S224 — RENDERED-VIEW PAN & ZOOM: compose the viewer-level view transform
-    // (the S208 Matrix2D set via set_view_transform) into the S213 render-plan mvp
-    // so the WHOLE retained scene pans/zooms together at the MVP level. The S213
-    // uiScale (the derived DPI scale) is untouched — the DPI crisp invariant + the
-    // S208 clip-scissor alignment hold under any view mvp.
-    dpi::RenderPlan viewPlan = plan;
-    compose_view_into_render_plan(view_, viewPlan);
-    const bool recorded = sceneRenderer_->record(cmd, viewPlan.mvp, viewPlan.uiScale);
-    lastFramebufferScale_ = plan.uiScale;   // S213 observability + the S213_1 dpiScale input
-    if (recorded)
-        sceneRenderer_->recycle(VK_NULL_HANDLE);
+    // S1591 (Stage 3.5) — the WINDOW-present group composite (the SINGLE window
+    // opacity authority). Composite the UI-thread-built `compositeTree_` snapshot
+    // into the offscreen sink (composite_tree_to_layer, GPU→GPU, no readback) and
+    // BLIT the single composited layer into the acquired swapchain pass. This
+    // replaces the flat per-primitive `SceneRenderer::record` fold — a translucent
+    // overlapping group composites its primitives together FIRST and applies its
+    // alpha ONCE (no double-darkening). The logical composite is NDC-mapped to fill
+    // the PHYSICAL framebuffer (the DPI scale). The S224 view transform folds into
+    // the blit mvp (a full-screen quad: identity view == 1:1 present).
+    if (compositeTarget_ && compositeTree_)
+    {
+        const std::uint32_t lw = static_cast<std::uint32_t>(std::max(1.0f, frameW_));
+        const std::uint32_t lh = static_cast<std::uint32_t>(std::max(1.0f, frameH_));
+        compositeTarget_->resize(lw, lh);   // logical size: reuse within cap, grow once if exceeded
+        const float compClear[4] = { 0.0f, 0.0f, 0.0f, 0.0f };  // content over transparent
+        if (!compositeTarget_->composite_tree_to_layer(*compositeTree_, compClear))
+        {
+            vk.vkCmdEndRenderPass(cmd);
+            vk.vkEndCommandBuffer(cmd);
+            return false;
+        }
+        // mvp = ui_projection(logical) · view — logical px [0,lw]x[0,lh] scaled to
+        // full NDC; the physical viewport (extent) provides the DPI scale.
+        const vaml::vulkan::ui::Mat4 proj = vaml::vulkan::quad::ui_projection(lw, lh, 1.0f);
+        const vaml::vulkan::ui::Mat4 mvp  = mat4_mul(proj, lift_affine_to_mat4(view_));
+        const bool blitted = compositeTarget_->blit_layer(
+            cmd, renderPass_, swapchainFormat_,
+            static_cast<float>(lw), static_cast<float>(lh), extent,
+            self.machine().depth_format().has_value(), swapchainSamples_, mvp, 1.0f);
+        lastFramebufferScale_ = static_cast<float>(extent.width) / static_cast<float>(lw);
+        vk.vkCmdEndRenderPass(cmd);
+        if (vk.vkEndCommandBuffer(cmd) != VK_SUCCESS)
+            return false;
+        if (blitted)
+            dirty_ = false;
+        return blitted;
+    }
 
+    // S1591 (Stage 3.4) — SINGLE window opacity authority. The composite+blit
+    // branch above is the ONLY window-present path; it composites the faithful per-
+    // visual tree and applies group alpha ONCE (no double-darkening). With no
+    // snapshot (a root that was never invalidated) the correct output is the CLEARED
+    // frame — NOT the superseded per-primitive flat fold — so end the pass cleanly.
     vk.vkCmdEndRenderPass(cmd);
     if (vk.vkEndCommandBuffer(cmd) != VK_SUCCESS)
         return false;
-    return recorded;
+    return true;
 }
 
 } // namespace vaml::presentation

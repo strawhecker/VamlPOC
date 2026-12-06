@@ -71,6 +71,7 @@
 #include <cstdint>
 #include <cstddef>
 #include <functional>
+#include <memory>
 #include <span>
 #include <vector>
 
@@ -118,6 +119,17 @@ struct ElementVisual
     // (build_text_glyph_items over the real SdfAtlas metrics). All existing
     // single-item arms leave it EMPTY — fully backward compatible.
     std::vector<DrawItem> glyphs{};
+
+    // S1591 (Stage 3.7) — the FAITHFUL per-push group content model, when the
+    // element's `OnRender` opened one or more `PushOpacity` groups. This is the
+    // `DrawingContextVk::content_root()` composition-node tree (ordered content
+    // runs, PushOpacity as a real group whose alpha is applied ONCE). When set and
+    // it carries children, `build_composition_tree` uses THESE (the faithful group
+    // composite, no per-primitive double-darkening) instead of the flat
+    // `item`/`glyphs`; when empty the flat `item`/`glyphs` content is used
+    // byte-identically (the fast path — non-push content is unchanged). The flat
+    // `item`/`glyphs` still feed the retained `encode_visual_tree` flat model.
+    std::shared_ptr<const CompositeNode> content{};
 };
 
 // S1591 / D7 — the type-switch classifier `classify_element(UIElement&)` is
@@ -127,25 +139,11 @@ struct ElementVisual
 // `OnRender` (WPF-faithful). No closed-enum type-id dispatch remains on the
 // render path (gate 4). See UiSceneEncoder.cpp for the removal record.
 
-// The S208 effective-Opacity seam: the WPF compositor-subtree model (S822 dep:
-// S821) — the render alpha the encoder multiplies into the emitted item. WPF
-// reaches a subtree's alpha by COMPOSITION (`base.VisualOpacity`,
-// UIElement.cs:2689-2691): a child under an Opacity=0.5 panel renders at
-// 0.5 × its own opacity. Opacity is registered with PropertyFlags::None (NOT
-// inherited — S822), so each opacity() reads ONLY its own local (default 1.0);
-// there is no inheritance cascade to double-count, and the genuine observable
-// result is the render-tree ancestor-chain PRODUCT at encode time:
-//     effective_opacity(e) = Π opacity(x) over the visual-ancestor chain incl. e.
-// A child's OWN local opacity multiplies in under its ancestors (0.8 under a
-// 0.5 parent → 0.4, WPF-observable). The encoder folds the result into the
-// item alpha. Pure + headless-testable.
-//
-// S1590b: this standalone function is RETAINED COLD (external/test callers; it
-// intrinsically needs an ancestor up-walk). It is NO LONGER called per element
-// in the encoder hot loop — `encode_visual_tree` now THREADS the same product
-// down the DFS walk (O(1) per element). Retained for the parity-oracle test +
-// any cold caller; kept-and-extended, never silently dropped.
-VAML_VULKAN_EXPORT double effective_opacity(const vaml::UIElement& element) noexcept;
+// S1591 (Stage 3.4) — `effective_opacity()` DELETED (non-WPF helper; WPF applies
+// opacity per-visual via `pushOpacity() -> base.VisualOpacity`, never as an
+// accumulated product). The sole opacity authority is the per-visual composite
+// (build_composition_node: node.alpha = element.opacity(), composed ONCE by tree
+// nesting), verified via composite_tree pixels. See Roadmap S1591 §3.4.
 
 // Counts the number of CONTIGUOUS same-material runs in a draw list — the
 // "draw list by material" proof (and the exact number of batched draws S206's

@@ -771,28 +771,18 @@ public:
     // against deep trees; the visitor may read owner-free (non-owning) state.
     void walk(const std::function<void(UIElement&)>& visitor) const;
 
-    // S1590b (dep:S1589) — depth-first PRE-ORDER walk THREADING the S822
-    // compositor ancestor-chain opacity product AND a WPF visibility-prune flag
-    // down the traversal (O(1) per element — NO per-ancestor up-walk, NO
-    // dynamic_cast; ADR-011 clean, the render-state DP is neutral core data).
-    //
-    // WPF ground truth:
-    //   * `pushOpacity()` pushes `base.VisualOpacity = Opacity` ONLY when
-    //     `Visibility == Visible` (UIElement.cs:2687-2689).
-    //   * `ensureInvisible()` sets `base.VisualOpacity = 0` for BOTH Hidden AND
-    //     Collapsed (UIElement.cs:3023), and VisualOpacity COMPOSES down the
-    //     subtree — so a non-Visible element renders nothing AND its whole
-    //     subtree renders nothing.
-    // The visitor therefore receives, for each element:
-    //   * effectiveOpacity = Π opacity(x) over the ancestor chain INCLUDING this
-    //     element (the WPF-observable subtree alpha product), and
-    //   * hiddenAncestor   = whether THIS element or any visual ancestor is
-    //     Hidden/Collapsed (the prune flag; true ⇒ the visitor draws nothing).
-    // Recurses via visual_child_at/visual_child_count (visual/ZIndex order),
+    // S1590b (dep:S1589) — depth-first PRE-ORDER walk THREADING a WPF
+    // visibility-prune flag down the traversal. WPF ground truth: `pushOpacity()`
+    // pushes opacity only when Visible and `ensureInvisible()` zeroes it for BOTH
+    // Hidden AND Collapsed (UIElement.cs:2687-2689 / :3023), so a non-Visible
+    // element prunes itself AND its whole subtree. The visitor receives
+    // `hiddenAncestor` (this-or-ancestor Hidden/Collapsed => draw nothing).
+    // Opacity itself is the per-visual composite's (CompositionNode.SetAlpha), NOT
+    // threaded here — S1591 Stage 3.4 deleted the non-WPF effective-opacity
+    // product threading. Recurses via visual_child_at/count (visual/ZIndex order),
     // identical to the one-arg walk() above, which is UNCHANGED.
-    void walk(const std::function<void(UIElement&, double effectiveOpacity,
-                                       bool hiddenAncestor)>& visitor,
-              double inheritedOpacity = 1.0, bool inheritedHidden = false) const;
+    void walk(const std::function<void(UIElement&, bool hiddenAncestor)>& visitor,
+              bool inheritedHidden = false) const;
 
     // --- Reparent discipline ------------------------------------------------
     // A child owned by parent A cannot attach to parent B: add_child detects a

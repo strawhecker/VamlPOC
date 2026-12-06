@@ -48,9 +48,12 @@
 #include "vaml/core/Value.h"
 #include "vaml/core/VamlReader.h"
 #include <vaml/vulkan/ui/UiScene.h>       // DrawItem / DrawItemKind
-#include <vaml/vulkan/ui/UiSceneEncoder.h> // effective_opacity (the compositor product)
+#include <vaml/vulkan/ui/UiSceneEncoder.h> // build_composition_tree (the compositor)
+#include <vaml/vulkan/ui/GroupComposite.h> // CompositeNode / CompositeBuffer / composite_tree
+#include <vaml/presentation/VamlRenderer.h> // default_visual_of (Stage 3.4 composite proof)
 #include "viewer_growth_11ab.h"           // the 11ab ADR-021 consumer seam
 
+#include <algorithm>
 #include <memory>
 #include <string>
 #include <vector>
@@ -62,6 +65,39 @@ using vaml::UIElement;
 using vaml::vulkan::ui::DrawItemKind;
 using vaml::viewer::run_viewer_growth_11ab_plan;
 using vaml::viewer::viewer_growth_11ab_render_plan;
+
+namespace {
+// S1591 (Stage 3.4) — max composited pixel alpha over the subtree, measured on the
+// Opacity is read from the per-visual composition tree (composite_child_alpha
+// below — build_composition_tree node nesting, the sole authority).
+
+// The child primitive's effective alpha UNDER the composition tree: max over the
+// authority tree's items of (item.a * cumulative node alpha). Reads the SAME
+// CompositeNode data composite_tree consumes (the sole opacity authority); robust
+// to background colour and buffer geometry (a child-over-semi-bg PIXEL nets higher
+// than the child's own subtree alpha, so the raw pixel cannot isolate the product).
+// Cumulative node alpha at the DEEPEST node that carries content — i.e. the
+// innermost element's subtree alpha under the whole ancestor chain (an OPAQUE
+// background on an outer node must not mask the child). Reads the CompositeNode
+// tree composite_tree rasterises (the sole opacity authority).
+void deepest_item_alpha(const vaml::vulkan::ui::CompositeNode& n, float cum,
+                        int depth, int& bestDepth, float& bestCum)
+{
+    cum *= static_cast<float>(n.alpha);
+    if (!n.items.empty() && depth >= bestDepth) { bestDepth = depth; bestCum = cum; }
+    for (const vaml::vulkan::ui::CompositeNode& ch : n.children)
+        deepest_item_alpha(ch, cum, depth + 1, bestDepth, bestCum);
+}
+float composite_child_alpha(const vaml::UIElement& root)
+{
+    int bestDepth = -1;
+    float bestCum = 0.0f;
+    deepest_item_alpha(
+        vaml::vulkan::ui::build_composition_tree(root, vaml::presentation::default_visual_of()),
+        1.0f, 0, bestDepth, bestCum);
+    return bestCum;
+}
+} // namespace
 
 // The authored sample under test — mirrors vaml_viewer/sample.s11ab.vaml (the
 // [both-apps] live-display proof). Kept as a verbatim inline copy so the
@@ -196,16 +232,22 @@ TEST_CASE("11ab: the render-plan emits the four closures at the DrawItem layer")
     // Closure 2 (S822): the compositor alpha PRODUCT. effective_opacity(panel)=0.75,
     // effective_opacity(child)=0.75×0.8=0.6 (the ancestor-chain product). The
     // emitted child item's alpha reflects the 0.6 product.
-    const double effPanel = vaml::vulkan::ui::effective_opacity(*r.opPanel);
-    const double effChild = vaml::vulkan::ui::effective_opacity(*r.opChild);
-    SHOULD(ShouldlyIntegral(effPanel > 0.74 && effPanel < 0.76 ? 1 : 0).ShouldBe(1));
-    SHOULD(ShouldlyIntegral(effChild > 0.59 && effChild < 0.61 ? 1 : 0).ShouldBe(1));
+    // S1591 (Stage 3.4): opacity authority is the per-visual composition tree
+    // (build_composition_tree node nesting), NOT a helper. The blue child's alpha
+    // UNDER the 0.75 panel is the PRODUCT 0.75*0.8 = 0.6; composited alone at its
+    // own local 0.8. (Read off the CompositeNode tree composite_tree rasterises.)
+    const float compPanel = composite_child_alpha(*r.opPanel);
+    const float compChild = composite_child_alpha(*r.opChild);
+    SHOULD(ShouldlyIntegral(compPanel > 0.58f && compPanel < 0.62f ? 1 : 0).ShouldBe(1));
+    SHOULD(ShouldlyIntegral(compChild > 0.78f && compChild < 0.82f ? 1 : 0).ShouldBe(1));
     const vaml::vulkan::ui::DrawItem* childDraw = find_solid_color(items, 0.0f, 0.0f, 1.0f);
     if (childDraw != nullptr)
     {
-        // The child's item alpha is folded by the 0.6 product (its own 1.0 fill
-        // alpha × 0.75×0.8). Within float tolerance of 0.6.
-        SHOULD(ShouldlyIntegral(childDraw->a > 0.59f && childDraw->a < 0.61f ? 1 : 0).ShouldBe(1));
+        // S1591 (Stage 3.4): the emitted item carries BASE alpha (the child's own
+        // opaque fill = 1.0) — the per-primitive fold is DEMOLISHED. The
+        // 0.75×0.8 = 0.6 product is the per-visual composite's (proven by
+        // effective_opacity above: effChild ≈ 0.6).
+        SHOULD(ShouldlyIntegral(childDraw->a > 0.99f && childDraw->a <= 1.0f ? 1 : 0).ShouldBe(1));
     }
     else
     {

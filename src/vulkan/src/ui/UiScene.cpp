@@ -11,6 +11,7 @@
 #include <vaml/vulkan/quad/QuadPipeline.h>  // quad::ui_projection + is_srgb_format
 
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 
 namespace vaml::vulkan::ui {
@@ -27,7 +28,7 @@ DrawItem solid_rect(float x, float y, float w, float h, const Color4& color) noe
 DrawItem ellipse_item(float cx, float cy, float rx, float ry, const Color4& color) noexcept
 {
     DrawItem it{};
-    it.kind = DrawItemKind::SolidRect;   // the Solid pipeline (GPUs as its AABB — S482)
+    it.kind = DrawItemKind::SolidRect;   // the Solid pipeline (shape-aware fragment -> true ellipse)
     // AABB == the ellipse's bounds (negative radii normalised to their magnitude).
     if (rx < 0.0f) rx = -rx;
     if (ry < 0.0f) ry = -ry;
@@ -35,6 +36,42 @@ DrawItem ellipse_item(float cx, float cy, float rx, float ry, const Color4& colo
     it.r = color[0]; it.g = color[1]; it.b = color[2]; it.a = color[3];
     it.shape = 1;                        // 1 = Ellipse (center (g0,g1), radii (g2,g3))
     it.g0 = cx; it.g1 = cy; it.g2 = rx; it.g3 = ry;
+    return it;
+}
+
+DrawItem line_item(float x0, float y0, float x1, float y1,
+                   float halfWidth, const Color4& color) noexcept
+{
+    DrawItem it{};
+    it.kind = DrawItemKind::SolidRect;   // the Solid pipeline (append_ui_item -> true oriented capsule)
+    if (halfWidth < 0.0f) halfWidth = -halfWidth;
+    // AABB = the segment box EXPANDED by halfWidth on every axis, so a horizontal
+    // (h==0) or vertical (w==0) line still yields a positive extent and is never
+    // degenerate-skipped (ui_item_degenerate requires w,h > 0).
+    const float minx = (x0 < x1 ? x0 : x1) - halfWidth;
+    const float miny = (y0 < y1 ? y0 : y1) - halfWidth;
+    const float maxx = (x0 > x1 ? x0 : x1) + halfWidth;
+    const float maxy = (y0 > y1 ? y0 : y1) + halfWidth;
+    it.x = minx; it.y = miny; it.w = maxx - minx; it.h = maxy - miny;
+    it.r = color[0]; it.g = color[1]; it.b = color[2]; it.a = color[3];
+    it.shape = 2;                        // 2 = Line (A (g0,g1) -> B (g2,g3), halfthick g4)
+    it.g0 = x0; it.g1 = y0; it.g2 = x1; it.g3 = y1; it.g4 = halfWidth;
+    return it;
+}
+
+DrawItem triangle_item(float ax, float ay, float bx, float by,
+                       float cx, float cy, const Color4& color) noexcept
+{
+    DrawItem it{};
+    it.kind = DrawItemKind::SolidRect;   // the Solid pipeline (append_ui_item -> true triangle fan)
+    const float minx = (ax < bx ? (ax < cx ? ax : cx) : (bx < cx ? bx : cx));
+    const float miny = (ay < by ? (ay < cy ? ay : cy) : (by < cy ? by : cy));
+    const float maxx = (ax > bx ? (ax > cx ? ax : cx) : (bx > cx ? bx : cx));
+    const float maxy = (ay > by ? (ay > cy ? ay : cy) : (by > cy ? by : cy));
+    it.x = minx; it.y = miny; it.w = maxx - minx; it.h = maxy - miny;
+    it.r = color[0]; it.g = color[1]; it.b = color[2]; it.a = color[3];
+    it.shape = 3;                        // 3 = Triangle (v0 (g0,g1), v1 (g2,g3), v2 (g4,g5))
+    it.g0 = ax; it.g1 = ay; it.g2 = bx; it.g3 = by; it.g4 = cx; it.g5 = cy;
     return it;
 }
 
@@ -48,6 +85,18 @@ DrawItem border_rect(float x, float y, float w, float h, const Color4& color,
     it.thickness01 = thickness01;
     it.radius01    = radius01;
     it.feather     = feather;
+    return it;
+}
+
+DrawItem rounded_rect_item(float x, float y, float w, float h, float radius01,
+                           const Color4& color) noexcept
+{
+    DrawItem it{};
+    it.kind = DrawItemKind::SolidRect;   // the Solid pipeline (shape-aware fragment -> true rounded fill)
+    it.x = x; it.y = y; it.w = w; it.h = h;
+    it.r = color[0]; it.g = color[1]; it.b = color[2]; it.a = color[3];
+    it.radius01 = radius01;
+    it.shape = 4;                        // 4 = RoundedRect FILL (x,y,w,h; radius01)
     return it;
 }
 
@@ -85,7 +134,18 @@ UiBatchKey ui_batch_key(const DrawItem& item) noexcept
         break;
     case DrawItemKind::SolidRect:
     default:
-        key.params = { 0.0f, 0.0f, 0.0f, 0.0f };  // solid_style
+        // S1591 Stage 1 — the solid fragment is shape-aware: shape 1 (ellipse) and
+        // shape 4 (rounded) read the AABB extent (w,h) / radius from the push
+        // block, so their payload is part of the batch key (two ellipses of a
+        // different size must not merge). Rects (shape 0) and the true-geometry
+        // primitives (line 2 / triangle 3) carry coverage-1 / flat fill and DO
+        // batch purely by color (their geometry lives in the per-vertex data).
+        if (item.shape == 1)
+            key.params = { static_cast<float>(item.shape), item.w, item.h, 0.0f };
+        else if (item.shape == 4)
+            key.params = { static_cast<float>(item.shape), item.w, item.h, item.radius01 };
+        else
+            key.params = { static_cast<float>(item.shape), 0.0f, 0.0f, 0.0f };
         break;
     }
     // S208 Clip: a distinct scissor (or clip-active-vs-inactive) is part of the
@@ -93,6 +153,10 @@ UiBatchKey ui_batch_key(const DrawItem& item) noexcept
     key.clipActive = item.clipActive;
     key.clipX = item.clipX; key.clipY = item.clipY;
     key.clipW = item.clipW; key.clipH = item.clipH;
+    // S1591 (item 1.5) — the clip REGION shape: a batch carries ONE clip region,
+    // so items whose AABB matches but whose region (rect vs ellipse) differs must
+    // not merge.
+    key.clipShape = item.clipShape;
     // S209 Texture: the item's descriptor set is part of the batch-equality key —
     // items sampling DIFFERENT sets can never share one draw (each set must be
     // bound before its draws).
@@ -125,6 +189,48 @@ void append_ui_item(std::vector<quad::QuadVertex>& out, const DrawItem& item) no
 {
     if (ui_item_degenerate(item))
         return;
+
+    // S1591 Stage 1 (D-live) — TRUE GEOMETRY for the tessellation primitives on
+    // the flat SOLID path. A triangle (shape==3) emits its 3 real vertices as a
+    // 4-vertex quad with the last duplicated (v3==v2) — the standard [0,1,2,0,2,3]
+    // fan then rasterizes EXACTLY the authored triangle (the second triangle is
+    // degenerate). A line (shape==2) emits the oriented capsule rectangle
+    // (A,B expanded by the perpendicular half-width). Both are flat-filled by the
+    // solid fragment (coverage 1), so the GPU draws the TRUE polygon, not its AABB.
+    // The per-element Model is folded into each vertex (identity = no-op).
+    if (item.kind == DrawItemKind::SolidRect && (item.shape == 3 || item.shape == 2))
+    {
+        auto emit_pt = [&](float lx, float ly, float tu, float tv) {
+            float ox = lx, oy = ly;
+            if (!is_transform_identity(item.model))
+                transform_point(item.model, lx, ly, ox, oy);
+            quad::QuadVertex v;
+            v.x = ox; v.y = oy; v.u = tu; v.v = tv;
+            v.r = item.r; v.g = item.g; v.b = item.b; v.a = item.a;
+            out.push_back(v);
+        };
+        if (item.shape == 3)
+        {
+            emit_pt(item.g0, item.g1, 0.0f, 0.0f);
+            emit_pt(item.g2, item.g3, 1.0f, 0.0f);
+            emit_pt(item.g4, item.g5, 1.0f, 1.0f);
+            emit_pt(item.g4, item.g5, 0.0f, 1.0f);
+        }
+        else // shape == 2 (line capsule -> oriented rectangle)
+        {
+            const float ax = item.g0, ay = item.g1, bx = item.g2, by = item.g3;
+            const float hw = item.g4;
+            const float dx = bx - ax, dy = by - ay;
+            const float len = std::sqrt(dx * dx + dy * dy);
+            float nx = 0.0f, ny = 0.0f;
+            if (len > 1e-6f) { nx = -dy / len * hw; ny = dx / len * hw; }
+            emit_pt(ax + nx, ay + ny, 0.0f, 0.0f);
+            emit_pt(bx + nx, by + ny, 1.0f, 0.0f);
+            emit_pt(bx - nx, by - ny, 1.0f, 1.0f);
+            emit_pt(ax - nx, ay - ny, 0.0f, 1.0f);
+        }
+        return;
+    }
 
     // Choose the UV sub-rect (glyph atlas sub-rect for Text; full atlas for
     // Solid/Border, which do not sample).
@@ -188,6 +294,7 @@ batch_plan(std::span<const DrawItem> items) noexcept
             key.params == cur.params &&
             key.clipActive == cur.clipActive && key.clipX == cur.clipX &&
             key.clipY == cur.clipY && key.clipW == cur.clipW && key.clipH == cur.clipH &&
+            key.clipShape == cur.clipShape &&
             key.texture == cur.texture)
         {
             // Extend the current batch (contiguous same-key run).
@@ -204,6 +311,7 @@ batch_plan(std::span<const DrawItem> items) noexcept
             b.clipActive = key.clipActive;
             b.clipX = key.clipX; b.clipY = key.clipY;
             b.clipW = key.clipW; b.clipH = key.clipH;
+            b.clipShape = key.clipShape;   // S1591 item 1.5 — the clip region shape
             // S209: carry the run's texture (descriptor set).
             b.texture = key.texture;
             batches.push_back(b);
@@ -492,7 +600,33 @@ bool UiScene::record_draw(VkCommandBuffer cmd, const Mat4& mvp, float uiScale)
         else if (b.kind == UiShaderKind::Border)
             border_style(pc, { rep.r, rep.g, rep.b, rep.a }, rep.thickness01, rep.radius01, rep.feather);
         else
+        {
             solid_style(pc, { rep.r, rep.g, rep.b, rep.a });
+            // S1591 Stage 1 — carry the shape id + extent to the shape-aware solid
+            // fragment. pc.params.x = shape; ellipse (1) / rounded (4) read the AABB
+            // extent (pc.size.xy) and radius01 (pc.size.z). Shapes 0/2/3 fill at
+            // coverage 1 (2/3 already carry their TRUE geometry per-vertex).
+            pc.params[0] = static_cast<float>(rep.shape);
+            if (rep.shape == 1 || rep.shape == 4)
+            {
+                pc.size[0] = rep.w;
+                pc.size[1] = rep.h;
+                if (rep.shape == 4)
+                    pc.size[2] = rep.radius01;
+            }
+            // S1591 (item 1.5) — ELLIPTICAL CLIP REGION on the fill path. The
+            // batch's clip AABB bounds the region (the scissor); for clipShape==1
+            // the fragment ALSO masks to the inscribed ellipse using its logical-px
+            // sample position (vLocal). Center/radii derive from the clip AABB,
+            // matching the reference compositor's inscribed-ellipse coverage.
+            if (b.clipActive && b.clipShape == 1)
+            {
+                pc.uiAndPad[1] = b.clipX + b.clipW * 0.5f;   // ellipse center x
+                pc.uiAndPad[2] = b.clipY + b.clipH * 0.5f;   // ellipse center y
+                pc.uiAndPad[3] = b.clipW * 0.5f;             // radius x
+                pc.params[3]   = b.clipH * 0.5f;             // radius y (clip active iff > 0)
+            }
+        }
 
         const VkPushConstantRange range = ui_push_constant();
         loader_->vkCmdPushConstants(cmd, pipelineLayout_, range.stageFlags, range.offset,

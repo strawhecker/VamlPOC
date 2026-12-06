@@ -125,6 +125,23 @@ struct DrawItem
     float clipX = 0.0f, clipY = 0.0f;   // top-left of the clip rect (logical px)
     float clipW = 0.0f, clipH = 0.0f;   // extent of the clip rect (logical px)
 
+    // S1591 (item 1.5) — CLIP SHAPE. WPF `Clip` is a Geometry, not merely its
+    // bounding rectangle; the authored clip geometry is carried here so the
+    // reference compositor clips to the TRUE geometry region instead of the AABB.
+    // The AABB (clipX/Y/W/H) always bounds the region; `clipShape` selects the
+    // region tested inside it:
+    //   0 = Rect    (the AABB itself — rectangular clip, the default)
+    //   1 = Ellipse (an ellipse INSCRIBED in the AABB — center (clipG0,clipG1),
+    //                radii (clipG2,clipG3); WPF EllipseGeometry Clip)
+    // The live solid fragment masks the fill to the region for clipShape==1
+    // (item 1.5 — record_draw folds the clip centre/radii into pc.uiAndPad/pc.params.w
+    // and solid.frag multiplies coverage by the inscribed-ellipse term); the scissor
+    // still bounds the AABB. The reference compositor rasters the same region. A
+    // general stencil mask for arbitrary path clips remains the S482 residual.
+    // POD — no per-item vector. Mirrors the DrawItem::shape contract.
+    int   clipShape = 0;
+    float clipG0 = 0.0f, clipG1 = 0.0f, clipG2 = 0.0f, clipG3 = 0.0f;
+
     // straight-alpha color (the S205 pc.color), shared by all three kinds.
     float r = 1.0f, g = 1.0f, b = 1.0f, a = 1.0f;
 
@@ -139,14 +156,29 @@ struct DrawItem
     float aa = 0.15f;   // the S204 sdf_soft_alpha half-width (default soft edge)
 
     // S1591 (item D) — GEOMETRY SHAPE descriptor. The authored shape is carried
-    // here so the headless reference compositor (GroupComposite::blend_item*)
-    // rasterizes the TRUE shape; the LIVE GPU quad path renders the AABB
-    // (x,y,w,h) as the documented S482 vertical-slice fallback (a per-triangle
-    // curve raster on the device is S482/S483). POD — no per-item vertex vector.
+    // here so BOTH the headless reference compositor (GroupComposite::blend_item*)
+    // AND the live GPU solid fragment (solid.frag — Stage 1) rasterize the TRUE
+    // shape: `record_draw` folds `shape` + the AABB extent/radius into the push
+    // block (pc.params.x = shape, pc.size = {w,h,radius01}) and the shape-aware
+    // solid fragment draws the analytic ellipse / rounded-box coverage; shapes 2/3
+    // already carry their true per-vertex geometry (append_ui_item). Device-proven
+    // (vaml-gpu-tests shape cases). The residual on the live path is limited to
+    // curve FLATTENING (16-seg polyline) + even-odd hole fills → S482 vector-raster.
+    // POD — no per-item vertex vector.
     //   0 = SolidRect  (the rect/AABB default — x,y,w,h)
     //   1 = Ellipse    (center (g0,g1), radii (g2,g3))
+    //   2 = Line       (capsule: endpoint A (g0,g1) -> endpoint B (g2,g3),
+    //                   half-thickness g4) — a TRUE stroked segment, not its
+    //                   bounding box (Line / LineGeometry / Polyline/Polygon edge)
+    //   3 = Triangle   (v0 (g0,g1), v1 (g2,g3), v2 (g4,g5)) — the tessellation
+    //                   primitive a filled PathGeometry/Polygon/Polyline lowers to,
+    //                   rasterized EXACTLY (barycentric coverage)
+    //   4 = RoundedRect (the (x,y,w,h) box filled with corner radius
+    //                   radius01*(0.5*min edge)) — a DrawRoundedRectangle FILL
+    //                   (Border/Rectangle background with CornerRadius>0): the
+    //                   true rounded box, not its square AABB.
     int   shape = 0;
-    float g0 = 0.0f, g1 = 0.0f, g2 = 0.0f, g3 = 0.0f;
+    float g0 = 0.0f, g1 = 0.0f, g2 = 0.0f, g3 = 0.0f, g4 = 0.0f, g5 = 0.0f;
 
     // S209 — the TEXTURE IDENTITY this item samples. `VK_NULL_HANDLE` = the
     // scene's DEFAULT shared atlas set (set-0-binding-0, the S206 premise);
@@ -167,12 +199,32 @@ VAML_VULKAN_EXPORT DrawItem solid_rect(float x, float y, float w, float h,
                                        const Color4& color) noexcept;
 
 // S1591 (item D) — a filled ELLIPSE of `color` centred at (cx,cy) with radii
-// (rx,ry). The AABB (x,y,w,h) is kept equal to the ellipse bounds so the LIVE
-// GPU quad path (which ignores `shape`) still draws the enclosing box (S482
-// fallback); the reference compositor rasterizes the true ellipse from the
-// `shape`/g* payload. SolidRect kind (renders through the Solid pipeline).
+// (rx,ry). The AABB (x,y,w,h) is kept equal to the ellipse bounds; both the live
+// GPU solid fragment (shape 1 — analytic inscribed-ellipse coverage) and the
+// reference compositor rasterize the TRUE ellipse from the `shape`/g* payload.
+// SolidRect kind (renders through the Solid pipeline).
 VAML_VULKAN_EXPORT DrawItem ellipse_item(float cx, float cy, float rx, float ry,
                                          const Color4& color) noexcept;
+
+// S1591 (item D) — a STROKED LINE SEGMENT of `color` from (x0,y0) to (x1,y1) with
+// half-thickness `halfWidth` (shape==2). Both the reference compositor (distance-
+// to-segment capsule coverage) and the LIVE GPU path raster a TRUE capsule:
+// append_ui_item emits the ORIENTED capsule rectangle (A,B expanded by the
+// perpendicular half-width), so the solid pipeline draws the segment, not its
+// bounding box. The stored AABB (x,y,w,h) is the segment's bounding box EXPANDED
+// by `halfWidth` on every axis (so a horizontal/vertical line still yields
+// w,h > 0 and is never degenerate-skipped).
+VAML_VULKAN_EXPORT DrawItem line_item(float x0, float y0, float x1, float y1,
+                                      float halfWidth, const Color4& color) noexcept;
+
+// S1591 (item D) — a filled TRIANGLE of `color` with vertices (ax,ay),(bx,by),
+// (cx,cy) (shape==3). A filled PathGeometry/Polygon/Polyline lowers to a fan of
+// these (the reference compositor rasters each EXACTLY via barycentric coverage;
+// the LIVE GPU path also draws the TRUE triangle — append_ui_item emits its 3
+// real vertices as a degenerate-quad fan, so no AABB). AABB (x,y,w,h) = the
+// triangle bounds (used only for batching/degenerate checks, never filled).
+VAML_VULKAN_EXPORT DrawItem triangle_item(float ax, float ay, float bx, float by,
+                                          float cx, float cy, const Color4& color) noexcept;
 
 // A border (rectangular stroke) of `color` at (x,y) sized (w,h), with the
 // S205 border seam params (thickness01 = width/edge, radius01 = corner
@@ -181,6 +233,16 @@ VAML_VULKAN_EXPORT DrawItem border_rect(float x, float y, float w, float h,
                                         const Color4& color,
                                         float thickness01, float radius01,
                                         float feather) noexcept;
+
+// S1591 (item D) — a FILLED ROUNDED rectangle of `color` at (x,y) sized (w,h) with
+// corner radius `radius01` (normalised to 0.5*min(w,h) = full round). This is what
+// `DrawRoundedRectangle(brush,...)` (a Border/Rectangle background with
+// CornerRadius>0) fills — a rounded region, NOT its square AABB (shape==4). Both
+// the live GPU solid fragment (shape 4 — IQ rounded-box SDF coverage) and the
+// reference compositor raster the true rounded box.
+VAML_VULKAN_EXPORT DrawItem rounded_rect_item(float x, float y, float w, float h,
+                                              float radius01,
+                                              const Color4& color) noexcept;
 
 // A positioned SDF glyph quad at (x,y) sized (w,h) sampling the atlas sub-rect
 // (u0,v0)-(u1,v1), of `color`, with the SDF AA half-width `aa`.
@@ -212,6 +274,10 @@ struct UiBatchKey
     bool  clipActive = false;
     float clipX = 0.0f, clipY = 0.0f;
     float clipW = 0.0f, clipH = 0.0f;
+    // S1591 (item 1.5) — the clip SHAPE is part of the batch key too: two items
+    // with the SAME AABB but different clip regions (rect vs ellipse) must never
+    // share one draw (a batch carries ONE clip region). Mirrors DrawItem::clipShape.
+    int   clipShape = 0;
     // S209 — the TEXTURE identity (see DrawItem::texture): VK_NULL_HANDLE (the
     // default shared atlas set) groups with any other default item; two items
     // sampling DIFFERENT registered sets never share a batch. A texture change
@@ -256,6 +322,10 @@ struct UiBatch
     bool  clipActive = false;
     float clipX = 0.0f, clipY = 0.0f;  // logical px
     float clipW = 0.0f, clipH = 0.0f;  // logical px
+    // S1591 (item 1.5) — the clip REGION shape (0 = rect/AABB, 1 = ellipse
+    // inscribed in the AABB). record uses it to mask the fill to the true region
+    // (the scissor only bounds the AABB). Copied from the run's UiBatchKey.
+    int   clipShape = 0;
 
     // S209 — the batch's TEXTURE descriptor set (the run's representative
     // texture). Default VK_NULL_HANDLE = the scene's shared atlas set; a

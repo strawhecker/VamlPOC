@@ -21,18 +21,40 @@
 // vaml-vulkan type). vaml-vulkan already links vaml-core PUBLIC, so the edge is
 // legitimate (Vulkan->core, never core->Vulkan).
 //
-// FORWARD BINDINGS (recorded, not silent): the vertex-exact primitive kinds are
-// the existing S206 DrawItem kinds {SolidRect, BorderRect, TextGlyph}. A curved
-// outline (Ellipse) or an authored Geometry rasterizes to its axis-aligned
-// bounding rect here — the honest vertical-slice default matching the pre-D7
-// classifier's Solid/Border mapping; the REAL curve/geometry raster is S482/
-// S483 (real geometry/image/ellipse raster in the Vulkan sink) and the REAL
-// multi-glyph path is S409_1. `DrawImage`/`DrawVideo`/`DrawText`/`DrawGlyphRun`/
-// `DrawDrawing` record nothing here — their raster backends are those named
-// steps. Nothing is silently dropped: each is a bound forward token.
+// WHAT THE SINK EMITS TODAY (verified against the sink body, NOT the pre-D7
+// vertical slice — the earlier "records nothing / draws the AABB" prose here was
+// STALE and is corrected): the vertex-exact primitive kinds are the existing S206
+// DrawItem kinds {SolidRect, BorderRect, TextGlyph}, and the sink now records
+// TRUE shape-tagged items, not axis-aligned boxes:
+//   * `DrawEllipse` -> `ellipse_item`      (shape==1, analytic ellipse)
+//   * `DrawLine`    -> `line_item`         (shape==2, capsule segment)
+//   * `DrawGeometry` of a PathGeometry/Polygon/Polyline/Line -> `flatten_path` +
+//     `tessellate_polygon` -> `triangle_item` (shape==3 fills) + `line_item`
+//     (shape==2 strokes) — the authored region, never its bounding rect; a
+//     GeometryGroup recurses its children.
+//   * `DrawText` / `DrawGlyphRun` route through the REAL S400/S409_1 backend
+//     (`build_text_glyph_items`) when the injected `RenderResources` supplies an
+//     atlas; the headless (no-atlas) path records nothing (the explicit
+//     backend-absent case).
+//   * `DrawImage` / `DrawVideo` call the injected image/video resolver when
+//     present; otherwise they emit a DELIBERATE fallback quad (a recognizable
+//     "asset present, not decoded" marker — never a silent blank).
+//   * `DrawDrawing` is the ONLY genuine forward token here (the retained-Drawing
+//     raster is S482).
+// LIVE SHAPE RASTER (corrected — earlier prose here describing the GPU quad path
+// as AABB-filling / shape-blind was STALE): the live GPU solid fragment IS shape-
+// and clip-region-aware (solid.frag — Stage 1 + item 1.5). `record_draw` folds
+// `shape` + the AABB extent/radius (pc.params.x / pc.size) and, for an elliptical
+// clip, the centre/radii (pc.uiAndPad / pc.params.w) into the push block, so the
+// device rasterizes the true ellipse / rounded-box and masks to the inscribed
+// clip ellipse — proven on hardware (vaml-gpu-tests shape + clip cases). The only
+// remaining live-raster residual is bound and named: curved `Path`s flatten to a
+// fixed 16-segment polyline and multi-figure even-odd HOLE fills are unsupported
+// — the S482 vector-raster step. Nothing is silently dropped.
 
 #include <vaml/vulkan/ui/UiScene.h>   // DrawItem, solid_rect, border_rect
 #include <vaml/vulkan/ui/UiPipeline.h> // Color4
+#include <vaml/vulkan/ui/GroupComposite.h> // S1591 Stage 3.7 — CompositeNode (the per-push group content model)
 #include <vaml/vulkan/ui/TextGlyphPlan.h> // TextGlyphRenderMetrics (the real SDF text backend)
 #include <vaml/vulkan/quad/TextureAtlas.h> // quad::AtlasLayout (the S202 exact-grid atlas)
 
@@ -180,18 +202,55 @@ public:
     // The number of items recorded so far (works for both forms).
     [[nodiscard]] std::size_t recorded_count() const noexcept { return sink_->size(); }
 
+    // --- S1591 (Stage 3.7) — the faithful per-push group content model ----------
+    // WPF `PushOpacity` does NOT fold its alpha into each primitive — it opens a
+    // COMPOSITION GROUP (a nested `DUCE.CompositionNode` whose alpha is applied
+    // ONCE to the whole flattened pushed sub-tree, Visual.cs UpdateOpacity ->
+    // CompositionNode.SetAlpha). This sink now records that faithfully: the
+    // content is a small composition-node TREE where `PushOpacity` opens a real
+    // group child (alpha applied once) and plain draws are ordered leaf runs, so
+    // content BEFORE / INSIDE / AFTER a push keeps its z-order and the group alpha
+    // is never double-darkened on overlap. `content_root()` returns that tree.
+    //
+    // The flat DrawItem stream (`items()` / the borrowed `out`) carries BASE
+    // alpha only — the per-primitive PushOpacity fold is DEMOLISHED (Stage 3.4).
+    // This content tree is the faithful opacity model the per-visual composite
+    // (build_composition_tree -> composite_tree / S482/S483) consumes; the live
+    // window path folds no PushOpacity through the flat stream.
+    //
+    // `content_root()`: the recorded content as a `CompositeNode`. When no
+    // PushOpacity group was opened it degenerates to a single leaf (items, no
+    // children, alpha 1) — byte-identical to the flat stream. When groups were
+    // used it is `{ alpha 1, children = the ordered runs }`, each PushOpacity
+    // run being a node with its own alpha and its OWN ordered children (nesting
+    // multiplies naturally at composite time). Call once after Close().
+    [[nodiscard]] CompositeNode content_root();
+    // True iff a PushOpacity group was opened while recording (i.e. `content_root`
+    // carries real groups). When false the flat item stream is the faithful content.
+    [[nodiscard]] bool used_opacity_group() const noexcept { return usedOpacityGroup_; }
+
 protected:
     // The WPF public-non-virtual DrawText forwards here (DrawingContext.cs:40).
     void DrawTextInternal(vaml::FormattedText& formattedText, const vaml::Point& origin) override;
 
 private:
     // One group-composition state pushed by Push* / popped by Pop.
+    // S1591 (Stage 3.4): the per-primitive opacity fold is DEMOLISHED — the
+    // PushOpacity group alpha is carried by the content-node group (see
+    // `content_root()` / `GroupContext`), the SOLE opacity authority. The State
+    // stack now folds ONLY transform + clip into each item.
     struct State
     {
-        double        opacity = 1.0;             // group alpha product
         vaml::Matrix2D transform{};              // composed model transform (identity default)
         bool          hasClip = false;           // a clip rect is active
-        vaml::Rect    clip{};                    // the clip rect in logical px
+        vaml::Rect    clip{};                    // the clip rect (AABB) in logical px
+        // S1591 (item 1.5) — the Clip REGION shape inside the AABB (WPF `Clip` is
+        // a Geometry, not its bounding rect). 0 = Rect (the AABB itself); 1 =
+        // Ellipse inscribed in the AABB (center (clipG0,clipG1), radii
+        // (clipG2,clipG3), logical px). Set by PushClip from the authored geometry
+        // (RTTI-free geometry_kind()); folded into each item's clipShape/clipG*.
+        int           clipShape = 0;
+        float         clipG0 = 0.0f, clipG1 = 0.0f, clipG2 = 0.0f, clipG3 = 0.0f;
     };
 
     // Folds the current state into `item` and appends it to the sink.
@@ -208,6 +267,23 @@ private:
                        const vaml::Point& origin, const vaml::Color& color);
 
     [[nodiscard]] const State& state() const noexcept { return stack_.back(); }
+
+    // S1591 (Stage 3.7) — per-push group content recording. The node's OWN content
+    // is a composition-node tree: `PushOpacity` opens a real group child whose
+    // alpha is applied ONCE at composite time; plain draws accumulate into the
+    // current leaf run (alpha 1). Each context holds its in-progress leaf run and
+    // its already-sealed ordered children (runs). `flush_leaf` seals the current
+    // run as an alpha-1 leaf child of the current context; `Pop` seals the finished
+    // group and appends it as a run of its parent, preserving z-order.
+    struct GroupContext
+    {
+        CompositeNode         node;      // alpha (a PushOpacity) + sealed children (runs)
+        std::vector<DrawItem> current;   // the in-progress leaf run (alpha 1, no push fold)
+        bool                  isRoot = false;
+    };
+    void flush_leaf();
+    std::vector<GroupContext> groupStack_;  // >=1 entry (the root content context)
+    bool usedOpacityGroup_ = false;
 
     std::vector<DrawItem>  owned_;    // used when the owning ctor is chosen
     std::vector<DrawItem>* sink_ = nullptr; // the append target (owned_ or borrowed)
@@ -231,6 +307,7 @@ private:
 // injects the real atlas + image/media backends.
 VAML_VULKAN_EXPORT void
 render_element_to_items(vaml::UIElement& element, std::vector<DrawItem>& out,
-                        const RenderResources* resources = nullptr);
+                        const RenderResources* resources = nullptr,
+                        CompositeNode* contentOut = nullptr);
 
 } // namespace vaml::vulkan::ui

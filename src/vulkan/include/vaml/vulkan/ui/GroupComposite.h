@@ -98,15 +98,17 @@ private:
 
 // Rasterizes `items` into `out` with straight-alpha source-over at each item's
 // RECORDED (LOCAL) alpha — NO group alpha is applied here. Each item is filled
-// as its (model-transformed) bounding rectangle with per-pixel fractional
-// coverage; an item's OWN clip (when `clipActive`) bounds its coverage. The
-// affine `model` is applied to the rect's four corners and the AXIS-ALIGNED
-// bounds of the result are filled (exact for identity / translate / scale /
-// axis-aligned; a documented AABB for a rotated quad — the group-ALPHA contract
-// this module proves needs neither rotation nor anti-aliased curves). Primitive
-// kinds SolidRect / BorderRect / TextGlyph all fill their rectangle (a glyph's
-// pixels are its coverage box in this reference; atlas sampling is the S409_1
-// raster, irrelevant to the alpha-vs-group proof).
+// as its (model-transformed) shape with per-pixel fractional coverage; an item's
+// OWN clip (when `clipActive`) bounds its coverage. The affine `model` is applied
+// to the rect's four corners and the AXIS-ALIGNED bounds of the result are used
+// (exact for identity / translate / scale / axis-aligned; a documented AABB for a
+// rotated quad — the group-ALPHA contract this module proves needs neither
+// rotation nor anti-aliased curves). Rasterized shapes: `SolidRect` fills its
+// box; `BorderRect` rasters its true RING (thickness01 band + radius01 corners —
+// a Border/Rectangle/RoundedRectangle stroke inks only its band, never the box);
+// `shape==1` an analytic ellipse; `shape==2` a capsule segment; `shape==3` a
+// barycentric triangle. `TextGlyph` fills its coverage box in this reference
+// (atlas sampling is the S409_1 raster, irrelevant to the alpha-vs-group proof).
 VAML_VULKAN_EXPORT void
 rasterize_items(const std::vector<DrawItem>& items, CompositeBuffer& out);
 
@@ -197,6 +199,14 @@ struct VAML_VULKAN_EXPORT CompositeNode
     float offsetX = 0.0f, offsetY = 0.0f;
     bool  clipActive = false;              // VisualClip/layout -> SetClip (root coords, hard scissor)
     float clipX = 0.0f, clipY = 0.0f, clipW = 0.0f, clipH = 0.0f;
+    // S1591 (item 1.5) — the Clip REGION shape (WPF Clip is a Geometry, not its
+    // bounding rect): 0 = Rect (the AABB above), 1 = Ellipse inscribed in it
+    // (center (clipGx,clipGy), radii (clipGrx,clipGry)). It clips the node's whole
+    // flattened sub-tree (content + children), applied as the region scissor AFTER
+    // the node transform — the faithful `CompositionNode.SetClip` region, not its
+    // AABB. Populated by the encoder from an EllipseGeometry Clip.
+    int   clipShape = 0;
+    float clipGx = 0.0f, clipGy = 0.0f, clipGrx = 0.0f, clipGry = 0.0f;
     // VisualScrollableAreaClip -> CompositionNode.SetScrollableAreaClip
     // (Visual.cs:1555). A `Rect?` hard region scissor over the flattened sub-tree
     // in the node's OUTER (root) space (CalculateSubgraphBoundsOuterSpace applies

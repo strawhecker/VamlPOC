@@ -56,9 +56,11 @@
 
 #include <vaml/presentation/Presenter.h>        // Presenter, PresenterOptions
 #include <vaml/presentation/dpi.h>              // S213: dpi::RenderPlan (the composed view surface)
+#include <vaml/presentation/RenderTarget.h>     // S1591 (Stage 3.5): the offscreen group-composite + blit
 #include <vaml/vulkan/ui/UiScene.h>             // DrawItem, UiScene::Spec
 #include <vaml/vulkan/ui/DrawingContextVk.h>    // S1591 (item E): RenderResources, render_element_to_items
 #include <vaml/vulkan/ui/UiSceneEncoder.h>      // ElementVisual, encode_visual_tree
+#include <vaml/vulkan/ui/GroupComposite.h>      // S1591 (3.5): CompositeNode, build_composition_tree
 #include <vaml/vulkan/ui/SceneRenderer.h>       // SceneRenderer (the retained owner)
 #include <vaml/vulkan/ui/MarshalledScene.h>     // MarshalledScene (the postbox)
 
@@ -362,6 +364,17 @@ private:
     std::unique_ptr<vaml::vulkan::ui::SceneRenderer> sceneRenderer_;
     std::unique_ptr<vaml::presentation::Presenter>  presenter_;
     VkRenderPass      renderPass_ = VK_NULL_HANDLE;
+    // S1591 (Stage 3.5) — the WINDOW-present group composite. `compositeTarget_` is
+    // the offscreen sink that composites the faithful per-visual tree
+    // (`composite_tree_to_layer`) and whose sample-ready layer is then BLITTED into
+    // the swapchain pass (`blit_layer`) — replacing the flat per-primitive fold. The
+    // `compositeTree_` is the immutable CompositionNode snapshot built on the UI
+    // thread in invalidate() (the marshalling boundary); record_draw composites it on
+    // the render thread with NO live-tree walk. Both null-able for the headless path.
+    std::unique_ptr<vaml::presentation::RenderTarget> compositeTarget_;
+    std::optional<vaml::vulkan::ui::CompositeNode>    compositeTree_;
+    VkFormat              swapchainFormat_ = VK_FORMAT_UNDEFINED;  // the presenter's SRGB color format
+    VkSampleCountFlagBits swapchainSamples_ = VK_SAMPLE_COUNT_1_BIT;
     // S592 — the hard clear_[4] is SUPERSEDED by the decided clear (record_draw
     // derives the clear from Window.Background + AllowsTransparency). Retained
     // as the pre-S592 fallback for a non-Window root; no longer the effective

@@ -31,31 +31,13 @@ namespace vaml::vulkan::ui {
 // their appearance is owned by the template closure (S1533 / S1552_1). Shapes /
 // Panel / Border / TickBar / ToolBarTray draw through their real `OnRender`.
 
-// S208 effective opacity — the S208 Opacity seam, honored at the renderer. The
-// WPF compositor-subtree model (S822 dep:S821): WPF reaches a subtree's alpha by
-// COMPOSITION — `base.VisualOpacity` (UIElement.cs:2689-2691) multiplies down
-// the visual-ancestor chain, so a child under an Opacity=0.5 panel renders at
-// 0.5 × its own opacity. Opacity is registered with PropertyFlags::None (NOT
-// inherited), so each element's opacity() reads ONLY its OWN local (default
-// 1.0); there is therefore no DP-inheritance cascade to double-count, and the
-// genuine WPF-observable subtree result is the render-tree ancestor-chain
-// PRODUCT at encode time: effective_opacity(e) = Π opacity(x) over the visual-
-// ancestor chain INCLUDING e. This is exactly the number the renderer
-// multiplies into the item alpha. Pure + headless-testable.
-double effective_opacity(const vaml::UIElement& element) noexcept
-{
-    // Gate 4 (no RTTI on the render path): the visual-ancestor chain of a
-    // UIElement is itself made of UIElement nodes (attach_child always
-    // set_parent()s a UIElement child onto a UIElement parent), so the down-cast
-    // is a static one — NO dynamic_cast. The cold oracle stops at a null parent.
-    double product = 1.0;
-    for (const vaml::DependencyObject* cur = &element; cur != nullptr; cur = cur->parent())
-    {
-        const auto* ue = static_cast<const vaml::UIElement*>(cur);
-        product *= ue->opacity();
-    }
-    return product;
-}
+// S1591 (Stage 3.4) — `effective_opacity()` DELETED. It was a non-WPF invention:
+// `findstr EffectiveOpacity` over the WPF *.cs tree returns 0 hits — WPF has NO
+// accumulated-opacity helper (opacity is `pushOpacity() -> base.VisualOpacity`,
+// applied per-visual by the compositor, UIElement.cs:2680-2691). The sole opacity
+// authority is the per-visual composite (`build_composition_node`:
+// node.alpha = element.opacity(), multiplied ONCE by tree nesting), verified
+// through `composite_tree` pixels. See Roadmap S1591 §3.4.
 
 namespace {
 // S208/S823/S833: marks an emitted DrawItem with the element's render state —
@@ -183,6 +165,31 @@ bool resolve_element_clip(const vaml::UIElement& element, vaml::Rect& out) noexc
     return active;
 }
 
+// S1591 (item 1.5) — the Clip REGION shape. WPF `Clip` is a Geometry, not its
+// bounding rect. When the Clip is an EllipseGeometry, return its true region
+// (center + radii, ROOT space) so the reference compositor clips to the ellipse
+// instead of the AABB. RTTI-free: dispatch on geometry_kind() (gate-4 clean —
+// the same static_cast-after-a-discriminator discipline as effect_name()).
+bool resolve_clip_ellipse(const vaml::UIElement& element,
+                          float& cx, float& cy, float& rx, float& ry) noexcept
+{
+    const vaml::Visual::CompositionValues comp = element.composition_values();
+    if (!comp.clip)
+        return false;
+    if (std::strcmp(comp.clip->geometry_kind(), "EllipseGeometry") != 0)
+        return false;
+    const auto* eg = static_cast<const vaml::EllipseGeometry*>(comp.clip.get());
+    if (eg == nullptr)
+        return false;
+    const vaml::Point c = eg->center();
+    const double erx = eg->radius_x(), ery = eg->radius_y();
+    if (erx <= 0.0 || ery <= 0.0)
+        return false;
+    cx = c.x; cy = c.y;
+    rx = static_cast<float>(erx); ry = static_cast<float>(ery);
+    return true;
+}
+
 void apply_element_render_state(const vaml::UIElement& element, DrawItem& item) noexcept
 {
     item.model = resolve_element_transform(element);
@@ -195,6 +202,15 @@ void apply_element_render_state(const vaml::UIElement& element, DrawItem& item) 
         item.clipY = cr.y;
         item.clipW = cr.width;
         item.clipH = cr.height;
+        // S1591 (item 1.5): carry the Clip GEOMETRY region (ellipse), not just its
+        // bounding rect — the reference compositor masks to the true region.
+        float ecx = 0.0f, ecy = 0.0f, erx = 0.0f, ery = 0.0f;
+        if (resolve_clip_ellipse(element, ecx, ecy, erx, ery))
+        {
+            item.clipShape = 1;
+            item.clipG0 = ecx; item.clipG1 = ecy;
+            item.clipG2 = erx; item.clipG3 = ery;
+        }
     }
 }
 } // namespace
@@ -311,8 +327,7 @@ void encode_visual_tree(const vaml::UIElement& root,
     // to 0 for BOTH Hidden AND Collapsed (UIElement.cs:3023); VisualOpacity
     // composes down the whole subtree, so a non-Visible element contributes no
     // draw AND prunes its subtree. The one-arg UIElement::walk is unchanged.
-    root.walk([&](vaml::UIElement& element, double effectiveOpacity,
-                  bool hiddenAncestor) {
+    root.walk([&](vaml::UIElement& element, bool hiddenAncestor) {
         // WPF visibility prune (S1590a semantics, Threaded in S1590b): THIS
         // element or any visual ancestor Hidden/Collapsed => draw nothing and
         // prune the whole subtree (VisualOpacity 0 composes down — UIElement.cs:
@@ -321,7 +336,9 @@ void encode_visual_tree(const vaml::UIElement& root,
         // subtree still emit — both real WPF divergences, now closed).
         if (hiddenAncestor)
             return;
-
+        // S1591 (Stage 3.4) — the per-primitive opacity fold is DEMOLISHED; the
+        // threaded effectiveOpacity product is no longer multiplied into items
+        // (the per-visual composite is the sole opacity authority).
         // Classify -> ElementVisual via the caller's `visualOf` callback (the
         // material authority seam; real controls replace it at S400/S364).
         ElementVisual visual = visualOf(element);
@@ -338,17 +355,16 @@ void encode_visual_tree(const vaml::UIElement& root,
         const bool multiGlyph = !visual.glyphs.empty();
         if (multiGlyph)
         {
-            // S208 Opacity: fold the element's THREADED effective opacity into
-            // EVERY glyph (a zero-opacity Text renders nothing). The S208
-            // RenderTransform+Clip fold applies per glyph too (a needs_clip Text
-            // clips each quad to the slot-client window — S833; a fitting Text
-            // stays unclipped). The S511 drop-shadow is emitted once behind the
-            // glyph block (the block's z-order host).
-            const float op = static_cast<float>(effectiveOpacity);
+            // S1591 (Stage 3.4) — the per-primitive opacity fold is DEMOLISHED.
+            // Each glyph carries BASE alpha; element opacity is the per-visual
+            // composite's (build_composition_tree -> composite_tree), the SOLE
+            // opacity authority. The S208 RenderTransform+Clip fold still applies
+            // per glyph (a needs_clip Text clips each quad to the slot-client
+            // window — S833; a fitting Text stays unclipped). The S511 drop-shadow
+            // is emitted once behind the glyph block (the block's z-order host).
             append_effect_draws(element.effect(), element, visual, out);
             for (DrawItem& glyph : visual.glyphs)
             {
-                glyph.a *= op;
                 apply_element_render_state(element, glyph);
                 if (ui_item_degenerate(glyph))
                     continue;  // per-glyph skip rule
@@ -361,12 +377,9 @@ void encode_visual_tree(const vaml::UIElement& root,
         if (ui_item_degenerate(visual.item))
             return;
 
-        // S208 Opacity: fold the THREADED effective opacity (the ancestor-chain
-        // product, accumulated O(1) down the walk) into the item alpha. A zero-
-        // opacity element keeps alpha 0 (no visible draw) but its subtree still
-        // walked above. The folded alpha feeds ui_batch_key's color, so distinct
-        // alphas -> distinct batches.
-        visual.item.a *= static_cast<float>(effectiveOpacity);
+        // S1591 (Stage 3.4) — DEMOLISHED per-primitive opacity fold. The item
+        // carries BASE alpha; element opacity is the per-visual composite's
+        // (build_composition_tree -> composite_tree), the SOLE opacity authority.
 
         // S208 RenderTransform + Clip: fold the per-element Model into the item
         // and (S833) mark the clip to the slot-client window ONLY when the
@@ -394,40 +407,69 @@ void encode_visual_tree(const vaml::UIElement& root,
 // ---------------------------------------------------------------------------
 namespace {
 
-// The element's OWN content as DrawItems at LOCAL alpha (no group alpha, no
-// ancestor product): the `visualOf` seam (OnRender driver) items, per-element
-// transform + clip applied, effect draws included. This is `RenderContent` for
-// the element — the content attached to ITS composition node.
+// S1591 (Stage 3.7) — subtract the element's layout anchor from every item of a
+// content-node run (recursively), re-expressing world/arrange-space content in the
+// element's LOCAL space. The element node's SetOffset (= the parent-relative
+// anchor) re-adds it during composition, so a transformed node rotates about its
+// own origin. Degenerate items are dropped (never a zero-size draw).
+void localize_content_node(CompositeNode& node, const vaml::Point& anchor)
+{
+    for (DrawItem& it : node.items)
+    {
+        it.x -= anchor.x;
+        it.y -= anchor.y;
+    }
+    // Drop degenerate items from the run (mirrors the flat encoder skip rule).
+    node.items.erase(
+        std::remove_if(node.items.begin(), node.items.end(),
+                       [](const DrawItem& it) { return ui_item_degenerate(it); }),
+        node.items.end());
+    for (CompositeNode& child : node.children)
+        localize_content_node(child, anchor);
+}
+
+// The element's OWN content as it attaches to ITS composition node — either the
+// flat items (fast path, no PushOpacity groups) or the FAITHFUL per-push group
+// content runs (Stage 3.7). No group alpha and no ancestor product is applied
+// here; transform/clip are NODE properties (`CompositeNode.transform`/`.clip`)
+// applied to the WHOLE sub-tree by `composite_tree`, so they are NOT baked into
+// the items (a transformed parent must move its children). Content is localized
+// to the element origin (local space); the node's SetOffset reconstructs world.
 void gather_local_items(const vaml::UIElement& element,
                         const std::function<ElementVisual(const vaml::UIElement&)>& visualOf,
-                        std::vector<DrawItem>& out)
+                        CompositeNode& node)
 {
     ElementVisual visual = visualOf(element);
+
+    const vaml::Point anchor = element.layout_offset();
+
+    // S1591 (Stage 3.7) — faithful per-push group content: if the element's
+    // OnRender opened PushOpacity groups, attach the recorded content runs as
+    // ordered child nodes (PushOpacity = a real group applied ONCE at composite
+    // time) instead of folding per primitive. The element's OWN content sits
+    // BEHIND its visual children (content-behind-children z-order); the visual
+    // children are appended AFTER these runs by build_composition_node, so the
+    // order is [content runs in record order] then [visual children on top].
+    if (visual.content && !visual.content->children.empty())
+    {
+        for (const CompositeNode& run : visual.content->children)
+        {
+            CompositeNode localized = run;
+            localize_content_node(localized, anchor);
+            // Skip a run that localized to nothing (no drawable content).
+            if (localized.items.empty() && localized.children.empty())
+                continue;
+            node.children.push_back(std::move(localized));
+        }
+        return;
+    }
+
+    // FAST PATH — flat content (no PushOpacity groups): the element's own items at
+    // local alpha, in this node's LOCAL space.
     if (visual.kind == MaterialKind::None)
         return;
 
-    // The composition-node TREE does NOT bake transform/clip into the items —
-    // those are NODE properties (`CompositeNode.transform` = CompositionNode.
-    // SetTransform, `CompositeNode.clip` = SetClip) applied to the WHOLE sub-tree
-    // by `composite_tree`. gather therefore emits the element's OWN content at
-    // LOCAL alpha in the element's LOCAL space; the node's SetTransform composes
-    // over it (and over its children) at composite time — so a transformed parent
-    // moves its children, which leaf-baking never could.
-    //
-    // The element's Effect is ALSO a node property (`SetEffect`, Visual.cs:1438)
-    // — it is NOT baked into the content as a per-element shadow quad here. WPF
-    // applies Visual.Effect to the visual's flattened sub-tree raster (reaching
-    // descendants); `build_composition_node` sets `node.effect*` from the register
-    // so `composite_tree` casts the shadow of the WHOLE sub-tree, once.
-    //
-    // LOCALIZATION: the `visualOf` seam (OnRender driver) records in the element's
-    // ARRANGE (world) space (e.g. `Panel` draws its Background at `ink_rect`). To
-    // make BOTH the node SetTransform (rotates about the element origin) AND the
-    // node SetOffset (parent-relative - reconstructs the world position) faithful,
-    // each gathered item is re-expressed in THIS element's local space by
-    // subtracting the element's layout anchor (WPF: content is in inner/visual
-    // space, and `VisualOffset` re-adds the anchor).
-    const std::size_t start = out.size();
+    const std::size_t start = node.items.size();
 
     // S409_1 multi-glyph: every glyph is separate content at local alpha.
     if (!visual.glyphs.empty())
@@ -436,25 +478,23 @@ void gather_local_items(const vaml::UIElement& element,
         {
             if (ui_item_degenerate(glyph))
                 continue;
-            out.push_back(glyph);
+            node.items.push_back(glyph);
         }
     }
     else
     {
         if (ui_item_degenerate(visual.item))
             return;
-        out.push_back(visual.item);
+        node.items.push_back(visual.item);
     }
 
     // World (arrange) → element-LOCAL: subtract the layout anchor from every item
-    // gathered above (content + shadow). The node's SetOffset (= the parent-relative
-    // anchor) re-adds it during composition; a transformed node now rotates about
-    // its own origin instead of the world origin.
-    const vaml::Point anchor = element.layout_offset();
-    for (std::size_t i = start; i < out.size(); ++i)
+    // gathered above. The node's SetOffset (= the parent-relative anchor) re-adds
+    // it during composition.
+    for (std::size_t i = start; i < node.items.size(); ++i)
     {
-        out[i].x -= anchor.x;
-        out[i].y -= anchor.y;
+        node.items[i].x -= anchor.x;
+        node.items[i].y -= anchor.y;
     }
 }
 
@@ -512,6 +552,15 @@ CompositeNode build_composition_node(const vaml::UIElement& element,
         node.clipY = clipRect.y;
         node.clipW = clipRect.width;
         node.clipH = clipRect.height;
+        // S1591 (item 1.5): carry the Clip GEOMETRY region (ellipse) on the node so
+        // composite_tree masks the whole sub-tree to the true region, not its AABB.
+        float ecx = 0.0f, ecy = 0.0f, erx = 0.0f, ery = 0.0f;
+        if (resolve_clip_ellipse(element, ecx, ecy, erx, ery))
+        {
+            node.clipShape = 1;
+            node.clipGx = ecx; node.clipGy = ecy;
+            node.clipGrx = erx; node.clipGry = ery;
+        }
     }
 
     // Per-node SetScrollableAreaClip (VisualScrollableAreaClip -> CompositionNode.
@@ -608,7 +657,9 @@ CompositeNode build_composition_node(const vaml::UIElement& element,
 
     // The element's OWN content (RenderContent), at local alpha, LOCAL space
     // (transform/clip/offset live on the node above, not baked into the items).
-    gather_local_items(element, visualOf, node.items);
+    // Stage 3.7: attaches the faithful per-push group runs (as ordered child
+    // nodes) when OnRender used PushOpacity, else the flat items (fast path).
+    gather_local_items(element, visualOf, node);
 
     // Child Visual nodes (InsertChildAt), in visual/ZIndex order, painted ON TOP
     // of `items` (content-behind-children, Visual.cs class doc). Each child's

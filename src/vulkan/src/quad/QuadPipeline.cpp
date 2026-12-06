@@ -27,6 +27,17 @@ quad_blend_state(QuadBlendMode mode) noexcept
         ba.dstAlphaBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
         ba.alphaBlendOp        = VK_BLEND_OP_ADD;
     }
+    else if (mode == QuadBlendMode::Premultiplied)
+    {
+        // Premultiplied-alpha over: color src + dst*(1-a), alpha src.a + dst.a*(1-a).
+        ba.blendEnable         = VK_TRUE;
+        ba.srcColorBlendFactor = VK_BLEND_FACTOR_ONE;
+        ba.dstColorBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
+        ba.colorBlendOp        = VK_BLEND_OP_ADD;
+        ba.srcAlphaBlendFactor = VK_BLEND_FACTOR_ONE;
+        ba.dstAlphaBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
+        ba.alphaBlendOp        = VK_BLEND_OP_ADD;
+    }
     else
     {
         ba.blendEnable = VK_FALSE;  // None: write-all no blend
@@ -36,7 +47,7 @@ quad_blend_state(QuadBlendMode mode) noexcept
 
 bool describe_color_blend(QuadBlendMode mode) noexcept
 {
-    return mode == QuadBlendMode::Alpha;
+    return mode == QuadBlendMode::Alpha || mode == QuadBlendMode::Premultiplied;
 }
 
 VkPipelineVertexInputStateCreateInfo
@@ -246,7 +257,7 @@ QuadPipeline::create(const VulkanLoader& loader, const Device& device, const Qua
     // The S200 alpha blend (Alpha mode by default; S201 can record a per-scene
     // blend change). The blend attachment references the color attachment of the
     // pass — one color attachment (the SRGB swapchain color + optional resolve).
-    const VkPipelineColorBlendAttachmentState colorBlendAttach = quad_blend_state(QuadBlendMode::Alpha);
+    const VkPipelineColorBlendAttachmentState colorBlendAttach = quad_blend_state(spec.blendMode);
     const VkPipelineColorBlendStateCreateInfo colorBlending = [&] {
         VkPipelineColorBlendStateCreateInfo cb{};
         cb.sType           = VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO;

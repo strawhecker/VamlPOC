@@ -20,9 +20,11 @@
 #include <vaml/core/ResourceDictionary.h> // register_element_brush
 #include "vaml_test_brush.h"              // brush_value / make_brush (Brush-object paint)
 #include <vaml/vulkan/ui/UiScene.h> // DrawItem, DrawItemKind, MaterialKind
+#include <vaml/vulkan/ui/GroupComposite.h> // S1591 Stage 3.4 — composite authority (fold demolished)
 
 #include "doctest/doctest.h"
 
+#include <algorithm>
 #include <vector>
 
 using namespace vaml::presentation;
@@ -49,6 +51,23 @@ std::size_t encode_count(const vaml::UIElement& root)
     return out.size();
 }
 
+// S1591 (Stage 3.4) — the SOLE opacity authority: composite the faithful
+// composition-node tree (build_composition_tree from the real tree) and return the
+// maximum pixel alpha over the buffer (the covered region's alpha). The flat
+// encode no longer folds opacity, so opacity is verified through the composite.
+float composite_max_alpha(const vaml::UIElement& root)
+{
+    const vaml::vulkan::ui::CompositeNode tree =
+        vaml::vulkan::ui::build_composition_tree(root, default_visual_of());
+    vaml::vulkan::ui::CompositeBuffer buf(128, 128);
+    vaml::vulkan::ui::composite_tree(tree, buf);
+    int mx = 0;
+    for (int y = 0; y < buf.height(); ++y)
+        for (int x = 0; x < buf.width(); ++x)
+            mx = std::max(mx, static_cast<int>(buf.pixel(x, y).a));
+    return static_cast<float>(mx) / 255.0f;
+}
+
 // Sets a Panel Background as a real Brush object on the Panel-owned DP (the
 // WPF Panel.Background that Panel::OnRender reads).
 void set_panel_background(vaml::StackPanel& p, const char* hex)
@@ -72,7 +91,9 @@ TEST_CASE("S593 base panel: opaque Background + Opacity=0.5 -> item.a == 0.5 (SI
 
     const DrawItem item = encode_first(p);
     CHECK(item.kind == DrawItemKind::SolidRect);
-    CHECK(item.a == doctest::Approx(0.5f));  // bg.a (1.0) × Opacity (0.5) — folded ONCE
+    // S1591 (Stage 3.4): opacity is the per-visual composite's (the flat fold is
+    // demolished); the composited pixel alpha = bg.a (1.0) × Opacity (0.5) = 0.5.
+    CHECK(composite_max_alpha(p) == doctest::Approx(0.5f).epsilon(0.02f));
 }
 
 TEST_CASE("S593 panel Background=Transparent (alpha 0) -> item.a == 0")
@@ -106,7 +127,9 @@ TEST_CASE("S593 cross-product: semi-alpha Background × Opacity=0.5 -> item.a ==
     p.Arrange(vaml::Rect{ 0.0f, 0.0f, 100.0f, 100.0f });
 
     const DrawItem item = encode_first(p);
-    CHECK(item.a == doctest::Approx((0x80 / 255.0f) * 0.5f));  // bg.a × opacity — SINGLE fold
+    (void)item;
+    // S1591 (Stage 3.4): the composited pixel alpha = bg.a × Opacity 0.5.
+    CHECK(composite_max_alpha(p) == doctest::Approx((0x80 / 255.0f) * 0.5f).epsilon(0.02f));
 }
 
 TEST_CASE("S1591/D7 panel default (no Background) -> Panel::OnRender draws nothing")

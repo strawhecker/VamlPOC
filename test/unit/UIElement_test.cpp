@@ -385,8 +385,6 @@ struct VisualProbe : vaml::UIElement
     using vaml::Visual::SetVisualOpacity;
     using vaml::Visual::GetVisualOffset;
     using vaml::Visual::SetVisualOffset;
-    using vaml::Visual::is_composition_dirty;
-    using vaml::Visual::clear_composition_dirty;
 };
 } // namespace
 
@@ -402,12 +400,13 @@ TEST_CASE("S1591 D7: UIElement IS-A Visual (WPF hierarchy) + side-tabled registe
     // WPF default VisualOpacity == 1.0 with no side-table entry yet.
     CHECK(e.GetVisualOpacity() == doctest::Approx(1.0));
 
-    // Set drives the register through the side-table + coalesces the dirty bit.
+    // Set drives the register through the side-table. Composition is PULL-based
+    // (the encoder reads composition_values() each frame); Stage 5.1 retired the
+    // write-only `composition_dirty` phantom — the change is observable through
+    // the register AND the coalesced composition_values() (the real contract).
     e.SetVisualOpacity(0.25);
     CHECK(e.GetVisualOpacity() == doctest::Approx(0.25));
-    CHECK(e.is_composition_dirty());
-    e.clear_composition_dirty();
-    CHECK_FALSE(e.is_composition_dirty());
+    CHECK(e.composition_values().opacity == doctest::Approx(0.25));
 
     // A second independent element has its own register (per-object side-table).
     VisualProbe other;

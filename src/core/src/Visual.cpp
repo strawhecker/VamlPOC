@@ -23,7 +23,6 @@ struct VisualState
 {
     Visual*               visual_parent   = nullptr;
     std::vector<Visual*>  visual_children;
-    bool                  composition_dirty = false;
 
     double                            opacity              = 1.0;
     std::shared_ptr<Brush>            opacity_mask;
@@ -301,21 +300,6 @@ TextHintingMode Visual::GetVisualTextHintingMode() const
     return s == nullptr ? TextHintingMode::Auto : s->text_hinting_mode;
 }
 
-bool Visual::is_composition_dirty() const
-{
-    const detail::VisualState* s = detail::find_visual_state(this);
-    return s == nullptr ? false : s->composition_dirty;
-}
-
-void Visual::clear_composition_dirty()
-{
-    detail::VisualState* s = const_cast<detail::VisualState*>(detail::find_visual_state(this));
-    if (s != nullptr)
-    {
-        s->composition_dirty = false;
-    }
-}
-
 void Visual::SetVisualOpacity(double value)
 {
     detail::ensure_visual_state(this).opacity = value;
@@ -344,28 +328,24 @@ void Visual::SetVisualCacheMode(std::shared_ptr<CacheMode> value)
 {
     detail::VisualState& s = detail::ensure_visual_state(this);
     s.cache_mode = std::move(value);
-    s.composition_dirty = true;
 }
 
 void Visual::SetVisualOffset(Vector value)
 {
     detail::VisualState& s = detail::ensure_visual_state(this);
     s.offset = value;
-    s.composition_dirty = true;
 }
 
 void Visual::SetVisualXSnappingGuidelines(DoubleCollection value)
 {
     detail::VisualState& s = detail::ensure_visual_state(this);
     s.x_snapping_guidelines = std::move(value);
-    s.composition_dirty = true;
 }
 
 void Visual::SetVisualYSnappingGuidelines(DoubleCollection value)
 {
     detail::VisualState& s = detail::ensure_visual_state(this);
     s.y_snapping_guidelines = std::move(value);
-    s.composition_dirty = true;
 }
 
 void Visual::SetVisualClip(std::shared_ptr<Geometry> value)
@@ -378,14 +358,12 @@ void Visual::SetVisualBitmapEffect(std::shared_ptr<BitmapEffect> value)
 {
     detail::VisualState& s = detail::ensure_visual_state(this);
     s.bitmap_effect = std::move(value);
-    s.composition_dirty = true;
 }
 
 void Visual::SetVisualBitmapEffectInput(std::shared_ptr<BitmapEffectInput> value)
 {
     detail::VisualState& s = detail::ensure_visual_state(this);
     s.bitmap_effect_input = std::move(value);
-    s.composition_dirty = true;
 }
 
 void Visual::SetVisualScrollableAreaClip(Rect value)
@@ -400,65 +378,54 @@ void Visual::SetVisualEdgeMode(EdgeMode value)
 {
     detail::VisualState& s = detail::ensure_visual_state(this);
     s.edge_mode = value;
-    s.composition_dirty = true;
 }
 
 void Visual::SetVisualBitmapScalingMode(BitmapScalingMode value)
 {
     detail::VisualState& s = detail::ensure_visual_state(this);
     s.bitmap_scaling_mode = value;
-    s.composition_dirty = true;
 }
 
 void Visual::SetVisualClearTypeHint(ClearTypeHint value)
 {
     detail::VisualState& s = detail::ensure_visual_state(this);
     s.clear_type_hint = value;
-    s.composition_dirty = true;
 }
 
 void Visual::SetVisualTextRenderingMode(TextRenderingMode value)
 {
     detail::VisualState& s = detail::ensure_visual_state(this);
     s.text_rendering_mode = value;
-    s.composition_dirty = true;
 }
 
 void Visual::SetVisualTextHintingMode(TextHintingMode value)
 {
     detail::VisualState& s = detail::ensure_visual_state(this);
     s.text_hinting_mode = value;
-    s.composition_dirty = true;
 }
 
 void Visual::UpdateOpacity()
 {
-    detail::ensure_visual_state(this).composition_dirty = true;
 }
 
 void Visual::UpdateOpacityMask()
 {
-    detail::ensure_visual_state(this).composition_dirty = true;
 }
 
 void Visual::UpdateTransform()
 {
-    detail::ensure_visual_state(this).composition_dirty = true;
 }
 
 void Visual::UpdateClip()
 {
-    detail::ensure_visual_state(this).composition_dirty = true;
 }
 
 void Visual::UpdateEffect()
 {
-    detail::ensure_visual_state(this).composition_dirty = true;
 }
 
 void Visual::UpdateScrollableAreaClip()
 {
-    detail::ensure_visual_state(this).composition_dirty = true;
 }
 
 } // namespace vaml

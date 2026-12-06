@@ -1261,18 +1261,18 @@ add_executable(vaml-vulkan-tests
     RetainedBufferPool_test.cpp
     UiSceneEncoder_test.cpp
     UiSceneEncoder_transform_test.cpp
-    # S1591 (rev 10) — GROUP COMPOSITING reference proof (gate 3): the headless
-    # straight-alpha compositor implementing WPF `Visual.UpdateOpacity ->
-    # DUCE.CompositionNode.SetAlpha` (Visual.cs:1315) group semantics — proves
-    # group != per-primitive on overlapping primitives under a translucent group,
-    # group == per-primitive when disjoint / at alpha 1.0, and clip honoring.
-    GroupComposite_test.cpp
     # S1591 (dep:S1590b) — D7: the concrete DrawingContext sink + the render-cycle
     # driver seam. Proves the abstract vaml::DrawingContext surface is satisfied by
     # DrawingContextVk (Draw*/Push*/Pop -> DrawItem stream with the composition
     # opacity/clip/transform folded), and that a THIRD-PARTY UIElement subclass
     # overriding OnRender draws through it with NO type id / classifier / RTTI.
     DrawingContextVk_test.cpp
+    # S1591 REV 12 §6.1 — the WPF composition reference model (`GroupComposite`)
+    # is PRODUCTION reference code (UiSceneEncoder.h includes it); its test is a
+    # CPU regression, NOT the GPU lane. It returns to this CI exe (REV 12 reverted
+    # the hollow move that mislabeled a CPU reference test "GPU green"). The REAL
+    # device raster test lives in vaml-gpu-tests (GpuDeviceRender_test.cpp).
+    GroupComposite_test.cpp
     # S1590a (dep:S1589) — the WPF VISIBILITY-SEMANTICS oracle for the encoder:
     # Hidden emits nothing; Hidden/Collapsed subtrees pruned (WPF VisualOpacity-0
     # composition, UIElement.cs:3023); Visible opacity product unchanged; detached
@@ -1349,6 +1349,43 @@ endif()
 target_link_libraries(vaml-vulkan-tests PRIVATE vaml-vulkan)
 
 add_test(NAME vaml-vulkan-tests COMMAND vaml-vulkan-tests)
+
+# ============================================================================
+# vaml-gpu-tests - S1591 GPU/BACKGROUND lane (RAIL 2). Owns the test that
+# DRIVES THE PHYSICAL GPU: it bootstraps a headless Vulkan device, builds the
+# real UiScene/Solid+Border pipelines, creates a vaml::presentation::RenderTarget
+# (offscreen), calls RenderTarget::render() -> the actual GPU-emitted ImageBuffer,
+# and asserts the extracted GPU pixels (GpuDeviceRender_test.cpp). EXCLUSIVE from
+# the CI exes above. Built green on BOTH CI lanes (it must compile everywhere) but
+# NOT a CTest/GH lane - RUN only on this box by build\verify_s1591_gpu.cmd
+# (a SKIP / no-device on this box == FAIL locally). REV 12 §6.1-6.4.
+# ============================================================================
+add_executable(vaml-gpu-tests
+    GpuTestMain.cpp
+    GpuDeviceRender_test.cpp
+)
+
+vaml_apply_compiler_policy(vaml-gpu-tests)
+
+target_include_directories(vaml-gpu-tests PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../src/vulkan/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../src/presentation/include   # RenderTarget (the offscreen GPU host)
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../src/core/include           # vaml::UIElement (the visual tree root)
+)
+target_include_directories(vaml-gpu-tests SYSTEM PRIVATE
+    ${VAML_DEPS_DIR}
+)
+
+if(MSVC)
+    target_compile_options(vaml-gpu-tests PRIVATE /external:W0)
+else()
+    target_compile_options(vaml-gpu-tests PRIVATE "-Wno-#warnings")
+endif()
+
+# vaml-presentation PUBLIC-links vaml-vulkan (transitively exposes the device +
+# scene pipeline stack the RenderTarget borrows).
+target_link_libraries(vaml-gpu-tests PRIVATE vaml-presentation)
+# NO add_test(): the GPU lane is run explicitly on this box, never via CTest.
 
 # ============================================================================
 # vaml-presentation-tests — Sprint 4B (S173-S175) headless tests of the OPTIONAL

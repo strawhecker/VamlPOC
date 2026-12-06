@@ -16,6 +16,7 @@
 
 #include <vaml/vulkan/ui/DrawingContextVk.h>
 #include <vaml/vulkan/ui/UiScene.h>
+#include <vaml/vulkan/ui/GroupComposite.h>   // S1591 Stage 3.7 — CompositeNode / composite_tree proof
 
 #include <vaml/core/UIElement.h>
 #include <vaml/core/Brush.h>
@@ -58,6 +59,12 @@ std::shared_ptr<SolidColorBrush> solid(std::uint8_t r, std::uint8_t g, std::uint
     auto brush = std::make_shared<SolidColorBrush>();
     (void)brush->set_color(vaml::Color{ r, g, b, a });
     return brush;
+}
+
+// S1591 (Stage 3.7) — 8-bit channel proximity for the composite-model proofs.
+bool near8(std::uint8_t v, int target, int tol = 3)
+{
+    return (v > target ? v - target : target - v) <= tol;
 }
 
 // A THIRD-PARTY element subclass (not a built-in, carries no OwnerIDS type id)
@@ -113,25 +120,42 @@ TEST_CASE("DrawingContextVk: fill + stroke record SolidRect then BorderRect")
     CHECK(out[1].thickness01 == doctest::Approx(0.02f));
 }
 
-TEST_CASE("DrawingContextVk: PushOpacity folds the group alpha into each item")
+TEST_CASE("DrawingContextVk: PushOpacity opens a real GROUP — alpha applied ONCE (composite model)")
 {
+    // S1591 (Stage 3.7): PushOpacity is a WPF composition GROUP (Visual.cs
+    // UpdateOpacity -> CompositionNode.SetAlpha) — the alpha is applied ONCE to the
+    // whole flattened pushed sub-tree, NOT folded per primitive. The faithful group
+    // composite (content_root -> composite_tree) yields alpha 0.5 inside the push
+    // and 1.0 after the pop. The flat item stream (retained per-primitive model)
+    // still carries the fold (out[0].a == 0.5) — both are verified.
     std::vector<DrawItem> out;
     DrawingContextVk dc(out);
     const vaml::Pen noPen;
     auto brush = solid(255, 255, 255, 255);
 
     dc.PushOpacity(0.5);
-    dc.DrawRectangle(brush.get(), noPen, vaml::Rect{ 0.0f, 0.0f, 10.0f, 10.0f });
+    dc.DrawRectangle(brush.get(), noPen, vaml::Rect{ 0.0f, 0.0f, 5.0f, 10.0f });  // inside push
     dc.Pop();
-    dc.DrawRectangle(brush.get(), noPen, vaml::Rect{ 0.0f, 0.0f, 10.0f, 10.0f });
+    dc.DrawRectangle(brush.get(), noPen, vaml::Rect{ 5.0f, 0.0f, 5.0f, 10.0f });  // after pop
 
+    CompositeNode root = dc.content_root();
+    REQUIRE(dc.used_opacity_group());
+    CompositeBuffer buf(10, 10);
+    composite_tree(root, buf);
+    CHECK(near8(buf.pixel(2, 5).a, 128));   // inside push -> 0.5 applied ONCE
+    CHECK(near8(buf.pixel(7, 5).a, 255));   // after pop  -> opaque
+
+    // S1591 (Stage 3.4): the flat stream now carries BASE alpha (white = 1.0) —
+    // the per-primitive PushOpacity fold is DEMOLISHED; opacity is the group's.
     REQUIRE(out.size() == 2);
-    CHECK(out[0].a == doctest::Approx(0.5f));   // inside the push
-    CHECK(out[1].a == doctest::Approx(1.0f));   // after the pop
+    CHECK(out[0].a == doctest::Approx(1.0f));   // inside the push (base alpha)
+    CHECK(out[1].a == doctest::Approx(1.0f));   // after the pop (base alpha)
 }
 
-TEST_CASE("DrawingContextVk: nested PushOpacity multiplies")
+TEST_CASE("DrawingContextVk: nested PushOpacity multiplies through the group tree")
 {
+    // Nested pushes multiply by NESTING (0.5 over 0.5 -> 0.25), each alpha applied
+    // ONCE per group node — the faithful composite-tree result.
     std::vector<DrawItem> out;
     DrawingContextVk dc(out);
     const vaml::Pen noPen;
@@ -143,8 +167,59 @@ TEST_CASE("DrawingContextVk: nested PushOpacity multiplies")
     dc.Pop();
     dc.Pop();
 
+    CompositeNode root = dc.content_root();
+    CompositeBuffer buf(10, 10);
+    composite_tree(root, buf);
+    CHECK(near8(buf.pixel(5, 5).a, 64, 4));   // 0.5 * 0.5 = 0.25 -> 64
+
     REQUIRE(out.size() == 1);
-    CHECK(out[0].a == doctest::Approx(0.25f));
+    CHECK(out[0].a == doctest::Approx(1.0f));  // base alpha (per-primitive fold demolished)
+}
+
+TEST_CASE("DrawingContextVk: PushOpacity group != per-primitive on OVERLAP (faithful)")
+{
+    // Two OVERLAPPING opaque rects inside a 0.5 push. The faithful group composite
+    // flattens first (blue covers red) then applies 0.5 ONCE -> pure blue @0.5. The
+    // flat per-primitive stream (each item pre-folded to 0.5 then blended, via
+    // composite_per_primitive) double-darkens the overlap. This is the sink-level
+    // proof of the group model (gate-3 for PushOpacity): group != per-primitive.
+    std::vector<DrawItem> out;
+    DrawingContextVk dc(out);
+    const vaml::Pen noPen;
+    auto red  = solid(255, 0, 0, 255);
+    auto blue = solid(0, 0, 255, 255);
+
+    dc.PushOpacity(0.5);
+    dc.DrawRectangle(red.get(),  noPen, vaml::Rect{ 0.0f, 0.0f, 5.0f, 10.0f });
+    dc.DrawRectangle(blue.get(), noPen, vaml::Rect{ 3.0f, 0.0f, 7.0f, 10.0f });
+    dc.Pop();
+
+    CompositeNode root = dc.content_root();
+    CompositeBuffer grp(10, 10);
+    composite_tree(root, grp);
+
+    // The per-primitive REFERENCE model (the OLD live fold — kept only here as
+    // the comparison): each item's alpha folded by the 0.5 group, then composited
+    // per primitive (double-darkens the overlap). `out` now carries BASE alpha.
+    std::vector<DrawItem> perItems = out;
+    for (DrawItem& it : perItems)
+        it.a *= 0.5f;
+    CompositeBuffer per(10, 10);
+    composite_per_primitive(perItems, 1.0, per);
+
+    const Rgba8 go = grp.pixel(4, 5);
+    const Rgba8 po = per.pixel(4, 5);
+
+    // Group: pure blue at alpha 0.5 (no reddish bleed, not double-darkened).
+    CHECK(near8(go.b, 255));
+    CHECK(near8(go.r, 0));
+    CHECK(near8(go.a, 128));
+    // The two models materially differ on the overlap (per-primitive is darker).
+    const bool same = near8(go.r, static_cast<int>(po.r)) &&
+                      near8(go.g, static_cast<int>(po.g)) &&
+                      near8(go.b, static_cast<int>(po.b)) &&
+                      near8(go.a, static_cast<int>(po.a));
+    CHECK_FALSE(same);
 }
 
 TEST_CASE("DrawingContextVk: PushTransform folds into the item Model")
@@ -188,6 +263,39 @@ TEST_CASE("DrawingContextVk: PushClip folds the clip rect into the item")
     CHECK(out[0].clipW == doctest::Approx(30.0f));
     CHECK(out[0].clipH == doctest::Approx(40.0f));
     CHECK_FALSE(out[1].clipActive);
+}
+
+// S1591 (item 1.5): WPF `Clip` is a Geometry, not its bounding rect. A PushClip
+// of an EllipseGeometry must carry the TRUE region (shape==1 + centre/radii), not
+// just the AABB, so the reference compositor masks to the ellipse. RTTI-free.
+TEST_CASE("DrawingContextVk: PushClip folds an EllipseGeometry clip REGION into the item")
+{
+    std::vector<DrawItem> out;
+    DrawingContextVk dc(out);
+    const vaml::Pen noPen;
+    auto brush = solid(255, 255, 255, 255);
+    vaml::EllipseGeometry clip;
+    (void)clip.set_center(vaml::Point{ 50.0f, 40.0f });
+    (void)clip.set_radius_x(30.0);
+    (void)clip.set_radius_y(20.0);
+
+    dc.PushClip(clip);
+    dc.DrawRectangle(brush.get(), noPen, vaml::Rect{ 0.0f, 0.0f, 100.0f, 100.0f });
+    dc.Pop();
+
+    REQUIRE(out.size() == 1);
+    CHECK(out[0].clipActive);
+    // The AABB is still carried (bounds of the ellipse).
+    CHECK(out[0].clipX == doctest::Approx(20.0f));
+    CHECK(out[0].clipY == doctest::Approx(20.0f));
+    CHECK(out[0].clipW == doctest::Approx(60.0f));
+    CHECK(out[0].clipH == doctest::Approx(40.0f));
+    // The TRUE region is carried (item 1.5): ellipse in root/logical space.
+    CHECK(out[0].clipShape == 1);
+    CHECK(out[0].clipG0 == doctest::Approx(50.0f));   // centre x
+    CHECK(out[0].clipG1 == doctest::Approx(40.0f));   // centre y
+    CHECK(out[0].clipG2 == doctest::Approx(30.0f));   // radius x
+    CHECK(out[0].clipG3 == doctest::Approx(20.0f));   // radius y
 }
 
 TEST_CASE("DrawingContextVk: DrawEllipse records the bounding box")
@@ -610,8 +718,9 @@ TEST_CASE("Line::OnRender strokes its authored X1/Y1->X2/Y2 segment (Line.cs end
     // A Line has no interior fill; it draws a stroked segment. WPF Shape's Stroke
     // default is null (Shape.cs:StrokeProperty), so an unauthored Line strokes
     // nothing; authoring a Stroke (with the inherited StrokeThickness 1.0) gives
-    // a non-null GetPen -> a BorderRect (pen) at the segment's bounding box; the
-    // null fill brush -> no SolidRect.
+    // a non-null GetPen -> a stroked segment. S1591 (item D): the DefiningGeometry
+    // (a PathGeometry, Line.cs:93) is now drawn as a TRUE stroked segment (shape==2
+    // capsule A(10,20)->B(50,60), half-thickness 0.5), not its bounding box.
     (void)line.set_stroke(solid(0, 0, 0, 255));
 
     line.Measure(vaml::Size{ 200.0f, 200.0f });
@@ -621,12 +730,18 @@ TEST_CASE("Line::OnRender strokes its authored X1/Y1->X2/Y2 segment (Line.cs end
     render_element_to_items(line, items);
 
     REQUIRE(items.size() == 1);
-    CHECK(items[0].kind == DrawItemKind::BorderRect);
-    // LineGeometry((10,20),(50,60)) bounds -> {10,20,40,40}.
-    CHECK(items[0].x == doctest::Approx(10.0f));
-    CHECK(items[0].y == doctest::Approx(20.0f));
-    CHECK(items[0].w == doctest::Approx(40.0f));
-    CHECK(items[0].h == doctest::Approx(40.0f));
+    CHECK(items[0].kind == DrawItemKind::SolidRect);
+    CHECK(items[0].shape == 2);                     // stroked line capsule
+    CHECK(items[0].g0 == doctest::Approx(10.0f));   // A.x
+    CHECK(items[0].g1 == doctest::Approx(20.0f));   // A.y
+    CHECK(items[0].g2 == doctest::Approx(50.0f));   // B.x
+    CHECK(items[0].g3 == doctest::Approx(60.0f));   // B.y
+    CHECK(items[0].g4 == doctest::Approx(0.5f));    // half-thickness
+    // AABB = the segment box expanded by the half-thickness {10,20}->{50,60} => {9.5,19.5,41,41}.
+    CHECK(items[0].x == doctest::Approx(9.5f));
+    CHECK(items[0].y == doctest::Approx(19.5f));
+    CHECK(items[0].w == doctest::Approx(41.0f));
+    CHECK(items[0].h == doctest::Approx(41.0f));
 }
 
 TEST_CASE("Line::OnRender draws nothing when both endpoints coincide (Geometry.Empty)")
@@ -869,4 +984,93 @@ TEST_CASE("DrawingContextVk: DrawVideo null -> nothing; non-null -> quad")
     dc.DrawVideo(&player, vaml::Rect{ 0.0f, 0.0f, 40.0f, 30.0f });
     REQUIRE(out.size() == 1);
     CHECK(out[0].kind == DrawItemKind::SolidRect);
+}
+
+// ---------------------------------------------------------------------------
+// S1591 (item D) — TRUE line + path/polygon tessellation. The sink no longer
+// draws a general geometry's bounding box: Line/Path/Polygon/Polyline (all a
+// PathGeometry, per Line.cs:93 / Polygon.cs:125 / Polyline.cs:113 / Path.cs:112)
+// draw TRUE stroked segments (shape==2 capsule) and filled triangles (shape==3),
+// which the reference compositor rasters exactly.
+// ---------------------------------------------------------------------------
+TEST_CASE("DrawingContextVk: DrawLine records a TRUE stroked segment (shape==2 capsule)")
+{
+    std::vector<DrawItem> out;
+    DrawingContextVk dc(out);
+    vaml::Pen pen(solid(0, 0, 0, 255), 4.0);
+    dc.DrawLine(pen, vaml::Point{ 2.0f, 3.0f }, vaml::Point{ 22.0f, 43.0f });
+
+    REQUIRE(out.size() == 1);
+    CHECK(out[0].kind == DrawItemKind::SolidRect);
+    CHECK(out[0].shape == 2);
+    CHECK(out[0].g0 == doctest::Approx(2.0f));
+    CHECK(out[0].g1 == doctest::Approx(3.0f));
+    CHECK(out[0].g2 == doctest::Approx(22.0f));
+    CHECK(out[0].g3 == doctest::Approx(43.0f));
+    CHECK(out[0].g4 == doctest::Approx(2.0f));   // half-thickness (4/2)
+    // A zero-length segment draws nothing.
+    std::vector<DrawItem> out2;
+    DrawingContextVk dc2(out2);
+    dc2.DrawLine(pen, vaml::Point{ 5.0f, 5.0f }, vaml::Point{ 5.0f, 5.0f });
+    CHECK(out2.empty());
+}
+
+TEST_CASE("DrawingContextVk: a filled PathGeometry lowers to TRUE triangles (shape==3)")
+{
+    // "M0,0 L40,0 L40,20 Z" -> a right triangle; its AABB is {0,0,40,20}.
+    vaml::PathGeometry pg;
+    (void)pg.set_figures("M0,0 L40,0 L40,20 Z");
+    REQUIRE(pg.parsed());
+
+    std::vector<DrawItem> out;
+    DrawingContextVk dc(out);
+    const vaml::Pen noPen;
+    dc.DrawGeometry(solid(10, 20, 30, 255).get(), noPen, pg);
+
+    REQUIRE(out.size() == 1);              // 3-point polygon -> 1 triangle
+    CHECK(out[0].kind == DrawItemKind::SolidRect);
+    CHECK(out[0].shape == 3);              // triangle primitive
+    // AABB == the triangle bounds.
+    CHECK(out[0].x == doctest::Approx(0.0f));
+    CHECK(out[0].y == doctest::Approx(0.0f));
+    CHECK(out[0].w == doctest::Approx(40.0f));
+    CHECK(out[0].h == doctest::Approx(20.0f));
+}
+
+TEST_CASE("DrawingContextVk: a stroked PathGeometry emits capsule segments (shape==2)")
+{
+    // An OPEN 2-point figure stroked -> one segment (no fill authored).
+    vaml::PathGeometry pg;
+    (void)pg.set_figures("M0,0 L30,40");
+    vaml::Pen pen(solid(0, 0, 0, 255), 2.0);
+
+    std::vector<DrawItem> out;
+    DrawingContextVk dc(out);
+    dc.DrawGeometry(nullptr, pen, pg);
+
+    REQUIRE(out.size() == 1);
+    CHECK(out[0].shape == 2);
+    CHECK(out[0].g0 == doctest::Approx(0.0f));
+    CHECK(out[0].g1 == doctest::Approx(0.0f));
+    CHECK(out[0].g2 == doctest::Approx(30.0f));
+    CHECK(out[0].g3 == doctest::Approx(40.0f));
+    CHECK(out[0].g4 == doctest::Approx(1.0f));   // half-thickness
+}
+
+TEST_CASE("DrawingContextVk: a QuadTo curve flattens to a multi-triangle fill")
+{
+    // A quad curve bulging out — many flattened edges -> an ear-clipped fan of
+    // triangles (more than one), never a single AABB.
+    vaml::PathGeometry pg;
+    (void)pg.set_figures("M0,0 Q20,-20 40,0 L40,20 L0,20 Z");
+    REQUIRE(pg.parsed());
+
+    std::vector<DrawItem> out;
+    DrawingContextVk dc(out);
+    const vaml::Pen noPen;
+    dc.DrawGeometry(solid(0, 90, 180, 255).get(), noPen, pg);
+
+    REQUIRE(out.size() > 1);   // tessellated, not a single box
+    for (const DrawItem& it : out)
+        CHECK(it.shape == 3);
 }
