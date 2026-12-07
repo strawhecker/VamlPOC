@@ -1068,7 +1068,12 @@ inline void register_mediaelement_properties()
 {
     (void)DependencyProperty::Register(::vaml::ids::MediaElement::Source, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
     (void)DependencyProperty::Register(::vaml::ids::MediaElement::Volume, ValueType::Double, PropertyMetadata::WithDefault(Value::Double(1.0), PropertyFlags::None));
-    (void)DependencyProperty::Register(::vaml::ids::MediaElement::Muted, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    // WPF ground truth (MediaElement.cs:154): `IsMutedProperty =
+    // DependencyProperty.Register("IsMuted", typeof(bool), typeof(MediaElement), ...)`.
+    // The prior VAML name "Muted" was an EXACT-NAME violation (a DP identity is
+    // (name, ownerType) — a renamed name is a different DP). Renamed to the WPF
+    // name in the manifest + generated id tables + accessors (Rule 4).
+    (void)DependencyProperty::Register(::vaml::ids::MediaElement::IsMuted, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
 }
 
 inline void ensure_mediaelement_properties_registered()
@@ -1255,20 +1260,68 @@ inline void ensure_line_properties_registered()
 
 inline void register_shape_properties()
 {
-    // WPF Shape.cs ground truth (E:\GitRepos\wpf, Shape.cs:91-124):
-    //   Fill            : (Brush) null, AffectsRender | SubPropertiesDoNotAffectRender
-    //   Stroke          : (Brush) null, AffectsMeasure | AffectsRender | SubPropertiesDoNotAffectRender (+ OnPenChanged)
-    //   StrokeThickness : 1.0d,        AffectsMeasure | AffectsRender (+ OnPenChanged)
+    // WPF Shape.cs ground truth (E:\GitRepos\wpf, Shape.cs:41-330):
+    //   Stretch             : Stretch.None, AffectsMeasure | AffectsArrange   (:41-56)
+    //   Fill                : (Brush) null, AffectsRender | SubPropertiesDoNotAffectRender (:115)
+    //   Stroke              : (Brush) null, AffectsMeasure | AffectsRender | SubPropertiesDoNotAffectRender (+ OnPenChanged) (:138)
+    //   StrokeThickness     : 1.0d, AffectsMeasure | AffectsRender (+ OnPenChanged) (:163)
+    //   StrokeStartLineCap  : PenLineCap.Flat (0), AffectsMeasure|AffectsRender, validate IsPenLineCapValid (:186)
+    //   StrokeEndLineCap    : PenLineCap.Flat (0), idem                                        (:210)
+    //   StrokeDashCap       : PenLineCap.Flat (0), idem                                        (:234)
+    //   StrokeLineJoin      : PenLineJoin.Miter (0), AffectsMeasure|AffectsRender, validate IsPenLineJoinValid (:257)
+    //   StrokeMiterLimit    : 10.0d, AffectsMeasure|AffectsRender                               (:280)
+    //   StrokeDashOffset    : 0.0d, AffectsMeasure|AffectsRender                                (:302)
+    //   StrokeDashArray     : DoubleCollection.Empty (Object carrier), AffectsMeasure|AffectsRender (:324)
     // The prior Vaml defaults (opaque-black Fill/Stroke, StrokeThickness 0.0)
     // DIVERGED from WPF; a Shape with no authored paint must draw NOTHING (null
-    // Fill and null Stroke), and a default StrokeThickness is 1.0. Exact WPF
-    // defaults are restored here (Rule 4 — no divergence kept for convenience).
+    // Fill and null Stroke), and a default StrokeThickness is 1.0. The stroke
+    // COSMETIC set was ABSENT (OMITTED→11dc S1544) — it is registered here 1:1
+    // (names/ids/defaults/metadata/validation), so the DP surface is complete and
+    // the only forward item is the dash/cap RASTER (S1544), not the DP identity.
+    (void)DependencyProperty::Register(::vaml::ids::Shape::Stretch, ValueType::Int32, std::move(PropertyMetadata::WithDefault(
+            Value::Int32(static_cast<std::int32_t>(Stretch::None)),
+            PropertyFlags::AffectsMeasure | PropertyFlags::AffectsArrange))
+            .with_validate([](const Value& v) {
+                const int x = v.get<int>();
+                return x >= 0 && x <= 3; // Stretch { None|Fill|Uniform|UniformToFill }
+            }));
     (void)DependencyProperty::Register(::vaml::ids::Shape::Fill, ValueType::Brush, PropertyMetadata::WithDefault(
             Value::Brush(std::shared_ptr<Brush>{}), PropertyFlags::AffectsRender));
     (void)DependencyProperty::Register(::vaml::ids::Shape::Stroke, ValueType::Brush, PropertyMetadata::WithDefault(
             Value::Brush(std::shared_ptr<Brush>{}), PropertyFlags::AffectsMeasure | PropertyFlags::AffectsRender));
     (void)DependencyProperty::Register(::vaml::ids::Shape::StrokeThickness, ValueType::Double, PropertyMetadata::WithDefault(
             Value::Double(1.0), PropertyFlags::AffectsMeasure | PropertyFlags::AffectsRender));
+    // IsPenLineCapValid (Media\ValidateEnums.cs): { Flat=0, Square=1, Round=2, Triangle=3 }.
+    const auto is_pen_line_cap = [](const Value& v) {
+        const int x = v.get<int>();
+        return x >= 0 && x <= 3;
+    };
+    (void)DependencyProperty::Register(::vaml::ids::Shape::StrokeStartLineCap, ValueType::Int32, std::move(PropertyMetadata::WithDefault(
+            Value::Int32(static_cast<std::int32_t>(PenLineCap::Flat)),
+            PropertyFlags::AffectsMeasure | PropertyFlags::AffectsRender)).with_validate(is_pen_line_cap));
+    (void)DependencyProperty::Register(::vaml::ids::Shape::StrokeEndLineCap, ValueType::Int32, std::move(PropertyMetadata::WithDefault(
+            Value::Int32(static_cast<std::int32_t>(PenLineCap::Flat)),
+            PropertyFlags::AffectsMeasure | PropertyFlags::AffectsRender)).with_validate(is_pen_line_cap));
+    (void)DependencyProperty::Register(::vaml::ids::Shape::StrokeDashCap, ValueType::Int32, std::move(PropertyMetadata::WithDefault(
+            Value::Int32(static_cast<std::int32_t>(PenLineCap::Flat)),
+            PropertyFlags::AffectsMeasure | PropertyFlags::AffectsRender)).with_validate(is_pen_line_cap));
+    // IsPenLineJoinValid: { Miter=0, Bevel=1, Round=2 }.
+    (void)DependencyProperty::Register(::vaml::ids::Shape::StrokeLineJoin, ValueType::Int32, std::move(PropertyMetadata::WithDefault(
+            Value::Int32(static_cast<std::int32_t>(PenLineJoin::Miter)),
+            PropertyFlags::AffectsMeasure | PropertyFlags::AffectsRender))
+            .with_validate([](const Value& v) {
+                const int x = v.get<int>();
+                return x >= 0 && x <= 2;
+            }));
+    (void)DependencyProperty::Register(::vaml::ids::Shape::StrokeMiterLimit, ValueType::Double, PropertyMetadata::WithDefault(
+            Value::Double(10.0), PropertyFlags::AffectsMeasure | PropertyFlags::AffectsRender));
+    (void)DependencyProperty::Register(::vaml::ids::Shape::StrokeDashOffset, ValueType::Double, PropertyMetadata::WithDefault(
+            Value::Double(0.0), PropertyFlags::AffectsMeasure | PropertyFlags::AffectsRender));
+    // StrokeDashArray rides the shared Object carrier (the authored "2 1" double
+    // list form, the same carrier Slider.Ticks / TickBar.Ticks use).
+    (void)DependencyProperty::Register(::vaml::ids::Shape::StrokeDashArray, ValueType::Object, PropertyMetadata::WithDefault(
+            Value::Object(std::string{}),
+            PropertyFlags::AffectsMeasure | PropertyFlags::AffectsRender));
 }
 
 inline void ensure_shape_properties_registered()
@@ -1376,7 +1429,15 @@ inline void register_tickbar_properties()
 {
     (void)DependencyProperty::Register(::vaml::ids::TickBar::Minimum, ValueType::Double, PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None));
     (void)DependencyProperty::Register(::vaml::ids::TickBar::Maximum, ValueType::Double, PropertyMetadata::WithDefault(Value::Double(100.0), PropertyFlags::None));
-    (void)DependencyProperty::Register(::vaml::ids::TickBar::Frequency, ValueType::Double, PropertyMetadata::WithDefault(Value::Double(1.0), PropertyFlags::None));
+    // PHANTOM DESTROYED (S1591 drift closure): a `("Frequency","TickBar")` DP was
+    // registered here with no WPF counterpart. WPF `TickBar`
+    // (Primitives\TickBar.cs) declares exactly TEN DP identities — Fill,
+    // Minimum/Maximum (RangeBase AddOwner), SelectionStart/SelectionEnd/
+    // IsSelectionRangeEnabled/TickFrequency/Ticks/IsDirectionReversed (Slider
+    // AddOwner), Placement, ReservedSpace — and NO `Frequency`; the real member
+    // is `TickFrequency` (TickBar.cs:190-209). The invented pair is removed from
+    // the manifest, the generated id tables, the accessors and the header (Rule
+    // 4: a phantom registration is a defect to DESTROY, never to keep).
     (void)DependencyProperty::Register(::vaml::ids::TickBar::IsDirectionReversed, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
     // S1591 D7 — the TickBar-owned surface (WPF Primitives\TickBar.cs), added via
     // the sanctioned --append codegen (names + ids are WPF-true):
@@ -1416,6 +1477,39 @@ inline void ensure_tickbar_properties_registered()
     {
         registered = true;
         register_tickbar_properties();
+    }
+}
+
+// WPF `Primitives\TickBar.cs` static constructor OverrideMetadata analogues
+// (TickBar.cs:58-61 + the AddOwner metadata on SelectionStart/SelectionEnd):
+//   static TickBar() {
+//       SnapsToDevicePixelsProperty.OverrideMetadata(
+//           typeof(TickBar), new FrameworkPropertyMetadata(true));
+//   }
+//   SelectionStartProperty = Slider.SelectionStartProperty.AddOwner(
+//       typeof(TickBar), new FrameworkPropertyMetadata(-1.0d, AffectsRender));
+//   SelectionEndProperty   = Slider.SelectionEndProperty.AddOwner(
+//       typeof(TickBar), new FrameworkPropertyMetadata(-1.0d, AffectsRender));
+// The AddOwner aliases share Slider's DP identity, so a per-TYPE default (the
+// WPF OverrideMetadata) is modelled the same way the Slider Maximum override is
+// — a per-instance metadata registration on the SHARED id (rule 4: the WPF
+// default wins over the inherited 0.0/false).
+inline void override_tickbar_metadata(DependencyObject& obj)
+{
+    obj.register_property(
+        PropertyKey(::vaml::ids::TickBar::SelectionStart, ValueType::Double,
+                    ::vaml::ids::TickBar::SelectionStart.owner(), PropertyFlags::AffectsRender),
+        PropertyMetadata::WithDefault(Value::Double(-1.0), PropertyFlags::AffectsRender));
+    obj.register_property(
+        PropertyKey(::vaml::ids::TickBar::SelectionEnd, ValueType::Double,
+                    ::vaml::ids::TickBar::SelectionEnd.owner(), PropertyFlags::AffectsRender),
+        PropertyMetadata::WithDefault(Value::Double(-1.0), PropertyFlags::AffectsRender));
+    if (DependencyProperty::FromId(::vaml::ids::UIElement::SnapsToDevicePixels) != nullptr)
+    {
+        obj.register_property(
+            PropertyKey(::vaml::ids::UIElement::SnapsToDevicePixels, ValueType::Int32,
+                        ::vaml::ids::UIElement::SnapsToDevicePixels.owner(), PropertyFlags::None),
+            PropertyMetadata::WithDefault(Value::Int32(1), PropertyFlags::None));
     }
 }
 

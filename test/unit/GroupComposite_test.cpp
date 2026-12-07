@@ -1196,4 +1196,102 @@ TEST_CASE("S1591 build_composition_tree: ElementVisual per-push group content ->
     CHECK(near8(o.a, 128));
 }
 
+// ---------------------------------------------------------------------------
+// S1591 (S482b) — ARBITRARY PATH CLIP. WPF `Clip` is ANY Geometry; a triangular
+// (or arbitrary path) Clip must clip content to its TRUE region, NOT its AABB.
+// This closes the last open vector-raster sub-gap on the reference/composite
+// authority (the live GPU stencil is the S482/S483 raster the reference specifies).
+// ---------------------------------------------------------------------------
+
+TEST_CASE("S1591 S482b: a TRIANGULAR path clip masks a filled rect to the triangle, not its AABB")
+{
+    // A red rect fills the whole buffer, but Clip is a right triangle (0,0)-(10,0)
+    // -(0,10). The AABB is the whole buffer, but the far half (x+y>10) is OUTSIDE
+    // the triangle and must be cut — a true region clip, not the bounding box.
+    CompositeNode node;
+    node.alpha = 1.0;
+    node.items = { solid_rect(0.0f, 0.0f, 10.0f, 10.0f, Color4{ 1.0f, 0.0f, 0.0f, 1.0f }) };
+    node.clipActive = true;
+    node.clipX = 0.0f; node.clipY = 0.0f; node.clipW = 10.0f; node.clipH = 10.0f;
+    node.clipShape = 2;
+    node.clipPathActive = true;
+    node.clipPathNonzero = false;  // EvenOdd
+    node.clipPathContours = { { { 0.0f, 0.0f }, { 10.0f, 0.0f }, { 0.0f, 10.0f } } };
+
+    CompositeBuffer out(10, 10);
+    composite_tree(node, out);
+
+    CHECK(near8(out.pixel(1, 1).a, 255, 2));  // inside the triangle (x+y<10) -> filled
+    CHECK(near8(out.pixel(2, 3).a, 255, 2));  // inside (5<10)
+    CHECK(out.pixel(8, 8).a == 0);            // outside the hypotenuse (16>10) -> cut
+    CHECK(out.pixel(7, 6).a == 0);            // outside (13>10) -> cut
+
+    // A plain rectangular clip over the SAME AABB would fill (8,8) — proving the
+    // path region is genuinely honored (not the AABB scissor).
+    CompositeNode rect = node;
+    rect.clipShape = 0;
+    rect.clipPathActive = false;
+    rect.clipPathContours.clear();
+    CompositeBuffer rout(10, 10);
+    composite_tree(rect, rout);
+    CHECK(near8(rout.pixel(8, 8).a, 255, 2));
+}
+
+TEST_CASE("S1591 S482b: a Nonzero path clip punches a hole (inner contour) while the ring fills")
+{
+    // Outer square (0,0)-(10,10) + inner square (3,3)-(7,7). Nonzero with the inner
+    // contour wound OPPOSITE the outer leaves a hole in the middle; a point in the
+    // ring fills, the centre is cut. (EvenOdd would also punch it; Nonzero verifies
+    // the winding path.)
+    CompositeNode node;
+    node.alpha = 1.0;
+    node.items = { solid_rect(0.0f, 0.0f, 10.0f, 10.0f, Color4{ 0.0f, 0.0f, 1.0f, 1.0f }) };
+    node.clipActive = true;
+    node.clipX = 0.0f; node.clipY = 0.0f; node.clipW = 10.0f; node.clipH = 10.0f;
+    node.clipShape = 2;
+    node.clipPathActive = true;
+    node.clipPathNonzero = true;
+    // Outer CCW, inner CW (opposite winding) -> inner punches a hole under Nonzero.
+    node.clipPathContours = {
+        { { 0.0f, 0.0f }, { 10.0f, 0.0f }, { 10.0f, 10.0f }, { 0.0f, 10.0f } },  // outer CCW
+        { { 3.0f, 3.0f }, { 3.0f, 7.0f }, { 7.0f, 7.0f }, { 7.0f, 3.0f } },      // inner CW
+    };
+
+    CompositeBuffer out(10, 10);
+    composite_tree(node, out);
+
+    CHECK(near8(out.pixel(1, 5).a, 255, 2));  // ring -> filled
+    CHECK(out.pixel(5, 5).a == 0);            // hole -> cut
+}
+
+TEST_CASE("S1591 S482b: build_composition_tree carries a PathGeometry Clip as contour REGION")
+{
+    // REAL element whose Clip is a PathGeometry triangle; the encoder flattens it
+    // into node.clipPathContours + fill rule (RTTI-free geometry_kind dispatch).
+    vaml::UIElement root;
+    auto pg = std::make_shared<vaml::PathGeometry>();
+    (void)pg->set_figures("M0,0 L10,0 L0,10 Z");
+    (void)pg->set_fill_rule(0);   // EvenOdd
+    (void)root.set_clip(pg);
+
+    auto visualOf = [](const vaml::UIElement&) -> ElementVisual {
+        ElementVisual v;
+        v.kind = MaterialKind::Solid;
+        v.item = solid_rect(0.0f, 0.0f, 10.0f, 10.0f, Color4{ 1.0f, 0.0f, 0.0f, 1.0f });
+        return v;
+    };
+
+    const CompositeNode tree = build_composition_tree(root, visualOf);
+    CHECK(tree.clipActive);
+    CHECK(tree.clipShape == 2);
+    CHECK(tree.clipPathActive);
+    REQUIRE(!tree.clipPathContours.empty());
+
+    CompositeBuffer out(10, 10);
+    composite_tree(tree, out);
+    CHECK(near8(out.pixel(1, 1).a, 255, 2));  // inside triangle
+    CHECK(out.pixel(8, 8).a == 0);            // outside hypotenuse -> cut
+}
+
+
  

@@ -683,6 +683,14 @@ struct Shape
     static constexpr ::vaml::PropertyId Fill = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{59});
     static constexpr ::vaml::PropertyId Stroke = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{59});
     static constexpr ::vaml::PropertyId StrokeThickness = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{59});
+    static constexpr ::vaml::PropertyId Stretch = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{59});
+    static constexpr ::vaml::PropertyId StrokeStartLineCap = ::vaml::PropertyId::make(::vaml::ObjectID{4}, ::vaml::OwnerID{59});
+    static constexpr ::vaml::PropertyId StrokeEndLineCap = ::vaml::PropertyId::make(::vaml::ObjectID{5}, ::vaml::OwnerID{59});
+    static constexpr ::vaml::PropertyId StrokeDashCap = ::vaml::PropertyId::make(::vaml::ObjectID{6}, ::vaml::OwnerID{59});
+    static constexpr ::vaml::PropertyId StrokeLineJoin = ::vaml::PropertyId::make(::vaml::ObjectID{7}, ::vaml::OwnerID{59});
+    static constexpr ::vaml::PropertyId StrokeMiterLimit = ::vaml::PropertyId::make(::vaml::ObjectID{8}, ::vaml::OwnerID{59});
+    static constexpr ::vaml::PropertyId StrokeDashOffset = ::vaml::PropertyId::make(::vaml::ObjectID{9}, ::vaml::OwnerID{59});
+    static constexpr ::vaml::PropertyId StrokeDashArray = ::vaml::PropertyId::make(::vaml::ObjectID{10}, ::vaml::OwnerID{59});
 };
 
 // SinglePageViewer
@@ -966,7 +974,6 @@ struct Thumb
 // TickBar
 struct TickBar
 {
-    static constexpr ::vaml::PropertyId Frequency = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{71});
     static constexpr ::vaml::PropertyId IsDirectionReversed = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{71});
     static constexpr ::vaml::PropertyId Maximum = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{71});
     static constexpr ::vaml::PropertyId Minimum = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{71});
@@ -1107,7 +1114,7 @@ struct Viewbox
 // MediaElement
 struct MediaElement
 {
-    static constexpr ::vaml::PropertyId Muted = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{39});
+    static constexpr ::vaml::PropertyId IsMuted = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{39});
     static constexpr ::vaml::PropertyId Source = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{39});
     static constexpr ::vaml::PropertyId Volume = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{39});
     // AddOwner alias (S1579): shares Viewbox's id -- Viewbox.Stretch

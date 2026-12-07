@@ -3,7 +3,6 @@
 // Slot ordinals are the manifest slot ids (never reordered).
 enum class Slot : std::uint16_t
 {
-    Frequency = 0,
     IsDirectionReversed = 1,
     Maximum = 2,
     Minimum = 3,
@@ -12,7 +11,6 @@ enum class Slot : std::uint16_t
     ReservedSpace = 6,
     SlotCount = 7,
 };
-static constexpr ::vaml::PropertyId Frequency = ::vaml::ids::TickBar::Frequency;
 static constexpr ::vaml::PropertyId IsDirectionReversed = ::vaml::ids::TickBar::IsDirectionReversed;
 static constexpr ::vaml::PropertyId Maximum = ::vaml::ids::TickBar::Maximum;
 static constexpr ::vaml::PropertyId Minimum = ::vaml::ids::TickBar::Minimum;

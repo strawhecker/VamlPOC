@@ -242,15 +242,14 @@ TEST_CASE("11ac: the render-plan emits the closures at the DrawItem layer")
         SHOULD(ShouldlyIntegral(near(stretch->h, 40.0f) ? 1 : 0).ShouldBe(1));
     }
     const DrawItem* left = find_solid_color(items, 0.0f, 1.0f, 1.0f);
-    SHOULD(ShouldlyIntegral(left != nullptr).ShouldBe(1));
-    if (left != nullptr)
-    {
-        SHOULD(ShouldlyIntegral(near(left->w, r.leftFilledSlot) ? 1 : 0).ShouldBe(1));
-        if (stretch != nullptr)
-        {
-            SHOULD(ShouldlyIntegral(left->w < stretch->w ? 1 : 0).ShouldBe(1));
-        }
-    }
+    // WPF-TRUE: `LeftChild` authors no Width and its HorizontalAlignment is Left,
+    // and a Shape's natural size IS its stroke thickness (Rectangle.cs:247). With
+    // no stroke the measured width is 0, a non-Stretch arrange keeps that 0, and a
+    // zero-extent primitive is DEGENERATE — it emits NO draw item (the sink's
+    // ui_item_degenerate skip). That absence is the faithful observation; the same
+    // measure input produced the 300-wide paint only because its sibling is
+    // STRETCH-aligned (the arrange-side fill closure B proves).
+    SHOULD(ShouldlyIntegral(left == nullptr).ShouldBe(1));
 
     // Closure C (S829) at the DrawItem layer: the REVEALED sibling (#FF0000)
     // now draws a 40-tall box, and its visible partner (#00FF00) still does.

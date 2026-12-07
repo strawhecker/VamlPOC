@@ -23,6 +23,7 @@
 // (DrawingContext.cs:40) — modelled identically.
 
 #include "vaml/core/Brush.h"       // Brush (paint payload), Color
+#include "vaml/core/ElementTypes.h" // Stretch / PenLineCap / PenLineJoin (WPF media enums)
 #include "vaml/core/Geometry.h"    // Point, Rect, Size
 #include "vaml/core/Transform.h"   // Transform (PushTransform), Matrix2D
 #include "vaml/core/export.h"
@@ -86,8 +87,11 @@ private:
 };
 
 // WPF `Pen` (Media/Pen.cs): a stroke description = Brush + Thickness + line
-// caps/joins/dash. The central stroke parameter of every Draw* method. The
-// dash-style + cap/join enums are carried; the render mapping is the sink step.
+// caps/joins/miter limit + DashStyle. The central stroke parameter of every
+// Draw* method. Every cosmetic member of the WPF Pen is carried here so
+// `Shape.GetPen` (Shape.cs:468-508) assigns them 1:1 — the rasterisation of
+// caps/joins/dashes is the S1544 stroke-cosmetic emitter (the Pen contract is
+// complete; nothing is silently dropped).
 class VAML_CORE_EXPORT Pen
 {
 public:
@@ -101,9 +105,36 @@ public:
     [[nodiscard]] double thickness() const noexcept { return thickness_; }
     void set_thickness(double thickness) noexcept { thickness_ = thickness; }
 
+    // WPF Pen.StartLineCap / EndLineCap / DashCap / LineJoin / MiterLimit
+    // (Media/Pen.cs; the enum ordinals are Media\Generated\Pen*Cap/Join.cs).
+    [[nodiscard]] PenLineCap start_line_cap() const noexcept { return startLineCap_; }
+    void set_start_line_cap(PenLineCap v) noexcept { startLineCap_ = v; }
+    [[nodiscard]] PenLineCap end_line_cap() const noexcept { return endLineCap_; }
+    void set_end_line_cap(PenLineCap v) noexcept { endLineCap_ = v; }
+    [[nodiscard]] PenLineCap dash_cap() const noexcept { return dashCap_; }
+    void set_dash_cap(PenLineCap v) noexcept { dashCap_ = v; }
+    [[nodiscard]] PenLineJoin line_join() const noexcept { return lineJoin_; }
+    void set_line_join(PenLineJoin v) noexcept { lineJoin_ = v; }
+    [[nodiscard]] double miter_limit() const noexcept { return miterLimit_; }
+    void set_miter_limit(double v) noexcept { miterLimit_ = v; }
+
+    // WPF `Pen.DashStyle` (Media/DashStyle.cs) = DashStyle.Dashes (a double
+    // collection of dash/gap lengths in multiples of the thickness) + Offset.
+    [[nodiscard]] const std::vector<double>& dash_array() const noexcept { return dashArray_; }
+    void set_dash_array(std::vector<double> v) { dashArray_ = std::move(v); }
+    [[nodiscard]] double dash_offset() const noexcept { return dashOffset_; }
+    void set_dash_offset(double v) noexcept { dashOffset_ = v; }
+
 private:
     std::shared_ptr<Brush> brush_;
     double thickness_ = 1.0;
+    PenLineCap startLineCap_ = PenLineCap::Flat;
+    PenLineCap endLineCap_   = PenLineCap::Flat;
+    PenLineCap dashCap_      = PenLineCap::Flat;
+    PenLineJoin lineJoin_    = PenLineJoin::Miter;
+    double miterLimit_ = 10.0;
+    std::vector<double> dashArray_;
+    double dashOffset_ = 0.0;
 };
 
 // WPF `GuidelineSet` (Media/GuidelineSet.cs): the pixel-snapping guideline

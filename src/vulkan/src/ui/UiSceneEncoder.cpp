@@ -17,7 +17,9 @@
 #include <vaml/core/Effect.h>        // vaml::DropShadowEffect (effect_name dispatch, no RTTI)
 
 #include <algorithm>                 // std::min/max (clip-rect intersection)
+#include <cmath>                     // std::fabs/sqrt/cos/sin/acos/atan2/ceil (clip-path flatten)
 #include <cstring>                   // std::strcmp (the RTTI-free effect discriminator)
+#include <functional>                // std::function (clip-path recursive flatten)
 
 namespace vaml::vulkan::ui {
 
@@ -188,6 +190,167 @@ bool resolve_clip_ellipse(const vaml::UIElement& element,
     cx = c.x; cy = c.y;
     rx = static_cast<float>(erx); ry = static_cast<float>(ery);
     return true;
+}
+
+// S1591 (S482b) — flatten a Clip GEOMETRY into closed contours + its fill rule.
+// WPF `Clip` is ANY Geometry; a PathGeometry clip (a triangle, an arbitrary
+// path, an icon outline) becomes a set of flattened closed contours so the
+// reference compositor can rasterize the TRUE region (not its AABB). RTTI-free:
+// dispatch on the stable `geometry_kind()` name then static_cast (gate-4 clean).
+// Curves/arcs are error-bounded flattened (`kFlattenTolerance` 0.25 — the same
+// `CBezierFlattener` contract the sink's `flatten_path` uses). RectangleGeometry
+// / EllipseGeometry clips are handled by the AABB / ellipse-region paths instead.
+// Returns true when the clip was a path that produced >=1 contour.
+bool flatten_clip_path(const vaml::Geometry& g, bool& nonzero,
+                       std::vector<std::vector<vaml::Point>>& contours)
+{
+    if (std::strcmp(g.geometry_kind(), "PathGeometry") != 0)
+        return false;
+    const auto& pg = static_cast<const vaml::PathGeometry&>(g);
+    nonzero = (pg.fill_rule() != 0);   // FillRule: 0 = EvenOdd/Alternate, 1 = Nonzero/Winding
+
+    // Local error-bounded flatten helpers (de Casteljau / sagitta arcs). These
+    // mirror DrawingContextVk::flatten_path so the clip region and the fill share
+    // the SAME flatten contract (no drift).
+    constexpr double tol = 0.25;
+    auto mid = [](const vaml::Point& a, const vaml::Point& b) {
+        return vaml::Point{ 0.5f * (a.x + b.x), 0.5f * (a.y + b.y) };
+    };
+    auto dist2line = [](const vaml::Point& c, const vaml::Point& a, const vaml::Point& b) {
+        const double dx = static_cast<double>(b.x) - a.x;
+        const double dy = static_cast<double>(b.y) - a.y;
+        const double len2 = dx * dx + dy * dy;
+        double px, py;
+        if (len2 <= 1e-12) { px = a.x; py = a.y; }
+        else
+        {
+            double t = ((static_cast<double>(c.x) - a.x) * dx + (static_cast<double>(c.y) - a.y) * dy) / len2;
+            t = std::clamp(t, 0.0, 1.0);
+            px = a.x + t * dx; py = a.y + t * dy;
+        }
+        const double ex = static_cast<double>(c.x) - px, ey = static_cast<double>(c.y) - py;
+        return std::sqrt(ex * ex + ey * ey);
+    };
+    std::function<void(std::vector<vaml::Point>&, const vaml::Point&, const vaml::Point&,
+                       const vaml::Point&, const vaml::Point&, int)> cubic;
+    cubic = [&](std::vector<vaml::Point>& out, const vaml::Point& p0, const vaml::Point& c1,
+                const vaml::Point& c2, const vaml::Point& p3, int depth) {
+        const double flat = std::max(dist2line(c1, p0, p3), dist2line(c2, p0, p3));
+        if (flat <= tol || depth >= 18) { out.push_back(p3); return; }
+        const vaml::Point p01 = mid(p0, c1), p12 = mid(c1, c2), p23 = mid(c2, p3);
+        const vaml::Point p012 = mid(p01, p12), p123 = mid(p12, p23), m = mid(p012, p123);
+        cubic(out, p0, p01, p012, m, depth + 1);
+        cubic(out, m, p123, p23, p3, depth + 1);
+    };
+    std::function<void(std::vector<vaml::Point>&, const vaml::Point&, const vaml::Point&,
+                       const vaml::Point&, int)> quad;
+    quad = [&](std::vector<vaml::Point>& out, const vaml::Point& p0, const vaml::Point& c,
+               const vaml::Point& p2, int depth) {
+        if (dist2line(c, p0, p2) <= tol || depth >= 18) { out.push_back(p2); return; }
+        const vaml::Point p01 = mid(p0, c), p12 = mid(c, p2), m = mid(p01, p12);
+        quad(out, p0, p01, m, depth + 1);
+        quad(out, m, p12, p2, depth + 1);
+    };
+
+    for (const auto& fig : pg.figures())
+    {
+        std::vector<vaml::Point> pts;
+        vaml::Point cur{ 0.0f, 0.0f }, start{ 0.0f, 0.0f }, lastCubic{ 0.0f, 0.0f }, lastQuad{ 0.0f, 0.0f };
+        for (const auto& st : fig)
+        {
+            switch (st.cmd)
+            {
+            case vaml::PathCommand::MoveTo:
+                cur = vaml::Point{ st.a[0], st.a[1] }; start = cur; pts.push_back(cur); break;
+            case vaml::PathCommand::LineTo:
+                cur = vaml::Point{ st.a[0], st.a[1] }; pts.push_back(cur); break;
+            case vaml::PathCommand::CubicTo:
+            case vaml::PathCommand::SmoothCubic:
+            {
+                const vaml::Point p0 = cur; vaml::Point c1, c2, p3;
+                if (st.cmd == vaml::PathCommand::CubicTo)
+                {
+                    c1 = { st.a[0], st.a[1] }; c2 = { st.a[2], st.a[3] }; p3 = { st.a[4], st.a[5] };
+                }
+                else
+                {
+                    c1 = { 2.0f * cur.x - lastCubic.x, 2.0f * cur.y - lastCubic.y };
+                    c2 = { st.a[0], st.a[1] }; p3 = { st.a[2], st.a[3] };
+                }
+                cubic(pts, p0, c1, c2, p3, 0);
+                lastCubic = c2; cur = p3; break;
+            }
+            case vaml::PathCommand::QuadTo:
+            case vaml::PathCommand::SmoothQuad:
+            {
+                const vaml::Point p0 = cur; vaml::Point c, p2;
+                if (st.cmd == vaml::PathCommand::QuadTo)
+                {
+                    c = { st.a[0], st.a[1] }; p2 = { st.a[2], st.a[3] };
+                }
+                else
+                {
+                    c = { 2.0f * cur.x - lastQuad.x, 2.0f * cur.y - lastQuad.y };
+                    p2 = { st.a[0], st.a[1] };
+                }
+                quad(pts, p0, c, p2, 0);
+                lastQuad = c; cur = p2; break;
+            }
+            case vaml::PathCommand::ArcTo:
+            {
+                const float rx = std::fabs(st.a[0]), ry = std::fabs(st.a[1]);
+                const float phi = st.a[2] * 3.14159265358979f / 180.0f;
+                const bool large = st.a[3] != 0.0f, sweep = st.a[4] != 0.0f;
+                const vaml::Point p1 = { st.a[5], st.a[6] }, p0 = cur;
+                if (rx == 0.0f || ry == 0.0f) { cur = p1; pts.push_back(cur); break; }
+                const float cs = std::cos(phi), sn = std::sin(phi);
+                const float dx = (p0.x - p1.x) * 0.5f, dy = (p0.y - p1.y) * 0.5f;
+                const float x1p = cs * dx + sn * dy, y1p = -sn * dx + cs * dy;
+                float rxs = rx, rys = ry;
+                const float lam = (x1p * x1p) / (rxs * rxs) + (y1p * y1p) / (rys * rys);
+                if (lam > 1.0f) { const float s = std::sqrt(lam); rxs *= s; rys *= s; }
+                float num = rxs * rxs * rys * rys - rxs * rxs * y1p * y1p - rys * rys * x1p * x1p;
+                if (num < 0.0f) num = 0.0f;
+                const float den = rxs * rxs * y1p * y1p + rys * rys * x1p * x1p;
+                const float coef = ((large != sweep) ? 1.0f : -1.0f) * (den > 0.0f ? std::sqrt(num / den) : 0.0f);
+                const float cxp = coef * (rxs * y1p) / rys, cyp = -coef * (rys * x1p) / rxs;
+                const float cx = cs * cxp - sn * cyp + (p0.x + p1.x) * 0.5f;
+                const float cy = sn * cxp + cs * cyp + (p0.y + p1.y) * 0.5f;
+                auto ang = [](float ux, float uy, float vx, float vy) {
+                    return std::atan2(ux * vy - uy * vx, ux * vx + uy * vy);
+                };
+                const float th1 = ang(1.0f, 0.0f, (x1p - cxp) / rxs, (y1p - cyp) / rys);
+                float dth = ang((x1p - cxp) / rxs, (y1p - cyp) / rys, (-x1p - cxp) / rxs, (-y1p - cyp) / rys);
+                constexpr float kPi = 3.14159265358979f;
+                if (!sweep && dth > 0.0f) dth -= 2.0f * kPi;
+                if (sweep && dth < 0.0f) dth += 2.0f * kPi;
+                const float rmax = std::max(rxs, rys);
+                float maxA = kPi;
+                if (rmax > static_cast<float>(tol))
+                {
+                    const float cosHalf = std::clamp(1.0f - static_cast<float>(tol) / rmax, -1.0f, 1.0f);
+                    maxA = 2.0f * std::acos(cosHalf);
+                }
+                if (!(maxA > 1e-4f)) maxA = 1e-4f;
+                int n = static_cast<int>(std::ceil(std::fabs(dth) / maxA));
+                if (n < 1) n = 1; if (n > 8192) n = 8192;
+                for (int i = 1; i <= n; ++i)
+                {
+                    const float t = th1 + dth * (static_cast<float>(i) / n);
+                    const float ex = cx + cs * rxs * std::cos(t) - sn * rys * std::sin(t);
+                    const float ey = cy + sn * rxs * std::cos(t) + cs * rys * std::sin(t);
+                    pts.push_back(vaml::Point{ ex, ey });
+                }
+                cur = p1; break;
+            }
+            case vaml::PathCommand::Close:
+                cur = start; break;
+            }
+        }
+        if (pts.size() >= 3u)
+            contours.push_back(std::move(pts));
+    }
+    return !contours.empty();
 }
 
 void apply_element_render_state(const vaml::UIElement& element, DrawItem& item) noexcept
@@ -560,6 +723,23 @@ CompositeNode build_composition_node(const vaml::UIElement& element,
             node.clipShape = 1;
             node.clipGx = ecx; node.clipGy = ecy;
             node.clipGrx = erx; node.clipGry = ery;
+        }
+        // S482b — an arbitrary PATH Clip (a triangle / arbitrary path / icon
+        // outline): flatten it into closed contours + fill rule so composite_tree
+        // masks the whole sub-tree to the TRUE region, not its AABB. The AABB
+        // (clipX/Y/W/H set above) still bounds the region.
+        else
+        {
+            const auto clipPtr = element.composition_values().clip;
+            bool pathNonzero = false;
+            std::vector<std::vector<vaml::Point>> contours;
+            if (clipPtr && flatten_clip_path(*clipPtr, pathNonzero, contours))
+            {
+                node.clipShape = 2;
+                node.clipPathActive = true;
+                node.clipPathNonzero = pathNonzero;
+                node.clipPathContours = std::move(contours);
+            }
         }
     }
 

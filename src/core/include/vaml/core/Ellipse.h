@@ -32,12 +32,40 @@ public:
     [[nodiscard]] ::vaml::ElementTypeId gettype() const noexcept override { return ::vaml::ElementTypeId{ static_cast<std::uint16_t>(::vaml::OwnerIDS::Ellipse) }; }
     Ellipse();
 
+    // WPF Ellipse.RenderedGeometry / GeometryTransform (Ellipse.cs:47-72): the
+    // rendered geometry IS the defining geometry, and the transform is Identity.
+    [[nodiscard]] std::shared_ptr<Geometry> rendered_geometry() const override;
+    [[nodiscard]] vaml::Matrix2D geometry_transform() const override;
+
 protected:
+    // WPF Ellipse.MeasureOverride (Ellipse.cs:81-109): UniformToFill sizes to the
+    // largest square the constraint allows; every other mode returns GetNaturalSize().
     vaml::Size MeasureOverride(const vaml::Size& available) override;
-    // WPF Ellipse.OnRender (Ellipse.cs:180): draws `new EllipseGeometry(_rect)`
-    // with Fill + GetPen() through DrawGeometry. `_rect` == this element's ink
-    // box (arranged drawable rect). Faithful non-const body (Shape caches pen).
+    // WPF Ellipse.ArrangeOverride (Ellipse.cs:119-190): _rect = Rect(margin, margin,
+    // max(0, finalW - penThickness), max(0, finalH - penThickness)) then the Stretch
+    // mode (None -> 0x0, Fill -> as-is, Uniform -> max square that fits,
+    // UniformToFill -> min square that fills).
+    vaml::Size ArrangeOverride(vaml::Size finalSize) override;
+
+    // WPF Ellipse.DefiningGeometry (Ellipse.cs:158-169) = EllipseGeometry(_rect)
+    // (Geometry.Empty when _rect is empty).
+    [[nodiscard]] std::shared_ptr<Geometry> defining_geometry() const override;
+
+    // WPF Ellipse internal overrides (Ellipse.cs:207-246).
+    void cache_defining_geometry() override;
+    [[nodiscard]] vaml::Size get_natural_size() const override;
+    [[nodiscard]] vaml::Rect get_defining_geometry_bounds() const override;
+
+    // WPF Ellipse.OnRender (Ellipse.cs:180):
+    //     if (!_rect.IsEmpty) { Pen pen = GetPen();
+    //         drawingContext.DrawGeometry(Fill, pen, new EllipseGeometry(_rect)); }
     void OnRender(DrawingContext& drawingContext) override;
+
+private:
+    // WPF Ellipse private field `_rect` (Ellipse.cs:256) — the arranged drawable
+    // box in the element's LOCAL space (pen-inset by ArrangeOverride).
+    vaml::Rect rect_ = vaml::Rect{ 0.0f, 0.0f, 0.0f, 0.0f };
+    bool rectSet_ = false;
 };
 
 } // namespace vaml

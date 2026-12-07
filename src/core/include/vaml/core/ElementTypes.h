@@ -118,14 +118,42 @@ enum class IconTintMode : std::uint8_t
 };
 
 
-// The icon STRETCH enum (the S400_1 title's Stretch — how the asset fits its
-// box). Carried as Int32 via the set_stretch(int32) DP path.
-enum class IconStretch : std::uint8_t
+// WPF `Stretch` (Media\Generated\Stretch.cs) — the REAL media enum name and
+// exact ordinals { None=0, Fill=1, Uniform=2, UniformToFill=3 }. It is the
+// property type of Shape.Stretch (Shape.cs:41-56), Image.Stretch/Direction,
+// Viewbox.Stretch and the S400_1 asset fit. The prior VAML-only name
+// `IconStretch` was an invented re-spelling of a REAL WPF type: the WPF name is
+// restored here and `IconStretch` is retained ONLY as an alias so the existing
+// Int32 DP call sites keep compiling (no second enum, no ordinal drift).
+enum class Stretch : std::uint8_t
 {
-    None         = 0, // natural size (no scale) — the S213_1 "none" policy parity
-    Fill         = 1, // stretch to the box (both axes)
-    Uniform      = 2, // scale to fit, preserving aspect (letterbox)
+    None          = 0, // natural size (no scale) — the S213_1 "none" policy parity
+    Fill          = 1, // stretch to the box (both axes)
+    Uniform       = 2, // scale to fit, preserving aspect (letterbox)
     UniformToFill = 3, // scale to cover, preserving aspect (crop)
+};
+// Historical VAML spelling of the WPF `Stretch` type — an ALIAS, never a second
+// enum (one ordinal set, one identity).
+using IconStretch = Stretch;
+
+// WPF `PenLineCap` (Media\Generated\PenLineCap.cs) — the ends of a stroked line,
+// carried as Int32 (the S207 Int32-value-path convention) by
+// Shape.StrokeStartLineCap / StrokeEndLineCap / StrokeDashCap (Shape.cs:186-254).
+enum class PenLineCap : std::uint8_t
+{
+    Flat     = 0,
+    Square   = 1,
+    Round    = 2,
+    Triangle = 3,
+};
+
+// WPF `PenLineJoin` (Media\Generated\PenLineJoin.cs) — the corners of a stroked
+// line, carried as Int32 by Shape.StrokeLineJoin (Shape.cs:257-278).
+enum class PenLineJoin : std::uint8_t
+{
+    Miter = 0,
+    Bevel = 1,
+    Round = 2,
 };
 
 } // namespace vaml

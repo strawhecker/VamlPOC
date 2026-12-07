@@ -157,7 +157,7 @@ Line	Y1	37	5	2424837	Shape
 Line	Y2	37	6	2424838	Shape
 ListBoxItem	IsHighlighted	38	0	2490368	ContentControl
 ListBoxItem	IsSelected	38	1	2490369	ContentControl
-MediaElement	Muted	39	0	2555904	FrameworkElement
+MediaElement	IsMuted	39	0	2555904	FrameworkElement
 MediaElement	Source	39	1	2555905	FrameworkElement
 MediaElement	Volume	39	2	2555906	FrameworkElement
 Menu	IsMainMenu	40	0	2621440	FrameworkElement
@@ -244,6 +244,14 @@ Separator	Thickness	58	0	3801088	Control
 Shape	Fill	59	0	3866624	FrameworkElement
 Shape	Stroke	59	1	3866625	FrameworkElement
 Shape	StrokeThickness	59	2	3866626	FrameworkElement
+Shape	Stretch	59	3	3866627	FrameworkElement
+Shape	StrokeStartLineCap	59	4	3866628	FrameworkElement
+Shape	StrokeEndLineCap	59	5	3866629	FrameworkElement
+Shape	StrokeDashCap	59	6	3866630	FrameworkElement
+Shape	StrokeLineJoin	59	7	3866631	FrameworkElement
+Shape	StrokeMiterLimit	59	8	3866632	FrameworkElement
+Shape	StrokeDashOffset	59	9	3866633	FrameworkElement
+Shape	StrokeDashArray	59	10	3866634	FrameworkElement
 SinglePageViewer	Document	60	0	3932160	FrameworkElement
 SolidColorBrush	Color	61	0	3997696	Brush
 StackPanel	Orientation	62	0	4063232	Panel
@@ -281,7 +289,6 @@ TextBox	CharacterCasing	70	2	4587522	TextBoxBase
 TextBox	MaxLines	70	3	4587523	TextBoxBase
 TextBox	MinLines	70	4	4587524	TextBoxBase
 TextBox	MaxLength	70	5	4587525	TextBoxBase
-TickBar	Frequency	71	0	4653056	FrameworkElement
 TickBar	IsDirectionReversed	71	1	4653057	FrameworkElement
 TickBar	Maximum	71	2	4653058	FrameworkElement
 TickBar	Minimum	71	3	4653059	FrameworkElement

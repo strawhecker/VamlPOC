@@ -113,6 +113,7 @@
     { "IRecyclingItemContainerGenerator", 0 },
     { "ITextSelection", 0 },
     { "Icon", 31 },
+    { "IconImageSource", 0 },
     { "Image", 32 },
     { "ImageBrush", 97 },
     { "ImageMetadata", 0 },

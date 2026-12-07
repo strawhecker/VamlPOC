@@ -25,6 +25,8 @@ namespace vaml {
 // are included only by the definition sites (Shape.cpp + the leaf .cpp files).
 class Geometry;
 class Pen;
+class DoubleCollection;   // DrawingContext.h — the StrokeDashArray / Ticks carrier
+struct Matrix2D;          // Transform.h — GeometryTransform (the stretch matrix)
 
 
 // ===========================================================================
@@ -56,26 +58,87 @@ public:
     [[nodiscard]] SetResult set_stroke_thickness(double value);
     [[nodiscard]] double stroke_thickness() const;
 
+    // --- Stretch (WPF Shape.cs:41-56) — Stretch DP, default Stretch.None,
+    // AffectsMeasure | AffectsArrange. Shape's two concrete stretch consumers
+    // (Rectangle/Ellipse) OverrideMetadata the default to Stretch.Fill in their
+    // WPF static ctors (Rectangle.cs:30-33 / Ellipse.cs:31-34), modelled in
+    // their ctors via the per-instance metadata override.
+    [[nodiscard]] SetResult set_stretch(::vaml::Stretch value);
+    [[nodiscard]] ::vaml::Stretch stretch() const;
+
+    // --- The stroke COSMETIC surface (WPF Shape.cs:186-330) — each a real DP
+    // with the WPF name/type/default/metadata/validation, carried onto the Pen
+    // GetPen builds (the WPF `GetPen` body assigns every one of them). The
+    // rasterisation of caps/joins/dashes is the S1544 stroke-cosmetic emitter;
+    // the DP identity + the Pen contract are complete here (1:1).
+    [[nodiscard]] SetResult set_stroke_start_line_cap(PenLineCap value);
+    [[nodiscard]] PenLineCap stroke_start_line_cap() const;
+    [[nodiscard]] SetResult set_stroke_end_line_cap(PenLineCap value);
+    [[nodiscard]] PenLineCap stroke_end_line_cap() const;
+    [[nodiscard]] SetResult set_stroke_dash_cap(PenLineCap value);
+    [[nodiscard]] PenLineCap stroke_dash_cap() const;
+    [[nodiscard]] SetResult set_stroke_line_join(PenLineJoin value);
+    [[nodiscard]] PenLineJoin stroke_line_join() const;
+    [[nodiscard]] SetResult set_stroke_miter_limit(double value);
+    [[nodiscard]] double stroke_miter_limit() const;
+    [[nodiscard]] SetResult set_stroke_dash_offset(double value);
+    [[nodiscard]] double stroke_dash_offset() const;
+    [[nodiscard]] SetResult set_stroke_dash_array(const DoubleCollection& value);
+    [[nodiscard]] DoubleCollection stroke_dash_array() const;
+
+    // --- RenderedGeometry (WPF Shape.cs:58-85, PUBLIC VIRTUAL) — the final
+    // rendered geometry: `EnsureRenderedGeometry()` then the defining geometry
+    // (with the stretch matrix applied when Stretch != None). Rectangle/Ellipse
+    // override it to return their defining geometry directly.
+    [[nodiscard]] virtual std::shared_ptr<Geometry> rendered_geometry() const;
+
+    // --- GeometryTransform (WPF Shape.cs:90-104, PUBLIC VIRTUAL) — the
+    // transformation applied to the geometry before rendering. Identity unless
+    // the arrange pass set a stretch matrix; Rectangle/Ellipse always Identity.
+    [[nodiscard]] virtual vaml::Matrix2D geometry_transform() const;
+
 protected:
+    // WPF Shape.MeasureOverride (Shape.cs:351-378): CacheDefiningGeometry();
+    // Stretch.None -> GetNaturalSize(); else GetStretchedRenderSize(...). An
+    // invalid/empty result degrades to {0,0} + Geometry.Empty.
+    vaml::Size MeasureOverride(const vaml::Size& available) override;
+
+    // WPF Shape.ArrangeOverride (Shape.cs:383-405): Stretch.None -> clear the
+    // stretch matrix (identity) and return finalSize; else
+    // GetStretchedRenderSizeAndSetStretchMatrix(...).
+    vaml::Size ArrangeOverride(vaml::Size finalSize) override;
+
     // A shape's authored measure hint (the intrinsic box): the base reports the
     // S123 reconciler's Width/Height-driven box; concrete leaves (Path from its
     // Data bounds, Polygon/Polyline from their Points) override.
     [[nodiscard]] virtual vaml::Size MeasureShape(const vaml::Size& available) const;
 
-    // WPF `Shape.DefiningGeometry` (Shape.cs) — the geometry the leaf draws, in
+    // WPF `Shape.DefiningGeometry` (Shape.cs:414) — the geometry the leaf draws, in
     // the element's LOCAL space. WPF's base is abstract; the contract is the same
     // here: Path/Polygon/Polyline return their authored figure stream, and any
     // leaf that instead overrides `OnRender` directly (Rectangle/Ellipse, per
     // Rectangle.cs:230 / Ellipse.cs:180) leaves this nullptr.
     [[nodiscard]] virtual std::shared_ptr<Geometry> defining_geometry() const;
 
+    // WPF `Shape.CacheDefiningGeometry` / `GetNaturalSize` /
+    // `GetDefiningGeometryBounds` (Shape.cs:509/678/703) — the internal virtual
+    // trio the measure/arrange contract runs through; Rectangle/Ellipse override
+    // all three (their _rect is the defining-geometry bounds).
+    virtual void cache_defining_geometry();
+    [[nodiscard]] virtual vaml::Size get_natural_size() const;
+    [[nodiscard]] virtual vaml::Rect get_defining_geometry_bounds() const;
+
+    // WPF `Shape.GetStrokeThickness` (Shape.cs:452-464): 0 when the pen is a
+    // no-op, else |StrokeThickness|.
+    [[nodiscard]] double get_stroke_thickness() const;
+
     // WPF `Shape.IsPenNoOp` (Shape.cs) — the pen draws nothing when the stroke is
-    // absent or the thickness is not positive. (Vaml's Stroke default is the
-    // shared black brush, so the discriminator here is the thickness.)
+    // absent or the thickness is not positive.
     [[nodiscard]] bool is_pen_noop() const;
 
-    // WPF `Shape.GetPen` (Shape.cs) — the stroke pen built from Stroke +
-    // StrokeThickness (|thickness|), or a null-brush Pen when IsPenNoOp.
+    // WPF `Shape.GetPen` (Shape.cs:468-508) — the stroke pen built from Stroke +
+    // |StrokeThickness| + the 3 caps + the join + the miter limit + the dash
+    // style, or a null-brush Pen when IsPenNoOp.
     [[nodiscard]] Pen get_pen() const;
 
     // WPF `Shape.OnRender` (Shape.cs): `EnsureRenderedGeometry(); if (rendered !=

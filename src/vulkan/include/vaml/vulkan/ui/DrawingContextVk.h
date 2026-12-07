@@ -47,10 +47,15 @@
 // `shape` + the AABB extent/radius (pc.params.x / pc.size) and, for an elliptical
 // clip, the centre/radii (pc.uiAndPad / pc.params.w) into the push block, so the
 // device rasterizes the true ellipse / rounded-box and masks to the inscribed
-// clip ellipse — proven on hardware (vaml-gpu-tests shape + clip cases). The only
-// remaining live-raster residual is bound and named: curved `Path`s flatten to a
-// fixed 16-segment polyline and multi-figure even-odd HOLE fills are unsupported
-// — the S482 vector-raster step. Nothing is silently dropped.
+// clip ellipse — proven on hardware (vaml-gpu-tests shape + clip cases).
+// Curved `Path`s are flattened by ERROR-BOUNDED subdivision at 0.25 px
+// (`kFlattenTolerance`, recursive de Casteljau in `flatten_cubic`/`flatten_quad`
+// + sagitta-bounded arcs) — the `CBezierFlattener` contract, not fixed faceting.
+// Multi-contour fills are tessellated TOGETHER honoring `PathGeometry::fill_rule()`
+// (`tessellate_fill`), so an even-odd / nonzero inner contour punches a real HOLE.
+// The ONE remaining live-raster residual is bound and named: an ARBITRARY-geometry
+// `Clip` (non-rect, non-ellipse path) still reduces to its AABB scissor — the S482b
+// vector-raster step (general path-clip stencil). Nothing is silently dropped.
 
 #include <vaml/vulkan/ui/UiScene.h>   // DrawItem, solid_rect, border_rect
 #include <vaml/vulkan/ui/UiPipeline.h> // Color4
@@ -251,6 +256,27 @@ private:
         // (RTTI-free geometry_kind()); folded into each item's clipShape/clipG*.
         int           clipShape = 0;
         float         clipG0 = 0.0f, clipG1 = 0.0f, clipG2 = 0.0f, clipG3 = 0.0f;
+        // S1591 (Stage 2.1) — active device-pixel snapping guidelines pushed by
+        // PushGuidelineSet / PushGuidelineY1 / PushGuidelineY2 (WPF
+        // `CSnappingFrame` / `CGuidelineCollection`). They accumulate down the
+        // push stack (an inner push inherits the enclosing guidelines) and revert
+        // on Pop, exactly like WPF's snapping-frame stack. Coordinates are in the
+        // recording (local logical) space with a deterministic scale==1 device
+        // mapping (the headless CPU contract); a live DPI scale composes into the
+        // mvp. Each recorded primitive's edges snap to the NEAREST guideline's
+        // whole-pixel offset (`CSnappingFrame::SnapCoordinate`,
+        // guidelinecollection.cpp) so the guideline lands on a pixel boundary and
+        // nearby geometry shifts with it — crisp edges, stable text baselines.
+        std::vector<double> guideX;
+        std::vector<double> guideY;
+        // S1591 (Stage 2) — TRUE only on the State frame pushed by a
+        // group-opening Push (PushOpacity / PushOpacityMask). Pop() closes the
+        // content group IFF the frame it pops is a group opener; a
+        // PushTransform/PushClip/PushGuideline*/PushEffect frame carries
+        // `opensGroup == false`, so its Pop() never seals an enclosing opacity/
+        // mask group (the WPF Push*/Pop pairing: only opacity/mask open a
+        // composition group). Cleared on every copied push frame.
+        bool          opensGroup = false;
     };
 
     // Folds the current state into `item` and appends it to the sink.
@@ -277,13 +303,24 @@ private:
     // group and appends it as a run of its parent, preserving z-order.
     struct GroupContext
     {
-        CompositeNode         node;      // alpha (a PushOpacity) + sealed children (runs)
+        // `node` carries the group NODE PROPERTY this Push opened: a PushOpacity
+        // group's alpha (CompositionNode.SetAlpha) and/or a PushOpacityMask
+        // group's alpha mask (SetAlphaMask, uniform SolidColorBrush coverage) —
+        // both applied ONCE to the whole flattened run by composite_tree. Sealed
+        // leaf runs accumulate in `current` and are moved into `node.children`.
+        CompositeNode         node;
         std::vector<DrawItem> current;   // the in-progress leaf run (alpha 1, no push fold)
         bool                  isRoot = false;
     };
     void flush_leaf();
     std::vector<GroupContext> groupStack_;  // >=1 entry (the root content context)
+    // True iff a PushOpacity group was opened (the public `used_opacity_group`
+    // predicate; there is a real alpha group in the tree).
     bool usedOpacityGroup_ = false;
+    // True iff ANY content group (opacity OR opacity-mask) was opened. Governs
+    // the `content_root()` single-leaf collapse: non-group content collapses to
+    // a flat leaf (byte-identical fast path), grouped content keeps its tree.
+    bool usedContentGroup_ = false;
 
     std::vector<DrawItem>  owned_;    // used when the owning ctor is chosen
     std::vector<DrawItem>* sink_ = nullptr; // the append target (owned_ or borrowed)

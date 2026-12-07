@@ -3,12 +3,12 @@
 // Slot ordinals are the manifest slot ids (never reordered).
 enum class Slot : std::uint16_t
 {
-    Muted = 0,
+    IsMuted = 0,
     Source = 1,
     Volume = 2,
     SlotCount = 3,
 };
-static constexpr ::vaml::PropertyId Muted = ::vaml::ids::MediaElement::Muted;
+static constexpr ::vaml::PropertyId IsMuted = ::vaml::ids::MediaElement::IsMuted;
 static constexpr ::vaml::PropertyId Source = ::vaml::ids::MediaElement::Source;
 static constexpr ::vaml::PropertyId Volume = ::vaml::ids::MediaElement::Volume;
 static constexpr ::vaml::PropertyId Stretch = ::vaml::ids::MediaElement::Stretch;

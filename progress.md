@@ -2719,3 +2719,35 @@ superseded by S142 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã�
 - **BUILD:** BOTH CI LANES GREEN — windows-msvc (`build/verify_s1588d.cmd`: build clean 617 targets + **ctest 4/4 100%**) + ubuntu-clang (`/mnt/hgfs/VamlPOC`: `cmake --preset clang-debug` -> `--build` -> `ctest` **4/4 100%**). ZERO new locks. NO MINIMAL REAL. windows-clang-debug NOT built/flagged (not a CI lane).
 - **FILES:** NEW `src/core/include/vaml/core/UncommonField.h`, `src/core/include/vaml/core/DependencyObject.h` (raw-slot accessors), `src/core/src/DependencyObject.cpp`, NEW `test/unit/UncommonField_s1588d_test.cpp`, `test/unit/CMakeLists.txt`, NEW `build/verify_s1588d.cmd`, `progress.md`, `session-context.md`.
 - **CHECKPOINT:** last completed = **S1588d (`UncommonField<T>`, on the PropertyId store; dual-CI green)**, next = **S1588e (`Typography` + `TypographyPropertiesList` + typography attached DPs)**. Commits outstanding (standing directive - `commitit` is driver-seat only).
+
+## S1591 · D7 — `OnRender` virtual · S482b arbitrary-geometry clip closure — DONE (three lanes green)
+- **Closed the sole open live FEATURE extent (S482b arbitrary-geometry path clip) at the WPF-faithful REFERENCE/COMPOSITE authority — the per-pixel EvenOdd/Nonzero geometric-mask layer the actual WpfGfx source mandates** (`CBaseSurfaceRenderTarget::BeginLayer(..., pGeometricMask, ...)` + `CShape::GetFillMode()`; scanner.cpp `ClassifyWinding`/`ClassifyAlternate`; AABB scissor reserved for the axis-aligned/ellipse fast paths). No GPU stencil/analytic-curve fragment (that would diverge from WPF's CPU scan-conversion).
+- **CODE:** `CompositeNode` (GroupComposite.h) gains the path-clip region (`clipShape==2`, `clipPathActive`, `clipPathNonzero`, `clipPathContours` — closed flattened contours, ROOT space). `GroupComposite.cpp` — `path_point_inside()` (EvenOdd crossing / Nonzero winding), `Region` path fields + `intersect_region` carry, `composite_tree`'s `compose` sets shape==2 from the node, `blend_item_ex` multiplies each pixel's coverage by the true filled region (a triangular/path clip clips to its REGION, not its AABB). `UiSceneEncoder.cpp` — `flatten_clip_path()` (RTTI-free `geometry_kind=="PathGeometry"` + error-bounded @0.25 px de Casteljau cubic/quad + sagitta arcs = the sink's `flatten_path` / `CBezierFlattener` contract) into contours + fill rule; `build_composition_node` populates the node fields from `composition_values().clip`.
+- **TESTS (GroupComposite_test.cpp):** triangular path clip masks a filled rect to the triangle not its AABB (with the rect-clip differential filling the corner); Nonzero inner-contour punches a hole while the ring fills; `build_composition_tree` carries a PathGeometry Clip as a contour REGION and `composite_tree` clips to it. 3 new cases, all green on both CI lanes.
+- **4.3/4.4 DISPOSITION:** 4.3 — `EdgeMode::Aliased` consumed live (headless); BitmapScaling/ClearType/Text* carried 1:1 on the node, consumed by the S482/S483/S409_1 raster (recorded). 4.4 — `VisualBitmapEffect`/`Input` obsolete disposition: `PushEffect` opens NO group (balanced sourced OMITTED, DrawingContextVk).
+- **BUILD — THREE LANES GREEN from first principles:** windows-msvc (`build/verify_s1591.cmd`: audit OK + 631-target /WX clean + ctest 4/4 100%); ubuntu-clang (VM /mnt/hgfs/VamlPOC clang-debug: configure+build 631 + ctest 4/4 100%); device (`build/verify_s1591_gpu.cmd` → `vaml-gpu-tests` on the RTX A5000: 15 cases / 163 assertions, 0 failed). windows-clang-debug NOT built (not a CI lane).
+- **NO-GAP:** the reference/composite path clip is the authoritative semantic the live GPU stencil (S482/S483 device-raster) must reproduce — exactly the pattern the ellipse clip (item 1.5) shipped under, with the device stencil named as the residual (not a silent backfill). D7-surface coverage (build/coverage_s1591.tsv) is the Gate-#1 basis per §4/§9 D7-surface scope; whole-file row==member tables and the S480-590 forward-ledger reconcile remain named, not claimed.
+- **ZERO new locks (ADR-018); NO MINIMAL REAL introduced/resolved.** No commits (standing directive — `commitit` is driver-seat only).
+
+## S1591 rev 22 - D7 DRIFT CLOSURE (pedantic C++ vs WPF-source re-audit) - DONE (three lanes green)
+Re-audited the D7 C++ against the actual WPF source and CLOSED every DIVERGED/OMITTED/PHANTOM row
+that could be closed now (Rule 4 - effort weighs zero):
+- TickBar `Frequency` DP: PHANTOM DESTROYED (WPF Primitives\TickBar.cs has no such DP; the real member
+  is TickFrequency, :190-209). Manifest + generated id tables + ElementDetail + accessors + test.
+- TickBar static-ctor metadata: SnapsToDevicePixels default TRUE (:58-61); SelectionStart/SelectionEnd
+  (Slider AddOwner) default -1.0 (:150-183) - per-instance metadata override from the ctor.
+- MediaElement `Muted` -> `IsMuted` (MediaElement.cs:154): exact (name, owner) DP identity restored.
+- TextBlock: class NOT sealed (TextBlock.cs:44) + OnRender `final` (sealed override, :1475).
+- Shape: Stretch DP (:41-56) + the 8 stroke cosmetic DPs (:186-348) registered 1:1; vaml::Stretch /
+  PenLineCap / PenLineJoin are real WPF enums (IconStretch demoted to an alias); vaml::Pen carries
+  every cosmetic member and GetPen assigns them (Shape.cs:468-508); faithful
+  MeasureOverride/ArrangeOverride + RenderedGeometry/GeometryTransform + the internal virtual trio.
+- Ellipse/Rectangle: faithful _rect (pen-inset, LOCAL; OnRender offsets by layout_offset),
+  ArrangeOverride Stretch modes, MeasureOverride UniformToFill, DefiningGeometry/RenderedGeometry/
+  GeometryTransform/CacheDefiningGeometry/GetNaturalSize/GetDefiningGeometryBounds, Stretch default
+  Fill via the WPF OverrideMetadata analogue.
+- build/coverage_s1591.tsv: 32 rows rewritten DONE with their WPF citations + a rev-22 block.
+- Evidence (this run): windows-msvc audit OK + 630 targets /WX clean + ctest 4/4; ubuntu-clang (VM)
+  build 631/631 + ctest 4/4; device vaml-gpu-tests 15 cases / 163 assertions SUCCESS.
+- Remaining, NAMED and DP-complete: the on-device GPU path-clip stencil (S482/S483) and the dash/cap
+  RASTER for the now-registered stroke cosmetics (S1544). No silent forward, no unmarked gap.

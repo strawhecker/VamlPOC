@@ -6,8 +6,24 @@ enum class Slot : std::uint16_t
     Fill = 0,
     Stroke = 1,
     StrokeThickness = 2,
-    SlotCount = 3,
+    Stretch = 3,
+    StrokeStartLineCap = 4,
+    StrokeEndLineCap = 5,
+    StrokeDashCap = 6,
+    StrokeLineJoin = 7,
+    StrokeMiterLimit = 8,
+    StrokeDashOffset = 9,
+    StrokeDashArray = 10,
+    SlotCount = 11,
 };
 static constexpr ::vaml::PropertyId Fill = ::vaml::ids::Shape::Fill;
 static constexpr ::vaml::PropertyId Stroke = ::vaml::ids::Shape::Stroke;
 static constexpr ::vaml::PropertyId StrokeThickness = ::vaml::ids::Shape::StrokeThickness;
+static constexpr ::vaml::PropertyId Stretch = ::vaml::ids::Shape::Stretch;
+static constexpr ::vaml::PropertyId StrokeStartLineCap = ::vaml::ids::Shape::StrokeStartLineCap;
+static constexpr ::vaml::PropertyId StrokeEndLineCap = ::vaml::ids::Shape::StrokeEndLineCap;
+static constexpr ::vaml::PropertyId StrokeDashCap = ::vaml::ids::Shape::StrokeDashCap;
+static constexpr ::vaml::PropertyId StrokeLineJoin = ::vaml::ids::Shape::StrokeLineJoin;
+static constexpr ::vaml::PropertyId StrokeMiterLimit = ::vaml::ids::Shape::StrokeMiterLimit;
+static constexpr ::vaml::PropertyId StrokeDashOffset = ::vaml::ids::Shape::StrokeDashOffset;
+static constexpr ::vaml::PropertyId StrokeDashArray = ::vaml::ids::Shape::StrokeDashArray;

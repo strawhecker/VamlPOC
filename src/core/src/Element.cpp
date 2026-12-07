@@ -269,7 +269,7 @@ void register_builtin_elements()
     registry.register_element("CalendarItem",      [] { return std::make_unique<CalendarItem>(); });      // 80
     // --- S554 (Sprint 11m) — DRAWING/MEDIA/EMBEDDED TAIL (dep:S553):
     // InkCanvas/InkPresenter are DONE-classified (stylus/mouse stroke collection
-    // as authored strokes, the Strokes DP); MediaElement (Source/Volume/Muted +
+    // as authored strokes, the Strokes DP); MediaElement (Source/Volume/IsMuted +
     // the Media* events). WebBrowser/ViewPort3D are re-affirmed OUT-OF-SCOPE(11m)
     // (the S520 import/inject seam) — reclassified in the DAG at S559. 3 below.
     registry.register_element("InkCanvas",     [] { return std::make_unique<InkCanvas>(); });     // 81

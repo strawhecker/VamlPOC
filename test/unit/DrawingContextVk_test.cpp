@@ -222,6 +222,171 @@ TEST_CASE("DrawingContextVk: PushOpacity group != per-primitive on OVERLAP (fait
     CHECK_FALSE(same);
 }
 
+TEST_CASE("DrawingContextVk: a non-opacity Pop does NOT close an open opacity group (push pairing)")
+{
+    // S1591 (Stage 2) — regression: WPF opens a composition group ONLY for
+    // PushOpacity / PushOpacityMask. A PushTransform/PushClip nested INSIDE a
+    // translucent group must NOT seal that group on its Pop(); content drawn
+    // after the inner Pop() is STILL inside the group (still alpha 0.5). Before
+    // the fix, the inner Pop() prematurely closed the group, so the third rect
+    // escaped to alpha 1.0.
+    std::vector<DrawItem> out;
+    DrawingContextVk dc(out);
+    const vaml::Pen noPen;
+    auto white = solid(255, 255, 255, 255);
+    TranslateTransform tt(0.0f, 0.0f);   // a real (identity) push/pop pair
+
+    dc.PushOpacity(0.5);
+    dc.DrawRectangle(white.get(), noPen, vaml::Rect{ 0.0f, 0.0f, 5.0f, 10.0f });   // A
+    dc.PushTransform(tt);
+    dc.DrawRectangle(white.get(), noPen, vaml::Rect{ 10.0f, 0.0f, 5.0f, 10.0f });  // B
+    dc.Pop();   // transform pop — must NOT close the 0.5 group
+    dc.DrawRectangle(white.get(), noPen, vaml::Rect{ 20.0f, 0.0f, 5.0f, 10.0f });  // C
+    dc.Pop();   // opacity pop — closes the group
+
+    CompositeNode root = dc.content_root();
+    CompositeBuffer buf(30, 10);
+    composite_tree(root, buf);
+    CHECK(near8(buf.pixel(2, 5).a, 128));    // A inside the group
+    CHECK(near8(buf.pixel(12, 5).a, 128));   // B inside the group
+    CHECK(near8(buf.pixel(22, 5).a, 128));   // C still inside the group (the fix)
+}
+
+TEST_CASE("DrawingContextVk: PushOpacityMask opens a masked group (uniform coverage)")
+{
+    // S1591 (Stage 2.3) — PushOpacityMask opens a composition group whose
+    // flattened content is modulated by the brush coverage (CompositionNode.
+    // SetAlphaMask). A SolidColorBrush(alpha 128) -> ~0.5 coverage applied ONCE;
+    // content after the Pop() is outside the mask and stays opaque. The flat item
+    // stream carries BASE alpha (the mask is a group property, not a per-item fold).
+    std::vector<DrawItem> out;
+    DrawingContextVk dc(out);
+    const vaml::Pen noPen;
+    auto white = solid(255, 255, 255, 255);
+    auto mask  = solid(0, 0, 0, 128);   // 50% coverage
+
+    dc.PushOpacityMask(mask.get());
+    dc.DrawRectangle(white.get(), noPen, vaml::Rect{ 0.0f, 0.0f, 10.0f, 10.0f });
+    dc.Pop();
+    dc.DrawRectangle(white.get(), noPen, vaml::Rect{ 10.0f, 0.0f, 10.0f, 10.0f });   // outside mask
+
+    CompositeNode root = dc.content_root();
+    CompositeBuffer buf(20, 10);
+    composite_tree(root, buf);
+    CHECK(near8(buf.pixel(5, 5).a, 128));    // masked 50%
+    CHECK(near8(buf.pixel(15, 5).a, 255));   // unmasked, opaque
+    REQUIRE(out.size() == 2);
+    CHECK(out[0].a == doctest::Approx(1.0f));   // base alpha (mask is the group's)
+}
+
+TEST_CASE("DrawingContextVk: a null PushOpacityMask opens no group (identity, balanced)")
+{
+    // A null mask is the identity group: the balanced Push/Pop pair is preserved
+    // but no content group is opened, so a null mask inside a translucent group
+    // never becomes a second (identity) group nor seals the enclosing one.
+    std::vector<DrawItem> out;
+    DrawingContextVk dc(out);
+    const vaml::Pen noPen;
+    auto white = solid(255, 255, 255, 255);
+
+    dc.PushOpacityMask(nullptr);
+    dc.DrawRectangle(white.get(), noPen, vaml::Rect{ 0.0f, 0.0f, 10.0f, 10.0f });
+    dc.Pop();
+
+    CompositeNode root = dc.content_root();
+    CompositeBuffer buf(10, 10);
+    composite_tree(root, buf);
+    CHECK(near8(buf.pixel(5, 5).a, 255));   // opaque (no mask)
+    CHECK_FALSE(dc.used_opacity_group());
+}
+
+TEST_CASE("DrawingContextVk: PushGuidelineY1 snaps a rect edge to a whole pixel")
+{
+    // S1591 (Stage 2.1) — WPF device-pixel guideline snapping
+    // (CSnappingFrame::SnapCoordinate, guidelinecollection.cpp): a guideline at
+    // 10.3 has snapping offset round(10.3)-10.3 = -0.3, so an edge at 10.3 lands
+    // on 10.0 and the primitive shifts with it. Applies only within the push.
+    std::vector<DrawItem> out;
+    DrawingContextVk dc(out);
+    const vaml::Pen noPen;
+    auto white = solid(255, 255, 255, 255);
+
+    dc.PushGuidelineY1(10.3);
+    dc.DrawRectangle(white.get(), noPen, vaml::Rect{ 0.0f, 10.3f, 10.0f, 10.0f });
+    dc.Pop();
+    dc.DrawRectangle(white.get(), noPen, vaml::Rect{ 0.0f, 10.3f, 10.0f, 10.0f });  // outside
+
+    REQUIRE(out.size() == 2);
+    CHECK(out[0].y == doctest::Approx(10.0f));   // snapped to the whole pixel
+    CHECK(out[0].h == doctest::Approx(10.0f));   // box preserved (both edges shifted)
+    CHECK(out[1].y == doctest::Approx(10.3f));   // after Pop: unsnapped
+}
+
+TEST_CASE("DrawingContextVk: PushGuidelineSet snaps X edges to its guidelines")
+{
+    // S1591 (Stage 2.1) — PushGuidelineSet applies X + Y guidelines
+    // (DrawingContext.cs:379). An X guideline at 20.3 snaps the rect's left/right
+    // edges to whole pixels.
+    std::vector<DrawItem> out;
+    DrawingContextVk dc(out);
+    const vaml::Pen noPen;
+    auto white = solid(255, 255, 255, 255);
+
+    vaml::GuidelineSet gs;
+    gs.set_guidelines_x({ 20.3 });
+    dc.PushGuidelineSet(gs);
+    dc.DrawRectangle(white.get(), noPen, vaml::Rect{ 20.3f, 0.0f, 10.0f, 10.0f });
+    dc.Pop();
+
+    REQUIRE(out.size() == 1);
+    CHECK(out[0].x == doctest::Approx(20.0f));   // snapped to nearest whole pixel
+    CHECK(out[0].w == doctest::Approx(10.0f));
+}
+
+TEST_CASE("DrawingContextVk: PushGuidelineY2 snaps a leading + driven guideline pair")
+{
+    // S1591 (Stage 2.1) — PushGuidelineY2 (Generated/DrawingContext.cs:404) pushes
+    // a LEADING guideline at `leading` and a DRIVEN one at `leading+offset`. Both
+    // snap their neighbouring geometry to whole pixels.
+    std::vector<DrawItem> out;
+    DrawingContextVk dc(out);
+    const vaml::Pen noPen;
+    auto white = solid(255, 255, 255, 255);
+
+    dc.PushGuidelineY2(10.3, 3.0);   // guidelines at 10.3 and 13.3
+    dc.DrawRectangle(white.get(), noPen, vaml::Rect{ 0.0f, 10.3f, 10.0f, 1.0f });   // leading
+    dc.DrawRectangle(white.get(), noPen, vaml::Rect{ 0.0f, 13.3f, 10.0f, 1.0f });   // driven
+    dc.Pop();
+
+    REQUIRE(out.size() == 2);
+    CHECK(out[0].y == doctest::Approx(10.0f));   // leading -> 10.0
+    CHECK(out[1].y == doctest::Approx(13.0f));   // driven  -> 13.0
+}
+
+TEST_CASE("DrawingContextVk: a guideline Pop does NOT close an open opacity group")
+{
+    // S1591 (Stage 2) — the push/pop pairing invariant holds for guidelines too:
+    // a PushGuidelineY1 nested inside PushOpacity never seals the opacity group
+    // on its Pop(), so content after the guideline Pop stays inside the group.
+    std::vector<DrawItem> out;
+    DrawingContextVk dc(out);
+    const vaml::Pen noPen;
+    auto white = solid(255, 255, 255, 255);
+
+    dc.PushOpacity(0.5);
+    dc.PushGuidelineY1(3.0);
+    dc.DrawRectangle(white.get(), noPen, vaml::Rect{ 0.0f, 0.0f, 5.0f, 10.0f });   // A
+    dc.Pop();   // guideline pop — must NOT close the group
+    dc.DrawRectangle(white.get(), noPen, vaml::Rect{ 20.0f, 0.0f, 5.0f, 10.0f });  // B
+    dc.Pop();   // opacity pop
+
+    CompositeNode root = dc.content_root();
+    CompositeBuffer buf(30, 10);
+    composite_tree(root, buf);
+    CHECK(near8(buf.pixel(2, 5).a, 128));    // A inside the group
+    CHECK(near8(buf.pixel(22, 5).a, 128));   // B still inside the group
+}
+
 TEST_CASE("DrawingContextVk: PushTransform folds into the item Model")
 {
     std::vector<DrawItem> out;
@@ -484,13 +649,21 @@ TEST_CASE("Rectangle::OnRender rounds the corners via DrawRoundedRectangle (Rect
     REQUIRE(items.size() == 2);
     CHECK(items[0].kind == DrawItemKind::SolidRect);            // the fill
     CHECK(items[1].kind == DrawItemKind::BorderRect);          // the rounded stroke
-    CHECK(items[1].x == doctest::Approx(5.0f));
-    CHECK(items[1].y == doctest::Approx(6.0f));
-    CHECK(items[1].w == doctest::Approx(40.0f));
-    CHECK(items[1].h == doctest::Approx(30.0f));
-    // thickness 2 / minDim 30; radius max(5,5) / (minDim*0.5 = 15) == 1/3.
-    CHECK(items[1].thickness01 == doctest::Approx(2.0f / 30.0f));
-    CHECK(items[1].radius01 == doctest::Approx(5.0f / 15.0f));
+    // WPF Rectangle.ArrangeOverride (Rectangle.cs:157-203) puts `_rect` at
+    // (margin, margin) with extent (final - penThickness): pen 2 -> margin 1, so
+    // the local rect is {1,1,38,28} and the layout offset (5,6) makes it
+    // {6,7,38,28} in root space. The fill and the stroke share that _rect.
+    CHECK(items[0].x == doctest::Approx(6.0f));
+    CHECK(items[0].y == doctest::Approx(7.0f));
+    CHECK(items[0].w == doctest::Approx(38.0f));
+    CHECK(items[0].h == doctest::Approx(28.0f));
+    CHECK(items[1].x == doctest::Approx(6.0f));
+    CHECK(items[1].y == doctest::Approx(7.0f));
+    CHECK(items[1].w == doctest::Approx(38.0f));
+    CHECK(items[1].h == doctest::Approx(28.0f));
+    // thickness 2 / minDim 28; radius max(5,5) / (minDim*0.5 = 14).
+    CHECK(items[1].thickness01 == doctest::Approx(2.0f / 28.0f));
+    CHECK(items[1].radius01 == doctest::Approx(5.0f / 14.0f));
 }
 
 TEST_CASE("Rectangle::OnRender with default radius 0 stroked sharp-cornered (radius01 == 0)")
@@ -1073,4 +1246,81 @@ TEST_CASE("DrawingContextVk: a QuadTo curve flattens to a multi-triangle fill")
     REQUIRE(out.size() > 1);   // tessellated, not a single box
     for (const DrawItem& it : out)
         CHECK(it.shape == 3);
+}
+
+// ---------------------------------------------------------------------------
+// S482 (S6.5) — TRUE multi-contour FILL-RULE rasterization. WPF resolves the
+// fill rule (`MilFillMode` Winding/Alternate, wgx_core_types.h:975) on the CPU
+// scan converter and tessellates the FILLED region (CTessellator : CScanner,
+// tessellate.h:49). Previously each figure was ear-clipped INDEPENDENTLY, so an
+// inner contour was FILLED instead of PUNCHING A HOLE. These prove the fill rule
+// is now honoured across the whole geometry, rasters through the reference
+// compositor (rasterize_items) — no per-figure AABB.
+// ---------------------------------------------------------------------------
+TEST_CASE("S482: a multi-figure EvenOdd path PUNCHES a hole (not filled per-figure)")
+{
+    // Outer square [2,18] with an inner square [6,14] (as a second figure). Both
+    // are wound the SAME way; EvenOdd (FillRule default 0) makes the inner a HOLE.
+    vaml::PathGeometry pg;
+    (void)pg.set_figures("M2,2 L18,2 L18,18 L2,18 Z M6,6 L14,6 L14,14 L6,14 Z");
+    REQUIRE(pg.parsed());
+    REQUIRE(pg.fill_rule() == 0);   // EvenOdd default
+
+    std::vector<DrawItem> out;
+    DrawingContextVk dc(out);
+    const vaml::Pen noPen;
+    dc.DrawGeometry(solid(0, 0, 0, 255).get(), noPen, pg);
+    REQUIRE(!out.empty());
+
+    CompositeBuffer buf(20, 20);
+    rasterize_items(out, buf);
+    CHECK(buf.pixel(10, 10).a == 0);      // HOLE centre -> empty (was filled before)
+    CHECK(buf.pixel(4, 10).a > 200);      // left ring band -> inked
+    CHECK(buf.pixel(10, 4).a > 200);      // top ring band -> inked
+    CHECK(buf.pixel(10, 16).a > 200);     // bottom ring band -> inked
+}
+
+TEST_CASE("S482: the SAME two figures under Nonzero fill the interior (no hole)")
+{
+    vaml::PathGeometry pg;
+    (void)pg.set_figures("M2,2 L18,2 L18,18 L2,18 Z M6,6 L14,6 L14,14 L6,14 Z");
+    REQUIRE(pg.parsed());
+    (void)pg.set_fill_rule(1);   // Nonzero (Winding) — same winding => filled
+
+    std::vector<DrawItem> out;
+    DrawingContextVk dc(out);
+    const vaml::Pen noPen;
+    dc.DrawGeometry(solid(0, 0, 0, 255).get(), noPen, pg);
+    REQUIRE(!out.empty());
+
+    CompositeBuffer buf(20, 20);
+    rasterize_items(out, buf);
+    // The centre is INSIDE the filled region under Nonzero (winding 2 != 0).
+    CHECK(buf.pixel(10, 10).a > 200);
+}
+
+TEST_CASE("S482: a curved path rasters the TRUE curve (round), not its AABB")
+{
+    // A circle of radius 10 centred (10,10) from four cubic quarter-arcs. Under
+    // the correlated-flattening (0.25px tolerance) the fill is the true disc: the
+    // square corners are OUTSIDE the circle and must stay empty (a coarse AABB /
+    // 16-segment fill would ink them or facet the edge).
+    vaml::PathGeometry pg;
+    (void)pg.set_figures(
+        "M10,0 C14,0 20,6 20,10 C20,14 14,20 10,20 "
+        "C6,20 0,14 0,10 C0,6 6,0 10,0 Z");
+    REQUIRE(pg.parsed());
+
+    std::vector<DrawItem> out;
+    DrawingContextVk dc(out);
+    const vaml::Pen noPen;
+    dc.DrawGeometry(solid(0, 0, 0, 255).get(), noPen, pg);
+    REQUIRE(out.size() > 1);   // flattened into many segments -> a fan of triangles
+
+    CompositeBuffer buf(20, 20);
+    rasterize_items(out, buf);
+    CHECK(buf.pixel(10, 10).a > 200);     // centre filled
+    CHECK(buf.pixel(18, 10).a > 0);       // inside the disc on the +x axis
+    CHECK(buf.pixel(1, 1).a == 0);        // square corner is OUTSIDE the disc -> empty
+    CHECK(buf.pixel(18, 18).a == 0);      // opposite corner also outside -> empty
 }

@@ -108,9 +108,12 @@ TEST_CASE("S551: Track + TickBar carry the real chrome DPs")
     TickBar tick;
     (void)tick.set_minimum(0.0);
     (void)tick.set_maximum(20.0);
-    (void)tick.set_frequency(5.0);
+    // S1591 drift closure: WPF TickBar has NO `Frequency` DP — the phantom is
+    // DESTROYED. The real member is `TickFrequency` (TickBar.cs:190-209, a
+    // Slider AddOwner).
+    (void)tick.set_tick_frequency(5.0);
     (void)tick.set_is_direction_reversed(true);
-    SHOULD(ShouldlyIntegral(tick.frequency() == 5.0).ShouldBe(true));
+    SHOULD(ShouldlyIntegral(tick.tick_frequency() == 5.0).ShouldBe(true));
     SHOULD(ShouldlyIntegral(tick.is_direction_reversed()).ShouldBe(true));
     tick.Measure(Size{ 200.0f, 4.0f });
 }

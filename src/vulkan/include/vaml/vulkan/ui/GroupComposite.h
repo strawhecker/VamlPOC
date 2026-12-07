@@ -42,6 +42,7 @@
 #include <vaml/vulkan/ui/UiScene.h> // DrawItem (+ the S206 rect constructors)
 #include <vaml/vulkan/ui/UiPipeline.h> // Color4
 #include <vaml/core/Transform.h> // vaml::Matrix2D (CompositeNode.transform — SetTransform)
+#include <vaml/core/Geometry.h>  // vaml::Point (the S482b clip-path contour vertex)
 
 #include <cstdint>
 #include <vector>
@@ -207,6 +208,21 @@ struct VAML_VULKAN_EXPORT CompositeNode
     // AABB. Populated by the encoder from an EllipseGeometry Clip.
     int   clipShape = 0;
     float clipGx = 0.0f, clipGy = 0.0f, clipGrx = 0.0f, clipGry = 0.0f;
+    // S1591 (S482b) — ARBITRARY PATH clip region (WPF `Clip` is ANY Geometry). When
+    // the clip geometry is a PathGeometry (or otherwise non-rect/non-ellipse), the
+    // encoder flattens it into closed contours (ROOT space) + its fill rule and sets
+    // `clipShape == 2`; `composite_tree` then rasterizes per-pixel EvenOdd/Nonzero
+    // coverage and multiplies it into the flattened sub-tree layer — the AABB
+    // (`clipX/Y/W/H`) bounds the region but the contour mask clips to the TRUE
+    // region (a triangular / arbitrary path Clip clips to its shape, NOT its AABB).
+    // This mirrors the source-faithful WpfGfx geometric-mask layer
+    // (`CBaseSurfaceRenderTarget::BeginLayer(..., pGeometricMask, ...)`); the
+    // per-pixel mask coverage is rasterized with the SAME scan logic as the fill
+    // (`tessellate_fill` / `scanner.cpp` Wind/Alternate). Empty contours + clipShape
+    // 2 falls back to the AABB scissor.
+    bool clipPathActive = false;
+    bool clipPathNonzero = false;                            // false = EvenOdd, true = Nonzero
+    std::vector<std::vector<vaml::Point>> clipPathContours;  // closed flattened contours (root space)
     // VisualScrollableAreaClip -> CompositionNode.SetScrollableAreaClip
     // (Visual.cs:1555). A `Rect?` hard region scissor over the flattened sub-tree
     // in the node's OUTER (root) space (CalculateSubgraphBoundsOuterSpace applies

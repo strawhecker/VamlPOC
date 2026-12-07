@@ -57,7 +57,13 @@ namespace vaml {
 // Control's) is 11k-8's scope — not pre-empted here.
 // [MINIMAL REAL] TextBlock — RESOLVED BY 11k-1 (S087 seed → TextBlock; S400 real
 // content re-based). Do NOT extend silently; do NOT backfill.
-class VAML_CORE_EXPORT TextBlock final : public FrameworkElement
+// WPF-faithful finality (Source: Controls\TextBlock.cs): the CLASS is NOT sealed
+// (`public class TextBlock : FrameworkElement, IContentHost, IAddChildInternal,
+// IServiceProvider` — TextBlock.cs:44) while the METHOD IS sealed
+// (`protected sealed override void OnRender(DrawingContext ctx)` — :1475).
+// Translated exactly: non-final class + `final` OnRender (the prior `class
+// TextBlock final` conflated the two and forbade derivation WPF allows).
+class VAML_CORE_EXPORT TextBlock : public FrameworkElement
 {
 public:
     #include "vaml/core/generated/property/ids_TextBlock.inc"
@@ -100,8 +106,9 @@ protected:
     // text lines. VAML builds a FormattedText from the Text/FontSize/Foreground
     // DPs and routes it through the WPF public-non-virtual DrawingContext::DrawText,
     // which the S1591 sink backend turns into the real per-glyph SDF atlas quads
-    // (S400 wrap engine + S409_1 atlas emitter). `final` mirrors WPF `sealed`.
-    void OnRender(DrawingContext& drawingContext) override;
+    // (S400 wrap engine + S409_1 atlas emitter). `final` == the WPF `sealed
+    // override` (TextBlock.cs:1475) — the METHOD is sealed, the class is not.
+    void OnRender(DrawingContext& drawingContext) final;
 };
 
 } // namespace vaml

@@ -80,6 +80,11 @@ VAML_CORE_EXPORT
 TickBar::TickBar()
 {
     ensure_tickbar_properties_registered();
+    // WPF static-ctor OverrideMetadata (TickBar.cs:58-61 e.a.): SnapsToDevicePixels
+    // defaults TRUE for a TickBar, and the Slider AddOwner aliases SelectionStart /
+    // SelectionEnd default to -1.0 (NOT Slider's 0.0) — the per-type metadata the
+    // WPF AddOwner declares.
+    override_tickbar_metadata(*this);
 }
 
 VAML_CORE_EXPORT
@@ -104,18 +109,6 @@ VAML_CORE_EXPORT
 double TickBar::maximum() const
 {
     return Get(::vaml::ids::TickBar::Maximum).get<double>();
-}
-
-VAML_CORE_EXPORT
-SetResult TickBar::set_frequency(double value)
-{
-    return Set(::vaml::ids::TickBar::Frequency, Value::Double(value));
-}
-
-VAML_CORE_EXPORT
-double TickBar::frequency() const
-{
-    return Get(::vaml::ids::TickBar::Frequency).get<double>();
 }
 
 VAML_CORE_EXPORT

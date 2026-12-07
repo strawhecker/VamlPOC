@@ -37,14 +37,15 @@ public:
     [[nodiscard]] ::vaml::ElementTypeId gettype() const noexcept override { return ::vaml::ElementTypeId{ static_cast<std::uint16_t>(::vaml::OwnerIDS::TickBar) }; }
     TickBar();
 
-    // `Minimum`/`Maximum`/`Frequency` (Double) + `IsDirectionReversed` (Bool) —
-    // the tick population contract (Slider/ScrollBar precedent).
+    // `Minimum`/`Maximum` (Double) + `IsDirectionReversed` (Bool) — the tick
+    // population contract (Slider/ScrollBar precedent). NOTE: WPF TickBar has NO
+    // `Frequency` DP (Primitives\TickBar.cs) — the prior VAML `Frequency` pair was
+    // a PHANTOM and is DESTROYED (Rule 4); the real member is `TickFrequency`
+    // (TickBar.cs:190-209, a Slider AddOwner), below.
     [[nodiscard]] SetResult set_minimum(double value);
     [[nodiscard]] double minimum() const;
     [[nodiscard]] SetResult set_maximum(double value);
     [[nodiscard]] double maximum() const;
-    [[nodiscard]] SetResult set_frequency(double value);
-    [[nodiscard]] double frequency() const;
     [[nodiscard]] SetResult set_is_direction_reversed(bool value);
     [[nodiscard]] bool is_direction_reversed() const;
 

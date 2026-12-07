@@ -23,7 +23,7 @@ namespace vaml {
 // ===========================================================================
 // DRAWING / MEDIA / EMBEDDED TAIL (S554, dep:S553). InkCanvas/InkPresenter (the
 // DONE-classified stylus/mouse stroke surface + the Strokes DP), MediaElement
-// (Source/Volume/Muted + the Media* routed events). WebBrowser/ViewPort3D are
+// (Source/Volume/IsMuted + the Media* routed events). WebBrowser/ViewPort3D are
 // RE-AFFIRMED dependencies on the S520 import/inject seam (a host-linked foreign
 // surface, NOT a VAML-owned native type) — reclassified OUT-OF-SCOPE(11m) in the
 // DAG at S559 (recorded NO-GAP not silent).

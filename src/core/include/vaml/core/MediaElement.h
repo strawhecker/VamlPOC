@@ -36,8 +36,11 @@ public:
     [[nodiscard]] std::string source() const;
     [[nodiscard]] SetResult set_volume(double value);
     [[nodiscard]] double volume() const;
-    [[nodiscard]] SetResult set_muted(bool value);
-    [[nodiscard]] bool muted() const;
+    // WPF `MediaElement.IsMuted` (MediaElement.cs:154 — `IsMutedProperty`).
+    // EXACT-NAME: the prior VAML spelling `Muted` was a different (name, owner)
+    // DP identity and is DESTROYED (Rule 4).
+    [[nodiscard]] SetResult set_is_muted(bool value);
+    [[nodiscard]] bool is_muted() const;
 
     // --- Media* notification ------------------------------------------------
     [[nodiscard]] vaml::Signal<void()>& media_opened() { return onMediaOpened_; }

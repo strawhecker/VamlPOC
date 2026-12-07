@@ -95,10 +95,10 @@ VAML_CORE_EXPORT
 double MediaElement::volume() const { return Get(::vaml::ids::MediaElement::Volume).get<double>(); }
 
 VAML_CORE_EXPORT
-SetResult MediaElement::set_muted(bool v) { return Set(::vaml::ids::MediaElement::Muted, Value::Int32(v ? 1 : 0)); }
+SetResult MediaElement::set_is_muted(bool v) { return Set(::vaml::ids::MediaElement::IsMuted, Value::Int32(v ? 1 : 0)); }
 
 VAML_CORE_EXPORT
-bool MediaElement::muted() const { return Get(::vaml::ids::MediaElement::Muted).get<int>() != 0; }
+bool MediaElement::is_muted() const { return Get(::vaml::ids::MediaElement::IsMuted).get<int>() != 0; }
 
 VAML_CORE_EXPORT
 Size MediaElement::MeasureOverride(const Size& available)

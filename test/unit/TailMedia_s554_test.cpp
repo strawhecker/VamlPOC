@@ -69,8 +69,10 @@ TEST_CASE("S554: MediaElement carries the real media surface + the Media* events
     SHOULD(ShouldlyString(media.source()).ShouldBe("clip.wmv"));
     (void)media.set_volume(0.5);
     SHOULD(ShouldlyIntegral(media.volume() >= 0.49 && media.volume() <= 0.51).ShouldBe(true));
-    (void)media.set_muted(true);
-    SHOULD(ShouldlyIntegral(media.muted()).ShouldBe(true));
+    // S1591 drift closure: the WPF member is `IsMuted` (MediaElement.cs:154) —
+    // the prior VAML `Muted` spelling was an exact-name violation.
+    (void)media.set_is_muted(true);
+    SHOULD(ShouldlyIntegral(media.is_muted()).ShouldBe(true));
     media.Measure(Size{ 320.0f, 180.0f });
 
     SHOULD(ShouldlyString(std::string(MediaOpenedEvent().name())).ShouldBe("MediaOpened"));

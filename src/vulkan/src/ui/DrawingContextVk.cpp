@@ -46,6 +46,79 @@ namespace {
 }
 
 // ---------------------------------------------------------------------------
+// S1591 (Stage 2.1) — WPF device-pixel guideline snapping.
+//
+// Ground truth: WpfGfx `CSnappingFrame::SnapCoordinate` /
+// `SnapTransform` (core/common/guidelinecollection.cpp). A guideline at device
+// coordinate `g` has snapping offset `round(g) - g` (StoreRangeStatic:
+// `CFloatFPU::OffsetToRounded(rCoordDevice)`), so the guideline lands on a whole
+// pixel. `SnapPoint` snaps each primitive point by adding the offset of the
+// NEAREST guideline on that axis (`SnapCoordinate` binary-searches the closest
+// guideline and applies its offset). The deterministic CPU contract uses a
+// scale==1 device mapping (logical==device); a live DPI scale composes into the
+// mvp, not here.
+// ---------------------------------------------------------------------------
+[[nodiscard]] float snap_guideline(float z, const std::vector<double>& guides) noexcept
+{
+    if (guides.empty())
+        return z;
+    const double zd = static_cast<double>(z);
+    double best = guides[0];
+    for (const double g : guides)
+    {
+        if (std::fabs(g - zd) < std::fabs(best - zd))
+            best = g;
+    }
+    const double offset = std::round(best) - best;   // offset to the nearest whole pixel
+    return static_cast<float>(zd + offset);
+}
+
+// Snaps an item's geometric edges/points to the active guideline set (WPF snaps
+// the primitive's points: `SnapPoint` -> `SnapCoordinate` per axis). Box-shaped
+// items snap their four edges (x0,x1 by guideX; y0,y1 by guideY); a line capsule
+// snaps both endpoints; a triangle snaps its three vertices. Ellipse (shape 1)
+// snapping needs the FLATTENED curve points — that is the S482 vector-raster
+// flatten step (recorded, not silent); it is left untouched here.
+void apply_guideline_snapping(DrawItem& item, const std::vector<double>& gx,
+                              const std::vector<double>& gy) noexcept
+{
+    if (gx.empty() && gy.empty())
+        return;
+
+    const bool box = item.kind == DrawItemKind::BorderRect
+                  || item.kind == DrawItemKind::TextGlyph
+                  || (item.kind == DrawItemKind::SolidRect
+                      && (item.shape == 0 || item.shape == 4));
+    if (box)
+    {
+        const float x0 = snap_guideline(item.x, gx);
+        const float x1 = snap_guideline(item.x + item.w, gx);
+        const float y0 = snap_guideline(item.y, gy);
+        const float y1 = snap_guideline(item.y + item.h, gy);
+        item.x = x0;
+        item.y = y0;
+        item.w = x1 - x0;
+        item.h = y1 - y0;
+    }
+    else if (item.kind == DrawItemKind::SolidRect && item.shape == 2)   // line capsule
+    {
+        item.g0 = snap_guideline(item.g0, gx);
+        item.g1 = snap_guideline(item.g1, gy);
+        item.g2 = snap_guideline(item.g2, gx);
+        item.g3 = snap_guideline(item.g3, gy);
+    }
+    else if (item.kind == DrawItemKind::SolidRect && item.shape == 3)   // triangle
+    {
+        item.g0 = snap_guideline(item.g0, gx);
+        item.g1 = snap_guideline(item.g1, gy);
+        item.g2 = snap_guideline(item.g2, gx);
+        item.g3 = snap_guideline(item.g3, gy);
+        item.g4 = snap_guideline(item.g4, gx);
+        item.g5 = snap_guideline(item.g5, gy);
+    }
+}
+
+// ---------------------------------------------------------------------------
 // S1591 (item D) — PathGeometry flattening + polygon tessellation.
 //
 // WPF `Path`/`Polygon`/`Polyline`/`Line` all build a `PathGeometry` as their
@@ -67,12 +140,89 @@ struct FlatFigure
     bool closed = false;
 };
 
+// S482 faithful flattening — WPF `DEFAULT_FLATTENING_TOLERANCE = .25`
+// (WpfGfx core/common/utils.h:37). Curves are subdivided (de Casteljau) until
+// the control points lie within this distance of the chord — the
+// `CBezierFlattener` contract (core/geometry/bezierflattener.cpp, m_rTolerance) —
+// producing an ERROR-BOUNDED polyline that stays smooth at any scale (NO fixed
+// 16-segment faceting; the segment count follows the curve, not a constant).
+constexpr double kFlattenTolerance = 0.25;
+
+inline double pt_line_dist(const vaml::Point& c, const vaml::Point& a,
+                           const vaml::Point& b) noexcept
+{
+    const double dx = static_cast<double>(b.x) - static_cast<double>(a.x);
+    const double dy = static_cast<double>(b.y) - static_cast<double>(a.y);
+    const double len2 = dx * dx + dy * dy;
+    double px, py;
+    if (len2 <= 1e-12)
+    {
+        px = a.x;
+        py = a.y;
+    }
+    else
+    {
+        double t = ((static_cast<double>(c.x) - static_cast<double>(a.x)) * dx
+                    + (static_cast<double>(c.y) - static_cast<double>(a.y)) * dy) / len2;
+        t = std::clamp(t, 0.0, 1.0);
+        px = static_cast<double>(a.x) + t * dx;
+        py = static_cast<double>(a.y) + t * dy;
+    }
+    const double ex = static_cast<double>(c.x) - px;
+    const double ey = static_cast<double>(c.y) - py;
+    return std::sqrt(ex * ex + ey * ey);
+}
+
+inline vaml::Point mid_pt(const vaml::Point& a, const vaml::Point& b) noexcept
+{
+    return vaml::Point{ 0.5f * (a.x + b.x), 0.5f * (a.y + b.y) };
+}
+
+// Recursive de Casteljau cubic flattening to `tol` (bounded depth so a
+// pathological control set still terminates).
+void flatten_cubic(std::vector<vaml::Point>& out, const vaml::Point& p0,
+                   const vaml::Point& c1, const vaml::Point& c2,
+                   const vaml::Point& p3, double tol, int depth = 0)
+{
+    const double flat = std::max(pt_line_dist(c1, p0, p3), pt_line_dist(c2, p0, p3));
+    if (flat <= tol || depth >= 18)
+    {
+        out.push_back(p3);
+        return;
+    }
+    const vaml::Point p01 = mid_pt(p0, c1);
+    const vaml::Point p12 = mid_pt(c1, c2);
+    const vaml::Point p23 = mid_pt(c2, p3);
+    const vaml::Point p012 = mid_pt(p01, p12);
+    const vaml::Point p123 = mid_pt(p12, p23);
+    const vaml::Point mid = mid_pt(p012, p123);
+    flatten_cubic(out, p0, p01, p012, mid, tol, depth + 1);
+    flatten_cubic(out, mid, p123, p23, p3, tol, depth + 1);
+}
+
+// Recursive de Casteljau quadratic flattening to `tol`.
+void flatten_quad(std::vector<vaml::Point>& out, const vaml::Point& p0,
+                  const vaml::Point& c, const vaml::Point& p2, double tol,
+                  int depth = 0)
+{
+    const double flat = pt_line_dist(c, p0, p2);
+    if (flat <= tol || depth >= 18)
+    {
+        out.push_back(p2);
+        return;
+    }
+    const vaml::Point p01 = mid_pt(p0, c);
+    const vaml::Point p12 = mid_pt(c, p2);
+    const vaml::Point mid = mid_pt(p01, p12);
+    flatten_quad(out, p0, p01, mid, tol, depth + 1);
+    flatten_quad(out, mid, p12, p2, tol, depth + 1);
+}
+
 // Flatten one PathStep stream to a list of polyline figures. Mirrors the WPF
 // PathFigure/PathSegment geometry: M/LineTo → vertices; Cubic/Quad (+smooth) and
-// ArcTo → segments (fixed subdivision); Z → closed.
+// ArcTo → error-bounded segments; Z → closed.
 void flatten_path(const vaml::PathGeometry& pg, std::vector<FlatFigure>& out)
 {
-    constexpr int kCurveSteps = 16;
     for (const auto& fig : pg.figures())
     {
         FlatFigure ff;
@@ -110,15 +260,7 @@ void flatten_path(const vaml::PathGeometry& pg, std::vector<FlatFigure>& out)
                     c2 = vaml::Point{ st.a[0], st.a[1] };
                     p3 = vaml::Point{ st.a[2], st.a[3] };
                 }
-                for (int i = 1; i <= kCurveSteps; ++i)
-                {
-                    const float t = static_cast<float>(i) / kCurveSteps;
-                    const float u = 1.0f - t;
-                    const float b0 = u * u * u, b1 = 3.0f * u * u * t,
-                                b2 = 3.0f * u * t * t, b3 = t * t * t;
-                    ff.pts.push_back(vaml::Point{ b0 * p0.x + b1 * c1.x + b2 * c2.x + b3 * p3.x,
-                                                  b0 * p0.y + b1 * c1.y + b2 * c2.y + b3 * p3.y });
-                }
+                flatten_cubic(ff.pts, p0, c1, c2, p3, kFlattenTolerance);
                 lastCubic = c2;
                 cur = p3;
                 break;
@@ -138,14 +280,7 @@ void flatten_path(const vaml::PathGeometry& pg, std::vector<FlatFigure>& out)
                     c = vaml::Point{ 2.0f * cur.x - lastQuad.x, 2.0f * cur.y - lastQuad.y };
                     p2 = vaml::Point{ st.a[0], st.a[1] };
                 }
-                constexpr int kQ = 12;
-                for (int i = 1; i <= kQ; ++i)
-                {
-                    const float t = static_cast<float>(i) / kQ;
-                    const float u = 1.0f - t;
-                    ff.pts.push_back(vaml::Point{ u * u * p0.x + 2.0f * u * t * c.x + t * t * p2.x,
-                                                  u * u * p0.y + 2.0f * u * t * c.y + t * t * p2.y });
-                }
+                flatten_quad(ff.pts, p0, c, p2, kFlattenTolerance);
                 lastQuad = c;
                 cur = p2;
                 break;
@@ -191,8 +326,21 @@ void flatten_path(const vaml::PathGeometry& pg, std::vector<FlatFigure>& out)
                 constexpr float kPi = 3.14159265358979f;
                 if (!sweep && dtheta > 0.0f) dtheta -= 2.0f * kPi;
                 if (sweep && dtheta < 0.0f) dtheta += 2.0f * kPi;
-                int n = static_cast<int>(std::ceil(std::fabs(dtheta) / (kPi / 12.0f)));
+                // Error-bounded arc flattening: choose the step so the sagitta
+                // r*(1-cos(step/2)) <= tolerance (same tolerance the Bezier
+                // flattener uses), instead of a fixed pi/12 step.
+                const float rmax = std::max(rxs, rys);
+                float maxAngle = kPi;
+                if (rmax > static_cast<float>(kFlattenTolerance))
+                {
+                    const float cosHalf = std::clamp(
+                        1.0f - static_cast<float>(kFlattenTolerance) / rmax, -1.0f, 1.0f);
+                    maxAngle = 2.0f * std::acos(cosHalf);
+                }
+                if (!(maxAngle > 1e-4f)) maxAngle = 1e-4f;
+                int n = static_cast<int>(std::ceil(std::fabs(dtheta) / maxAngle));
                 if (n < 1) n = 1;
+                if (n > 8192) n = 8192;
                 for (int i = 1; i <= n; ++i)
                 {
                     const float t = theta1 + dtheta * (static_cast<float>(i) / n);
@@ -294,6 +442,117 @@ void tessellate_polygon(const std::vector<vaml::Point>& in,
         tris.push_back({ v[idx[0]], v[idx[1]], v[idx[2]] });
 }
 
+// S482 faithful FILL-RULE tessellation across MULTIPLE contours — the WPF
+// `CTessellator : CScanner` (core/common/tessellate/tessellate.h:49,
+// `CGeneralFillTessellator::SendGeometry` -> `CTessellator`, FillTessellator.cpp:215)
+// contract. WPF resolves the fill rule (`MilFillMode` Winding=Nonzero /
+// Alternate=EvenOdd, wgx_core_types.h:975) on the CPU scan converter
+// (`scanner.cpp:1211` `ClassifyWinding` / `ClassifyAlternate`) and tessellates
+// the FILLED region into non-overlapping trapezoid bands BEFORE the GPU fills
+// them. This ports that: every figure is treated as a CLOSED contour (a fill
+// implicitly closes an open figure), the contours are filled TOGETHER under the
+// rule, and the filled region is emitted as trapezoid-band triangles. An inner
+// contour wound the same as the outer (EvenOdd) therefore PUNCHES a hole instead
+// of filling each figure independently (the previous per-figure ear-clip).
+void tessellate_fill(const std::vector<FlatFigure>& figs, bool nonzero,
+                     std::vector<std::array<vaml::Point, 3>>& tris)
+{
+    struct BandEdge
+    {
+        double x0, y0, x1, y1;
+        int    dir;   // +1 if it descends (y grows), -1 if it ascends
+    };
+    std::vector<BandEdge> edges;
+    std::vector<double>   ys;
+    for (const FlatFigure& ff : figs)
+    {
+        const std::vector<vaml::Point>& p = ff.pts;
+        if (p.size() < 2)
+            continue;
+        const std::size_t n = p.size();
+        for (std::size_t i = 0; i < n; ++i)
+        {
+            const vaml::Point& a = p[i];
+            const vaml::Point& b = p[(i + 1) % n]; // close the contour for fill
+            if (a.y == b.y)
+                continue; // horizontal edges never change winding -> skip
+            BandEdge e;
+            e.x0 = a.x; e.y0 = a.y; e.x1 = b.x; e.y1 = b.y;
+            e.dir = (b.y > a.y) ? 1 : -1;
+            edges.push_back(e);
+            ys.push_back(a.y);
+            ys.push_back(b.y);
+        }
+    }
+    if (edges.empty())
+        return;
+    std::sort(ys.begin(), ys.end());
+    ys.erase(std::unique(ys.begin(), ys.end()), ys.end());
+    if (ys.size() < 2)
+        return;
+
+    auto x_at = [](const BandEdge& e, double y) -> double {
+        const double dy = e.y1 - e.y0;
+        if (std::fabs(dy) < 1e-12)
+            return e.x0;
+        return e.x0 + (e.x1 - e.x0) * (y - e.y0) / dy;
+    };
+
+    auto emit_span = [&](const BandEdge* l, const BandEdge* r, double ya, double yb) {
+        const double xLa = x_at(*l, ya), xLb = x_at(*l, yb);
+        const double xRa = x_at(*r, ya), xRb = x_at(*r, yb);
+        if (std::fabs(xRa - xLa) < 1e-6 && std::fabs(xRb - xLb) < 1e-6)
+            return;
+        const vaml::Point p0{ static_cast<float>(xLa), static_cast<float>(ya) };
+        const vaml::Point p1{ static_cast<float>(xRa), static_cast<float>(ya) };
+        const vaml::Point p2{ static_cast<float>(xRb), static_cast<float>(yb) };
+        const vaml::Point p3{ static_cast<float>(xLb), static_cast<float>(yb) };
+        tris.push_back({ p0, p1, p2 });
+        tris.push_back({ p0, p2, p3 });
+    };
+
+    for (std::size_t k = 0; k + 1 < ys.size(); ++k)
+    {
+        const double ya = ys[k];
+        const double yb = ys[k + 1];
+        if (yb - ya < 1e-9)
+            continue;
+        const double ymid = 0.5 * (ya + yb);
+        struct Crossing { double x; const BandEdge* e; };
+        std::vector<Crossing> xs;
+        for (const BandEdge& e : edges)
+        {
+            const double lo = std::min(e.y0, e.y1);
+            const double hi = std::max(e.y0, e.y1);
+            if (ymid >= lo && ymid < hi)   // half-open ray avoids double-counting
+                xs.push_back({ x_at(e, ymid), &e });
+        }
+        if (xs.size() < 2u)
+            continue;
+        std::sort(xs.begin(), xs.end(),
+                  [](const Crossing& a, const Crossing& b) { return a.x < b.x; });
+
+        if (nonzero)
+        {
+            int winding = 0;
+            const BandEdge* left = nullptr;
+            bool in = false;
+            for (const Crossing& c : xs)
+            {
+                winding += c.e->dir;
+                const bool nowIn = (winding != 0);
+                if (!in && nowIn)      { left = c.e; in = true; }
+                else if (in && !nowIn) { emit_span(left, c.e, ya, yb); in = false; }
+            }
+        }
+        else
+        {
+            for (std::size_t i = 0; i + 1 < xs.size(); i += 2)
+                emit_span(xs[i].e, xs[i + 1].e, ya, yb);
+        }
+    }
+}
+
 } // namespace
 
 DrawingContextVk::DrawingContextVk(std::vector<DrawItem>& out) noexcept
@@ -348,11 +607,11 @@ CompositeNode DrawingContextVk::content_root()
     CompositeNode root = std::move(groupStack_.back().node);
     root.alpha = 1.0;   // the element's VisualOpacity lives on the ELEMENT node, not here
 
-    if (!usedOpacityGroup_)
+    if (!usedContentGroup_)
     {
         // Collapse the single alpha-1 leaf into root.items so the flat consumers
         // (gather_local_items fast path) see exactly the flat content (children
-        // empty). Byte-identical to the pre-3.7 content for non-push elements.
+        // empty). Byte-identical to the pre-3.7 content for non-group elements.
         if (root.children.size() == 1u && root.children[0].children.empty())
         {
             root.items = std::move(root.children[0].items);
@@ -365,6 +624,15 @@ CompositeNode DrawingContextVk::content_root()
 void DrawingContextVk::push_item(DrawItem item)
 {
     const State& s = state();
+
+    // S1591 (Stage 2.1) — device-pixel guideline snapping (PushGuidelineSet /
+    // PushGuidelineY1 / PushGuidelineY2). The primitive's edges snap to the
+    // nearest active guideline's whole-pixel offset BEFORE the model/clip fold,
+    // so the recorded geometry carries the snapped, crisp-edge coordinates
+    // (WPF `CSnappingFrame::SnapPoint`). A no-guideline push leaves the item
+    // byte-identical (the fast path).
+    apply_guideline_snapping(item, s.guideX, s.guideY);
+
     // The accumulated model transform (composition-node SetTransform). An
     // identity transform is the DrawItem default — leaving it untouched keeps the
     // S206 identity fast path for the common no-PushTransform case.
@@ -541,8 +809,21 @@ void DrawingContextVk::DrawGeometry(vaml::Brush* brush, const vaml::Pen& pen,
         if (brush != nullptr && !figs.empty())
         {
             std::vector<std::array<vaml::Point, 3>> tris;
-            for (const FlatFigure& ff : figs)
-                tessellate_polygon(ff.pts, tris);
+            if (figs.size() == 1u)
+            {
+                // A SINGLE contour: ear-clip (exact for a simple polygon — the
+                // authored Rect / Polygon / Polyline / single-figure icon path).
+                tessellate_polygon(figs[0].pts, tris);
+            }
+            else
+            {
+                // MULTIPLE contours: fill them TOGETHER under the geometry's
+                // FillRule (WPF `MilFillMode` Winding=Nonzero / Alternate=EvenOdd;
+                // FillRule.cs maps 0 -> EvenOdd, 1 -> Nonzero). The scanline band
+                // tessellator (CTessellator) punches true multi-contour holes
+                // instead of filling each figure's AABB.
+                tessellate_fill(figs, pg.fill_rule() != 0, tris);
+            }
             const Color4 c = to_color4(brush->color());
             for (const auto& t : tris)
                 push_item(triangle_item(t[0].x, t[0].y, t[1].x, t[1].y,
@@ -770,6 +1051,7 @@ void DrawingContextVk::DrawVideo(vaml::MediaPlayer* player, const vaml::Rect& re
 void DrawingContextVk::PushClip(const vaml::Geometry& clipGeometry)
 {
     State next = state();
+    next.opensGroup = false;   // a clip push never opens a content group
     next.hasClip = true;
     next.clip = clipGeometry.bounds();
     next.clipShape = 0;
@@ -795,12 +1077,34 @@ void DrawingContextVk::PushClip(const vaml::Geometry& clipGeometry)
     stack_.push_back(next);
 }
 
-void DrawingContextVk::PushOpacityMask(vaml::Brush*)
+void DrawingContextVk::PushOpacityMask(vaml::Brush* opacityMask)
 {
-    // A mask needs the offscreen mask substrate (S482 group compositing); the
-    // state is pushed so the pairing Pop() stays balanced, but no mask is applied
-    // to the recorded items yet. Recorded forward token.
+    // S1591 (Stage 2.3) — WPF `PushOpacityMask` opens a COMPOSITION GROUP whose
+    // flattened content is modulated by the brush's coverage (the composition
+    // node's `SetAlphaMask`, Visual.cs UpdateOpacityMask -> SourceVisual). The
+    // sink records that faithfully: a branchless PushOpacity group whose node
+    // carries the mask. A SolidColorBrush coverage is exact (uniform color.a); a
+    // per-pixel gradient/image brush mask is the S482/S483 raster substrate
+    // (documented forward — the uniform coverage is the honest headless model).
     stack_.push_back(state());
+    stack_.back().opensGroup = false;   // reset the copied frame; set below iff grouped
+    if (opacityMask == nullptr)
+    {
+        // A null mask is the identity group (WPF: no mask, fully opaque). Keep the
+        // balanced push/pop pair but open no content group.
+        return;
+    }
+    stack_.back().opensGroup = true;
+    usedContentGroup_ = true;
+    // Seal the enclosing context's in-progress run (content BEFORE the mask keeps
+    // its z-order), then open the masked group.
+    flush_leaf();
+    GroupContext g;
+    g.node.alpha = 1.0;                     // the mask modulates coverage, not alpha
+    g.node.alphaMaskActive = true;
+    g.node.alphaMaskCoverage = static_cast<float>(opacityMask->color().a) / 255.0f;
+    g.isRoot = false;
+    groupStack_.push_back(std::move(g));
 }
 
 void DrawingContextVk::PushOpacity(double opacity)
@@ -809,12 +1113,14 @@ void DrawingContextVk::PushOpacity(double opacity)
     // balanced State frame (transform/clip only; opacity is no longer folded per
     // item) so Pop() stays paired, then open the faithful COMPOSITION GROUP.
     stack_.push_back(state());
+    stack_.back().opensGroup = true;   // this frame IS a group opener (Pop seals it)
     // S1591 (Stage 3.7) — open a real COMPOSITION GROUP. Seal the current leaf run
     // of the enclosing context (so items recorded BEFORE the push keep their place),
     // then push a new content context carrying the push alpha. Its content (drawn
     // now) becomes the group's runs; the group alpha is applied ONCE at composite
     // time (WPF `CompositionNode.SetAlpha`). Nested pushes multiply by nesting.
     usedOpacityGroup_ = true;
+    usedContentGroup_ = true;
     flush_leaf();
     GroupContext g;
     g.node.alpha = opacity;
@@ -830,6 +1136,7 @@ void DrawingContextVk::PushOpacity(double opacity, vaml::AnimationClock&)
 void DrawingContextVk::PushTransform(const vaml::Transform& transform)
 {
     State next = state();
+    next.opensGroup = false;   // a transform push never opens a content group
     // The pushed transform composes INNER of the accumulated model (the pushed
     // transform applies first to the geometry, then the parent transform) — the
     // WPF composition-node nesting order.
@@ -837,44 +1144,88 @@ void DrawingContextVk::PushTransform(const vaml::Transform& transform)
     stack_.push_back(next);
 }
 
-void DrawingContextVk::PushGuidelineSet(vaml::GuidelineSet&)
+void DrawingContextVk::PushGuidelineSet(vaml::GuidelineSet& guidelines)
 {
-    stack_.push_back(state());   // pixel-snapping guidelines are a raster hint
+    // S1591 (Stage 2.1) — real device-pixel guideline snapping. WPF
+    // `PushGuidelineSet` pushes a `GuidelineSet` whose X/Y guidelines apply to
+    // ALL drawing operations until the corresponding Pop (`DrawingContext.cs:379`)
+    // — the snapping-frame stack `CSnappingFrame::PushFrame/PopFrame`
+    // (guidelinecollection.cpp). The subsequent recorded primitives snap their
+    // edges to the nearest guideline's whole-pixel offset (`push_item` ->
+    // `apply_guideline_snapping`). The guidelines ACCUMULATE onto the enclosing
+    // frame (an inner push sees the outer guidelines too, matching the frame
+    // stack); Pop reverts. This opens no content group.
+    State next = state();
+    next.opensGroup = false;
+    for (const double x : guidelines.guidelines_x())
+        next.guideX.push_back(x);
+    for (const double y : guidelines.guidelines_y())
+        next.guideY.push_back(y);
+    stack_.push_back(std::move(next));
 }
 
-void DrawingContextVk::PushGuidelineY1(double)
+void DrawingContextVk::PushGuidelineY1(double coordinate)
 {
-    stack_.push_back(state());
+    // S1591 (Stage 2.1) — WPF `PushGuidelineY1` (Generated/DrawingContext.cs:391):
+    // explicitly push ONE horizontal guideline at `coordinate`. Used by the text
+    // engine to snap a run's baseline (`DrawingState.cs:62`). Applies until Pop.
+    State next = state();
+    next.opensGroup = false;
+    next.guideY.push_back(coordinate);
+    stack_.push_back(std::move(next));
 }
 
-void DrawingContextVk::PushGuidelineY2(double, double)
+void DrawingContextVk::PushGuidelineY2(double leadingCoordinate, double offsetToDrift)
 {
-    stack_.push_back(state());
+    // S1591 (Stage 2.1) — WPF `PushGuidelineY2` (Generated/DrawingContext.cs:404):
+    // push a PAIR of horizontal guidelines — a LEADING guideline at
+    // `leadingCoordinate` and a DRIVEN guideline at
+    // `leadingCoordinate + offsetToDrift`. Used to keep a decoration (e.g. an
+    // underline) a stable rounded gap from a text baseline
+    // (`SimpleTextLine.cs:1858`). Applies until Pop.
+    State next = state();
+    next.opensGroup = false;
+    next.guideY.push_back(leadingCoordinate);
+    next.guideY.push_back(leadingCoordinate + offsetToDrift);
+    stack_.push_back(std::move(next));
 }
+
 
 void DrawingContextVk::PushEffect(vaml::BitmapEffect*, vaml::BitmapEffectInput*)
 {
-    // The legacy BitmapEffect substrate mirrors PushOpacityMask; balanced push.
+    // S1591 (Stage 2.2) — WPF-source audit result: `BitmapEffect` /
+    // `BitmapEffectInput` and `DrawingContext.PushEffect(BitmapEffect, ...)` are
+    // `[Obsolete]` in WPF (Media/Effects/BitmapEffect.cs / Generated/DrawingContext.cs)
+    // — the legacy hardware-effect substrate superseded by `Visual.Effect`
+    // (SetEffect, Visual.cs:1438), which VAML models on the composition node
+    // (CompositeNode.effectActive, consumed by composite_tree). The legacy push
+    // therefore opens NO group (its raster substrate is the obsolete pipeline, not
+    // re-created): the balanced Push/Pop pairing (the observable contract) is
+    // preserved and it never seals an enclosing opacity/mask group. This is a
+    // SOURCED forward disposition, not a silent drop.
     stack_.push_back(state());
+    stack_.back().opensGroup = false;
 }
 
 void DrawingContextVk::Pop()
 {
     if (stack_.size() > 1)
     {
+        // S1591 (Stage 2) — close a content group IFF the frame being popped is a
+        // group opener (PushOpacity / PushOpacityMask). A Pop of a
+        // PushTransform/PushClip/PushGuideline*/PushEffect frame must NOT seal an
+        // enclosing opacity/mask group (WPF pairing: only opacity/mask open a
+        // composition group; a nested clip/transform inside a translucent group
+        // stays INSIDE that group).
+        const bool opensGroup = stack_.back().opensGroup;
         stack_.pop_back();
-    }
-    // S1591 (Stage 3.7) — close a PushOpacity group: seal its current leaf run, then
-    // append the finished group (alpha + its own ordered runs) as a run of its
-    // parent, preserving z-order (content before / inside / after a group paints in
-    // record order). A Pop for a non-opacity push (PushClip/PushTransform/mask/
-    // effect/guideline) has no group frame to close — guarded by the size check.
-    if (groupStack_.size() > 1)
-    {
-        flush_leaf();
-        GroupContext done = std::move(groupStack_.back());
-        groupStack_.pop_back();
-        groupStack_.back().node.children.push_back(std::move(done.node));
+        if (opensGroup && groupStack_.size() > 1)
+        {
+            flush_leaf();
+            GroupContext done = std::move(groupStack_.back());
+            groupStack_.pop_back();
+            groupStack_.back().node.children.push_back(std::move(done.node));
+        }
     }
 }
 

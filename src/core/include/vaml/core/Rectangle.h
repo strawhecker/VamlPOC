@@ -54,17 +54,47 @@ public:
     [[nodiscard]] double radius_x() const;
     [[nodiscard]] SetResult set_radius_y(double value);
     [[nodiscard]] double radius_y() const;
+
+    // WPF Rectangle.RenderedGeometry / GeometryTransform (Rectangle.cs:85-115):
+    // RenderedGeometry = RectangleGeometry(_rect, RadiusX, RadiusY);
+    // GeometryTransform = Identity.
+    [[nodiscard]] std::shared_ptr<Geometry> rendered_geometry() const override;
+    [[nodiscard]] vaml::Matrix2D geometry_transform() const override;
+
     // Width/Height are the base UIElement WPF-style layout DPs (auto/NaN — the
     // S123 reconciler applies them, recorded NO-GAP not silent); a shape's box
     // is the inherited base Width/Height + the S123 stretch-vs-wrap finalizer.
 
 protected:
+    // WPF Rectangle.MeasureOverride (Rectangle.cs:119-147): UniformToFill sizes to
+    // the largest square the constraint allows; every other mode -> GetNaturalSize().
     vaml::Size MeasureOverride(const vaml::Size& available) override;
+    // WPF Rectangle.ArrangeOverride (Rectangle.cs:157-203): _rect = Rect(margin,
+    // margin, max(0, finalW - penThickness), max(0, finalH - penThickness)) then the
+    // Stretch mode (None -> 0x0, Fill -> as-is, Uniform -> max square that fits,
+    // UniformToFill -> min square that fills).
+    vaml::Size ArrangeOverride(vaml::Size finalSize) override;
+
+    // WPF Rectangle.DefiningGeometry (Rectangle.cs:205-212) =
+    // RectangleGeometry(_rect, RadiusX, RadiusY).
+    [[nodiscard]] std::shared_ptr<Geometry> defining_geometry() const override;
+
+    // WPF Rectangle internal overrides (Rectangle.cs:236-260).
+    void cache_defining_geometry() override;
+    [[nodiscard]] vaml::Size get_natural_size() const override;
+    [[nodiscard]] vaml::Rect get_defining_geometry_bounds() const override;
+
     // WPF Rectangle.OnRender (Rectangle.cs:230):
     //     drawingContext.DrawRoundedRectangle(Fill, GetPen(), _rect, RadiusX, RadiusY);
     // Faithful: the sharp-cornered case (default RadiusX==RadiusY==0) and the
     // rounded case are the SAME DrawRoundedRectangle primitive, exactly as WPF.
     void OnRender(DrawingContext& drawingContext) override;
+
+private:
+    // WPF Rectangle private field `_rect` (Rectangle.cs:266) — the arranged
+    // drawable box in the element's LOCAL space (pen-inset by ArrangeOverride).
+    vaml::Rect rect_ = vaml::Rect{ 0.0f, 0.0f, 0.0f, 0.0f };
+    bool rectSet_ = false;
 };
 
 } // namespace vaml

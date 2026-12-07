@@ -160,7 +160,7 @@ static_assert(::vaml::ids::Line::Y1.raw() == 0x00250005u, "Line.Y1 != manifest r
 static_assert(::vaml::ids::Line::Y2.raw() == 0x00250006u, "Line.Y2 != manifest raw");
 static_assert(::vaml::ids::ListBoxItem::IsHighlighted.raw() == 0x00260000u, "ListBoxItem.IsHighlighted != manifest raw");
 static_assert(::vaml::ids::ListBoxItem::IsSelected.raw() == 0x00260001u, "ListBoxItem.IsSelected != manifest raw");
-static_assert(::vaml::ids::MediaElement::Muted.raw() == 0x00270000u, "MediaElement.Muted != manifest raw");
+static_assert(::vaml::ids::MediaElement::IsMuted.raw() == 0x00270000u, "MediaElement.IsMuted != manifest raw");
 static_assert(::vaml::ids::MediaElement::Source.raw() == 0x00270001u, "MediaElement.Source != manifest raw");
 static_assert(::vaml::ids::MediaElement::Volume.raw() == 0x00270002u, "MediaElement.Volume != manifest raw");
 static_assert(::vaml::ids::Menu::IsMainMenu.raw() == 0x00280000u, "Menu.IsMainMenu != manifest raw");
@@ -247,6 +247,14 @@ static_assert(::vaml::ids::Separator::Thickness.raw() == 0x003A0000u, "Separator
 static_assert(::vaml::ids::Shape::Fill.raw() == 0x003B0000u, "Shape.Fill != manifest raw");
 static_assert(::vaml::ids::Shape::Stroke.raw() == 0x003B0001u, "Shape.Stroke != manifest raw");
 static_assert(::vaml::ids::Shape::StrokeThickness.raw() == 0x003B0002u, "Shape.StrokeThickness != manifest raw");
+static_assert(::vaml::ids::Shape::Stretch.raw() == 0x003B0003u, "Shape.Stretch != manifest raw");
+static_assert(::vaml::ids::Shape::StrokeStartLineCap.raw() == 0x003B0004u, "Shape.StrokeStartLineCap != manifest raw");
+static_assert(::vaml::ids::Shape::StrokeEndLineCap.raw() == 0x003B0005u, "Shape.StrokeEndLineCap != manifest raw");
+static_assert(::vaml::ids::Shape::StrokeDashCap.raw() == 0x003B0006u, "Shape.StrokeDashCap != manifest raw");
+static_assert(::vaml::ids::Shape::StrokeLineJoin.raw() == 0x003B0007u, "Shape.StrokeLineJoin != manifest raw");
+static_assert(::vaml::ids::Shape::StrokeMiterLimit.raw() == 0x003B0008u, "Shape.StrokeMiterLimit != manifest raw");
+static_assert(::vaml::ids::Shape::StrokeDashOffset.raw() == 0x003B0009u, "Shape.StrokeDashOffset != manifest raw");
+static_assert(::vaml::ids::Shape::StrokeDashArray.raw() == 0x003B000Au, "Shape.StrokeDashArray != manifest raw");
 static_assert(::vaml::ids::SinglePageViewer::Document.raw() == 0x003C0000u, "SinglePageViewer.Document != manifest raw");
 static_assert(::vaml::ids::SolidColorBrush::Color.raw() == 0x003D0000u, "SolidColorBrush.Color != manifest raw");
 static_assert(::vaml::ids::StackPanel::Orientation.raw() == 0x003E0000u, "StackPanel.Orientation != manifest raw");
@@ -284,7 +292,6 @@ static_assert(::vaml::ids::TextBox::CharacterCasing.raw() == 0x00460002u, "TextB
 static_assert(::vaml::ids::TextBox::MaxLines.raw() == 0x00460003u, "TextBox.MaxLines != manifest raw");
 static_assert(::vaml::ids::TextBox::MinLines.raw() == 0x00460004u, "TextBox.MinLines != manifest raw");
 static_assert(::vaml::ids::TextBox::MaxLength.raw() == 0x00460005u, "TextBox.MaxLength != manifest raw");
-static_assert(::vaml::ids::TickBar::Frequency.raw() == 0x00470000u, "TickBar.Frequency != manifest raw");
 static_assert(::vaml::ids::TickBar::IsDirectionReversed.raw() == 0x00470001u, "TickBar.IsDirectionReversed != manifest raw");
 static_assert(::vaml::ids::TickBar::Maximum.raw() == 0x00470002u, "TickBar.Maximum != manifest raw");
 static_assert(::vaml::ids::TickBar::Minimum.raw() == 0x00470003u, "TickBar.Minimum != manifest raw");

@@ -59,11 +59,60 @@ struct Region
     float x0 = 0.0f, y0 = 0.0f, x1 = 0.0f, y1 = 0.0f;
     // S1591 (item 1.5) — the clip REGION shape inside the AABB: 0 = rect (the
     // AABB itself), 1 = ellipse inscribed in it (center (ecx,ecy), radii (erx,ery)
-    // in root space). WPF `Clip` is a Geometry; the region is honored, not just
-    // its bounding rectangle.
+    // in root space), 2 = arbitrary PATH (flattened contours + fill rule, S482b).
+    // WPF `Clip` is a Geometry; the region is honored, not just its bounding rect.
     int   shape = 0;
     float ecx = 0.0f, ecy = 0.0f, erx = 0.0f, ery = 0.0f;
+    // S482b — the flattened path-clip contours (borrowed from the node; stable for
+    // the duration of composite_tree) + its fill rule. Used when shape == 2.
+    const std::vector<std::vector<vaml::Point>>* pathContours = nullptr;
+    bool  pathNonzero = false;
 };
+
+// S1591 (S482b) — point-in-path test with the WPF fill rule (MilFillMode:
+// Winding=Nonzero / Alternate=EvenOdd; scanner.cpp ClassifyWinding/ClassifyAlternate).
+// Returns true when (px,py) lies inside the filled region of the union of the
+// closed contours under `nonzero`. The pixel-centre binary sample mirrors the
+// fill tessellator's coverage (tri_coverage): a partitioned fill covers fully and
+// the exterior/holes stay 0.
+bool path_point_inside(float px, float py,
+                       const std::vector<std::vector<vaml::Point>>& contours,
+                       bool nonzero) noexcept
+{
+    int winding = 0;    // signed winding number (Nonzero)
+    int crossings = 0;  // unsigned crossing count (EvenOdd)
+    for (const auto& c : contours)
+    {
+        const std::size_t n = c.size();
+        if (n < 2u)
+            continue;
+        for (std::size_t i = 0, j = n - 1; i < n; j = i++)
+        {
+            const vaml::Point& a = c[j];   // previous vertex
+            const vaml::Point& b = c[i];   // current vertex
+            const bool aAbove = (a.y > py);
+            const bool bAbove = (b.y > py);
+            if (aAbove == bAbove)
+                continue;                  // edge does not straddle the scan line
+            // x of the edge at y == py (the crossing point).
+            const double dy = static_cast<double>(b.y) - static_cast<double>(a.y);
+            const double xint = (dy != 0.0)
+                ? static_cast<double>(b.x - a.x) * (static_cast<double>(py) - a.y) / dy
+                      + static_cast<double>(a.x)
+                : static_cast<double>(a.x);
+            if (static_cast<double>(px) < xint)   // crossing lies to the +x ray
+            {
+                ++crossings;
+                if (b.y > a.y) ++winding;      // upward edge (CCW for standard order)
+                else           --winding;      // downward edge
+            }
+        }
+    }
+    if (nonzero)
+        return winding != 0;
+    return (crossings & 1) != 0;
+}
+
 
 // The node properties that affect HOW content is RASTERIZED (`SetRenderOptions`
 // EdgeMode, `SetGuidelineCollection`) — accumulated down the tree (a node's
@@ -114,6 +163,15 @@ Region intersect_region(const Region& a, const Region& b) noexcept
     {
         r.shape = 1; r.ecx = a.ecx; r.ecy = a.ecy; r.erx = a.erx; r.ery = a.ery;
     }
+    // S482b — an arbitrary PATH region: prefer the tighter inner clip `b`, else `a`.
+    if (b.shape == 2)
+    {
+        r.shape = 2; r.pathContours = b.pathContours; r.pathNonzero = b.pathNonzero;
+    }
+    else if (a.shape == 2)
+    {
+        r.shape = 2; r.pathContours = a.pathContours; r.pathNonzero = a.pathNonzero;
+    }
     return r;
 }
 
@@ -148,18 +206,16 @@ float tri_coverage(float px, float py,
     const float e2 = (ax - cx) * (py - cy) - (ay - cy) * (px - cx);
     const bool inside = (e0 >= 0.0f && e1 >= 0.0f && e2 >= 0.0f)
                         || (e0 <= 0.0f && e1 <= 0.0f && e2 <= 0.0f);
-    if (!inside)
-        return 0.0f;
-    auto len = [](float x1, float y1, float x2, float y2) {
-        const float dx = x2 - x1, dy = y2 - y1;
-        return std::sqrt(dx * dx + dy * dy);
-    };
-    const float l0 = len(ax, ay, bx, by), l1 = len(bx, by, cx, cy), l2 = len(cx, cy, ax, ay);
-    const float d0 = l0 > 1e-9f ? std::fabs(e0) / l0 : 1.0f;
-    const float d1 = l1 > 1e-9f ? std::fabs(e1) / l1 : 1.0f;
-    const float d2 = l2 > 1e-9f ? std::fabs(e2) / l2 : 1.0f;
-    const float md = std::min(d0, std::min(d1, d2));          // px from nearest edge
-    return std::clamp(md + 0.5f, 0.0f, 1.0f);                 // soft 1px edge
+    // S482: a FILLED path is tessellated into MANY triangles (bands) that
+    // partition the SAME region. WPF resolves the fill-rule coverage ONCE on the
+    // CPU scan converter; in this per-item source-over model the faithful
+    // counterpart is a PIXEL-CENTRE (binary) sample: a pixel centre lies inside
+    // exactly ONE tessellation triangle of a non-overlapping partition, so it is
+    // fully covered — adjacent same-colour triangles of the partition do NOT
+    // double-blend / under-cover at their shared edges (which a soft per-edge
+    // feather would cause: 0.75 at every interior diagonal/band boundary). The
+    // interior of a hole / the exterior is covered by NO triangle -> 0.
+    return inside ? 1.0f : 0.0f;
 }
 
 // S1591 (item D) — signed distance from (px,py) to a rounded box [x0,x1]x[y0,y1]
@@ -508,6 +564,15 @@ void blend_item_ex(float* px, int w, int h, const DrawItem& item, double alphaSc
                                   * static_cast<double>(std::min(region.erx, region.ery))
                                   + 0.5, 0.0, 1.0);
             }
+            // S482b — an arbitrary PATH clip region masks the pixel to the TRUE
+            // filled region under its fill rule (a triangular / arbitrary path Clip
+            // clips to its shape, NOT its AABB). Pixel-centre coverage matches the
+            // fill tessellator (`tri_coverage` / `scanner.cpp`).
+            if (region.active && region.shape == 2 && region.pathContours != nullptr)
+            {
+                if (!path_point_inside(px0 + 0.5f, py0 + 0.5f, *region.pathContours, region.pathNonzero))
+                    cov = 0.0;
+            }
             if (item.clipActive && item.clipShape == 1)
             {
                 const double cdx = (static_cast<double>(px0) + 0.5 - static_cast<double>(item.clipG0))
@@ -727,6 +792,14 @@ void composite_tree(const CompositeNode& root, CompositeBuffer& out)
                 r.shape = 1;
                 r.ecx = node.clipGx; r.ecy = node.clipGy;
                 r.erx = node.clipGrx; r.ery = node.clipGry;
+            }
+            // S482b — an arbitrary PATH Clip: carry the flattened contours + fill
+            // rule so the sub-tree is masked to the true region, not its AABB.
+            else if (node.clipShape == 2 && node.clipPathActive && !node.clipPathContours.empty())
+            {
+                r.shape = 2;
+                r.pathContours = &node.clipPathContours;
+                r.pathNonzero = node.clipPathNonzero;
             }
             region = intersect_region(region, r);
         }
