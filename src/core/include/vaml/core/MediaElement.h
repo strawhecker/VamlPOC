@@ -11,6 +11,7 @@
 #include "vaml/core/ICommand.h"      // S246 — the ONE command interface (Button : ICommandSource)
 #include "vaml/core/ICommandSource.h"// 11n-2 — the command-invoking touchpoint anchor
 #include "vaml/core/Value.h"         // Value — the command-parameter domain
+#include "vaml/core/MediaPlayer.h"    // MediaState (MediaElement.cs MediaState DPs) + the player OnRender hands to DrawVideo
 #include "vaml/core/StickyNote.h"    // 11k-A — the StickyNote annotation control (+ CAF engine)
 #include <cstdint>
 #include <memory>
@@ -42,10 +43,36 @@ public:
     [[nodiscard]] SetResult set_is_muted(bool value);
     [[nodiscard]] bool is_muted() const;
 
+    // WPF MediaElement transport/behavior DPs (MediaElement.cs:141/167/180/193) —
+    // 1:1 (name, owner) identity; wired to the lazily-created MediaPlayer below.
+    [[nodiscard]] SetResult set_balance(double value);
+    [[nodiscard]] double balance() const;
+    [[nodiscard]] SetResult set_scrubbing_enabled(bool value);
+    [[nodiscard]] bool scrubbing_enabled() const;
+    [[nodiscard]] SetResult set_loaded_behavior(MediaState value);
+    [[nodiscard]] MediaState loaded_behavior() const;
+    [[nodiscard]] SetResult set_unloaded_behavior(MediaState value);
+    [[nodiscard]] MediaState unloaded_behavior() const;
+
     // --- Media* notification ------------------------------------------------
     [[nodiscard]] vaml::Signal<void()>& media_opened() { return onMediaOpened_; }
     [[nodiscard]] vaml::Signal<void()>& media_ended() { return onMediaEnded_; }
     [[nodiscard]] vaml::Signal<void()>& media_failed() { return onMediaFailed_; }
+
+    // --- S1591 / S5 — MediaElement class handlers (the WPF event-sink surface) --
+    // WPF MediaElement.cs:877/891/901/911/921/931 — the internal `On*` handlers
+    // the player backend raises; each `RaiseEvent(new RoutedEventArgs(<Event>, this))`
+    // (or an `ExceptionRoutedEventArgs`/`MediaScriptCommandRoutedEventArgs`
+    // payload). These are the faithful routed-event producers for the six
+    // Media* routed identities; the media-decode mechanism itself is stripped
+    // (the observable `RaiseEvent` contract is preserved). Public here so a host
+    // media backend can drive them (the WPF `_helper` wiring).
+    void OnMediaOpened();
+    void OnMediaEnded();
+    void OnMediaFailed(const std::string& errorMessage);
+    void OnBufferingStarted();
+    void OnBufferingEnded();
+    void OnScriptCommand(const std::string& parameterType, const std::string& parameterValue);
 
 protected:
     vaml::Size MeasureOverride(const vaml::Size& available) override;

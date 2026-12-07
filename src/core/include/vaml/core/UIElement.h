@@ -215,6 +215,16 @@ public:
     [[nodiscard]] vaml::Point layout_offset() const noexcept;
     [[nodiscard]] vaml::Rect ink_rect() const noexcept;
 
+    // --- TranslatePoint (UIElement.cs:1965 -> InputElement.cs:214) ---------
+    // Translate `point` from THIS element's coordinate space into `relativeTo`'s
+    // space. Same-root case (the only case in VAML's single headless visual
+    // tree): the point is mapped through the common visual ancestor via the
+    // Visual transform machinery (this->TransformToVisual(relativeTo)). A null
+    // `relativeTo` translates up to the visual ROOT (InputElement.cs:255).
+    // STRIP: the cross-root HwndSource/screen path (InputElement.cs:247-... ) is
+    // PresentationSource/HwndSource presentation machinery and is not present.
+    [[nodiscard]] vaml::Point TranslatePoint(vaml::Point point, const UIElement* relativeTo) const;
+
     // --- needs_clip() — WPF NeedsClipBounds mirror (S832) ------------------
     // True iff the last Arrange arranged this element LARGER than its slot on
     // an axis (the child-wins-then-clip contract of FrameworkElement.ArrangeCore

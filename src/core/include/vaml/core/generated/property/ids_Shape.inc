@@ -19,7 +19,9 @@ enum class Slot : std::uint16_t
 static constexpr ::vaml::PropertyId Fill = ::vaml::ids::Shape::Fill;
 static constexpr ::vaml::PropertyId Stroke = ::vaml::ids::Shape::Stroke;
 static constexpr ::vaml::PropertyId StrokeThickness = ::vaml::ids::Shape::StrokeThickness;
-static constexpr ::vaml::PropertyId Stretch = ::vaml::ids::Shape::Stretch;
+// Stretch: the identifier shadows a TYPE or a member FUNCTION of this
+// class, so it is NOT injected here -- reference
+// ::vaml::ids::Shape::Stretch instead.
 static constexpr ::vaml::PropertyId StrokeStartLineCap = ::vaml::ids::Shape::StrokeStartLineCap;
 static constexpr ::vaml::PropertyId StrokeEndLineCap = ::vaml::ids::Shape::StrokeEndLineCap;
 static constexpr ::vaml::PropertyId StrokeDashCap = ::vaml::ids::Shape::StrokeDashCap;

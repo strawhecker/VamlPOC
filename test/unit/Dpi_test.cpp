@@ -1,12 +1,12 @@
-// S213 (dep:S212_1) — DPI + framebuffer scale: logical px layout, render scales by
+﻿// S213 (dep:S212_1) â€” DPI + framebuffer scale: logical px layout, render scales by
 // framebufferScale; high-DPI crisp (headless Rail 1).
 //
 // Proves the S213 pure decision seams (vaml::presentation::dpi) WITHOUT a live Vulkan
 // runtime (the standing S160+ precedent): the layout is ALREADY logical-px (S123/S124),
-// so DPI is a PRESENTATION/RENDER concern delivered as the DERIVED framebuffer scale —
+// so DPI is a PRESENTATION/RENDER concern delivered as the DERIVED framebuffer scale â€”
 // the one value that keeps the S208 clip scissor aligned with the scaled geometry at the
 // PHYSICAL viewport. The "crisp headline" is: a logical rect at framebuffer scale s
-// renders at EXACTLY logical × s physical px (no DPI gap, no blur, no misaligned clip).
+// renders at EXACTLY logical Ã— s physical px (no DPI gap, no blur, no misaligned clip).
 //
 // The device-backed host integration (`VamlRenderer::record_draw` computing the plan +
 // calling the SceneRenderer's 3-arg record) is [both apps, not CI] per precedent; the
@@ -27,7 +27,7 @@ using vaml::presentation::dpi::RenderPlan;
 
 TEST_CASE("S213: framebuffer_scale_for derives physical/logical on X (the crisp ratio)")
 {
-    // 1600 phys / 800 logical = 2.0 — the classic 2x high-DPI scale.
+    // 1600 phys / 800 logical = 2.0 â€” the classic 2x high-DPI scale.
     CHECK(dpi::framebuffer_scale_for(1600u, 1200u, 800.0f, 600.0f) == doctest::Approx(2.0f));
     // 1:1 (no DPI) -> identity.
     CHECK(dpi::framebuffer_scale_for(800u, 600u, 800.0f, 600.0f) == doctest::Approx(1.0f));
@@ -70,11 +70,11 @@ TEST_CASE("S213: dpi_render_plan is the single self-consistent plan (mvp + uiSca
     CHECK(identity.uiScale == doctest::Approx(1.0f));
 }
 
-TEST_CASE("S213: logical_to_physical is the crisp invariant — logical × scale == physical")
+TEST_CASE("S213: logical_to_physical is the crisp invariant â€” logical Ã— scale == physical")
 {
     // THE S213 CRISP HEADLINE: a logical rect at framebuffer scale s maps EXACTLY to
-    // logical × s physical px, so a 1-logical-px element at scale 2 is EXACTLY 2
-    // physical px — geometry + S208 clip align at the physical viewport (no blur, no
+    // logical Ã— s physical px, so a 1-logical-px element at scale 2 is EXACTLY 2
+    // physical px â€” geometry + S208 clip align at the physical viewport (no blur, no
     // misalignment). 800x600 logical -> 1600x1200 physical (scale 2).
     const float s = dpi::framebuffer_scale_for(1600u, 1200u, 800.0f, 600.0f);
     PhysicalRect r = dpi::logical_to_physical(20.0f, 30.0f, 100.0f, 50.0f, s);
@@ -92,8 +92,8 @@ TEST_CASE("S213: logical_to_physical is the crisp invariant — logical × scale
 TEST_CASE("S213: VamlRenderer exposes the S213_1 dpiScale input (last_framebuffer_scale)")
 {
     // The headless host carries the DPI surface: the scale is 1.0 by default (no frame/
-    // framebuffer yet) — the invariant the S213_1 icon best-fit consumes (= logical size
-    // × dpiScale = physical N) and the S222/S224 on-screen proof projects from.
+    // framebuffer yet) â€” the invariant the S213_1 icon best-fit consumes (= logical size
+    // Ã— dpiScale = physical N) and the S222/S224 on-screen proof projects from.
     auto host = VamlRenderer::create();
     REQUIRE(host != nullptr);
     CHECK(host->last_framebuffer_scale() == doctest::Approx(1.0f));
@@ -104,3 +104,4 @@ TEST_CASE("S213: VamlRenderer exposes the S213_1 dpiScale input (last_framebuffe
     static_assert(!std::is_copy_constructible<VamlRenderer>::value,
                   "VamlRenderer must be non-copyable");
 }
+

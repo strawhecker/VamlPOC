@@ -128,6 +128,20 @@ protected:
     [[nodiscard]] virtual vaml::Size get_natural_size() const;
     [[nodiscard]] virtual vaml::Rect get_defining_geometry_bounds() const;
 
+    // WPF `Shape.SizeIsInvalidOrEmpty` (Shape.cs:440-446): a Size is unusable
+    // when either dimension is NaN or the Size is Empty. MeasureOverride /
+    // ArrangeOverride degrade such a result to {0,0} + Geometry.Empty so a
+    // numerical error draws nothing (Shape.cs:369-374 / 396-401).
+    [[nodiscard]] static bool size_is_invalid_or_empty(const vaml::Size& size);
+
+    // WPF `Shape.IsDoubleFiniteNonNegative` / `IsDoubleFinite` / `IsDoubleFiniteOrNaN`
+    // (Shape.cs:520-535) — the internal static Double verification helpers the
+    // leaf shapes pass as ValidateValueCallback (WPF boxes object; typed double
+    // here — the unbox is stripped). 1:1 semantics preserved.
+    [[nodiscard]] static bool is_double_finite_non_negative(double d);
+    [[nodiscard]] static bool is_double_finite(double d);
+    [[nodiscard]] static bool is_double_finite_or_nan(double d);
+
     // WPF `Shape.GetStrokeThickness` (Shape.cs:452-464): 0 when the pen is a
     // no-op, else |StrokeThickness|.
     [[nodiscard]] double get_stroke_thickness() const;
@@ -140,6 +154,32 @@ protected:
     // |StrokeThickness| + the 3 caps + the join + the miter limit + the dash
     // style, or a null-brush Pen when IsPenNoOp.
     [[nodiscard]] Pen get_pen() const;
+
+    // WPF `Shape.GetStretchMetrics` (Shape.cs:234-333) — the mode/pen/bounds/
+    // available-box -> (xScale,yScale,dX,dY,stretchedSize) resolution.
+    struct StretchMetrics
+    {
+        double xScale = 1.0;
+        double yScale = 1.0;
+        double dX = 0.0;
+        double dY = 0.0;
+        float  width = 0.0f;
+        float  height = 0.0f;
+    };
+    [[nodiscard]] StretchMetrics get_stretch_metrics(
+        ::vaml::Stretch mode, double strokeThickness, const ::vaml::Size& availableSize,
+        const ::vaml::Rect& geometryBounds) const;
+
+    // The arrange-computed stretch matrix (WPF `StretchMatrixField` — the
+    // BoxedMatrix SetValue in GetStretchedRenderSizeAndSetStretchMatrix,
+    // Shape.cs:209-226). Stored as the six affine components (no header
+    // dependency on Transform.h): identity unless ArrangeOverride stored it.
+    bool has_stretch_matrix_ = false;
+    double stretch_m11_ = 1.0, stretch_m12_ = 0.0, stretch_m21_ = 0.0,
+           stretch_m22_ = 1.0, stretch_dx_ = 0.0, stretch_dy_ = 0.0;
+    // WPF `_renderedGeometry = Geometry.Empty` degraded-draw flag (set when a
+    // numerical error made SizeIsInvalidOrEmpty true — shape draws nothing).
+    bool rendered_empty_ = false;
 
     // WPF `Shape.OnRender` (Shape.cs): `EnsureRenderedGeometry(); if (rendered !=
     // Geometry.Empty) drawingContext.DrawGeometry(Fill, GetPen(), rendered);`.

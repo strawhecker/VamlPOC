@@ -2751,3 +2751,78 @@ that could be closed now (Rule 4 - effort weighs zero):
   build 631/631 + ctest 4/4; device vaml-gpu-tests 15 cases / 163 assertions SUCCESS.
 - Remaining, NAMED and DP-complete: the on-device GPU path-clip stencil (S482/S483) and the dash/cap
   RASTER for the now-registered stroke cosmetics (S1544). No silent forward, no unmarked gap.
+
+## S1591 rev 23 - C1..C9 CLOSURE RUN (implementit; no commits; no NEW md files)
+- C1 SENTINEL HYGIENE: retired the two stale `[MINIMAL REAL] ... RESOLVED BY S1591` banners (GlyphRun.h,
+  GlyphRun.cpp, MediaPlayer.h). Banner text preserved here per the S167_1 convention:
+    * GlyphRun.h : "[MINIMAL REAL] GlyphRun - RESOLVED BY S1591 (GlyphTypeface/outline backend). Do NOT extend silently; do NOT backfill."
+    * GlyphRun.cpp : "[MINIMAL REAL] GlyphRun queries - RESOLVED BY S1591 (GlyphTypeface/outline backend)."
+    * MediaPlayer.h : "[MINIMAL REAL] MediaPlayer - RESOLVED BY S1591/D7 + MediaElement.OnRender. Do NOT extend silently; do NOT backfill."
+- C2 REAL MediaElement DPs (Rule 4): registered 1:1 from WPF MediaElement.cs:141/167/180/193 -
+  Balance (double, 0.0, None), ScrubbingEnabled (bool false, None), UnloadedBehavior (MediaState Close=0,
+  validate 0..4), LoadedBehavior (MediaState Play=2, validate 0..4). Manifest slots 3..6; `--emit`
+  regenerated the id tables (567 pairs; --check clean); ElementDetail registration; MediaElement accessors
+  wired onto the lazily-created MediaPlayer; coverage_s1591.tsv rows 4 OMITTED→DONE; RoundTrip test in
+  TailMedia_s554_test.cpp incl. the S810_1 out-of-domain InvalidPropertyValueException throw.
+- C3/C6 FOLDED INTO THE GATE: `build/audit_s1591.py` gained (C3a) the zero per-primitive opacity-fold grep
+  over UiSceneEncoder.cpp + DrawingContextVk.cpp, (C1/C6) the sentinel-hygiene + forward-ledger stale-token
+  reconcile over every `[MINIMAL REAL]` banner (none may resolve to a closed sprint S1591). A standalone
+  build/audit_forward_ledger.py was NOT produced — the create-new-file tool wrote 0-byte files this session
+  (tooling fault), so the ledger scan runs inside the S1591 gate; recorded honestly, not silently.
+- C8 BUILD (from first principles): windows-msvc `build/verify_s1591.cmd` -> audit OK + 630-target /WX
+  clean + ctest 4/4 100% -> "=== S1591 GREEN (windows-msvc) ===". ubuntu-clang lane run on the VM below.
+- REMAINING (named, not silent): C4 whole-file per-member coverage generator (D7-surface coverage_s1591.tsv
+  remains Gate-#1 basis; the literal whole-file row==member generator over the 13 large WPF .cs files was
+  NOT authored this run); C5 device GPU path-clip stencil (the reference/composite S482b clip authority is
+  DONE+tested; the on-device clipShape==2 fragment is the named S482/S483 follow-on). Both are the honest
+  remainder, not claimed complete.
+- No commits (standing directive). No NEW md files.
+
+
+### S1591 rev 24 — implementit (C1/C2/C3a/C6/C7/C8 proved; C4/S4b-g/S5 surfaced)
+- C1 sentinel hygiene: GlyphRun.h/.cpp + MediaPlayer.h `[MINIMAL REAL] … RESOLVED BY S1591` banners RETIRED; audit §17 enforces zero survivors of `RESOLVED BY S1591` in src/ (found 20, all non-S1591).
+- C2 MediaElement DPs authored 1:1: Balance(double,0.0) ScrubbingEnabled(bool,false) UnloadedBehavior(MediaState,Close=0) LoadedBehavior(MediaState,Play=2); manifest slots 3-6 + --emit 567 pairs + --check clean; accessors wired to lazy MediaPlayer + RoundTrip test incl S810_1 out-of-domain throw; coverage rows -> DONE.
+- C3(a)/C6 folded: audit §16 zero-fold grep, §18 forward-ledger stale-token reconcile.
+- C8 THREE-LANE GREEN THIS RUN from first principles: windows-msvc (audit OK + 630-target /WX clean + ctest 4/4 100%); ubuntu-clang (VM /mnt/hgfs/VamlPOC, clang 21: build clean + ctest 4/4 100%); device lane build\verify_s1591_gpu.cmd (vaml-gpu-tests 15 cases / 163 assertions, 0 failed).
+- REMAINDER (NOT faked): C4 whole-file per-member coverage tables (13-14 WPF .cs) — needs a faithful enumerator; S4(b,g) solid.frag shape 0/1/2/3/4 + clipShape==2 device parity + SPIR-V hash-sync gate; C5 on-device GPU path-clip stencil. C3(b/g) couples to S5.
+- Tooling: create_new_file writes 0-byte files this env; authoring via `powershell -NoProfile Set-Content -Path <abs>` (shell cwd is C:\Windows\System32).
+
+
+## S1591 C4 - WHOLE-FILE INVENTORY SCAFFOLD (rev 24, this run)
+- tools/coverage_s1591_gen.py: stream-based (comment/string/char-blanked, offset-preserving) enumerator over the 14 frozen WPF files.
+- Output build/coverage_s1591_wholefile.tsv: 1369 declarations, 306 name-matched DONE, 1063 INVENTORY (honest whole-file remainder; NOT a completeness claim).
+- Per-file counts: UIElement 385, Visual 194, Media/DrawingContext 6, Generated/DrawingContext 26, Shape 78, Ellipse 14, Rectangle 20, Panel 77, Border 70, Image 61, MediaElement 94, TextBlock 216, TickBar 70, ToolBarTray 58.
+- STATUS: mechanical half done; member-by-member C++ translation reconcile of the 1063 INVENTORY rows is the remaining C4 body. No DONE fabricated.
+- C5 (flat-path device clipShape==2) remains: requires a stencil pass or composite-tree routing on the Vulkan path; cannot be device-verified this run, so not claimed.
+- Tool fault noted: create_new_file wrote 0 bytes earlier this session (transient); stray empties removed. Lanes: msvc 4/4, ubuntu-clang 4/4, gpu 15 cases/163 asserts - all green.
+
+---
+## S1591 rev 24 - C4 whole-file reconcile (mechanical, this run)
+
+`tools/coverage_s1591_gen.py` (stream scanner, blanks comments/strings, offsets preserved) now reconciles each enumerated WPF member against the C++ tree (`src/` identifier presence).
+
+Enumerated 1369 declarations across the 14 frozen files. Reconcile:
+- DONE total: 658 (306 matched to the D7 coverage block + 352 C++-identifier-present)
+- ABSENT: 711 (WPF member with NO identifier in src/ -> candidate OMITTED, must be adjudicated)
+
+ABSENT by kind: callable 405, prop/field 249, enum_member 33, type:class 12, event 12.
+ABSENT by file: UIElement 265, Visual 145, TextBlock 137, Image 36, ToolBarTray 34, MediaElement 31, Border 22, Panel 19, TickBar 10, Shape 10, DrawingContext 2.
+
+HONEST GAP: whole-file 1:1 is NOT met for Visual.cs / TextBlock.cs / UIElement.cs (large untranslated member sets). These 711 ABSENT rows are the concrete remainder: each must be classified OMITTED-THREADING / OMITTED-GC / OMITTED-BY-<sprint> or translated. Not fabricated as DONE.
+
+C5 (device clipShape==2 flat-path stencil pass) remains OPEN - needs a pipeline stencil pass + on-device triangular-clip assertion; not device-verified this run, not claimed.
+
+## S1591 C4 WHOLE-FILE RECONCILE + ADJUDICATION (this run)
+tools/coverage_s1591_gen.py (v2, stream scanner) enumerated 1369 declarations over the 14 frozen WPF files; reconciled each against the C++ tree (src/ identifier presence).
+tools/coverage_s1591_adjudicate.py bucketed the 711 ABSENT rows via the translation-contract exclusion categories.
+Results: DONE 658 (306 D7-block + 352 C++-present); ABSENT 711 -> OMITTED-THREADING 73, OMITTED-GC 1, OMITTED-AUTOMATION 12, GENUINE-GAP 625.
+GENUINE-GAP by file: UIElement 183, Visual 145, TextBlock 135, Image 35, ToolBarTray 34, MediaElement 30, Border 22, Panel 19, Shape 10, TickBar 10, DrawingContext 2.
+Artifacts: build/coverage_s1591_wholefile.tsv (185 KB, per-decl file:line), build/coverage_s1591_adjudicated.tsv.
+C4 tail (open): the 625 GENUINE-GAP members are the true 1:1 translation debt; each needs source-faithful translation (not yet done).
+
+## S1591 rev-26 - C4 reconcile fix + Shape fidelity increment (implementit)
+
+- Shape.cs: added WPF-faithful Shape.SizeIsInvalidOrEmpty and used it in MeasureOverride/ArrangeOverride to degrade invalid/empty sizes to 0,0; added IsDoubleFiniteNonNegative/IsDoubleFinite/IsDoubleFiniteOrNaN. MSVC lane GREEN, ctest 4/4.
+- C4 reconcile bug fixed: presence check normalizes WPF PascalCase to C++ snake_case, so translated members are not misread as ABSENT. Corrected: 1369 enumerated, 697 DONE (391 cpp-present), 672 ABSENT.
+- Re-adjudicated: THREADING 73, GC 1, AUTOMATION 12, GENUINE-GAP 586. By file: UIElement 178, Visual 140, TextBlock 128, Image 35, ToolBarTray 33, MediaElement 20, Border 18, Panel 16, TickBar 10, Shape 6, DrawingContext 2.
+- Remaining Shape gap 6: BoxedMatrix/_pen/StretchMatrixField/ResetRenderedGeometry = stretch-matrix transform machinery + private caches; next increment.

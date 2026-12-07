@@ -72,6 +72,7 @@
 #include <string>
 #include <string_view>
 #include <unordered_map>
+#include <utility>
 
 namespace vaml {
 
@@ -201,6 +202,57 @@ private:
 [[nodiscard]] const RoutedEvent& MediaOpenedEvent() noexcept;
 [[nodiscard]] const RoutedEvent& MediaEndedEvent() noexcept;
 [[nodiscard]] const RoutedEvent& MediaFailedEvent() noexcept;
+// S1591 / S5 — the REMAINING three MediaElement routed identities (WPF
+// MediaElement.cs: BufferingStarted (:593), BufferingEnded (:612),
+// ScriptCommand (:631)). All Bubbling, owner MediaElement:
+//   RegisterRoutedEvent("BufferingStarted", RoutingStrategy.Bubble,
+//       typeof(RoutedEventHandler), typeof(MediaElement))     (MediaElement.cs:568-572)
+//   RegisterRoutedEvent("BufferingEnded", RoutingStrategy.Bubble,
+//       typeof(RoutedEventHandler), typeof(MediaElement))     (MediaElement.cs:587-591)
+//   RegisterRoutedEvent("ScriptCommand", RoutingStrategy.Bubble,
+//       typeof(EventHandler<MediaScriptCommandRoutedEventArgs>), typeof(MediaElement))
+//                                                             (MediaElement.cs:606-610)
+[[nodiscard]] const RoutedEvent& BufferingStartedEvent() noexcept;
+[[nodiscard]] const RoutedEvent& BufferingEndedEvent() noexcept;
+[[nodiscard]] const RoutedEvent& ScriptCommandEvent() noexcept;
+
+// S1591 / S5 — the MediaElement routed-args payloads (WPF
+// Controls\ExceptionRoutedEventArgs.cs + Controls\MediaScriptCommandRoutedEventArgs.cs).
+// `ExceptionRoutedEventArgs` (WPF `sealed : RoutedEventArgs`) carries the media
+// failure exception (`ErrorException`, ExceptionRoutedEventArgs.cs:31-37).
+// `MediaScriptCommandRoutedEventArgs` (WPF `sealed : RoutedEventArgs`) carries the
+// embedded script command's `ParameterType` + `ParameterValue`
+// (MediaScriptCommandRoutedEventArgs.cs:35-60). The exception is carried by
+// message so the C++ tree has no exception-object plumbing dependency.
+struct VAML_CORE_EXPORT ExceptionRoutedEventArgs : public RoutedEventArgs
+{
+    explicit ExceptionRoutedEventArgs(std::string errorException)
+        : errorException_(std::move(errorException))
+    {
+    }
+    // WPF `Exception ErrorException` (ExceptionRoutedEventArgs.cs:31).
+    [[nodiscard]] const std::string& ErrorException() const noexcept { return errorException_; }
+
+private:
+    std::string errorException_;
+};
+
+struct VAML_CORE_EXPORT MediaScriptCommandRoutedEventArgs : public RoutedEventArgs
+{
+    MediaScriptCommandRoutedEventArgs(std::string parameterType, std::string parameterValue)
+        : parameterType_(std::move(parameterType)),
+          parameterValue_(std::move(parameterValue))
+    {
+    }
+    // WPF `string ParameterType` / `string ParameterValue`
+    // (MediaScriptCommandRoutedEventArgs.cs:35 / :49).
+    [[nodiscard]] const std::string& ParameterType() const noexcept { return parameterType_; }
+    [[nodiscard]] const std::string& ParameterValue() const noexcept { return parameterValue_; }
+
+private:
+    std::string parameterType_;
+    std::string parameterValue_;
+};
 
 // S1583 (dep:S1578_7) — register the FIXED, known built-in routed-event set
 // (every accessor above) into the registry ONCE (idempotent). The named events

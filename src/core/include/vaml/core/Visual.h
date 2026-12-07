@@ -37,6 +37,8 @@
 #include "vaml/core/DrawingContext.h" // Vector, DoubleCollection, EdgeMode, etc.
 #include "vaml/core/Geometry.h"       // Rect, Point, Size
 #include "vaml/core/Transform.h"      // Transform (VisualTransform)
+#include "vaml/core/GeneralTransform.h" // GeneralTransform (TransformToAncestor return)
+#include "vaml/core/LayoutSlot.h"       // DpiScale (already-authored value type) for OnDpiChanged
 #include "vaml/core/export.h"
 
 namespace vaml {
@@ -120,6 +122,59 @@ public:
     void remove_visual_child(Visual* child);
     [[nodiscard]] int get_visual_children_count() const;
 
+    // --- Visual Ancestry Relations (Visual.cs:4110-4250) --------------------
+    // Faithful public contract. WPF takes/returns DependencyObject and also
+    // traverses Visual3D; VAML's render tree is 2D Visual-only, so the argument/
+    // result is the Visual render node (the 2D path WPF itself takes when the
+    // operand is a Visual). Semantics verified against source:
+    //   IsAncestorOf(descendant)   == descendant->IsDescendantOf(this)  (:4119)
+    //   IsDescendantOf(ancestor)   == ancestor occurs on the this->parent chain
+    //                                 INCLUSIVE of self (:4135-4167)
+    //   FindCommonVisualAncestor   == nearest visual shared by both parent
+    //                                 chains, or null (:4247).
+    [[nodiscard]] bool IsAncestorOf(const Visual* descendant) const;
+    [[nodiscard]] bool IsDescendantOf(const Visual* ancestor) const;
+    [[nodiscard]] const Visual* FindCommonVisualAncestor(const Visual* otherVisual) const;
+
+    // --- Coordinate transforms (Visual.cs:4300 / 4340 / 4357) --------------
+    // Faithful composition of the descendent→ancestor affine
+    // (Visual.cs:4460 TrySimpleTransformToAncestor): walking `this` up to
+    // (EXCLUSIVE of) `ancestor`, per node m = m·VisualTransform then
+    // m.Translate(VisualOffset). A node that is not an ancestor throws
+    // GeneralTransformError (WPF Visual_NotAnAncestor, Visual.cs:4573).
+    //
+    // STRIP: the WPF arms for BitmapEffect/Visual3D(Effect) transitions
+    // (Visual.cs:4493-4568) build a GeneralTransformGroup; effects are stripped
+    // in the VAML render path, so the simple matrix arm is the whole contract
+    // here. `TransformToAncestor(Visual3D)` (Visual.cs:4321) is 3D — out of this
+    // 2D Visual translation (no Visual3D parent in a 2D render tree).
+    [[nodiscard]] std::shared_ptr<const GeneralTransform> TransformToAncestor(const Visual* ancestor) const;
+    [[nodiscard]] std::shared_ptr<const GeneralTransform> TransformToDescendant(const Visual* descendant) const;
+    [[nodiscard]] std::shared_ptr<const GeneralTransform> TransformToVisual(const Visual* visual) const;
+
+    // WPF Visual.cs:4715 / :4744 - PointToScreen / PointFromScreen. In WPF these
+    // map through the PresentationSource root visual and
+    // CompositionTarget.TransformToDevice (DPI). VAML is a headless single-root
+    // visual tree (no HwndSource), so the honest contract is root-visual space
+    // with an identity device transform; the real screen/DPI mapping is exercised
+    // through the (stripped, host-injectable) PresentationSource seam.
+    [[nodiscard]] Point PointToScreen(const Point& point) const;
+    [[nodiscard]] Point PointFromScreen(const Point& point) const;
+
+    // Visual.cs:2405 — internal void OnDpiChanged(DpiScale oldDpiScaleInfo,
+    // DpiScale newDpiScaleInfo). Propagates a DPI change down the visual subtree:
+    // each node re-resolves its DPI-dependent caches (headless VAML renders at a
+    // single 96-DPI scale, so the observable recursion + dirty-mark is preserved
+    // while the per-node scale stays identity — the host-injectable DPI seam).
+    void OnDpiChanged(const DpiScale& oldDpiScaleInfo, const DpiScale& newDpiScaleInfo);
+
+private:
+    // Composes the descendent→ancestor affine into a matrix (the shared core of
+    // the three public transform methods). `inverse` yields (ancestor→from).
+    [[nodiscard]] static Matrix2D ComposeToAncestorMatrix(const Visual* from, const Visual* ancestor,
+                                                          bool inverse);
+
+public:
     // ===================================================================
     // D7 — the COMPOSITION/HINT REGISTER (17 members). Access column mirrors
     // WPF exactly (Visual.cs line cited per member). NOTE: C++ has a single

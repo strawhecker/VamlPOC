@@ -196,7 +196,9 @@ public:
 
     // --- Commit / teardown --------------------------------------------------
     void Close() override;
-    void dispose() override;
+    // WPF IDisposable.Dispose -> DisposeCore (DrawingContext.cs:126). The base
+    // `dispose()` (non-virtual) forwards here; this is the concrete teardown.
+    void DisposeCore() override;
 
     // --- Observation -------------------------------------------------------
     // The recorded DrawItem list (owned form). Empty in the borrowed form (the

@@ -688,6 +688,34 @@ bool UIElement::needs_clip() const noexcept
 }
 
 VAML_CORE_EXPORT
+vaml::Point UIElement::TranslatePoint(vaml::Point point, const UIElement* relativeTo) const
+{
+    // UIElement.cs:1965 -> InputElement.cs:214. Map THIS's point into
+    // `relativeTo`'s space through the common visual ancestor (the same-root
+    // case VAML's single headless tree always has). A null `relativeTo`
+    // translates up to the visual ROOT (InputElement.cs:255).
+    const Visual* target = relativeTo;
+    if (target == nullptr)
+    {
+        target = this;
+        while (target->get_visual_parent() != nullptr)
+        {
+            target = target->get_visual_parent();
+        }
+    }
+    try
+    {
+        return TransformToVisual(target)->Transform(point);
+    }
+    catch (const GeneralTransformError&)
+    {
+        // WPF returns the default Point when the transform cannot be performed
+        // (InputElement.cs "return new Point();").
+        return vaml::Point{};
+    }
+}
+
+VAML_CORE_EXPORT
 const vaml::Rect& UIElement::clip_rect() const noexcept
 {
     // S833: the WPF GetLayoutClip rectangular result (the slot-client window).

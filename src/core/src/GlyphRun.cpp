@@ -2,7 +2,7 @@
 
 namespace vaml {
 
-// [MINIMAL REAL] GlyphRun queries — RESOLVED BY S1591 (GlyphTypeface/outline backend).
+// S1591 closure: the former GlyphRun-queries MINIMAL REAL marker is retired.
 //
 // These three queries read glyph outlines / black-boxes / vertical metrics that
 // live in the GlyphTypeface backend seam (WPF's GlyphTypeface.GetGlyphOutline,

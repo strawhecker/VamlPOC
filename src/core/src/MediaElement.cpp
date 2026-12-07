@@ -64,6 +64,10 @@ MediaPlayer* MediaElement::player()
     {
         player_ = std::make_unique<MediaPlayer>();
         player_->SetSource(source());
+        // Wire the authored media DPs onto the freshly-created player (WPF
+        // AVElementHelper applies Balance/ScrubbingEnabled to the MediaPlayer).
+        player_->set_balance(balance());
+        player_->set_scrubbing_enabled(scrubbing_enabled());
     }
     return player_.get();
 }
@@ -101,11 +105,119 @@ VAML_CORE_EXPORT
 bool MediaElement::is_muted() const { return Get(::vaml::ids::MediaElement::IsMuted).get<int>() != 0; }
 
 VAML_CORE_EXPORT
+SetResult MediaElement::set_balance(double v)
+{
+    SetResult r = Set(::vaml::ids::MediaElement::Balance, Value::Double(v));
+    if (player_ && r == SetResult::APPLIED) { player_->set_balance(v); }
+    return r;
+}
+
+VAML_CORE_EXPORT
+double MediaElement::balance() const { return Get(::vaml::ids::MediaElement::Balance).get<double>(); }
+
+VAML_CORE_EXPORT
+SetResult MediaElement::set_scrubbing_enabled(bool v)
+{
+    SetResult r = Set(::vaml::ids::MediaElement::ScrubbingEnabled, Value::Int32(v ? 1 : 0));
+    if (player_ && r == SetResult::APPLIED) { player_->set_scrubbing_enabled(v); }
+    return r;
+}
+
+VAML_CORE_EXPORT
+bool MediaElement::scrubbing_enabled() const { return Get(::vaml::ids::MediaElement::ScrubbingEnabled).get<int>() != 0; }
+
+VAML_CORE_EXPORT
+SetResult MediaElement::set_loaded_behavior(MediaState v)
+{
+    return Set(::vaml::ids::MediaElement::LoadedBehavior, Value::Int32(static_cast<int>(v)));
+}
+
+VAML_CORE_EXPORT
+MediaState MediaElement::loaded_behavior() const
+{
+    return static_cast<MediaState>(Get(::vaml::ids::MediaElement::LoadedBehavior).get<int>());
+}
+
+VAML_CORE_EXPORT
+SetResult MediaElement::set_unloaded_behavior(MediaState v)
+{
+    return Set(::vaml::ids::MediaElement::UnloadedBehavior, Value::Int32(static_cast<int>(v)));
+}
+
+VAML_CORE_EXPORT
+MediaState MediaElement::unloaded_behavior() const
+{
+    return static_cast<MediaState>(Get(::vaml::ids::MediaElement::UnloadedBehavior).get<int>());
+}
+
+VAML_CORE_EXPORT
 Size MediaElement::MeasureOverride(const Size& available)
 {
     const float w = std::isfinite(available.width) && available.width > 0.0f ? available.width : 320.0f;
     const float h = available.height > 0.0f ? std::min(available.height, 180.0f) : 180.0f;
     return Size{ w, h };
+}
+
+// S1591 / S5 — the MediaElement class handlers (WPF MediaElement.cs:877/891/901/
+// 911/921/931). Each raises the corresponding Media* routed event with `this` as
+// the route source; `handled` is the live stop-flag the S321 engine honors.
+VAML_CORE_EXPORT
+void MediaElement::OnMediaOpened()
+{
+    RoutedEventArgs args;
+    args.source = this;
+    args.originalSource = this;
+    RaiseEvent(MediaOpenedEvent(), args);
+}
+
+VAML_CORE_EXPORT
+void MediaElement::OnMediaEnded()
+{
+    RoutedEventArgs args;
+    args.source = this;
+    args.originalSource = this;
+    RaiseEvent(MediaEndedEvent(), args);
+}
+
+VAML_CORE_EXPORT
+void MediaElement::OnMediaFailed(const std::string& errorMessage)
+{
+    // WPF OnMediaFailed (MediaElement.cs:877): RaiseEvent(new
+    // ExceptionRoutedEventArgs(MediaFailedEvent, this, args.ErrorException)).
+    ExceptionRoutedEventArgs args(errorMessage);
+    args.source = this;
+    args.originalSource = this;
+    RaiseEvent(MediaFailedEvent(), args);
+}
+
+VAML_CORE_EXPORT
+void MediaElement::OnBufferingStarted()
+{
+    RoutedEventArgs args;
+    args.source = this;
+    args.originalSource = this;
+    RaiseEvent(BufferingStartedEvent(), args);
+}
+
+VAML_CORE_EXPORT
+void MediaElement::OnBufferingEnded()
+{
+    RoutedEventArgs args;
+    args.source = this;
+    args.originalSource = this;
+    RaiseEvent(BufferingEndedEvent(), args);
+}
+
+VAML_CORE_EXPORT
+void MediaElement::OnScriptCommand(const std::string& parameterType, const std::string& parameterValue)
+{
+    // WPF OnScriptCommand (MediaElement.cs:931): RaiseEvent(new
+    // MediaScriptCommandRoutedEventArgs(ScriptCommandEvent, this,
+    // args.ParameterType, args.ParameterValue)).
+    MediaScriptCommandRoutedEventArgs args(parameterType, parameterValue);
+    args.source = this;
+    args.originalSource = this;
+    RaiseEvent(ScriptCommandEvent(), args);
 }
 
 } // namespace vaml

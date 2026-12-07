@@ -24,6 +24,7 @@
 #include <string>
 
 using namespace vaml;
+using vaml::test::ShouldThrow;
 using vaml::register_builtin_elements;
 using vaml::presentation::default_visual_of;
 using vaml::vulkan::ui::MaterialKind;
@@ -80,6 +81,33 @@ TEST_CASE("S554: MediaElement carries the real media surface + the Media* events
     SHOULD(ShouldlyString(std::string(MediaFailedEvent().name())).ShouldBe("MediaFailed"));
     SHOULD(ShouldlyIntegral(static_cast<int>(MediaOpenedEvent().direction()) ==
                             static_cast<int>(RouteEventDirection::Bubble)).ShouldBe(true));
+}
+
+TEST_CASE("S1591 C2: MediaElement Balance/ScrubbingEnabled/LoadedBehavior/UnloadedBehavior round-trip 1:1")
+{
+    register_builtin_elements();
+    MediaElement media;
+    // WPF MediaElement.cs:141 — Balance (double, default 0.0).
+    SHOULD(ShouldlyIntegral(media.balance() >= -0.001 && media.balance() <= 0.001).ShouldBe(true));
+    (void)media.set_balance(0.25);
+    SHOULD(ShouldlyIntegral(media.balance() >= 0.249 && media.balance() <= 0.251).ShouldBe(true));
+    // Author -> resolve -> read via the numeric (name, owner) DP id (not just the accessor).
+    SHOULD(ShouldlyIntegral(media.Get(ids::MediaElement::Balance).get<double>() >= 0.249).ShouldBe(true));
+    // WPF MediaElement.cs:167 — ScrubbingEnabled (bool, default false).
+    SHOULD(ShouldlyIntegral(media.scrubbing_enabled()).ShouldBe(false));
+    (void)media.set_scrubbing_enabled(true);
+    SHOULD(ShouldlyIntegral(media.scrubbing_enabled()).ShouldBe(true));
+    // WPF MediaElement.cs:180/193 — UnloadedBehavior default Close(0), LoadedBehavior default Play(2).
+    SHOULD(ShouldlyIntegral(media.unloaded_behavior() == MediaState::Close).ShouldBe(true));
+    SHOULD(ShouldlyIntegral(media.loaded_behavior() == MediaState::Play).ShouldBe(true));
+    (void)media.set_loaded_behavior(MediaState::Pause);
+    SHOULD(ShouldlyIntegral(media.loaded_behavior() == MediaState::Pause).ShouldBe(true));
+    (void)media.set_unloaded_behavior(MediaState::Stop);
+    SHOULD(ShouldlyIntegral(media.unloaded_behavior() == MediaState::Stop).ShouldBe(true));
+    // Out-of-domain behavior value is rejected at the boundary (S810_1 throw disposition).
+    SHOULD(ShouldThrow<vaml::InvalidPropertyValueException>([&] {
+        (void)media.Set(ids::MediaElement::LoadedBehavior, Value::Int32(9));
+    }));
 }
 
 TEST_CASE("S554: the drawing/media tail classifies to the correct material slice")

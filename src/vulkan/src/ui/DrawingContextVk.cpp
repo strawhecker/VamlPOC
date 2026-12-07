@@ -806,6 +806,20 @@ void DrawingContextVk::DrawGeometry(vaml::Brush* brush, const vaml::Pen& pen,
         std::vector<FlatFigure> figs;
         flatten_path(pg, figs);
 
+        // S1591 (S2) — honour the Geometry.Transform DP. A `Shape` under
+        // Stretch != None applies its arrange-computed stretch matrix to the
+        // rendered geometry (WPF Shape.GetStretchedRenderSizeAndSetStretchMatrix
+        // stores it; GenerateGeometry transforms the geometry), carried here as
+        // the real `Geometry.Transform`. Apply it to every flattened vertex so
+        // the stretched shape rasterizes at the scaled+translated coordinates.
+        const vaml::Matrix2D gt = geometry.transform();
+        if (!is_transform_identity(gt))
+        {
+            for (FlatFigure& ff : figs)
+                for (vaml::Point& p : ff.pts)
+                    vaml::transform_point(gt, p.x, p.y, p.x, p.y);
+        }
+
         if (brush != nullptr && !figs.empty())
         {
             std::vector<std::array<vaml::Point, 3>> tris;
@@ -848,22 +862,41 @@ void DrawingContextVk::DrawGeometry(vaml::Brush* brush, const vaml::Pen& pen,
 
     // The geometry's axis-aligned local bounds (the AABB fallback for an unknown
     // geometry leaf — the authored bounds still draw, never silently dropped).
-    const vaml::Rect b = geometry.bounds();
+    // S1591 (S2) — a Geometry.Transform (the Shape stretch matrix) maps the box.
+    vaml::Rect b = geometry.bounds();
 
     // An ELLIPSE geometry rasterizes a TRUE ellipse, not its bounding box. A
     // RectangleGeometry's fill IS its bounds (handled by the `else` branch below).
     const bool isEllipse = std::strcmp(kind, "EllipseGeometry") == 0;
+    const vaml::Matrix2D egt = geometry.transform();
+    const bool ehasXf = !is_transform_identity(egt);
+
+    // Apply the box transform ONCE (used by both the non-ellipse fill and the
+    // stroke). The ellipse case transforms its centre/radii separately below.
+    if (ehasXf && !isEllipse)
+        b = egt.rect_transform(b);
 
     if (brush != nullptr)
     {
         if (isEllipse)
         {
             const auto& eg = static_cast<const vaml::EllipseGeometry&>(geometry);
-            const vaml::Point c = eg.center();
-            push_item(ellipse_item(c.x, c.y,
-                                   static_cast<float>(eg.radius_x()),
-                                   static_cast<float>(eg.radius_y()),
-                                   to_color4(brush->color())));
+            vaml::Point c = eg.center();
+            float rx = static_cast<float>(eg.radius_x());
+            float ry = static_cast<float>(eg.radius_y());
+            if (ehasXf)
+            {
+                // The stretch matrix is scale+translate (axis-aligned), so an
+                // ellipse maps to an ellipse: transform the centre, scale radii.
+                vaml::transform_point(egt, c.x, c.y, c.x, c.y);
+                rx *= std::fabs(egt.m11);
+                ry *= std::fabs(egt.m22);
+            }
+            // Keep the stroke's bounding box in sync with the (possibly
+            // transformed) ellipse so an EllipseGeometry outline (r01=0.5) hugs
+            // the true ellipse rather than the untransformed AABB.
+            b = vaml::Rect{ c.x - rx, c.y - ry, rx * 2.0f, ry * 2.0f };
+            push_item(ellipse_item(c.x, c.y, rx, ry, to_color4(brush->color())));
         }
         else
         {
@@ -1234,7 +1267,7 @@ void DrawingContextVk::Close()
     closed_ = true;
 }
 
-void DrawingContextVk::dispose()
+void DrawingContextVk::DisposeCore()
 {
     // The recorded items are kept (the caller reads them); only the transient
     // state stack is released. WPF Dispose tears down the recording surface.

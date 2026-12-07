@@ -204,6 +204,25 @@ const RoutedEvent& MediaFailedEvent() noexcept
     return RoutedEvent::registered("MediaFailed", RouteEventDirection::Bubble);
 }
 
+// S1591 / S5 — the remaining MediaElement routed identities (MediaElement.cs:593/612/631).
+VAML_CORE_EXPORT
+const RoutedEvent& BufferingStartedEvent() noexcept
+{
+    return RoutedEvent::registered("BufferingStarted", RouteEventDirection::Bubble);
+}
+
+VAML_CORE_EXPORT
+const RoutedEvent& BufferingEndedEvent() noexcept
+{
+    return RoutedEvent::registered("BufferingEnded", RouteEventDirection::Bubble);
+}
+
+VAML_CORE_EXPORT
+const RoutedEvent& ScriptCommandEvent() noexcept
+{
+    return RoutedEvent::registered("ScriptCommand", RouteEventDirection::Bubble);
+}
+
 // S1583 — register the fixed, known built-in routed-event catalog once
 // (idempotent — `registered` dedupes). The named accessors above are otherwise
 // lazy; a cold `find`-based classifier (S322 BindEvents) ensures the catalog so
@@ -229,6 +248,9 @@ void ensure_known_routed_events() noexcept
     (void)MediaOpenedEvent();
     (void)MediaEndedEvent();
     (void)MediaFailedEvent();
+    (void)BufferingStartedEvent();
+    (void)BufferingEndedEvent();
+    (void)ScriptCommandEvent();
 }
 
 } // namespace vaml

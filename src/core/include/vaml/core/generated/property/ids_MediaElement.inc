@@ -6,10 +6,20 @@ enum class Slot : std::uint16_t
     IsMuted = 0,
     Source = 1,
     Volume = 2,
-    SlotCount = 3,
+    Balance = 3,
+    ScrubbingEnabled = 4,
+    UnloadedBehavior = 5,
+    LoadedBehavior = 6,
+    SlotCount = 7,
 };
 static constexpr ::vaml::PropertyId IsMuted = ::vaml::ids::MediaElement::IsMuted;
 static constexpr ::vaml::PropertyId Source = ::vaml::ids::MediaElement::Source;
 static constexpr ::vaml::PropertyId Volume = ::vaml::ids::MediaElement::Volume;
-static constexpr ::vaml::PropertyId Stretch = ::vaml::ids::MediaElement::Stretch;
+static constexpr ::vaml::PropertyId Balance = ::vaml::ids::MediaElement::Balance;
+static constexpr ::vaml::PropertyId ScrubbingEnabled = ::vaml::ids::MediaElement::ScrubbingEnabled;
+static constexpr ::vaml::PropertyId UnloadedBehavior = ::vaml::ids::MediaElement::UnloadedBehavior;
+static constexpr ::vaml::PropertyId LoadedBehavior = ::vaml::ids::MediaElement::LoadedBehavior;
+// Stretch: the identifier shadows a TYPE or a member FUNCTION of this
+// class, so the AddOwner alias is NOT injected here -- reference
+// ::vaml::ids::MediaElement::Stretch instead.
 static constexpr ::vaml::PropertyId StretchDirection = ::vaml::ids::MediaElement::StretchDirection;

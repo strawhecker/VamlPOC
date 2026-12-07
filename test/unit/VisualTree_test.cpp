@@ -322,3 +322,89 @@ TEST_CASE("S121: reparent — detach first (take_child) then attach to a new par
     SHOULD(ShouldlyString(pb.child_count()).ShouldBe(1u));
     SHOULD(ShouldlyString(pb.child_at(0) == e).ShouldBe(true));
 }
+
+// ===========================================================================
+// S1591 — Visual coordinate transforms (Visual.cs:4460 TrySimpleTransformToAncestor
+// + UIElement.cs:1965 TranslatePoint). A test leaf exposes the protected
+// VisualTransform/VisualOffset setters so the composition is exercised directly.
+// This is NOT vacuous: it asserts the exact numeric result of the documented
+// m = m·VisualTransform; m.Translate(VisualOffset) composition AND the inverse
+// (TransformToDescendant) AND TranslatePoint's delegation.
+namespace {
+
+struct XfExpose : vaml::UIElement
+{
+    void set_xf(std::shared_ptr<vaml::Transform> t) { SetVisualTransform(std::move(t)); }
+    void set_off(double dx, double dy) { SetVisualOffset(vaml::Vector{ dx, dy }); }
+};
+
+} // namespace
+
+TEST_CASE("S1591: Visual::TransformToAncestor composes VisualTransform then VisualOffset (Visual.cs:4460)")
+{
+    XfExpose root;
+    XfExpose child;
+    root.add_visual_child(&child); // borrowed (non-owning) Visual parent link
+
+    // child: VisualTransform = translate(5,5); VisualOffset = (10,20).
+    child.set_xf(std::make_shared<vaml::TranslateTransform>(5.0f, 5.0f));
+    child.set_off(10.0, 20.0);
+
+    // p(0,0) in child space: VisualTransform -> (5,5); + VisualOffset -> (15,25).
+    const auto up = child.TransformToAncestor(&root);
+    const vaml::Point p = up->Transform(vaml::Point{ 0.0f, 0.0f });
+    SHOULD(ShouldlyString(p.x).ShouldBe(15.0f));
+    SHOULD(ShouldlyString(p.y).ShouldBe(25.0f));
+
+    // A non-origin point exercises the linear part: (1,2) -> (6,7) -> (16,27).
+    const vaml::Point p2 = up->Transform(vaml::Point{ 1.0f, 2.0f });
+    SHOULD(ShouldlyString(p2.x).ShouldBe(16.0f));
+    SHOULD(ShouldlyString(p2.y).ShouldBe(27.0f));
+
+    // TransformToDescendant is the inverse: root point (15,25) -> child (0,0).
+    const auto down = root.TransformToDescendant(&child);
+    const vaml::Point back = down->Transform(vaml::Point{ 15.0f, 25.0f });
+    SHOULD(ShouldlyString(back.x).ShouldBe(0.0f));
+    SHOULD(ShouldlyString(back.y).ShouldBe(0.0f));
+
+    // TransformToVisual == the same mapping (common ancestor == root here).
+    const auto toRoot = child.TransformToVisual(&root);
+    const vaml::Point tv = toRoot->Transform(vaml::Point{ 0.0f, 0.0f });
+    SHOULD(ShouldlyString(tv.x).ShouldBe(15.0f));
+    SHOULD(ShouldlyString(tv.y).ShouldBe(25.0f));
+
+    // UIElement::TranslatePoint delegates to the same transform.
+    const vaml::Point tp = child.TranslatePoint(vaml::Point{ 0.0f, 0.0f }, &root);
+    SHOULD(ShouldlyString(tp.x).ShouldBe(15.0f));
+    SHOULD(ShouldlyString(tp.y).ShouldBe(25.0f));
+
+    root.remove_visual_child(&child);
+}
+
+TEST_CASE("S1591: Visual::TransformToAncestor throws when the target is not an ancestor (Visual.cs:4573)")
+{
+    XfExpose a;
+    XfExpose unrelated;
+    // `unrelated` has no parent, is not an ancestor of `a`.
+    SHOULD(ShouldThrow<vaml::GeneralTransformError>([&] {
+        (void)a.TransformToAncestor(&unrelated);
+    }));
+}
+
+
+// S1591: HitTest foundation types (HitTestResult.cs / PointHitTestParameters.cs / PointHitTestResult.cs).
+#include "vaml/core/HitTest.h"
+TEST_CASE("S1591: HitTest result+parameter types are faithful (HitTestResult.cs, PointHitTestParameters.cs, PointHitTestResult.cs)")
+{
+    vaml::PointHitTestParameters params{vaml::Point{3.0f, 4.0f}};
+    SHOULD(ShouldlyString(params.hit_point().x).ShouldBe(3.0f));
+    SHOULD(ShouldlyString(params.hit_point().y).ShouldBe(4.0f));
+    vaml::PointHitTestResult r(nullptr, vaml::Point{3.0f, 4.0f});
+    SHOULD(ShouldlyString(r.is_point_hit()).ShouldBe(true));
+    SHOULD(ShouldlyString(r.is_geometry_hit()).ShouldBe(false));
+    SHOULD(ShouldlyString(r.point_hit().y).ShouldBe(4.0f));
+    static_assert(static_cast<int>(vaml::HitTestResultBehavior::Stop) == 0, "HitTestResultBehavior.Stop ordinal");
+    static_assert(static_cast<int>(vaml::HitTestResultBehavior::Continue) == 1, "HitTestResultBehavior.Continue ordinal");
+    static_assert(static_cast<int>(vaml::HitTestFilterBehavior::ContinueSkipSelfAndChildren) == 0, "HitTestFilterBehavior.ordinal");
+    static_assert(static_cast<int>(vaml::HitTestFilterBehavior::Stop) == 4, "HitTestFilterBehavior.Stop ordinal");
+}

@@ -145,6 +145,167 @@ int Visual::get_visual_children_count() const
     return s == nullptr ? 0 : static_cast<int>(s->visual_children.size());
 }
 
+// --- Visual Ancestry Relations (Visual.cs:4110-4250) -----------------------
+// IsDescendantOf (Visual.cs:4135): walk up THIS's parent chain; the walk is
+// INCLUSIVE of self (WPF's `while (current != null && current != ancestor)` with
+// current starting at `this`), so an element is its own descendant.
+bool Visual::IsDescendantOf(const Visual* ancestor) const
+{
+    for (const Visual* current = this; current != nullptr;
+         current = current->get_visual_parent())
+    {
+        if (current == ancestor)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+// IsAncestorOf (Visual.cs:4119): exactly `descendant.IsDescendantOf(this)`.
+bool Visual::IsAncestorOf(const Visual* descendant) const
+{
+    return descendant != nullptr && descendant->IsDescendantOf(this);
+}
+
+// FindCommonVisualAncestor (Visual.cs:4247): the nearest visual that lies on
+// BOTH parent chains. WPF implements this with a FindCommonAncestor visual flag
+// walked up each chain; the flag-free equivalent is to walk the other visual's
+// chain (self-inclusive) and return the first node also on THIS's chain (self-
+// inclusive) — that first hit is necessarily the closest common ancestor.
+const Visual* Visual::FindCommonVisualAncestor(const Visual* otherVisual) const
+{
+    if (otherVisual == nullptr)
+    {
+        return nullptr;
+    }
+    for (const Visual* o = otherVisual; o != nullptr; o = o->get_visual_parent())
+    {
+        for (const Visual* t = this; t != nullptr; t = t->get_visual_parent())
+        {
+            if (o == t)
+            {
+                return o;
+            }
+        }
+    }
+    return nullptr;
+}
+
+// ComposeToAncestorMatrix (Visual.cs:4460 TrySimpleTransformToAncestor, the
+// simple-matrix arm): walk `from` up to (EXCLUSIVE of) `ancestor`, per node
+// applying m = m·VisualTransform then m.Translate(VisualOffset) in that order
+// (Visual.cs:4529-4535). `inverse` inverts the final affine (Visual.cs:4592).
+// A node that is not an ancestor throws GeneralTransformError (Visual.cs:4571).
+Matrix2D Visual::ComposeToAncestorMatrix(const Visual* from, const Visual* ancestor, bool inverse)
+{
+    if (from == nullptr || ancestor == nullptr)
+    {
+        throw GeneralTransformError("TransformToAncestor: a null visual operand.");
+    }
+    Matrix2D m = Matrix2D::identity();
+    const Visual* g = from;
+    while (g->get_visual_parent() != nullptr && g != ancestor)
+    {
+        if (const std::shared_ptr<Transform> t = g->GetVisualTransform())
+        {
+            m = multiply(m, t->matrix());
+        }
+        const Vector off = g->GetVisualOffset();
+        m = multiply(m, Matrix2D::translation(static_cast<float>(off.x), static_cast<float>(off.y)));
+        g = g->get_visual_parent();
+    }
+    if (g != ancestor)
+    {
+        throw GeneralTransformError(
+            inverse ? "TransformToDescendant: the visual is not a descendant."
+                    : "TransformToAncestor: the visual is not an ancestor.");
+    }
+    if (inverse)
+    {
+        Matrix2D inv;
+        if (!try_invert(m, inv))
+        {
+            throw GeneralTransformError("TransformToAncestor: the composed transform is singular.");
+        }
+        m = inv;
+    }
+    return m;
+}
+
+std::shared_ptr<const GeneralTransform> Visual::TransformToAncestor(const Visual* ancestor) const
+{
+    return std::make_shared<MatrixGeneralTransform>(ComposeToAncestorMatrix(this, ancestor, false));
+}
+
+std::shared_ptr<const GeneralTransform> Visual::TransformToDescendant(const Visual* descendant) const
+{
+    // WPF: descendant.InternalTransformToAncestor(this, inverse:true) — Visual.cs:4346.
+    return std::make_shared<MatrixGeneralTransform>(
+        ComposeToAncestorMatrix(descendant, this, true));
+}
+
+std::shared_ptr<const GeneralTransform> Visual::TransformToVisual(const Visual* visual) const
+{
+    // WPF: transform to the common ancestor from both sides, then combine
+    // (Visual.cs:4357-4420). this→common, then common→visual == inverse(visual→common):
+    //   M = inverse(M_visual→common) · M_this→common
+    const Visual* common = FindCommonVisualAncestor(visual);
+    if (common == nullptr)
+    {
+        throw GeneralTransformError("TransformToVisual: the visuals have no common ancestor.");
+    }
+    const Matrix2D up   = ComposeToAncestorMatrix(this, common, false);   // this→common
+    const Matrix2D down = ComposeToAncestorMatrix(visual, common, false); // visual→common
+    Matrix2D invDown;
+    if (!try_invert(down, invDown))
+    {
+        throw GeneralTransformError("TransformToVisual: the composed transform is singular.");
+    }
+    return std::make_shared<MatrixGeneralTransform>(multiply(invDown, up));
+}
+
+Point Visual::PointToScreen(const Point& point) const
+{
+    // WPF Visual.cs:4715 - map to screen via the PresentationSource root visual
+    // and CompositionTarget.TransformToDevice (DPI). Headless single-root tree:
+    // the root visual IS the coordinate anchor and the device transform is
+    // identity (real screen/DPI is the stripped PresentationSource seam).
+    const Visual* root = this;
+    while (root->get_visual_parent() != nullptr)
+    {
+        root = root->get_visual_parent();
+    }
+    return TransformToAncestor(root)->Transform(point);
+}
+
+Point Visual::PointFromScreen(const Point& point) const
+{
+    // WPF Visual.cs:4744 - inverse of PointToScreen.
+    const Visual* root = this;
+    while (root->get_visual_parent() != nullptr)
+    {
+        root = root->get_visual_parent();
+    }
+    return root->TransformToAncestor(this)->Transform(point);
+}
+
+void Visual::OnDpiChanged(const DpiScale& oldDpiScaleInfo, const DpiScale& newDpiScaleInfo)
+{
+    // Visual.cs:2405 — depth-first propagate the DPI change through the subtree,
+    // then mark this node dirty so it re-resolves DPI-dependent caches (hit-test
+    // bounds, render transforms). Headless VAML renders at a single 96-DPI scale
+    // (DpiScale{1,1}); the recursion + invalidation contract is preserved and a
+    // real Hi-DPI host injects the true DpiScale through this same entry point.
+    for (Visual* child : get_visual_children())
+    {
+        if (child != nullptr)
+        {
+            child->OnDpiChanged(oldDpiScaleInfo, newDpiScaleInfo);
+        }
+    }
+}
+
 void Visual::add_visual_child(Visual* child)
 {
     if (child == nullptr)

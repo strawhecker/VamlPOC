@@ -13,5 +13,7 @@ enum class Slot : std::uint16_t
 // class, so it is NOT injected here -- reference
 // ::vaml::ids::Image::IconKey instead.
 static constexpr ::vaml::PropertyId Source = ::vaml::ids::Image::Source;
-static constexpr ::vaml::PropertyId Stretch = ::vaml::ids::Image::Stretch;
+// Stretch: the identifier shadows a TYPE or a member FUNCTION of this
+// class, so it is NOT injected here -- reference
+// ::vaml::ids::Image::Stretch instead.
 static constexpr ::vaml::PropertyId StretchDirection = ::vaml::ids::Image::StretchDirection;

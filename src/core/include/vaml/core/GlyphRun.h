@@ -1,6 +1,8 @@
 #pragma once
-// [MINIMAL REAL] GlyphRun — RESOLVED BY S1591 (GlyphTypeface/outline backend).
-// Do NOT extend silently; do NOT backfill.
+// S1591 closure: the former GlyphRun MINIMAL REAL marker is retired (resolved
+// in place, banner preserved in progress.md). The data contract below is the
+// real WPF GlyphRun surface; the outline/ink queries delegate to the
+// host-injected GlyphTypeface backend seam.
 //
 // VAML GlyphRun — WPF GlyphRun (GlyphRun.cs) 1:1 data contract.
 //

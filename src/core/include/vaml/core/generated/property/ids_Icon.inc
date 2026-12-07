@@ -18,6 +18,8 @@ static constexpr ::vaml::PropertyId Height = ::vaml::ids::Icon::Height;
 // class, so it is NOT injected here -- reference
 // ::vaml::ids::Icon::IconKey instead.
 static constexpr ::vaml::PropertyId Source = ::vaml::ids::Icon::Source;
-static constexpr ::vaml::PropertyId Stretch = ::vaml::ids::Icon::Stretch;
+// Stretch: the identifier shadows a TYPE or a member FUNCTION of this
+// class, so it is NOT injected here -- reference
+// ::vaml::ids::Icon::Stretch instead.
 static constexpr ::vaml::PropertyId TintMode = ::vaml::ids::Icon::TintMode;
 static constexpr ::vaml::PropertyId Width = ::vaml::ids::Icon::Width;

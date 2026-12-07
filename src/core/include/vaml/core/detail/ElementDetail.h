@@ -1074,6 +1074,20 @@ inline void register_mediaelement_properties()
     // (name, ownerType) — a renamed name is a different DP). Renamed to the WPF
     // name in the manifest + generated id tables + accessors (Rule 4).
     (void)DependencyProperty::Register(::vaml::ids::MediaElement::IsMuted, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    // WPF ground truth (MediaElement.cs:141/167/180/193): the remaining media
+    // transport DPs — 1:1 (name, MediaElement) identity, WPF types/defaults/flags:
+    //   Balance          : double, default 0.0,  AffectsRender-free (None)  (:141)
+    //   ScrubbingEnabled : bool,   default false, None                       (:167)
+    //   UnloadedBehavior : MediaState, default Close (0), None               (:180)
+    //   LoadedBehavior   : MediaState, default Play  (2), None               (:193)
+    // MediaState enum (MediaPlayer.h): Close=0, Open=1, Play=2, Pause=3, Stop=4.
+    (void)DependencyProperty::Register(::vaml::ids::MediaElement::Balance, ValueType::Double, PropertyMetadata::WithDefault(Value::Double(0.0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::MediaElement::ScrubbingEnabled, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
+            .with_validate([](const Value& v) { const int x = v.get<int>(); return x == 0 || x == 1; }));
+    (void)DependencyProperty::Register(::vaml::ids::MediaElement::UnloadedBehavior, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None))
+            .with_validate([](const Value& v) { const int x = v.get<int>(); return x >= 0 && x <= 4; }));
+    (void)DependencyProperty::Register(::vaml::ids::MediaElement::LoadedBehavior, ValueType::Int32, std::move(PropertyMetadata::WithDefault(Value::Int32(2), PropertyFlags::None))
+            .with_validate([](const Value& v) { const int x = v.get<int>(); return x >= 0 && x <= 4; }));
 }
 
 inline void ensure_mediaelement_properties_registered()
@@ -1146,9 +1160,22 @@ inline void ensure_label_properties_registered()
 
 inline void register_border_properties()
 {
-    (void)DependencyProperty::Register(::vaml::ids::Border::BorderBrush, ValueType::Brush, PropertyMetadata::WithDefault(Value::Brush(default_black_brush()), PropertyFlags::None));
-    (void)DependencyProperty::Register(::vaml::ids::Border::BorderThickness, ValueType::Thickness, PropertyMetadata::WithDefault(Value::Thickness(vaml::Thickness{}), PropertyFlags::None));
-    (void)DependencyProperty::Register(::vaml::ids::Border::CornerRadius, ValueType::Thickness, PropertyMetadata::WithDefault(Value::Thickness(vaml::Thickness{}), PropertyFlags::None));
+    // WPF Border.cs registration fidelity (Border.cs:120-138/155-165):
+    //   BorderThickness / Padding : AffectsMeasure|AffectsRender + IsThicknessValid
+    //   CornerRadius              : AffectsMeasure|AffectsRender + IsCornerRadiusValid
+    //   BorderBrush               : AffectsRender|SubPropertiesDoNotAffectRender
+    // Thickness.IsValid(false,false,false,false): all four sides finite & >= 0
+    // (rejects NaN and +/-Infinity exactly as WPF). VAML models CornerRadius as a
+    // Thickness (left/top/right/bottom = TopLeft/TopRight/BottomRight/BottomLeft).
+    const auto validThickness = [](const Value& v) -> bool {
+        if (v.type() != ValueType::Thickness) return false;
+        const vaml::Thickness t = v.get<vaml::Thickness>();
+        const auto ok = [](float x) { return x >= 0.0f && (x - x) == 0.0f; };
+        return ok(t.left) && ok(t.top) && ok(t.right) && ok(t.bottom);
+    };
+    (void)DependencyProperty::Register(::vaml::ids::Border::BorderBrush, ValueType::Brush, PropertyMetadata::WithDefault(Value::Brush(default_black_brush()), PropertyFlags::AffectsRender | PropertyFlags::SubPropertiesDoNotAffectRender));
+    (void)DependencyProperty::Register(::vaml::ids::Border::BorderThickness, ValueType::Thickness, PropertyMetadata::WithDefault(Value::Thickness(vaml::Thickness{}), PropertyFlags::AffectsMeasure | PropertyFlags::AffectsRender).with_validate(validThickness));
+    (void)DependencyProperty::Register(::vaml::ids::Border::CornerRadius, ValueType::Thickness, PropertyMetadata::WithDefault(Value::Thickness(vaml::Thickness{}), PropertyFlags::AffectsMeasure | PropertyFlags::AffectsRender).with_validate(validThickness));
     // 11s — Border.Padding (SAME-NAME/different-OWNER DP coexisting with
     // Control.Padding via the composite (name, owner) key). 11j-5 REMOVED this
     // (the name-only contract forced Border to re-point to Control's bare
@@ -1162,7 +1189,7 @@ inline void register_border_properties()
     // (TryGet) so the 11s fidelity closure (which registers Border.Padding by
     // dp_register_guard) and this ctor coexist regardless of construction order.
     if (DependencyProperty::FromId(::vaml::ids::Border::Padding) == nullptr)
-        (void)DependencyProperty::Register(::vaml::ids::Border::Padding, ValueType::Thickness, PropertyMetadata::WithDefault(Value::Thickness(vaml::Thickness{}), PropertyFlags::None));
+        (void)DependencyProperty::Register(::vaml::ids::Border::Padding, ValueType::Thickness, PropertyMetadata::WithDefault(Value::Thickness(vaml::Thickness{}), PropertyFlags::AffectsMeasure | PropertyFlags::AffectsRender).with_validate(validThickness));
 }
 
 inline void ensure_border_properties_registered()
@@ -1544,9 +1571,20 @@ inline void register_image_properties()
     // Image::set_source accessor (below) reads the same bare name. (Icon's and
     // MediaElement's Source remain dotted owner-scoped — a bare `Source=...` on
     // them still resolves to this shared bare name via S043, WPF-observable.)
-    (void)DependencyProperty::Register(::vaml::ids::Image::Source, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
+    // S1591 (S3) — WPF Image.cs DP metadata, read verbatim from source:
+    //   Source           : Image.cs:104-112 — FrameworkPropertyMetadata(null,
+    //                      AffectsMeasure | AffectsRender, OnSourceChanged), no
+    //                      ValidateValueCallback.
+    //   Stretch          : Image.cs:127 AddOwner(Viewbox.Stretch) + static-ctor
+    //                      OverrideMetadata AffectsMeasure (:387-391).
+    //   StretchDirection : Image.cs:134 AddOwner(Viewbox.StretchDirection) +
+    //                      OverrideMetadata AffectsMeasure (:399).
+    // The prior registration carried PropertyFlags::None (a metadata divergence);
+    // corrected here to the WPF flags so a Source/Stretch change invalidates
+    // measure + render exactly as WPF.
+    (void)DependencyProperty::Register(::vaml::ids::Image::Source, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::AffectsMeasure | PropertyFlags::AffectsRender));
     (void)DependencyProperty::Register(::vaml::ids::Image::IconKey, ValueType::String, PropertyMetadata::WithDefault(Value::String(std::string{}), PropertyFlags::None));
-    (void)DependencyProperty::Register(::vaml::ids::Image::Stretch, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+    (void)DependencyProperty::Register(::vaml::ids::Image::Stretch, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::AffectsMeasure));
     // 11s — Image.StretchDirection (SAME-NAME/different-OWNER DP coexisting
     // with Viewbox.StretchDirection via the composite (name, owner) key).
     // WPF ground truth (E:\GitRepos\wpf):
@@ -1557,7 +1595,7 @@ inline void register_image_properties()
     // Image.StretchDirection by dp_register_guard) and this ctor coexist
     // regardless of construction order.
     if (DependencyProperty::FromId(::vaml::ids::Image::StretchDirection) == nullptr)
-        (void)DependencyProperty::Register(::vaml::ids::Image::StretchDirection, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::None));
+        (void)DependencyProperty::Register(::vaml::ids::Image::StretchDirection, ValueType::Int32, PropertyMetadata::WithDefault(Value::Int32(0), PropertyFlags::AffectsMeasure));
     // Width/Height ride the base UIElement S123 layout DPs (auto/NaN) — the
     // image box is the inherited WPF-style Width/Height the reconciler applies.
 }

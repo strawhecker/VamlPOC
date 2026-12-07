@@ -276,16 +276,39 @@ public:
     virtual void Pop() = 0;
 
     // Close commits the recorded content; Dispose releases. WPF exposes both
-    // (the retained DrawingVisual calls Close; IDisposable calls Dispose). The
-    // base marks nothing — subclasses implement (vulkan: commit / cleanup).
+    // (the retained DrawingVisual calls Close; IDisposable calls Dispose).
     virtual void Close() = 0;
-    virtual void dispose() = 0;
+
+    // --- IDisposable.Dispose -> *Core pattern (DrawingContext.cs:88-113) -----
+    // WPF's explicit `IDisposable.Dispose()` is NOT virtual; it verifies access
+    // and forwards to the ABSTRACT `DisposeCore()` so the most-derived cleanup
+    // runs while the base contract is preserved (this avoids the "override an
+    // explicit interface member" pitfall WPF documents at :95-103). Modelled
+    // identically: `dispose()` (the IDisposable.Dispose analogue) is a NON-
+    // virtual method that runs the read-only-API check then calls the abstract
+    // `DisposeCore`. Threading stripped: WPF's `VerifyAccess()` (affinity) is
+    // folded into `VerifyApiNonstructuralChange()` (the single-thread affinity
+    // ASSERTION seam, DrawingContext.cs:137).
+    void dispose()
+    {
+        VerifyApiNonstructuralChange();
+        DisposeCore();
+    }
 
 protected:
     DrawingContext() = default;
 
     // The abstract DrawTextInternal the non-virtual DrawText forwards to.
     virtual void DrawTextInternal(FormattedText& formattedText, const Point& origin) = 0;
+
+    // Abstract teardown implemented by subclasses (DrawingContext.cs:126).
+    virtual void DisposeCore() = 0;
+
+    // Read-only API verification (DrawingContext.cs:137). WPF: this.VerifyAccess()
+    // — the Dispatcher affinity assertion. Threading machinery is stripped per
+    // the translation contract; the OBSERVABLE single-thread affinity assertion
+    // is preserved as this overridable seam (default: no-op).
+    virtual void VerifyApiNonstructuralChange() {}
 };
 
 } // namespace vaml

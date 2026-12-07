@@ -1117,6 +1117,10 @@ struct MediaElement
     static constexpr ::vaml::PropertyId IsMuted = ::vaml::PropertyId::make(::vaml::ObjectID{0}, ::vaml::OwnerID{39});
     static constexpr ::vaml::PropertyId Source = ::vaml::PropertyId::make(::vaml::ObjectID{1}, ::vaml::OwnerID{39});
     static constexpr ::vaml::PropertyId Volume = ::vaml::PropertyId::make(::vaml::ObjectID{2}, ::vaml::OwnerID{39});
+    static constexpr ::vaml::PropertyId Balance = ::vaml::PropertyId::make(::vaml::ObjectID{3}, ::vaml::OwnerID{39});
+    static constexpr ::vaml::PropertyId ScrubbingEnabled = ::vaml::PropertyId::make(::vaml::ObjectID{4}, ::vaml::OwnerID{39});
+    static constexpr ::vaml::PropertyId UnloadedBehavior = ::vaml::PropertyId::make(::vaml::ObjectID{5}, ::vaml::OwnerID{39});
+    static constexpr ::vaml::PropertyId LoadedBehavior = ::vaml::PropertyId::make(::vaml::ObjectID{6}, ::vaml::OwnerID{39});
     // AddOwner alias (S1579): shares Viewbox's id -- Viewbox.Stretch
     static constexpr ::vaml::PropertyId Stretch = ::vaml::ids::Viewbox::Stretch;
     // AddOwner alias (S1579): shares Viewbox's id -- Viewbox.StretchDirection

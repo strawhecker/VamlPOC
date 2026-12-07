@@ -7,5 +7,7 @@ enum class Slot : std::uint16_t
     StretchDirection = 1,
     SlotCount = 2,
 };
-static constexpr ::vaml::PropertyId Stretch = ::vaml::ids::Viewbox::Stretch;
+// Stretch: the identifier shadows a TYPE or a member FUNCTION of this
+// class, so it is NOT injected here -- reference
+// ::vaml::ids::Viewbox::Stretch instead.
 static constexpr ::vaml::PropertyId StretchDirection = ::vaml::ids::Viewbox::StretchDirection;

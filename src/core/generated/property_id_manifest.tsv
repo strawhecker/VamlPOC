@@ -160,6 +160,10 @@ ListBoxItem	IsSelected	38	1	2490369	ContentControl
 MediaElement	IsMuted	39	0	2555904	FrameworkElement
 MediaElement	Source	39	1	2555905	FrameworkElement
 MediaElement	Volume	39	2	2555906	FrameworkElement
+MediaElement	Balance	39	3	2555907	FrameworkElement
+MediaElement	ScrubbingEnabled	39	4	2555908	FrameworkElement
+MediaElement	UnloadedBehavior	39	5	2555909	FrameworkElement
+MediaElement	LoadedBehavior	39	6	2555910	FrameworkElement
 Menu	IsMainMenu	40	0	2621440	FrameworkElement
 MenuItem	Command	41	0	2686976	FrameworkElement
 MenuItem	CommandObject	41	1	2686977	FrameworkElement

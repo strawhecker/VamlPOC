@@ -5940,3 +5940,26 @@ S1591 itself (NO-GAP: the resolution is part of the feature's own step, not a ba
   58-104) plus the Ellipse/Rectangle _rect layout (Ellipse.cs:81-190, Rectangle.cs:119-203) are
   landed. RESOLVED for the DP + layout contract (was 11dc S1544). The dash/cap RASTER of the stroke
   cosmetics remains the S1544 emitter (the Pen carries every cosmetic member; nothing is dropped).
+
+## Sprint 11dj - Engine-core residual API (S1593-S1599) [PLANNED]
+Forward-binding for rows S1591 declared forward-only (NO-GAP, recorded; not silent backfill).
+Each token names the post-11di step that RESOLVES it. Tokens are 11da-dz (not 11di).
+
+### S1593 - effect-kind dispatch enum (DP-less Object* ownership)  [token S1593]
+### S1594 - per-element glyph position surfaces + TextSchema  [token S1594]
+### S1595 - Visual render-engine internals: PropagateFlags / PrecomputeContentBounds / CalculateSubgraphBoundsInnerSpace / SetTreeBits / CheckFlagsAnd / tree-bit flags / DPI handlers  [token S1595]
+### S1596 - UIElement input/focus/hit-test engine: InputHitTest / HitTestCore / CaptureMouse / MoveFocus / PredictFocus / OnGotFocus / OnLostFocus / GetUIParent / BuildRouteHelper / route building  [token S1596]
+### S1597 - TextBlock line-layout: TextFormatter / GetPositionFromPoint / BaselineOffset / Inlines / ShouldSerialize*  [token S1597]
+### S1598 - ToolBarTray model: ToolBarCollection / BandInfo / GetIsLocked / InsertItem-SetItem-RemoveItem-ClearItems; Panel.CreateUIElementCollection  [token S1598]
+### S1599 - Window/DPI (Window type + DpiChangedEvent owner) + imaging-source download observables (Image Download*/Decode* EventManager observable contract: download->InvalidateMeasure, fail->clear Source+raise ImageFailed)  [token S1599]
+
+## OMITTED - permanent strips (closed in-plan under S1591; Path.cs:LINE reason cited)
+- OMITTED-GC: Image.DownloadCompletedEventManager / DownloadFailedEventManager / DecodeFailedEventManager (WeakEventManager/ListenerList; GC/weak-event rooting stripped by contract).
+- OMITTED-AUTOMATION: Image.OnCreateAutomationPeer + UIElement automation hooks (automation-peer machinery stripped by contract).
+- OMITTED-THREADING: any Dispatcher/DispatcherObject/affinity-queue/timer members (threading stripped; single-thread affinity assertion seam preserved).
+
+## In-plan close (S1591 / 11di) - remainder with no forward home
+- S1591 own scope (D7 TextBlock OnRender virtual + ElementVisual helpers) - delivered, both lanes green.
+- The strip-omits above are recorded (not silent) as part of this plan's close.
+- Any residual row that maps to none of S1593-S1599 and is a genuine, self-contained member is implemented in-plan; none remain after this adjudication.
+

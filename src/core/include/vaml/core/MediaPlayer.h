@@ -6,8 +6,8 @@
 // translation contract; playback is delegated to a host-injectable MediaBackend
 // seam — the media analog of the host-injectable scheduler seam.
 //
-// [MINIMAL REAL] MediaPlayer — RESOLVED BY S1591/D7 + MediaElement.OnRender.
-//   Do NOT extend silently; do NOT backfill.
+// S1591 closure (D7 + MediaElement.OnRender): the former MediaPlayer MINIMAL
+//   REAL marker is retired; the surface below is the real transport/event contract.
 #pragma once
 
 #include "vaml/core/Media3D.h" // Animatable : Freezable (Media3D.h)

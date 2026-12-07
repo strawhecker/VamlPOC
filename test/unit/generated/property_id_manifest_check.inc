@@ -163,6 +163,10 @@ static_assert(::vaml::ids::ListBoxItem::IsSelected.raw() == 0x00260001u, "ListBo
 static_assert(::vaml::ids::MediaElement::IsMuted.raw() == 0x00270000u, "MediaElement.IsMuted != manifest raw");
 static_assert(::vaml::ids::MediaElement::Source.raw() == 0x00270001u, "MediaElement.Source != manifest raw");
 static_assert(::vaml::ids::MediaElement::Volume.raw() == 0x00270002u, "MediaElement.Volume != manifest raw");
+static_assert(::vaml::ids::MediaElement::Balance.raw() == 0x00270003u, "MediaElement.Balance != manifest raw");
+static_assert(::vaml::ids::MediaElement::ScrubbingEnabled.raw() == 0x00270004u, "MediaElement.ScrubbingEnabled != manifest raw");
+static_assert(::vaml::ids::MediaElement::UnloadedBehavior.raw() == 0x00270005u, "MediaElement.UnloadedBehavior != manifest raw");
+static_assert(::vaml::ids::MediaElement::LoadedBehavior.raw() == 0x00270006u, "MediaElement.LoadedBehavior != manifest raw");
 static_assert(::vaml::ids::Menu::IsMainMenu.raw() == 0x00280000u, "Menu.IsMainMenu != manifest raw");
 static_assert(::vaml::ids::MenuItem::Command.raw() == 0x00290000u, "MenuItem.Command != manifest raw");
 static_assert(::vaml::ids::MenuItem::CommandObject.raw() == 0x00290001u, "MenuItem.CommandObject != manifest raw");
